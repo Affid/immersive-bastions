@@ -202,7 +202,7 @@ describe("closeBastionTurn", () => {
     const whispers = world.messages.filter((m) => "whisper" in m);
     expect(whispers).toHaveLength(1);
     expect(whispers[0]).toMatchObject({ whisper: ["gm", "owner"] });
-    expect(bastion.getFlag(M, "abandoned")).toBe(true);
+    expect(deps.gm.get(bastion.id)).toMatchObject({ abandoned: true });
   });
 });
 

@@ -1,6 +1,5 @@
 import type { EventKind } from "../domain/events.ts";
 import type { Presence } from "../domain/turn-mode.ts";
-import { rollBastionEvent } from "./bastion-events.ts";
 import { roomModels, type RoomModel, type SceneDocument } from "./rooms.ts";
 import {
   maintain,
@@ -51,21 +50,19 @@ export function createActions(deps: () => ActionDeps): BastionActions {
       const d = deps();
       const character = characterFrom(uuid, d);
       if (!character || !d.isGM()) return undefined;
-      return rollBastionEvent(character, {
-        port: d.port,
-        settings: d.settings,
-      });
+      return d.rollEvent(character) as Promise<EventKind | undefined>;
     },
     rooms: (sceneUuid: string) => {
       const d = deps();
       const scene = d.port.fromUuidSync(sceneUuid) as SceneDocument | undefined;
       if (!scene?.regions) return [];
+      // Only what this user may see, as the map shows it.
       return roomModels(scene, {
         port: d.port,
         visibility: () => d.settings().overlayVisibility,
         isGM: d.isGM,
         isOwner: d.isOwner,
-      });
+      }).filter((room) => room.visible);
     },
   });
 }

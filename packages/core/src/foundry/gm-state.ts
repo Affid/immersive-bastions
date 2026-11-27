@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { createSerializer } from "./serial.ts";
 import type { SettingsStore } from "./settings.ts";
 
 /**
@@ -14,6 +15,10 @@ export interface GmBastionState {
   readonly outOfCommission: boolean;
   /** The bastion is completely enclosed by defensive walls. */
   readonly walled: boolean;
+  /** Turns in a row without orders while out of commission (neglect). */
+  readonly idleTurns: number;
+  /** The hirelings left the bastion for neglect. */
+  readonly abandoned: boolean;
 }
 
 export const NEW_GM_STATE: GmBastionState = Object.freeze({
@@ -21,6 +26,8 @@ export const NEW_GM_STATE: GmBastionState = Object.freeze({
   rolledFor: -1,
   outOfCommission: false,
   walled: false,
+  idleTurns: 0,
+  abandoned: false,
 });
 
 export interface GmStateStore {
@@ -42,6 +49,10 @@ function readOne(value: unknown): GmBastionState {
       : -1,
     outOfCommission: value.outOfCommission === true,
     walled: value.walled === true,
+    idleTurns: Number.isSafeInteger(value.idleTurns)
+      ? Math.max(0, value.idleTurns as number)
+      : 0,
+    abandoned: value.abandoned === true,
   };
 }
 
@@ -55,15 +66,19 @@ export function settingsGmState(store: WritableSettings): GmStateStore {
     const stored = store.get(MODULE_ID, GM_STATE_KEY);
     return isRecord(stored) ? stored : {};
   };
+  // One setting holds every bastion: writes go one at a time, each on
+  // the latest value, so two bastions never overwrite each other.
+  const queue = createSerializer();
   return {
     get: (id) => readOne(all()[id]),
-    update: async (id, patch) => {
-      const current = all();
-      await store.set(MODULE_ID, GM_STATE_KEY, {
-        ...current,
-        [id]: { ...readOne(current[id]), ...patch },
-      });
-    },
+    update: (id, patch) =>
+      queue(GM_STATE_KEY, async () => {
+        const current = all();
+        await store.set(MODULE_ID, GM_STATE_KEY, {
+          ...current,
+          [id]: { ...readOne(current[id]), ...patch },
+        });
+      }),
   };
 }
 

@@ -107,6 +107,8 @@ export async function setPresence(
 ): Promise<boolean> {
   const bastion = findBastionActor(character, deps.port);
   if (!bastion || !deps.canManage(character)) return false;
+  // Refuse before writing anything: out of commission is the GM's alone.
+  if (typeof patch.outOfCommission === "boolean" && !deps.isGM()) return false;
   for (const key of ["away", "canCommunicate"] as const)
     if (typeof patch[key] === "boolean")
       await bastion.setFlag(MODULE_ID, `${FLAG.presence}.${key}`, patch[key]);
@@ -137,7 +139,7 @@ async function warnNeglect(
   state: "warn" | "abandon",
   deps: TurnDeps,
 ): Promise<void> {
-  if (flag(bastion, FLAG.abandoned) === true) return;
+  if (deps.gm.get(bastion.id).abandoned) return;
   const text = deps.port.localize(`${T}.neglect.${state}`, {
     name: character.name,
   });
@@ -147,10 +149,13 @@ async function warnNeglect(
     speaker: { alias: character.name },
   });
   if (state === "abandon")
-    await bastion.setFlag(MODULE_ID, FLAG.abandoned, true);
+    await deps.gm.update(bastion.id, { abandoned: true });
 }
 
-/** At a turn boundary (active GM): Maintain and its event, neglect, reset. */
+/**
+ * At a turn boundary (active GM): Maintain and its event, neglect, reset.
+ * The neglect count lives in the GM's state, so an owner can't reset it.
+ */
 export async function closeBastionTurn(
   character: ActorDocument,
   deps: TurnDeps,
@@ -159,8 +164,9 @@ export async function closeBastionTurn(
   if (!bastion) return;
   await deps.serial(bastion.id, async () => {
     const settings = deps.settings();
+    const gm = deps.gm.get(bastion.id);
     const closed = closeTurn(
-      readTurnRecord(bastion),
+      { ...readTurnRecord(bastion), idleTurns: gm.idleTurns },
       presenceOf(bastion, deps),
       {
         autoMaintain: settings.autoMaintain,
@@ -171,11 +177,14 @@ export async function closeBastionTurn(
     );
     if (closed.neglect !== "none")
       await warnNeglect(character, bastion, closed.neglect, deps);
-    if (closed.rollEvent && flag(bastion, FLAG.abandoned) !== true)
+    if (closed.rollEvent && !deps.gm.get(bastion.id).abandoned)
       await rollOnce(character, bastion, deps);
     await bastion.setFlag(MODULE_ID, FLAG.turnRecord, closed.next);
     await deps.gm.update(bastion.id, {
       turn: deps.gm.get(bastion.id).turn + 1,
+      idleTurns: closed.next.idleTurns,
+      // Back in commission: the bastion is staffed again.
+      ...(closed.next.idleTurns === 0 ? { abandoned: false } : {}),
     });
   });
 }

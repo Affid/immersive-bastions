@@ -1,0 +1,71 @@
+# Immersive Bastions
+
+2024 DMG bastions for the dnd5e system (Foundry VTT v14, dnd5e 6.1), with
+less bookkeeping and rooms on your own maps. The module builds on dnd5e's
+own bastion: facilities, orders and turns work as before, and the module
+takes care of what dnd5e leaves to you.
+
+It never generates art or maps, and it ships no DMG text. With the official
+Dungeon Master's Guide module installed, it uses its facility items, its
+Bastion Events table and its magic item tables.
+
+## What it does
+
+| Area             | What happens                                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage          | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion.                                                                                                                                                |
+| Finished work    | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                          |
+| Costs            | An order's cost goes into a ledger. It is paid at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. |
+| Crafting limits  | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                   |
+| Turns            | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                              |
+| Events           | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                  |
+| Neglect          | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                               |
+| Rooms on the map | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
+
+## How to use it
+
+1. Switch on bastions in dnd5e's system settings, and give characters
+   facilities as usual. The GM needs to be online once, so the module can
+   create each character's bastion actor.
+2. Issue orders from the character sheet as usual. Costs, delivery and
+   limits happen on their own; payments that wait show Pay buttons on the
+   order card.
+3. On the character sheet's Bastion tab, a turn panel shows this turn's
+   mode, a "Maintain this turn" button, and the owner's presence. The GM
+   also marks out of commission and walls there.
+4. To show rooms on a map: open a region's configuration, and on its
+   Appearance tab pick the facility under "Bastion room".
+
+For macros, `game.modules.get("immersive-bastions").api.bastion` offers
+`maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
+`rollEvent(characterUuid)` (GM) and `rooms(sceneUuid)`.
+
+## Settings
+
+| Setting                            | Default         | What it does                                                           |
+| ---------------------------------- | --------------- | ---------------------------------------------------------------------- |
+| When order costs are paid          | When issued     | Or when the order completes (items only), or the GM decides each time. |
+| Where finished work goes           | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                   |
+| Crafting limits                    | On              | The DMG's limits on what hirelings craft.                              |
+| Maintain when no orders were given | On              | A turn that ends without orders counts as Maintain.                    |
+| Roll an event for that Maintain    | On              | Off rolls only when the owner chose Maintain or was away.              |
+| Neglect                            | On              | Warnings and abandonment for owners out of commission.                 |
+| Bastion Events table               | The DMG's       | Empty rolls a plain d100 with the module's own short texts.            |
+| Rooms on the map                   | GM and owners   | Who sees the room labels.                                              |
+
+## Known limits
+
+- Costs, limits and the ledger run on the acting user's client. Foundry lets
+  an owner edit their own documents, so the module guards honest play, not
+  a player with developer tools. What only the GM decides (the turn count,
+  events rolled, out of commission, walls) is kept where players can't
+  write it.
+- Not yet: playing through several weeks at once, the GM's turn console,
+  room state presets, managing hirelings and defenders, and the events that
+  need the owner's choice (extraordinary opportunity, request for aid).
+
+## Inside this package
+
+`src/domain` holds the rules, free of Foundry; `src/foundry` connects them to
+Foundry and dnd5e. Design notes and decisions are in `docs/PLAN.md` at the
+repository root.

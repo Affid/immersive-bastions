@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { ensureRoomContainer } from "../../src/foundry/bastion-actor.ts";
+import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
   drawRooms,
+  installMapOverlay,
   roomLabel,
   type CanvasLike,
 } from "../../src/foundry/map-overlay.ts";
@@ -92,6 +95,18 @@ describe("roomModels", () => {
   );
 });
 
+describe("a hidden region", () => {
+  it("stays hidden from players, label and all", () => {
+    const { scene, deps } = setup("all", false, true);
+    Object.assign(scene.regions.contents[0] ?? {}, { hidden: true });
+
+    expect(roomModels(scene, deps)[0]?.visible).toBe(false);
+    expect(roomModels(scene, { ...deps, isGM: () => true })[0]?.visible).toBe(
+      true,
+    );
+  });
+});
+
 describe("the region binding field", () => {
   it("lists every character's facilities", async () => {
     const { world, character, facility } = setup();
@@ -117,6 +132,7 @@ describe("the region binding field", () => {
 describe("the map overlay", () => {
   class FakeObject {
     name: string | null = null;
+    zIndex = 0;
     x = 0;
     y = 0;
     width = 100;
@@ -189,6 +205,42 @@ describe("the map overlay", () => {
     expect(text?.text).toContain("Smithy");
   });
 
+  it("draws above the interaction layers and opens storage on a click", async () => {
+    // Arrange
+    const { world, character, facility, scene } = setup("all");
+    const storage = await ensureStorage(world, character);
+    const container = await ensureRoomContainer(
+      storage,
+      facility as unknown as FacilityItem,
+    );
+    const render = vi.fn();
+    Object.assign(container, { sheet: { render } });
+    const layer = new FakeObject();
+    const canvas = {
+      ready: true,
+      scene,
+      interface: layer,
+    } as unknown as CanvasLike;
+    const base = {
+      port: world.port,
+      visibility: () => "all" as const,
+      isGM: () => false,
+      canvas: () => canvas,
+      pixi: () => pixi as never,
+      onError: vi.fn(),
+    };
+
+    // Act: a stranger clicks, then the owner
+    drawRooms({ ...base, isOwner: () => false });
+    layer.children[0]?.children[0]?.handlers.get("pointertap")?.();
+    drawRooms({ ...base, isOwner: () => true });
+    layer.children[0]?.children[0]?.handlers.get("pointertap")?.();
+
+    // Assert
+    expect(layer.children[0]?.zIndex).toBeGreaterThan(1000);
+    expect(render).toHaveBeenCalledOnce();
+  });
+
   it("does nothing without a drawn canvas", () => {
     const { world } = setup("all");
 
@@ -219,5 +271,66 @@ describe("the map overlay", () => {
     );
 
     expect(label).toBe("$ Smithy: awaiting");
+  });
+});
+
+describe("when the overlay redraws", () => {
+  type Listener = (...args: unknown[]) => unknown;
+
+  function setupOverlay() {
+    vi.useFakeTimers();
+    const listeners = new Map<string, Listener>();
+    const canvas = vi.fn(() => undefined);
+    installMapOverlay(
+      { on: (hook, fn) => (listeners.set(hook, fn as Listener), 1) },
+      {
+        port: fakeWorld().port,
+        visibility: () => "all",
+        isGM: () => true,
+        isOwner: () => true,
+        canvas,
+        pixi: () => undefined,
+        onError: vi.fn(),
+      },
+    );
+    const fire = (hook: string, ...args: unknown[]) => {
+      listeners.get(hook)?.(...args);
+      vi.advanceTimersByTime(60);
+    };
+    return { canvas, fire };
+  }
+
+  it("redraws for changes a label shows", () => {
+    const { canvas, fire } = setupOverlay();
+    const facility = { type: "facility" };
+
+    fire("canvasReady");
+    fire("updateItem", facility, { system: { progress: { value: 2 } } });
+    fire("updateItem", facility, { name: "Forge" });
+    fire("createItem", facility);
+    fire("deleteItem", facility);
+    fire(
+      "updateActor",
+      {},
+      { flags: { "immersive-bastions": { turnRecord: {} } } },
+    );
+    fire("updateSetting", { key: "immersive-bastions.overlayVisibility" });
+
+    expect(canvas).toHaveBeenCalledTimes(7);
+    vi.useRealTimers();
+  });
+
+  it("ignores changes a label doesn't show", () => {
+    const { canvas, fire } = setupOverlay();
+
+    fire("updateItem", { type: "weapon" }, { system: { quantity: 2 } });
+    fire("updateItem", { type: "facility" }, { system: { description: "x" } });
+    fire("createItem", { type: "loot" });
+    fire("deleteItem", { type: "loot" });
+    fire("updateActor", {}, { system: { attributes: { hp: 3 } } });
+    fire("updateSetting", { key: "core.sound" });
+
+    expect(canvas).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

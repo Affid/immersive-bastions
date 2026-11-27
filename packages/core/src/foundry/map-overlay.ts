@@ -14,6 +14,7 @@ import type { FacilityItem, ItemDocument } from "./types.ts";
 /** The parts of PIXI the overlay draws with (Foundry's global PIXI). */
 interface PixiObject {
   name?: string | null;
+  zIndex?: number;
   x: number;
   y: number;
   eventMode?: string;
@@ -59,6 +60,7 @@ export interface OverlayDeps extends RoomDeps {
 }
 
 const LAYER = `${MODULE_ID}-rooms`;
+const LAYER_Z = 1050;
 const WIDTH = 220;
 const BAR = 6;
 
@@ -74,6 +76,17 @@ const STATUS: Readonly<
   unbuilt: { color: 0x795548, mark: "⚒" },
 };
 
+/** Longest facility name on a label; owners can rename facilities freely. */
+const MAX_NAME = 60;
+
+function shortName(name: string): string {
+  // eslint-disable-next-line no-control-regex -- strip control characters
+  const clean = name.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  return clean.length > MAX_NAME
+    ? `${clean.slice(0, MAX_NAME - 1)}\u2026`
+    : clean;
+}
+
 /** The text on a room's label. */
 export function roomLabel(
   room: RoomModel,
@@ -81,19 +94,19 @@ export function roomLabel(
 ): string {
   const { status, order, daysLeft } = room.state;
   const what = localize(`${MODULE_ID}.rooms.status.${status}`, {
-    order: order ? localize(`DND5E.FACILITY.Orders.${order}.inf`) : "",
+    order: order ? localize(`DND5E.FACILITY.Orders.${order}.present`) : "",
     days: String(daysLeft),
   });
-  return `${STATUS[status].mark} ${room.facilityName}: ${what}`;
+  return `${STATUS[status].mark} ${shortName(room.facilityName)}: ${what}`;
 }
 
 function openStorage(facilityUuid: string, deps: OverlayDeps): void {
   const facility = deps.port.fromUuidSync(facilityUuid) as
     FacilityItem | undefined;
   const character = facility?.parent;
-  const bastion = character
-    ? findBastionActor(character, deps.port)
-    : undefined;
+  // Storage opens for its owner or a GM, whoever can see the label.
+  if (!character || !(deps.isGM() || deps.isOwner(character))) return;
+  const bastion = findBastionActor(character, deps.port);
   const container = bastion?.items.find(
     (i) => flag(i, FLAG.facility) === facilityUuid,
   ) as
@@ -142,7 +155,7 @@ function drawRoom(
   box.y = center.y - height / 2;
   box.eventMode = "static";
   box.cursor = "pointer";
-  box.on?.("pointerdown", () => {
+  box.on?.("pointertap", () => {
     openStorage(room.facilityUuid, deps);
   });
   return box;
@@ -160,20 +173,37 @@ export function drawRooms(deps: OverlayDeps): void {
   }
   const layer = new pixi.Container();
   layer.name = LAYER;
+  // Above every interaction layer (controls are 1000), so tokens and
+  // regions don't hide the labels or take their clicks.
+  layer.zIndex = LAYER_Z;
   for (const room of roomModels(canvas.scene, deps))
     if (room.visible && room.center)
       layer.addChild(drawRoom(pixi, room, room.center, deps));
   canvas.interface.addChild(layer);
 }
 
-const REDRAW_ON = [
-  "canvasReady",
-  "createRegion",
-  "updateRegion",
-  "deleteRegion",
-  "updateItem",
-  "updateActor",
-];
+type Changes = Readonly<Record<string, unknown>> & {
+  readonly system?: Readonly<Record<string, unknown>>;
+  readonly flags?: Readonly<Record<string, unknown>>;
+};
+
+const ROOM_FIELDS = ["progress", "disabled", "building"];
+
+/** Only changes that alter what a label shows. */
+function facilityChanged(item: ItemDocument, changes: Changes): boolean {
+  if (item.type !== "facility") return false;
+  if ("name" in changes || changes.flags?.[MODULE_ID] !== undefined)
+    return true;
+  return ROOM_FIELDS.some((field) => changes.system?.[field] !== undefined);
+}
+
+function actorChanged(changes: Changes): boolean {
+  return (
+    "name" in changes ||
+    "ownership" in changes ||
+    changes.flags?.[MODULE_ID] !== undefined
+  );
+}
 
 /**
  * Labels on the map for rooms bound to facilities: what each is doing,
@@ -192,5 +222,26 @@ export function installMapOverlay(hooks: HookBus, deps: OverlayDeps): void {
       }
     }, 50);
   };
-  for (const hook of REDRAW_ON) hooks.on(hook, redraw);
+  for (const hook of [
+    "canvasReady",
+    "createRegion",
+    "updateRegion",
+    "deleteRegion",
+  ])
+    hooks.on(hook, redraw);
+  hooks.on("createItem", (item: ItemDocument) => {
+    if (item.type === "facility") redraw();
+  });
+  hooks.on("deleteItem", (item: ItemDocument) => {
+    if (item.type === "facility") redraw();
+  });
+  hooks.on("updateItem", (item: ItemDocument, changes: Changes) => {
+    if (facilityChanged(item, changes)) redraw();
+  });
+  hooks.on("updateActor", (_actor: unknown, changes: Changes) => {
+    if (actorChanged(changes)) redraw();
+  });
+  hooks.on("updateSetting", (setting: { key?: string }) => {
+    if (setting.key?.startsWith(`${MODULE_ID}.`)) redraw();
+  });
 }

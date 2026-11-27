@@ -19,6 +19,8 @@ export interface Point {
 
 /** A scene region, as far as rooms need it. */
 export interface RegionDocument extends FlagDocument {
+  /** Hidden from players by the GM. */
+  readonly hidden?: boolean;
   /** The region on the canvas, when the scene is drawn. */
   readonly object?: { readonly center?: Point } | null;
 }
@@ -90,7 +92,10 @@ export function roomModels(
         facilityName: facility.name,
         ownerName: facility.parent?.name ?? "",
         state: facilityRoomState(facility),
-        visible: canSee(facility.parent, deps),
+        // A region the GM hid stays secret, label and all.
+        visible:
+          canSee(facility.parent, deps) &&
+          (deps.isGM() || region.hidden !== true),
         ...(center ? { center: { x: center.x, y: center.y } } : {}),
       },
     ];

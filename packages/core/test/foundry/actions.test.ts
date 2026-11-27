@@ -15,7 +15,7 @@ async function setup(gm = true) {
     port: world.port,
     settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
     onError: vi.fn(),
-    rollEvent: vi.fn(() => Promise.resolve()),
+    rollEvent: vi.fn(() => Promise.resolve("all-is-well")),
     isGM: () => gm,
     isOwner: () => true,
     gm: memoryGmState(),
@@ -55,5 +55,39 @@ describe("the module's bastion actions", () => {
     expect(
       await player.actions.rollEvent(player.character.uuid),
     ).toBeUndefined();
+  });
+});
+
+describe("rooms", () => {
+  it("returns only the rooms this user may see", async () => {
+    // Arrange: a bound region, and a player under GM-only visibility
+    const { world, character } = await setup(false);
+    const facility = character.items.find((i) => i.type === "facility");
+    world.documents.set(facility?.uuid ?? "", facility);
+    world.documents.set("Scene.s", {
+      regions: {
+        contents: [{ id: "r", getFlag: () => facility?.uuid, object: null }],
+      },
+    });
+    const actions = createActions(() => ({
+      port: world.port,
+      settings: () => ({
+        ...DEFAULT_SETTINGS,
+        overlayVisibility: "gm" as const,
+      }),
+      onError: vi.fn(),
+      rollEvent: vi.fn(() => Promise.resolve()),
+      isGM: () => false,
+      isOwner: () => false,
+      gm: memoryGmState(),
+      serial: createSerializer(),
+      canManage: () => false,
+      canUserManage: () => false,
+      recipients: () => [],
+    }));
+
+    // Act and assert
+    expect(actions.rooms("Scene.s")).toEqual([]);
+    expect(actions.rooms("Scene.missing")).toEqual([]);
   });
 });
