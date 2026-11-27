@@ -231,6 +231,68 @@ describe("the run window after a clock jump", () => {
   });
 });
 
+describe("the run window, again", () => {
+  it("forgets the clock jump when the GM goes back to the setup", async () => {
+    // Arrange: the missed weeks are played
+    const { el, calls, deps, finish } = await setup();
+    const runWindow = createRunWindow(FakeApplication, deps);
+    runWindow.open({ weeks: 3, days: 21 });
+    await flush();
+    el("[data-ib-run='play']").fire("click");
+    await flush();
+    finish({ kind: "done", weeks: 3 });
+    await flush();
+
+    // Act: back, and a new run
+    el("[data-ib-run='back']").fire("click");
+    await flush();
+    el("[data-ib-run='play']").fire("click");
+    await flush();
+
+    // Assert
+    expect(calls.at(-1)?.request).toMatchObject({ timePassed: false });
+  });
+
+  it("leaves the running view if the run fails outright", async () => {
+    // Arrange
+    const { app, el, deps } = await setup();
+    const failure = new Error("lost");
+    const failing = createRunWindow(FakeApplication, {
+      ...deps,
+      runner: { ...deps.runner, run: () => Promise.reject(failure) },
+    });
+    failing.open();
+    await flush();
+
+    // Act
+    el("[data-ib-run='play']").fire("click");
+    await flush();
+    await flush();
+
+    // Assert
+    expect(deps.onError).toHaveBeenCalledWith(failure);
+    expect(app().content.innerHTML).toContain(`data-ib-run="back"`);
+  });
+
+  it("draws the setup again when something changes, but not a run", async () => {
+    // Arrange
+    const { app, character, deps } = await setup();
+    vi.useFakeTimers();
+    const runWindow = createRunWindow(FakeApplication, deps);
+    runWindow.open();
+    await vi.runAllTimersAsync();
+    character.name = "Renamed";
+
+    // Act
+    runWindow.refresh();
+    await vi.runAllTimersAsync();
+
+    // Assert
+    expect(app().content.innerHTML).toContain("Renamed");
+    vi.useRealTimers();
+  });
+});
+
 describe("askWith", () => {
   it("offers the stop's choices and returns the one picked", async () => {
     // Arrange

@@ -211,6 +211,20 @@ describe("a clock jump made elsewhere", () => {
     );
   });
 
+  it("keeps the offer's setup in step with changes", async () => {
+    // Arrange
+    const { call, renders } = await jumpSetup();
+    call("updateWorldTime", 1_000_000, 21 * DAY, {}, "gm");
+    await Promise.resolve();
+
+    // Act
+    call("updateItem", {}, {});
+    await Promise.resolve();
+
+    // Assert
+    expect(renders).toHaveLength(2);
+  });
+
   it.each([
     ["shorter than a turn", { delta: 6 * DAY }],
     ["made by a run", { delta: 21 * DAY, running: true }],

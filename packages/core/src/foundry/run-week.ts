@@ -63,14 +63,24 @@ export interface WeekResult {
 const SECONDS_PER_DAY = 86_400;
 const NO_ISSUE: OwnerIssue = { issued: [], notes: [], stop: false };
 
-function ledgerIds(
+/** The ids of the bastion's entries already paid. */
+function paidIds(
   character: ActorDocument,
   deps: WeekDeps,
 ): ReadonlySet<string> {
   const bastion = findBastionActor(character, deps.port);
-  return new Set(bastion ? Object.keys(readLedger(bastion)) : []);
+  const ledger = bastion ? readLedger(bastion) : {};
+  return new Set(
+    Object.values(ledger)
+      .filter((e) => e.status === "paid")
+      .map((e) => e.id),
+  );
 }
 
+/**
+ * Gold paid during the week: entries paid now that weren't before, new
+ * or older (a cost deferred to completion, or settled by the GM).
+ */
 function paidSince(
   character: ActorDocument,
   before: ReadonlySet<string>,
@@ -79,7 +89,7 @@ function paidSince(
   const bastion = findBastionActor(character, deps.port);
   if (!bastion) return 0;
   return Object.values(readLedger(bastion))
-    .filter((e) => !before.has(e.id) && e.status === "paid")
+    .filter((e) => e.status === "paid" && !before.has(e.id))
     .reduce((sum, e) => sum + e.amountGp, 0);
 }
 
@@ -123,6 +133,9 @@ async function advanceWeek(ctx: WeekContext, deps: WeekDeps): Promise<void> {
   const moveTime = !ctx.timePassed;
   if (moveTime && calendar) {
     const passed = deps.timePassage();
+    // Handled now too: if the clock fails, nothing awaits it, and its
+    // time limit would reject it later with no one listening.
+    passed.catch(() => undefined);
     await deps.advanceClock(days * SECONDS_PER_DAY);
     await passed;
     await deps.waitUntil(() => deliveriesDone(characters), "deliveries");
@@ -168,7 +181,7 @@ export async function playWeek(
   deps: WeekDeps,
 ): Promise<WeekResult> {
   const before = new Map(
-    ctx.owners.map((o) => [o.character.uuid, ledgerIds(o.character, deps)]),
+    ctx.owners.map((o) => [o.character.uuid, paidIds(o.character, deps)]),
   );
   let issues: ReadonlyMap<string, OwnerIssue> = new Map();
   const issuing = !(ctx.timePassed && deps.calendar());

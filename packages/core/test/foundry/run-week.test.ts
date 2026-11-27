@@ -217,6 +217,66 @@ describe("playWeek", () => {
     });
   });
 
+  it("counts a cost paid this week for an order issued in an earlier one", async () => {
+    // Arrange: a cost deferred to completion, paid during this week's turn
+    const { deps, ctx, character, bastion } = await setup();
+    const entry = {
+      id: "old",
+      facilityId: "f",
+      source: "order",
+      order: "craft",
+      amountGp: 40,
+      status: "locked",
+      createdAt: 0,
+    };
+    await bastion.setFlag(M, "ledger.old", entry);
+    vi.mocked(deps.advanceFacilities).mockImplementation(async () => {
+      await bastion.setFlag(M, "ledger.old", { ...entry, status: "paid" });
+    });
+
+    // Act
+    const { records } = await playWeek(3, ctx, deps);
+
+    // Assert
+    expect(records.get(character.uuid)?.paidGp).toBe(40);
+  });
+
+  it("leaves no stray rejection when the clock fails in calendar mode", async () => {
+    // Arrange: the time passage would time out later; the clock fails now
+    const { deps, ctx } = await setup(true);
+    const stray: unknown[] = [];
+    const onStray = (reason: unknown) => stray.push(reason);
+    // Node's process, typed narrowly: this package doesn't load Node's types.
+    const node = (
+      globalThis as unknown as {
+        process: {
+          on(event: string, fn: (reason: unknown) => void): void;
+          off(event: string, fn: (reason: unknown) => void): void;
+        };
+      }
+    ).process;
+    node.on("unhandledRejection", onStray);
+    // Plain functions: a vitest mock would handle the promise itself.
+    const failing: WeekDeps = {
+      ...deps,
+      timePassage: () =>
+        new Promise<void>((_resolve, reject) => {
+          setTimeout(() => {
+            reject(new Error("timed out"));
+          }, 5);
+        }),
+      advanceClock: () => Promise.reject(new Error("clock")),
+    };
+
+    // Act
+    await expect(playWeek(1, ctx, failing)).rejects.toThrow("clock");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    node.off("unhandledRejection", onStray);
+
+    // Assert
+    expect(stray).toEqual([]);
+  });
+
   it("notes a coming neglect warning", async () => {
     // Arrange: out of commission for a level 3 owner's second idle turn
     const { deps, ctx, character, bastion } = await setup();

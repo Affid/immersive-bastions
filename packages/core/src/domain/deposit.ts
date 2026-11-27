@@ -46,7 +46,8 @@ function readAmount(request: DepositRequest): Coins | undefined {
   return amount;
 }
 
-function combine(a: Coins, b: Coins, sign: 1 | -1): Coins {
+/** Coins added to (1) or taken from (-1) others, denomination by denomination. */
+export function combine(a: Coins, b: Coins, sign: 1 | -1): Coins {
   return DENOMINATIONS.reduce<Coins>(
     (sum, d) => ({ ...sum, [d]: a[d] + sign * b[d] }),
     EMPTY_COINS,

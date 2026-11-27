@@ -68,6 +68,7 @@ export function roomIsFree(facility: FacilityItem): boolean {
 }
 
 interface Replayable {
+  readonly order?: string;
   use(usage: object, dialog: object, message: object): Promise<unknown>;
 }
 
@@ -84,22 +85,27 @@ function activityOf(
     : undefined;
 }
 
-/** Whether the module would make this order wait for its cost. */
-function wouldWait(
+/**
+ * Why the run must ask before this order, if it must: the module would
+ * make it wait for its cost, because nobody can pay or because the GM
+ * decides each cost (setting).
+ */
+function waitReason(
   character: ActorDocument,
   entry: QueuedOrder,
   deps: IssueDeps,
-): boolean {
+): StopReason | undefined {
   const settings = deps.settings();
   const bastion = findBastionActor(character, deps.port);
   const purses = pursesFor(character, bastion, settings.awayPaysFromPurse);
-  return (
-    decideOnIssue({
-      costGp: entry.config.costs.gold,
-      timing: effectiveTiming(settings.paymentTiming, entry.order),
-      availableCopper: availableCopper(purses),
-    }) === "await"
-  );
+  const timing = effectiveTiming(settings.paymentTiming, entry.order);
+  const decision = decideOnIssue({
+    costGp: entry.config.costs.gold,
+    timing,
+    availableCopper: availableCopper(purses),
+  });
+  if (decision !== "await") return undefined;
+  return timing === "gm" ? "approval" : "unaffordable";
 }
 
 /**
@@ -112,7 +118,8 @@ async function replay(
   deps: IssueDeps,
 ): Promise<boolean> {
   const activity = activityOf(facility, entry.activityId);
-  if (!activity) return false;
+  // A stale or forged entry for another order isn't this room's to issue.
+  if (activity?.order !== entry.order) return false;
   // dnd5e changes the usage config it's given: a copy keeps the plan intact.
   const usage = structuredClone({ ...entry.config, consume: false });
   if (!(await activity.use(usage, { configure: false }, {}))) return false;
@@ -129,8 +136,10 @@ async function attempt(
   allowWait: boolean,
   deps: IssueDeps,
 ): Promise<Attempt> {
-  if (!allowWait && wouldWait(owner.character, entry, deps))
-    return "unaffordable";
+  const reason = allowWait
+    ? undefined
+    : waitReason(owner.character, entry, deps);
+  if (reason) return reason;
   if (!(await replay(facility, entry, deps))) return "refused";
   const bastion = findBastionActor(owner.character, deps.port);
   const isOneOff =

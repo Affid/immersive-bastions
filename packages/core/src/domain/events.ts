@@ -31,6 +31,11 @@ const RANGES: readonly (readonly [number, EventKind])[] = [
   [100, "treasure"],
 ];
 
+/** Whether a stored or received value names one of the DMG's events. */
+export function isEventKind(value: unknown): value is EventKind {
+  return RANGES.some(([, kind]) => kind === value);
+}
+
 /** The DMG module's Bastion Events results (docs/PLAN.md, Appendix B). */
 const DMG_RESULTS: Readonly<Record<string, EventKind>> = {
   "8eXXiniTpOA0dhE0": "all-is-well",

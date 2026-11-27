@@ -4,6 +4,7 @@ import {
   EMPTY_ROOM,
   isFull,
   MAX_QUEUE,
+  MAX_ROOMS,
   moveOrder,
   planCosts,
   readWeekPlan,
@@ -89,6 +90,23 @@ describe("readWeekPlan", () => {
 
     expect(roomOf(plan, "f1").queue).toHaveLength(MAX_QUEUE);
     expect(dropped).toBe(3);
+  });
+
+  it("reads no more rooms than a bastion could have", () => {
+    // Arrange: a forged flag with far too many rooms
+    const stored = Object.fromEntries(
+      Array.from({ length: MAX_ROOMS + 5 }, (_, i) => [
+        `room${String(i)}`,
+        { queue: [order("a")], repeat: [] },
+      ]),
+    );
+
+    // Act
+    const { plan, dropped } = readWeekPlan(stored);
+
+    // Assert
+    expect(Object.keys(plan)).toHaveLength(MAX_ROOMS);
+    expect(dropped).toBe(5);
   });
 
   it("stores a room in the shape it reads", () => {

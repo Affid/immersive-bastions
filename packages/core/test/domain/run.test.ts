@@ -89,6 +89,10 @@ describe("choicesFor", () => {
     ]);
   });
 
+  it("offers the same for a cost the GM decides", () => {
+    expect(choicesFor("approval")).toEqual(choicesFor("unaffordable"));
+  });
+
   it("offers no waiting for a refused order", () => {
     expect(choicesFor("refused")).toEqual(["retry", "skip", "remove", "stop"]);
   });

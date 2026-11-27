@@ -115,6 +115,23 @@ describe("deposit", () => {
     expect(character.system.currency).toMatchObject({ gp: 100 });
   });
 
+  it("keeps a payment the purse made while the coins were moving", async () => {
+    // Arrange: a payment takes 6 gp from the purse between the two writes
+    const { character, bastion, deps } = await setup();
+    const update = character.update.bind(character);
+    vi.spyOn(character, "update").mockImplementationOnce(async (changes) => {
+      const done = await update(changes);
+      await bastion.update({ "system.currency": coins(4) });
+      return done;
+    });
+
+    // Act
+    await deposit(character, { gp: 40 }, deps);
+
+    // Assert
+    expect(bastion.system.currency).toMatchObject({ gp: 44 });
+  });
+
   it("refuses a second deposit while the first is still moving", async () => {
     const { character, deps } = await setup();
 

@@ -47,15 +47,18 @@ export function readWeeks(value: unknown): number | undefined {
     : undefined;
 }
 
-/** Why a run stops to ask: nobody can pay, or the order was refused. */
-export type StopReason = "unaffordable" | "refused";
+/**
+ * Why a run stops to ask: nobody can pay, the GM decides each cost
+ * (setting), or the order was refused.
+ */
+export type StopReason = "unaffordable" | "approval" | "refused";
 
 export type StopChoice = "retry" | "await" | "skip" | "remove" | "stop";
 
 export function choicesFor(reason: StopReason): readonly StopChoice[] {
-  return reason === "unaffordable"
-    ? ["retry", "await", "skip", "remove", "stop"]
-    : ["retry", "skip", "remove", "stop"];
+  return reason === "refused"
+    ? ["retry", "skip", "remove", "stop"]
+    : ["retry", "await", "skip", "remove", "stop"];
 }
 
 /** Weeks an order keeps its room busy: days past its end are lost. */

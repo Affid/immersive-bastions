@@ -296,6 +296,40 @@ describe("issueOwner", () => {
     });
   });
 
+  it("asks about every cost when the GM decides each one, saying so", async () => {
+    // Arrange: plenty of coins, but the GM decides
+    const { owner, deps, queue, asked } = await setup({
+      gp: 500,
+      answers: ["skip"],
+      settings: { paymentTiming: "gm" },
+    });
+    await queue([order("a", 50)]);
+
+    // Act
+    await issueOwner(owner, 1, deps);
+
+    // Assert
+    expect(asked[0]).toMatchObject({
+      reason: "approval",
+      choices: ["retry", "await", "skip", "remove", "stop"],
+    });
+  });
+
+  it("refuses an entry whose order isn't the room's", async () => {
+    // Arrange: a forged or stale entry for another order
+    const { owner, deps, queue, asked, activity } = await setup({
+      answers: ["skip"],
+    });
+    await queue([{ ...order("a"), order: "harvest" }]);
+
+    // Act
+    await issueOwner(owner, 1, deps);
+
+    // Assert
+    expect(asked[0]?.reason).toBe("refused");
+    expect(activity.uses).toEqual([]);
+  });
+
   it("doesn't stop for a cost paid on completion", async () => {
     const { owner, deps, queue, asked } = await setup({
       gp: 0,

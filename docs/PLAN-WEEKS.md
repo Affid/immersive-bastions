@@ -224,6 +224,39 @@ shrinking the bundle (decision 12).
 | A player could edit a saved cost in their own plan.                                    | The GM sees every queued order and its cost in the preview before the run, and the caps are checked again on the GM's client. The known limit in PLAN.md 9 still applies.                                                                                                     |
 | The bundle outgrows its budget.                                                        | Decision 12: the budget goes to 150 kB in the step that first needs it. Shrinking the file is its own step later.                                                                                                                                                             |     |
 
+## Review round (after step 5)
+
+A code review and a security review, two agents given the diff. Neither
+found anything CRITICAL or HIGH. Fixed:
+
+- After playing missed weeks, "Back" kept the clock jump, so the next run
+  from the same window played as "time already passed".
+- The summary counted a cost only when created and paid in the same
+  week; it now counts each entry that becomes paid during the week
+  (a cost deferred to completion, one the GM settles).
+- A failed clock move in calendar mode left the time-passage wait to
+  reject later with nobody listening.
+- Deposit wrote a purse read before its first write; it now reads the
+  purse again just before writing it, and a failure puts the coins back
+  on top of what the character holds by then.
+- A run with no valid owner is refused; a runner failure no longer leaves
+  the window on "running"; the run window's setup follows changes like the
+  console; with "the GM decides" payments the stop says so.
+- Security: only the GM's own event cards with a known event kind count
+  in the summary; a replayed entry must match its room's order; a stored
+  plan is read up to a full queue per room and 50 rooms.
+
+Left as known limits (for PLAN.md 9):
+
+- Week plan edits are serialised per client: a player editing a room's
+  queue while the GM's run takes an order from it, on another client, can
+  overwrite the other's change.
+- A week that fails after its turn played (for example deliveries that
+  never finish) isn't in the summary card.
+- A forged plan entry can carry a different cost; the GM's client then
+  issues it at that cost. A player could already do this with their own
+  `use()`, so it's within the documented limit.
+
 ## Process
 
 One commit per step on `weeks`, with `pnpm verify` passing before each.

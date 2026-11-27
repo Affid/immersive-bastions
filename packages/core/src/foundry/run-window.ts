@@ -5,9 +5,10 @@ import {
   type Availability,
   type StopChoice,
 } from "../domain/run.ts";
-import type { ApplicationBase } from "./console-window.ts";
+import { REFRESH_MS, type ApplicationBase } from "./console-window.ts";
 import type { RunResult, Runner } from "./run-control.ts";
 import type { StopInfo } from "./run-issue.ts";
+import { throttle } from "./throttle.ts";
 import { ownerPreview, runOwners, type PreviewDeps } from "./run-preview.ts";
 import {
   doneHtml,
@@ -64,6 +65,8 @@ export interface Jump {
 export interface RunWindow {
   /** Opens the setup; after a clock jump, filled in to play the missed weeks. */
   open(jump?: Jump): void;
+  /** Draws an open setup again, at most once a second: plans and coins change. */
+  refresh(): void;
 }
 
 interface Field {
@@ -199,7 +202,12 @@ function play(store: Store, deps: RunWindowDeps): void {
       if (result.kind === "failed") deps.onError(result.error);
       store.set({ phase: { kind: "done", result } });
     })
-    .catch(deps.onError);
+    .catch((error: unknown) => {
+      deps.onError(error);
+      store.set({
+        phase: { kind: "done", result: { kind: "failed", weeks: 0, error } },
+      });
+    });
 }
 
 function wireSetup(
@@ -239,7 +247,8 @@ function wire(content: ContentLike, store: Store, deps: RunWindowDeps): void {
   content
     .querySelector("[data-ib-run='back']")
     ?.addEventListener("click", () => {
-      store.set({ phase: { kind: "setup" } });
+      // A new run from here is an ordinary one, whatever opened the window.
+      store.set({ phase: { kind: "setup" }, jump: undefined });
     });
 }
 
@@ -254,6 +263,9 @@ export function createRunWindow(
   const store = createStore(() => {
     app?.render().catch(deps.onError);
   });
+  const redraw = throttle(() => {
+    app?.render().catch(deps.onError);
+  }, REFRESH_MS);
 
   class ImmersiveBastionsRun extends Base {
     static DEFAULT_OPTIONS = windowOptions;
@@ -287,6 +299,10 @@ export function createRunWindow(
         .render({ force: true })
         .then(() => shown.bringToFront?.())
         .catch(deps.onError);
+    },
+    refresh: () => {
+      // A run draws itself as it goes; only the setup's preview goes stale.
+      if (app && store.get().phase.kind === "setup") redraw();
     },
   };
 }

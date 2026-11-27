@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { isEventKind } from "../domain/events.ts";
 import {
   AVAILABILITIES,
   presenceFor,
@@ -216,9 +217,11 @@ function listen(hooks: HookBus, session: () => Session | undefined): void {
   hooks.on("createChatMessage", (message: ChatMessageDocument) => {
     const current = session();
     if (!current || message.getFlag(MODULE_ID, FLAG.card) !== "event") return;
+    // Only the GM's own cards: a player could post one with these flags.
+    if (message.author?.isGM !== true) return;
     const uuid = message.getFlag(MODULE_ID, "actorUuid");
     const kind = message.getFlag(MODULE_ID, "event");
-    if (typeof uuid !== "string" || typeof kind !== "string") return;
+    if (typeof uuid !== "string" || !isEventKind(kind)) return;
     current.events = new Map([
       ...current.events,
       [uuid, [...(current.events.get(uuid) ?? []), kind]],
@@ -249,7 +252,8 @@ export function createRunner(deps: RunnerDeps): Runner {
       if (!deps.port.isActiveGM()) return { kind: "forbidden" };
       if (session) return { kind: "busy" };
       const weeks = readWeeks(request.weeks);
-      if (weeks === undefined) return { kind: "invalid" };
+      if (weeks === undefined || ownersOf(request, deps).length === 0)
+        return { kind: "invalid" };
       const mine: Session = { events: new Map(), passage: undefined };
       session = mine;
       try {

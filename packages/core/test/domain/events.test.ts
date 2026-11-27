@@ -8,6 +8,7 @@ import {
   resolveAttack,
   treasureFor,
   type AttackDefences,
+  isEventKind,
 } from "../../src/domain/events.ts";
 
 describe("eventForRoll", () => {
@@ -162,5 +163,14 @@ describe("treasureFor", () => {
     [100, { kind: "magic", rarity: "rare" }],
   ] as const)("reads %i", (roll, treasure) => {
     expect(treasureFor(roll)).toEqual(treasure);
+  });
+});
+
+describe("isEventKind", () => {
+  it("knows the DMG's events and nothing else", () => {
+    expect(isEventKind("treasure")).toBe(true);
+    expect(isEventKind("all-is-well")).toBe(true);
+    expect(isEventKind("dragon")).toBe(false);
+    expect(isEventKind(7)).toBe(false);
   });
 });

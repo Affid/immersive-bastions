@@ -351,6 +351,7 @@
       "stop": {
         "title": "The run stopped",
         "unaffordable": "Week {week}: {name}'s {room} can't pay {gold} gp for {label}. Deposit coins and try again, or choose what to do.",
+        "approval": "Week {week}: {name}'s {room} order {label} costs {gold} gp, and the GM decides each cost. Choose what to do: issued, it waits for payment from its card.",
         "refused": "Week {week}: {name}'s {room} couldn't issue {label}; the notice says why. Choose what to do."
       },
       "choice": {

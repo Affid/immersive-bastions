@@ -136,7 +136,10 @@ export function createConsole(env: ConsoleEnv): TurnConsole {
       place();
       listen(env, {
         place,
-        refresh: () => window?.refresh(),
+        refresh: () => {
+          window?.refresh();
+          runWindow?.refresh();
+        },
         jump: openRun,
       });
     },

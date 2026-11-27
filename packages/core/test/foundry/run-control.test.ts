@@ -93,6 +93,13 @@ async function setup(options: { calendar?: boolean } = {}) {
   };
 }
 
+/** A chat message as the module's event card would be. */
+const eventCard = (event: string, actorUuid: string, byGM: boolean) => ({
+  author: { isGM: byGM },
+  getFlag: (_scope: string, key: string) =>
+    ({ card: "event", event, actorUuid })[key],
+});
+
 describe("a run", () => {
   it("plays every week and posts one summary per character", async () => {
     // Arrange
@@ -230,17 +237,14 @@ describe("a run", () => {
     expect(result).toMatchObject({ kind: "failed", weeks: 0 });
   });
 
-  it("puts the events rolled into the summary", async () => {
-    // Arrange: an event card appears during the turn
+  it("puts the events rolled into the summary, from the GM's cards only", async () => {
+    // Arrange: an event card appears during the turn, with two forgeries
     const { runner, ui, request, deps, call, character, summaries } =
       await setup();
     vi.mocked(deps.advanceFacilities).mockImplementation(() => {
-      call("createChatMessage", {
-        getFlag: (_scope: string, key: string) =>
-          ({ card: "event", event: "treasure", actorUuid: character.uuid })[
-            key
-          ],
-      });
+      call("createChatMessage", eventCard("treasure", character.uuid, true));
+      call("createChatMessage", eventCard("treasure", character.uuid, false));
+      call("createChatMessage", eventCard("dragon", character.uuid, true));
       return Promise.resolve();
     });
 
@@ -248,9 +252,22 @@ describe("a run", () => {
     await runner.run(request({ weeks: 1 }), ui);
 
     // Assert
-    expect(JSON.stringify(summaries()[0])).toContain(
-      `${M}.events.names.treasure`,
+    const summary = JSON.stringify(summaries()[0]);
+    expect(summary.match(/events\.names\.treasure/g)).toHaveLength(1);
+    expect(summary).not.toContain("dragon");
+  });
+
+  it("refuses a run with no character to play for", async () => {
+    const { runner, ui, request } = await setup();
+
+    const result = await runner.run(
+      request({
+        owners: [{ characterUuid: "Actor.gone", availability: "present" }],
+      }),
+      ui,
     );
+
+    expect(result).toEqual({ kind: "invalid" });
   });
 
   it("in calendar mode, waits for dnd5e's days and quiets its turn reminder", async () => {

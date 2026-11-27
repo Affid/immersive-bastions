@@ -1,4 +1,5 @@
 import {
+  combine,
   planDeposit,
   type DepositRefusal,
   type DepositRequest,
@@ -47,14 +48,20 @@ async function move(
   bastion: ActorDocument,
   request: DepositRequest,
 ): Promise<DepositOutcome> {
-  const before = coinsOf(character);
-  const plan = planDeposit({ held: before, purse: coinsOf(bastion) }, request);
+  const plan = planDeposit(
+    { held: coinsOf(character), purse: coinsOf(bastion) },
+    request,
+  );
   if (plan.kind === "refused") return plan.reason;
   await character.update({ "system.currency": plan.held });
   try {
-    await bastion.update({ "system.currency": plan.purse });
+    // Read again: a payment may have changed the purse meanwhile.
+    const purse = combine(coinsOf(bastion), plan.amount, 1);
+    await bastion.update({ "system.currency": purse });
   } catch (error: unknown) {
-    await character.update({ "system.currency": before });
+    // Back on top of what the character holds now, not the old count.
+    const held = combine(coinsOf(character), plan.amount, 1);
+    await character.update({ "system.currency": held });
     throw error;
   }
   return "deposited";

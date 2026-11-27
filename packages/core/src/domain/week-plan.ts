@@ -34,6 +34,8 @@ export const EMPTY_ROOM: RoomPlan = Object.freeze({ queue: [], repeat: null });
 
 /** One-off orders a room may hold. */
 export const MAX_QUEUE = 20;
+/** Far more rooms than any bastion has; a bigger plan is a forged flag. */
+export const MAX_ROOMS = 50;
 export const MAX_LABEL = 120;
 const ID = /^[A-Za-z0-9]{1,32}$/;
 
@@ -73,8 +75,8 @@ interface Read<T> {
 function readRoom(value: Raw): Read<RoomPlan> {
   const queued = listOf(value.queue);
   const repeats = listOf(value.repeat);
-  const queue = queued.flatMap((o) => readOrder(o) ?? []);
-  const kept = queue.slice(0, MAX_QUEUE);
+  // Only a full queue's worth is read: the flag may be forged and huge.
+  const kept = queued.slice(0, MAX_QUEUE).flatMap((o) => readOrder(o) ?? []);
   const repeat = repeats.length === 1 ? (readOrder(repeats[0]) ?? null) : null;
   return {
     value: { queue: kept, repeat },
@@ -96,7 +98,7 @@ export function readWeekPlan(stored: unknown): {
   let dropped = 0;
   const rooms: [string, RoomPlan][] = [];
   for (const [key, value] of Object.entries(stored)) {
-    if (!ID.test(key) || !isRecord(value)) {
+    if (!ID.test(key) || !isRecord(value) || rooms.length >= MAX_ROOMS) {
       dropped += entriesIn(value);
       continue;
     }
