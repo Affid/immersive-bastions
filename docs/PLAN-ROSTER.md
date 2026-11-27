@@ -262,8 +262,9 @@ room.
 
 ## 8. Risks
 
-- Size: the bundle is 159 kB of a 200 kB budget. This step should add
-  about 25 kB; I'll ask before going over.
+- Size: the bundle was 159 kB of a 200 kB budget. The roster window took
+  it to 183 kB; the owner raised the budget to 225 kB for this step
+  (2026-11-27). Shrinking stays a separate step (PLAN.md 13, item 18).
 - Copying actors from `dnd5e.actors24` depends on dnd5e keeping those ids.
   A missing source is reported and skipped, never guessed.
 - Raising the Menagerie's `defenders.max` changes the character's copy of
