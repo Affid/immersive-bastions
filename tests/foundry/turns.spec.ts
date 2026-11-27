@@ -53,6 +53,11 @@ test.beforeAll(async ({ browser }) => {
     gm.page,
     `${CLEAN}
     // dnd5e shows the Bastion tab only with bastions switched on.
+    // Every die rolls 1 on this page, so each Bastion Event is "All is
+    // well": an Attack or Lost Hirelings would shut the Library and make
+    // dnd5e refuse the orders these tests issue.
+    globalThis.__e2eUniform ??= CONFIG.Dice.randomUniform;
+    CONFIG.Dice.randomUniform = () => 0.001;
     const config = game.settings.get("dnd5e", "bastionConfiguration");
     const plain = config.toObject?.() ?? config;
     if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
@@ -68,7 +73,11 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  await evaluate(gm.page, CLEAN);
+  await evaluate(
+    gm.page,
+    `${CLEAN}
+    if (globalThis.__e2eUniform) CONFIG.Dice.randomUniform = globalThis.__e2eUniform;`,
+  );
   await gm.close();
 });
 
