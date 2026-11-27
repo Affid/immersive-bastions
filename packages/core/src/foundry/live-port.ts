@@ -34,6 +34,41 @@ interface FoundryGlobals {
   ChatMessage: { implementation: { create(data: object): Promise<unknown> } };
 }
 
+function staffOf(g: FoundryGlobals, character: ActorDocument): ActorDocument[] {
+  return g.game.actors.filter(
+    (a) =>
+      a.type === "npc" &&
+      (a as unknown as ActorDocument).getFlag(
+        "immersive-bastions",
+        "ownerUuid",
+      ) === character.uuid,
+  ) as ActorDocument[];
+}
+
+async function roll(
+  g: FoundryGlobals,
+  formula: string,
+): Promise<{ total: number; dice: number[] }> {
+  // Never prompt for manual dice in the middle of a turn.
+  const rolled = await new g.Roll(formula).evaluate({
+    allowInteractive: false,
+  });
+  return {
+    total: rolled.total,
+    dice: rolled.dice.flatMap((d) => d.results.map((r) => r.result)),
+  };
+}
+
+const DEFAULT_TURN_DAYS = 7;
+
+function turnDays(g: FoundryGlobals): number {
+  const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
+    { duration?: unknown } | undefined;
+  return typeof config?.duration === "number" && config.duration > 0
+    ? config.duration
+    : DEFAULT_TURN_DAYS;
+}
+
 /** The port over the running Foundry. */
 export function livePort(): FoundryPort {
   const g = globalThis as unknown as FoundryGlobals;
@@ -48,6 +83,7 @@ export function livePort(): FoundryPort {
       }
     },
     getActor: (id) => g.game.actors.get(id) as ActorDocument | undefined,
+    staffOf: (character) => staffOf(g, character),
     characters: () =>
       g.game.actors.filter((a) => a.type === "character") as ActorDocument[],
     createActor: async (data) =>
@@ -63,24 +99,9 @@ export function livePort(): FoundryPort {
     isActiveGM: () => g.game.user.isActiveGM,
     userId: () => g.game.user.id,
     randomId: () => g.foundry.utils.randomID(),
-    roll: async (formula) => {
-      // Never prompt for manual dice in the middle of a turn.
-      const rolled = await new g.Roll(formula).evaluate({
-        allowInteractive: false,
-      });
-      return {
-        total: rolled.total,
-        dice: rolled.dice.flatMap((d) => d.results.map((r) => r.result)),
-      };
-    },
+    roll: (formula) => roll(g, formula),
     randomIndex: (count) => Math.floor(g.CONFIG.Dice.randomUniform() * count),
     now: () => Date.now(),
-    turnDays: () => {
-      const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
-        { duration?: unknown } | undefined;
-      return typeof config?.duration === "number" && config.duration > 0
-        ? config.duration
-        : 7;
-    },
+    turnDays: () => turnDays(g),
   };
 }

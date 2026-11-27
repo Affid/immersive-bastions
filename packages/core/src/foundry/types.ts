@@ -13,6 +13,7 @@ export interface FlagDocument {
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
   unsetFlag(scope: string, key: string): Promise<unknown>;
   update(data: object, options?: object): Promise<unknown>;
+  delete?(): Promise<unknown>;
 }
 
 export interface FacilitySystem {

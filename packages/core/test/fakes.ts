@@ -106,6 +106,12 @@ export class FakeItem extends FakeDocument implements ItemDocument {
       : `Item.${this.id}`;
   }
 
+  delete(): Promise<this> {
+    if (this.parent)
+      this.parent.items.all.splice(this.parent.items.all.indexOf(this), 1);
+    return Promise.resolve(this);
+  }
+
   toObject(): Data {
     return structuredClone({
       _id: this.id,
@@ -151,6 +157,13 @@ export class FakeActor extends FakeDocument implements ActorDocument {
 
   get uuid(): string {
     return `Actor.${this.id}`;
+  }
+
+  deleted = false;
+
+  delete(): Promise<this> {
+    this.deleted = true;
+    return Promise.resolve(this);
   }
 
   addItem(data: Data): FakeItem {
@@ -213,6 +226,12 @@ export function fakeWorld(): FakeWorld {
     fromUuidSync: (uuid) => world.documents.get(uuid),
     getActor: (id) => world.actors.find((a) => a.id === id),
     characters: () => world.actors.filter((a) => a.type === "character"),
+    staffOf: (character) =>
+      world.actors.filter(
+        (a) =>
+          a.type === "npc" &&
+          a.getFlag("immersive-bastions", "ownerUuid") === character.uuid,
+      ),
     createActor: (data) => {
       const actor = new FakeActor(data as Data);
       world.actors.push(actor);

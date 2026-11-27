@@ -84,3 +84,43 @@ test("a new Smithy gets its hirelings, and a Barrack's recruit order its defende
   );
   expect(gm.errors).toEqual([]);
 });
+
+test("deleting a facility keeps its goods and releases its hirelings", async () => {
+  // Arrange: a Smithy with hirelings and a sword in its storage
+  const ids = await evaluate<{
+    heroId: string;
+    smithyId: string;
+    hirelings: string[];
+  }>(
+    gm.page,
+    `const hero = await Actor.create({ name: "E2E Staff Keeper", type: "character" });
+     const [smithy] = await hero.createEmbeddedDocuments("Item", [
+       { name: "E2E Staff Forge", type: "facility", system: { type: { value: "special", subtype: "smithy" }, order: "craft", building: { built: true }, hirelings: { max: 2 } } },
+     ]);
+     for (let i = 0; i < 30 && smithy.system.hirelings.value.length < 2; i++) await new Promise((r) => setTimeout(r, 200));
+     const storage = game.actors.get(hero.getFlag("${M}", "bastionActor"));
+     const room = storage.items.find((i) => i.type === "container" && i.getFlag("${M}", "facilityUuid") === smithy.uuid);
+     await storage.createEmbeddedDocuments("Item", [{ name: "E2E Staff Sword", type: "weapon", system: { container: room.id } }]);
+     return { heroId: hero.id, smithyId: smithy.id, hirelings: [...smithy.system.hirelings.value] };`,
+  );
+  expect(ids.hirelings).toHaveLength(2);
+
+  // Act
+  await evaluate(
+    gm.page,
+    `await game.actors.get(arg.heroId).items.get(arg.smithyId).delete();`,
+    ids,
+  );
+
+  // Assert
+  await waitFor(
+    gm.page,
+    `const hero = game.actors.get(arg.heroId);
+     const storage = game.actors.get(hero.getFlag("${M}", "bastionActor"));
+     const sword = storage.items.find((i) => i.name === "E2E Staff Sword");
+     const general = storage.items.find((i) => i.getFlag("${M}", "general"));
+     const gone = arg.hirelings.every((uuid) => !fromUuidSync(uuid));
+     return sword?.system.container === general?.id && gone;`,
+    ids,
+  );
+});

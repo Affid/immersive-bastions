@@ -13,6 +13,8 @@ export interface FoundryPort {
   getActor(id: string): ActorDocument | undefined;
   /** World actors of the character type. */
   characters(): readonly ActorDocument[];
+  /** The module's staff actors (hirelings, defenders) of a character. */
+  staffOf(character: ActorDocument): readonly ActorDocument[];
   createActor(data: object): Promise<ActorDocument>;
   createChatMessage(data: object): Promise<unknown>;
   notify(level: "info" | "warn" | "error", message: string): void;

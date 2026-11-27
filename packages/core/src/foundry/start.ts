@@ -20,6 +20,7 @@ import {
   type HookBus,
 } from "./completions.ts";
 import { rollBastionEvent } from "./bastion-events.ts";
+import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks } from "./orders.ts";
 import { installRegionBinding } from "./region-binding.ts";
@@ -176,9 +177,21 @@ function listenForDocuments(env: StartEnv): void {
     "updateActor",
     (actor: ActorDocument, changes: { ownership?: unknown }) => {
       if (changes.ownership === undefined || actor.type !== "character") return;
-      if (port.isActiveGM()) syncOwnership(actor, port).catch(onError);
+      if (!port.isActiveGM()) return;
+      syncOwnership(actor, port).catch(onError);
+      syncStaffOwnership(actor, port.staffOf(actor)).catch(onError);
     },
   );
+  hooks.on("deleteItem", (item: ItemDocument) => {
+    const character = item.parent;
+    if (
+      !isFacility(item) ||
+      character?.type !== "character" ||
+      !port.isActiveGM()
+    )
+      return;
+    onFacilityDeleted(character, item, port).catch(onError);
+  });
 }
 
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
