@@ -1,0 +1,16 @@
+{
+  "name": "@immersive-bastions/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Immersive Bastions: 2024 DMG bastions for dnd5e, with less bookkeeping and rooms on your own maps.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "immersiveBastions": {
+    "entryBudgetBytes": 4000
+  }
+}

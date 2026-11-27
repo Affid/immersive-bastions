@@ -1,0 +1,101 @@
+// Helpers for the end-to-end tests in this project's Foundry world: each
+// user joins in a browser context of their own and reads the core
+// through `game.modules.get("immersive-bastions").api`.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Browser, Page } from "@playwright/test";
+import { loadFoundryEnv } from "../../scripts/foundry/env.ts";
+import { joinAs } from "../../scripts/foundry/session.ts";
+
+const env = loadFoundryEnv();
+export const FOUNDRY_URL = env.url;
+
+/** The version the build stamped into a package's module.json. */
+export function builtVersion(packageDir: string): string {
+  const manifest = join(
+    import.meta.dirname,
+    "..",
+    "..",
+    "packages",
+    packageDir,
+    "dist",
+    "module.json",
+  );
+  try {
+    return (JSON.parse(readFileSync(manifest, "utf8")) as { version: string })
+      .version;
+  } catch (error: unknown) {
+    throw new Error(`No built ${manifest}: run pnpm build first`, {
+      cause: error,
+    });
+  }
+}
+
+/** What a user's page shows of the core and of Foundry. */
+export interface CoreSeen {
+  readonly active: boolean;
+  readonly version: unknown;
+  readonly frozen: boolean;
+  readonly phase: unknown;
+  /** Foundry's own `game.user.isGM`. */
+  readonly isGM: unknown;
+}
+
+export interface Visitor {
+  readonly page: Page;
+  /** Console errors and page errors since the user joined: none expected. */
+  readonly errors: readonly string[];
+  core(): Promise<CoreSeen>;
+  close(): Promise<void>;
+}
+
+function readCore(page: Page): Promise<CoreSeen> {
+  return page.evaluate(() => {
+    interface Api {
+      readonly version?: unknown;
+      readonly state?: { get(): { readonly phase?: unknown } };
+    }
+    const g = globalThis as unknown as {
+      game: {
+        user?: { isGM?: unknown };
+        modules: {
+          get(id: string): { active: boolean; api?: Api } | undefined;
+        };
+      };
+    };
+    const mod = g.game.modules.get("immersive-bastions");
+    return {
+      active: mod?.active ?? false,
+      version: mod?.api?.version,
+      frozen: mod?.api !== undefined && Object.isFrozen(mod.api),
+      phase: mod?.api?.state?.get().phase,
+      isGM: g.game.user?.isGM,
+    };
+  });
+}
+
+/** Joins the world as `name`, then loads it again with errors recorded. */
+export async function joinWorld(
+  browser: Browser,
+  name: string,
+): Promise<Visitor> {
+  const page = await joinAs(browser, FOUNDRY_URL, {
+    name,
+    password: env.userPassword,
+  });
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => errors.push(`page: ${error.message}`));
+  await page.reload();
+  await page.waitForFunction(
+    () => (globalThis as { game?: { ready?: boolean } }).game?.ready === true,
+  );
+  return {
+    page,
+    errors,
+    core: () => readCore(page),
+    close: () => page.context().close(),
+  };
+}

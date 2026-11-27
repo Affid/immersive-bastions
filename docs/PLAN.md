@@ -26,16 +26,16 @@ A Foundry VTT module for the dnd5e system that makes 2024 DMG Bastions pleasant 
 
 ## 3. Landscape (checked 2026-11-26)
 
-| Module | What it covers | Overlap with us |
-|---|---|---|
-| Tidy 5e Group Sheet | Party facilities and orders table, its own turn advance, Maintain selection, "complete order", occupant tools, rolls the DMG events table | Large; needs explicit integration (8.11) |
-| Calendaria | Advances bastions on day change; replaces `confirmAdvance` on the instance | Turn detection (8.1) |
-| Indy Ventures | Venture profit/loss, shared party bastion; replaces `advanceAllBastions` on the instance | Turn detection, card processing |
-| Camp (theripper93) | Draw rooms on a scene, pay, build, upgrade. System-agnostic, Patreon early access, v14 | Map building, not dnd5e orders |
-| Dxcufgb's Player Bastions | Generates a battle map from 69 buildings. v13 | Generates art |
-| Shared Bastion | Multi-owner bastion sheet, v14 | Party bastion, no map |
-| Tim's QoL | Auto-advance for Barracks and Storehouse | Turn processing |
-| Tom Cartos / MAD Cartographer | Modular room tiles | None; pairs well with us |
+| Module                        | What it covers                                                                                                                            | Overlap with us                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Tidy 5e Group Sheet           | Party facilities and orders table, its own turn advance, Maintain selection, "complete order", occupant tools, rolls the DMG events table | Large; needs explicit integration (8.11) |
+| Calendaria                    | Advances bastions on day change; replaces `confirmAdvance` on the instance                                                                | Turn detection (8.1)                     |
+| Indy Ventures                 | Venture profit/loss, shared party bastion; replaces `advanceAllBastions` on the instance                                                  | Turn detection, card processing          |
+| Camp (theripper93)            | Draw rooms on a scene, pay, build, upgrade. System-agnostic, Patreon early access, v14                                                    | Map building, not dnd5e orders           |
+| Dxcufgb's Player Bastions     | Generates a battle map from 69 buildings. v13                                                                                             | Generates art                            |
+| Shared Bastion                | Multi-owner bastion sheet, v14                                                                                                            | Party bastion, no map                    |
+| Tim's QoL                     | Auto-advance for Barracks and Storehouse                                                                                                  | Turn processing                          |
+| Tom Cartos / MAD Cartographer | Modular room tiles                                                                                                                        | None; pairs well with us                 |
 
 Position: dnd5e-native orders, the table's own maps, and the bookkeeping done for you.
 
@@ -241,19 +241,22 @@ For downtime and travel, the GM opens "Play through weeks" and picks how many. T
 ### 8.2 Payment and ledger
 
 Settings:
+
 - When to pay: on issue (default), on completion, or GM decides per order.
 - Strict debt (default off).
 - Players may edit costs (default off).
 
 Which orders allow pay on completion:
-| Order | Pay on completion allowed? | Cancel and refund |
-|---|---|---|
-| Craft, harvest, priced recruit | Yes | Refund if cancelled before completion; clear `craft.item` |
-| Build, enlarge | No: on issue or GM decides | Special enlarge is instant, so no refund; basic build or enlarge: GM decides |
-| Trade purchase | No: on issue or GM decides | Refund before completion; clear `trade.pending` |
-| Trade sale | Nothing to pay | Cancelling restores livestock sold at issue time |
+
+| Order                          | Pay on completion allowed? | Cancel and refund                                                            |
+| ------------------------------ | -------------------------- | ---------------------------------------------------------------------------- |
+| Craft, harvest, priced recruit | Yes                        | Refund if cancelled before completion; clear `craft.item`                    |
+| Build, enlarge                 | No: on issue or GM decides | Special enlarge is instant, so no refund; basic build or enlarge: GM decides |
+| Trade purchase                 | No: on issue or GM decides | Refund before completion; clear `trade.pending`                              |
+| Trade sale                     | Nothing to pay             | Cancelling restores livestock sold at issue time                             |
 
 Flow:
+
 - Order dialog: a subclass of `OrderUsageDialog`, swapped in from `dnd5e.preUseActivity`.
   - Shows the cost, a payer picker, and the payer's available funds with the balance afterwards.
   - Payers: the owner character's own coins and its bastion purse. Players can't pay from another player's character; that player gives them the money first. Paying from the party group actor is a setting, default off. The GM can pick any actor.
@@ -312,14 +315,14 @@ Flow:
 
 Recipes are keyed by `system.type.subtype` and order, with the identifier as a fallback for setting-book facilities, plus a GM mapping.
 
-| Recipe | Facilities | Behaviour |
-|---|---|---|
-| Lore | Library, Archive, Pub, Trophy Room | The question is captured at order time. A journal page is created in the bastion's journal with status "awaiting GM", plus a GM to-do. The player is notified when answered. |
-| Benefit | Training Area, Meditation Chamber (Fortify Self), Theater, Pub drink | An Active Effect with dnd5e/v14 expiry events. Verify automatic expiry in v14. |
-| Rest-triggered | Charms (Arcane Study, Observatory, Sanctum, Sanctuary, Reliquary), Workshop and Sacristy passives, Sanctum and Demiplane temporary HP | `dnd5e.restCompleted` while the owner isn't away. Grants the charm or temporary HP. Check the DMG module's facility items for existing activities first. |
-| Gold table | Gaming Hall | Rolled automatically; gold goes into the purse. |
-| Service | Teleportation Circle, Guildhall | A GM to-do with a timer. |
-| Mode or cycle | Garden (switched by the native `change` order, applied on completion), Pub drink, Training Area trainer, Theater stages | Modes in the room window |
+| Recipe         | Facilities                                                                                                                            | Behaviour                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lore           | Library, Archive, Pub, Trophy Room                                                                                                    | The question is captured at order time. A journal page is created in the bastion's journal with status "awaiting GM", plus a GM to-do. The player is notified when answered. |
+| Benefit        | Training Area, Meditation Chamber (Fortify Self), Theater, Pub drink                                                                  | An Active Effect with dnd5e/v14 expiry events. Verify automatic expiry in v14.                                                                                               |
+| Rest-triggered | Charms (Arcane Study, Observatory, Sanctum, Sanctuary, Reliquary), Workshop and Sacristy passives, Sanctum and Demiplane temporary HP | `dnd5e.restCompleted` while the owner isn't away. Grants the charm or temporary HP. Check the DMG module's facility items for existing activities first.                     |
+| Gold table     | Gaming Hall                                                                                                                           | Rolled automatically; gold goes into the purse.                                                                                                                              |
+| Service        | Teleportation Circle, Guildhall                                                                                                       | A GM to-do with a timer.                                                                                                                                                     |
+| Mode or cycle  | Garden (switched by the native `change` order, applied on completion), Pub drink, Training Area trainer, Theater stages               | Modes in the room window                                                                                                                                                     |
 
 - Meditation Chamber "Inner Peace" (roll the next event twice) is handled in 8.7.
 - Two orders at once (Vast Garden) is unsupported in v1, and documented.
@@ -390,13 +393,13 @@ Recipes are keyed by `system.type.subtype` and order, with the identifier as a f
 
 ### 8.11 Integration matrix
 
-| Module | Risk | Handling |
-|---|---|---|
-| Tidy 5e | Its group advance takes a one-time Maintain selection, which isn't stored. For those characters it posts a chat line, rolls the DMG events table, and skips advancing them, so their work pauses. Its "complete order" calls `advanceTurn` | Setting "Follow Tidy's Maintain" (default on when Tidy is active): detect its event roll for the character, mark the turn as Maintain, and apply our event effects to Tidy's result instead of rolling again. Work pauses that turn, as Tidy intends. Propose a small hook upstream to replace the detection. The completion wrapper covers "complete order" |
-| Calendaria | Replaces `confirmAdvance`; turn on each day change | Wrap the instance after Calendaria; test both load orders; per-day turns are de-duplicated by world time |
-| Indy Ventures | Replaces `advanceAllBastions`; processes turn cards | Detect it; defer card processing for venture facilities |
-| Tim's QoL | Advances Barracks and Storehouse | Detect it; warn about double-advancing |
-| DMG module | Facility items, events table | Use if present; fall back otherwise (8.12) |
+| Module        | Risk                                                                                                                                                                                                                                       | Handling                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tidy 5e       | Its group advance takes a one-time Maintain selection, which isn't stored. For those characters it posts a chat line, rolls the DMG events table, and skips advancing them, so their work pauses. Its "complete order" calls `advanceTurn` | Setting "Follow Tidy's Maintain" (default on when Tidy is active): detect its event roll for the character, mark the turn as Maintain, and apply our event effects to Tidy's result instead of rolling again. Work pauses that turn, as Tidy intends. Propose a small hook upstream to replace the detection. The completion wrapper covers "complete order" |
+| Calendaria    | Replaces `confirmAdvance`; turn on each day change                                                                                                                                                                                         | Wrap the instance after Calendaria; test both load orders; per-day turns are de-duplicated by world time                                                                                                                                                                                                                                                     |
+| Indy Ventures | Replaces `advanceAllBastions`; processes turn cards                                                                                                                                                                                        | Detect it; defer card processing for venture facilities                                                                                                                                                                                                                                                                                                      |
+| Tim's QoL     | Advances Barracks and Storehouse                                                                                                                                                                                                           | Detect it; warn about double-advancing                                                                                                                                                                                                                                                                                                                       |
+| DMG module    | Facility items, events table                                                                                                                                                                                                               | Use if present; fall back otherwise (8.12)                                                                                                                                                                                                                                                                                                                   |
 
 ### 8.12 Without the DMG module
 
@@ -415,19 +418,19 @@ The local development Foundry (`~/foundry/data`) has dnd5e but not the DMG modul
 
 Presets set everything at once, and each setting can still be changed individually afterwards:
 
-| Setting | By the book | Light touch |
-|---|---|---|
-| When to pay | On issue | GM decides |
-| Strict debt | On | Off |
-| Players may edit costs | Off | Off |
-| Crafting caps | On | On |
-| Auto-Maintain when undecided | On, rolls events | On, no event roll |
-| Orders continue during Maintain | Yes | Yes |
-| Confirm event effects | Yes | Yes |
-| Neglect | On | Off |
-| Delivery | Bastion storage | Bastion storage |
-| Presence rule for storage | On | Off |
-| Auto-staffing | On | On |
+| Setting                         | By the book      | Light touch       |
+| ------------------------------- | ---------------- | ----------------- |
+| When to pay                     | On issue         | GM decides        |
+| Strict debt                     | On               | Off               |
+| Players may edit costs          | Off              | Off               |
+| Crafting caps                   | On               | On                |
+| Auto-Maintain when undecided    | On, rolls events | On, no event roll |
+| Orders continue during Maintain | Yes              | Yes               |
+| Confirm event effects           | Yes              | Yes               |
+| Neglect                         | On               | Off               |
+| Delivery                        | Bastion storage  | Bastion storage   |
+| Presence rule for storage       | On               | Off               |
+| Auto-staffing                   | On               | On                |
 
 Plus: name source, portrait folder, overlay visibility, history length, event table source, follow Tidy's Maintain, pay from the party group (off).
 
@@ -503,55 +506,55 @@ Still open:
 
 Summarised from the 2024 DMG. "Benefit" means a temporary effect on a character.
 
-| Facility | Lvl | Orders | Produces |
-|---|---|---|---|
-| Arcane Study | 5 | Craft | Arcane focus, book (10 gp), arcana magic items (Common/Uncommon, 9+); Identify charm after a long rest |
-| Archive | 13 | Research | Lore (Legend Lore style); reference books (passive) |
-| Armory | 5 | Trade | Stock for defenders: 100 gp + 100 per defender (halved with a Smithy); d8 instead of d6; used up by an attack |
-| Barrack | 5 | Recruit | Up to 4 defenders per order, free; capacity 12 or 25 |
-| Demiplane | 17 | Empower | Temporary HP after long rests; fabricate objects up to 5 gp |
-| Gaming Hall | 9 | Trade | Gold from a d100 table after 7 days |
-| Garden | 5 | Harvest | By type: decorative goods, rations, healer's kits or a potion, antitoxin or poison; 21-day type change |
-| Greenhouse | 9 | Harvest | Greater healing potion or one of four poisons; daily restoration fruit |
-| Guildhall | 17 | Recruit | Guild assignments: items, gold or services |
-| Laboratory | 9 | Craft | Alchemist's supplies items; three poisons (half price) |
-| Library | 5 | Research | Lore: up to three facts |
-| Meditation Chamber | 13 | Empower | Inner Peace (event rolled twice) or Fortify Self (advantage on two saves for 7 days; owner must stay) |
-| Menagerie | 13 | Recruit | Creatures from a price table; count as defenders |
-| Observatory | 13 | Empower | 50% chance of a charm; Contact Other Plane charm |
-| Pub | 13 | Research | Information gathering; magical drink on tap (24 hours) |
-| Reliquary | 13 | Harvest | Talisman replacing components up to 1,000 gp; Greater Restoration charm |
-| Sacristy | 9 | Craft | Holy water (up to 500 gp extra), relic magic items; spell slot refresh after a short rest |
-| Sanctuary | 5 | Craft | Sacred focus (free); Healing Word charm |
-| Sanctum | 17 | Empower | Temporary HP after long rests; Heal charm |
-| Scriptorium | 9 | Craft | Book replicas, spell scrolls (Cleric/Wizard, level 3 or lower), paperwork (1 gp per copy) |
-| Smithy | 5 | Craft | Smith's Tools items; armament magic items (Common/Uncommon, 9+) |
-| Stable | 9 | Trade | Buy and sell animals (sale premium 20 to 100%) |
-| Storehouse | 5 | Trade | Buy goods (500 to 5,000 gp limit by level), sell at a 10 to 100% premium |
-| Teleportation Circle | 9 | Recruit | Visiting caster (50%) who casts one Wizard spell (level 4, or 8 at 17+) within 14 days |
-| Theater | 9 | Empower | 14-day rehearsal, then Theater dice for contributors |
-| Training Area | 9 | Empower | 7-day benefit from one of five trainer types |
-| Trophy Room | 9 | Research | Lore, or a 50% chance of a Common implement magic item |
-| War Room | 17 | Recruit | Lieutenants (Veteran Warriors) and soldiers (Guards), 1 gp per day upkeep per guard and horse |
-| Workshop | 5 | Craft | Items from the chosen tools; implement magic items (Common/Uncommon, 9+); Heroic Inspiration after a short rest |
+| Facility             | Lvl | Orders   | Produces                                                                                                        |
+| -------------------- | --- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| Arcane Study         | 5   | Craft    | Arcane focus, book (10 gp), arcana magic items (Common/Uncommon, 9+); Identify charm after a long rest          |
+| Archive              | 13  | Research | Lore (Legend Lore style); reference books (passive)                                                             |
+| Armory               | 5   | Trade    | Stock for defenders: 100 gp + 100 per defender (halved with a Smithy); d8 instead of d6; used up by an attack   |
+| Barrack              | 5   | Recruit  | Up to 4 defenders per order, free; capacity 12 or 25                                                            |
+| Demiplane            | 17  | Empower  | Temporary HP after long rests; fabricate objects up to 5 gp                                                     |
+| Gaming Hall          | 9   | Trade    | Gold from a d100 table after 7 days                                                                             |
+| Garden               | 5   | Harvest  | By type: decorative goods, rations, healer's kits or a potion, antitoxin or poison; 21-day type change          |
+| Greenhouse           | 9   | Harvest  | Greater healing potion or one of four poisons; daily restoration fruit                                          |
+| Guildhall            | 17  | Recruit  | Guild assignments: items, gold or services                                                                      |
+| Laboratory           | 9   | Craft    | Alchemist's supplies items; three poisons (half price)                                                          |
+| Library              | 5   | Research | Lore: up to three facts                                                                                         |
+| Meditation Chamber   | 13  | Empower  | Inner Peace (event rolled twice) or Fortify Self (advantage on two saves for 7 days; owner must stay)           |
+| Menagerie            | 13  | Recruit  | Creatures from a price table; count as defenders                                                                |
+| Observatory          | 13  | Empower  | 50% chance of a charm; Contact Other Plane charm                                                                |
+| Pub                  | 13  | Research | Information gathering; magical drink on tap (24 hours)                                                          |
+| Reliquary            | 13  | Harvest  | Talisman replacing components up to 1,000 gp; Greater Restoration charm                                         |
+| Sacristy             | 9   | Craft    | Holy water (up to 500 gp extra), relic magic items; spell slot refresh after a short rest                       |
+| Sanctuary            | 5   | Craft    | Sacred focus (free); Healing Word charm                                                                         |
+| Sanctum              | 17  | Empower  | Temporary HP after long rests; Heal charm                                                                       |
+| Scriptorium          | 9   | Craft    | Book replicas, spell scrolls (Cleric/Wizard, level 3 or lower), paperwork (1 gp per copy)                       |
+| Smithy               | 5   | Craft    | Smith's Tools items; armament magic items (Common/Uncommon, 9+)                                                 |
+| Stable               | 9   | Trade    | Buy and sell animals (sale premium 20 to 100%)                                                                  |
+| Storehouse           | 5   | Trade    | Buy goods (500 to 5,000 gp limit by level), sell at a 10 to 100% premium                                        |
+| Teleportation Circle | 9   | Recruit  | Visiting caster (50%) who casts one Wizard spell (level 4, or 8 at 17+) within 14 days                          |
+| Theater              | 9   | Empower  | 14-day rehearsal, then Theater dice for contributors                                                            |
+| Training Area        | 9   | Empower  | 7-day benefit from one of five trainer types                                                                    |
+| Trophy Room          | 9   | Research | Lore, or a 50% chance of a Common implement magic item                                                          |
+| War Room             | 17  | Recruit  | Lieutenants (Veteran Warriors) and soldiers (Guards), 1 gp per day upkeep per guard and horse                   |
+| Workshop             | 5   | Craft    | Items from the chosen tools; implement magic items (Common/Uncommon, 9+); Heroic Inspiration after a short rest |
 
 ## Appendix B: Bastion Events table result ids (DMG module 3.0.0)
 
 Ids and ranges only; the text stays in the DMG module.
 
-| Range | Result id | Event |
-|---|---|---|
-| 1-50 | `8eXXiniTpOA0dhE0` | All is well |
-| 51-55 | `RbfXBaEb7ttisG9J` | Attack |
-| 56-58 | `qmWPv5JiAyAuuF4p` | Criminal hireling |
-| 59-63 | `iMVQIjdVhzmHuGUn` | Extraordinary opportunity |
-| 64-72 | `9EJ250iFGgJyQLUA` | Friendly visitors |
-| 73-76 | `pwHbkND92UL50Pws` | Guest |
-| 77-79 | `zFIGkhzzUt42WHt4` | Lost hirelings |
-| 80-83 | `1Er6BFvpr8WKuj16` | Magical discovery |
-| 84-91 | `MFiSNlGoQ1Q0hdba` | Refugees |
-| 92-98 | `XxwxOAbEy08rpTdy` | Request for aid |
-| 99-100 | `cortaVJmhSc3EiHv` | Treasure |
+| Range  | Result id          | Event                     |
+| ------ | ------------------ | ------------------------- |
+| 1-50   | `8eXXiniTpOA0dhE0` | All is well               |
+| 51-55  | `RbfXBaEb7ttisG9J` | Attack                    |
+| 56-58  | `qmWPv5JiAyAuuF4p` | Criminal hireling         |
+| 59-63  | `iMVQIjdVhzmHuGUn` | Extraordinary opportunity |
+| 64-72  | `9EJ250iFGgJyQLUA` | Friendly visitors         |
+| 73-76  | `pwHbkND92UL50Pws` | Guest                     |
+| 77-79  | `zFIGkhzzUt42WHt4` | Lost hirelings            |
+| 80-83  | `1Er6BFvpr8WKuj16` | Magical discovery         |
+| 84-91  | `MFiSNlGoQ1Q0hdba` | Refugees                  |
+| 92-98  | `XxwxOAbEy08rpTdy` | Request for aid           |
+| 99-100 | `cortaVJmhSc3EiHv` | Treasure                  |
 
 ## 16. Changes
 
@@ -614,6 +617,6 @@ Ids and ranges only; the text stays in the DMG module.
 
 Updated as each step lands. Branch names are local; nothing is pushed.
 
-| Date | Step | Branch | State |
-|---|---|---|---|
-| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module | `main` | Done |
+| Date       | Step                                                                                                   | Branch | State |
+| ---------- | ------------------------------------------------------------------------------------------------------ | ------ | ----- |
+| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module | `main` | Done  |

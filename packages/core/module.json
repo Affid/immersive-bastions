@@ -1,0 +1,38 @@
+{
+  "id": "immersive-bastions",
+  "title": "Immersive Bastions",
+  "description": "2024 DMG bastions for the dnd5e system with less bookkeeping: payments, order results delivered to each room, staff and events handled for you, and rooms on your own maps that show what they are doing.",
+  "authors": [
+    {
+      "name": "Andrei Fedorov",
+      "url": "https://github.com/Affid"
+    }
+  ],
+  "url": "https://github.com/Affid/immersive-bastions",
+  "bugs": "https://github.com/Affid/immersive-bastions/issues",
+  "license": "LICENSE",
+  "compatibility": {
+    "minimum": "14.367",
+    "verified": "14.370"
+  },
+  "esmodules": ["immersive-bastions.js"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.1.0",
+          "verified": "6.1.2"
+        }
+      }
+    ]
+  }
+}

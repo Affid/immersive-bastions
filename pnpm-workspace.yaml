@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+
+# Refuse any version, direct or indirect, published less than 7 days ago
+# (in minutes). Most hijacked npm releases are pulled within that time.
+# An urgent fix can be let through by name in minimumReleaseAgeExclude.
+minimumReleaseAge: 10080
