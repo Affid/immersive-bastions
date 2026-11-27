@@ -7,6 +7,29 @@ import type { ActorDocument, ChatMessageDocument } from "./types.ts";
 
 const DMG_TABLES = "dnd-dungeon-masters-guide.tables";
 
+/** What the crafting limits read from a compendium item without loading it. */
+const INDEX_FIELDS: readonly string[] = [
+  "system.rarity",
+  "system.properties",
+  "system.type.value",
+  "flags.dnd5e.spellLevel",
+];
+
+/**
+ * Adds fields to Foundry's compendium index, so a compendium item picked
+ * for a craft order can be checked before it is loaded; called at `init`.
+ */
+export function extendCompendiumIndex(): void {
+  const config = (
+    globalThis as unknown as {
+      CONFIG: { Item: { compendiumIndexFields: string[] } };
+    }
+  ).CONFIG;
+  const fields = config.Item.compendiumIndexFields;
+  for (const field of INDEX_FIELDS)
+    if (!fields.includes(field)) fields.push(field);
+}
+
 interface TableDocument {
   readonly name: string;
   readonly results: {

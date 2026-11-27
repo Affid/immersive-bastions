@@ -60,6 +60,20 @@ describe("planCompletion", () => {
     });
   });
 
+  it("locks owed items even when results would stay in chat", () => {
+    const owed = createEntry({
+      id: "e1",
+      facilityId: "smithy",
+      source: "order",
+      order: "craft",
+      amountGp: 200,
+      status: "locked",
+      createdAt: 1,
+    });
+
+    expect(planCompletion(done, { target: "chat", owed }).kind).toBe("lock");
+  });
+
   it("has nothing to do for an order without results", () => {
     expect(
       planCompletion(

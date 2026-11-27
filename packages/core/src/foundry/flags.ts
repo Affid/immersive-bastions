@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import type { LockedBatch } from "../domain/completion.ts";
-import type { Ledger, LedgerEntry } from "../domain/ledger.ts";
+import type { ItemResult, LockedBatch } from "../domain/completion.ts";
+import type { Ledger, LedgerEntry, LedgerStatus } from "../domain/ledger.ts";
 import { START_TURN, type TurnState } from "../domain/turns.ts";
 import type { FlagDocument } from "./types.ts";
 
@@ -21,6 +21,8 @@ export const FLAG = {
   awaitingPayment: "awaitingPayment",
   /** On a facility: finished results wait for payment. */
   lockedBatch: "lockedBatch",
+  /** On a facility: finished results not yet delivered, by completion key. */
+  pendingDeliveries: "pendingDeliveries",
   ledger: "ledger",
   turn: "turn",
   /** On a delivered item: what it was made from, for stacking. */
@@ -38,13 +40,23 @@ export function flag(doc: FlagDocument, key: string): unknown {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+const STATUSES: readonly LedgerStatus[] = [
+  "awaiting",
+  "locked",
+  "paid",
+  "waived",
+  "forfeited",
+  "refunded",
+];
+
 function isEntry(value: unknown): value is LedgerEntry {
   return (
     isRecord(value) &&
     typeof value.id === "string" &&
     typeof value.facilityId === "string" &&
-    typeof value.amountGp === "number" &&
-    typeof value.status === "string" &&
+    Number.isInteger(value.amountGp) &&
+    (value.amountGp as number) >= 0 &&
+    STATUSES.includes(value.status as LedgerStatus) &&
     typeof value.createdAt === "number"
   );
 }
@@ -69,16 +81,110 @@ export function readTurn(doc: FlagDocument): TurnState {
   return START_TURN;
 }
 
+/** The most of one item a single delivery may hold. */
+export const MAX_QUANTITY = 10_000;
+const ITEM_UUID = /^(Compendium|Item|Actor)\./;
+
+function isItemResult(value: unknown): value is ItemResult {
+  return (
+    isRecord(value) &&
+    typeof value.uuid === "string" &&
+    ITEM_UUID.test(value.uuid) &&
+    Number.isSafeInteger(value.quantity) &&
+    (value.quantity as number) >= 1 &&
+    (value.quantity as number) <= MAX_QUANTITY
+  );
+}
+
+/** Items from stored data; anything malformed is left out. */
+export function readItemResults(value: unknown): readonly ItemResult[] {
+  return Array.isArray(value)
+    ? value
+        .filter(isItemResult)
+        .map((i) => ({ uuid: i.uuid, quantity: i.quantity }))
+    : [];
+}
+
 export function readLockedBatch(doc: FlagDocument): LockedBatch | undefined {
   const stored = flag(doc, FLAG.lockedBatch);
   if (
-    isRecord(stored) &&
-    Array.isArray(stored.items) &&
-    typeof stored.ledgerId === "string" &&
-    typeof stored.completedAt === "number"
+    !isRecord(stored) ||
+    typeof stored.ledgerId !== "string" ||
+    typeof stored.completedAt !== "number"
   )
-    return stored as unknown as LockedBatch;
-  return undefined;
+    return undefined;
+  return {
+    items: readItemResults(stored.items),
+    ledgerId: stored.ledgerId,
+    completedAt: stored.completedAt,
+  };
+}
+
+export interface ProgressSnapshot {
+  readonly value: number;
+  readonly max: number | null;
+  readonly order: string;
+}
+
+/** A finished order's results, kept until they're delivered or locked. */
+export interface PendingDelivery {
+  readonly key: string;
+  readonly order: string;
+  readonly items: readonly ItemResult[];
+  readonly gold: number;
+  readonly completedAt: number;
+  /** The facility's progress before the turn, to tell a saved reset. */
+  readonly before: ProgressSnapshot;
+  /** The progress reset is saved; until then the order may not be done. */
+  readonly confirmed: boolean;
+  /** How many of the items were delivered already. */
+  readonly delivered: number;
+}
+
+function isSnapshot(value: unknown): value is ProgressSnapshot {
+  return (
+    isRecord(value) &&
+    typeof value.value === "number" &&
+    (typeof value.max === "number" || value.max === null) &&
+    typeof value.order === "string"
+  );
+}
+
+function readPending(key: string, value: unknown): PendingDelivery | undefined {
+  if (
+    !isRecord(value) ||
+    typeof value.order !== "string" ||
+    typeof value.completedAt !== "number" ||
+    !isSnapshot(value.before)
+  )
+    return undefined;
+  const gold = Number.isSafeInteger(value.gold)
+    ? Math.max(0, value.gold as number)
+    : 0;
+  const delivered = Number.isSafeInteger(value.delivered)
+    ? (value.delivered as number)
+    : 0;
+  return {
+    key,
+    order: value.order,
+    items: readItemResults(value.items),
+    gold,
+    completedAt: value.completedAt,
+    before: value.before,
+    confirmed: value.confirmed === true,
+    delivered,
+  };
+}
+
+export function readPendingDeliveries(
+  doc: FlagDocument,
+): readonly PendingDelivery[] {
+  const stored = flag(doc, FLAG.pendingDeliveries);
+  if (!isRecord(stored)) return [];
+  return Object.entries(stored).flatMap(([key, value]) => {
+    const pending = readPending(key, value);
+    return pending ? [pending] : [];
+  });
 }
 
 export function isAwaitingPayment(doc: FlagDocument): boolean {

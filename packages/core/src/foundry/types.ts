@@ -70,6 +70,7 @@ export interface ChatMessageDocument extends FlagDocument {
   readonly type: string;
   readonly system: unknown;
   readonly speaker: { readonly actor?: string | null };
+  readonly author?: { readonly isGM?: boolean } | null;
   updateSource(changes: object): unknown;
 }
 

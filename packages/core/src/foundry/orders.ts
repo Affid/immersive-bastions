@@ -93,7 +93,14 @@ function passesCaps(
     deps.port.fromUuidSync(uuid),
     deps.categoryOf,
   );
-  if (!candidate) return true;
+  if (!candidate) {
+    // Fail closed: an item the limits can't read could be anything.
+    deps.port.notify(
+      "warn",
+      deps.port.localize(`${MODULE_ID}.caps.unreadable`),
+    );
+    return false;
+  }
   const owner = facility.parent;
   const findings = checkCraftCaps(candidate, {
     facility: facility.system.type.subtype,
@@ -128,11 +135,14 @@ async function recordIssue(
     createdAt: deps.port.worldTime(),
   });
   await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${entry.id}`, entry);
-  const paid =
-    issue.decision === "pay" &&
-    (await payEntry(character, entry.id, deps)) === "settled";
-  if (paid || issue.decision === "defer") return;
+  if (issue.decision === "defer") return;
+  // Freeze the room first: if paying fails, the order still waits.
   await facility.setFlag(MODULE_ID, FLAG.awaitingPayment, true);
+  if (
+    issue.decision === "pay" &&
+    (await payEntry(character, entry.id, deps)) === "settled"
+  )
+    return;
   deps.port.notify(
     "info",
     deps.port.localize(`${T}.awaitingPayment`, {
@@ -175,16 +185,21 @@ function consumptionListener(
     const facility = facilityOf(activity);
     const character = facility?.parent;
     if (!facility || !character || !activity.order) return undefined;
+    issues.delete(facility.uuid);
     if (!passesCaps(facility, usage, activity, deps)) return false;
+    const bastion = findBastionActor(character, deps.port);
     const costGp = Math.max(0, Math.floor(usage.costs?.gold ?? 0));
     const decision = decideOnIssue({
       costGp,
       timing: effectiveTiming(deps.settings().paymentTiming, activity.order),
-      availableCopper: availableCopper(
-        pursesFor(character, findBastionActor(character, deps.port)),
-      ),
+      availableCopper: availableCopper(pursesFor(character, bastion)),
     });
     if (decision === "free") return undefined;
+    if (!bastion) {
+      // Fail closed: without its bastion actor the cost can't be tracked.
+      deps.port.notify("warn", deps.port.localize(`${T}.noBastion`));
+      return false;
+    }
     const issue: Issue = {
       id: deps.port.randomId(),
       decision,

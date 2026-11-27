@@ -3,16 +3,27 @@ import {
   ensureBastionActor,
   ensureRoomContainer,
   hasFacilities,
+  syncOwnership,
 } from "./bastion-actor.ts";
-import { indexTables, resolveCategory, type TableData } from "./categories.ts";
+import {
+  indexTables,
+  resolveCategory,
+  type CategoryItem,
+  type TableData,
+} from "./categories.ts";
 import { installChatCards, lockedCardData } from "./chat.ts";
 import {
   installCompletions,
+  resumeDeliveries,
   type BastionApi,
+  type CompletionDeps,
   type HookBus,
 } from "./completions.ts";
 import { installOrderHooks } from "./orders.ts";
+import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
+import { repairRooms } from "./repair.ts";
+import { createSerializer } from "./serial.ts";
 import {
   readCategoryOverrides,
   readSettings,
@@ -25,7 +36,7 @@ import {
   type ItemDocument,
 } from "./types.ts";
 
-/** What the running Foundry and dnd5e give the module at `ready`. */
+/** What the running Foundry and dnd5e give the module. */
 export interface StartEnv {
   readonly port: FoundryPort;
   readonly hooks: HookBus;
@@ -40,11 +51,23 @@ export interface StartEnv {
   readonly onError: (error: unknown) => void;
 }
 
-const DMG_TABLES_LOADED = new Map<string, MagicCategory>();
+function paymentDeps(env: StartEnv): PaymentDeps {
+  return {
+    port: env.port,
+    settings: () => readSettings(env.settings),
+    messages: env.messages,
+    isGM: env.isGM,
+    canManage: (character) => env.isGM() || env.isOwner(character),
+    onError: env.onError,
+  };
+}
 
-async function setUpBastions(env: StartEnv): Promise<void> {
-  for (const character of env.port.characters())
-    if (hasFacilities(character)) await ensureBastionActor(character, env.port);
+/**
+ * What must listen before the chat log first draws its messages, which
+ * happens before `ready`; called at `init`.
+ */
+export function startEarly(env: StartEnv): void {
+  installChatCards(env.hooks, { ...paymentDeps(env), rerender: env.rerender });
 }
 
 async function onFacilityCreated(
@@ -57,54 +80,62 @@ async function onFacilityCreated(
   await ensureRoomContainer(bastion, item);
 }
 
-/**
- * What must listen before the chat log first draws its messages, which
- * happens before `ready`; called at `init`.
- */
-export function startEarly(env: StartEnv): void {
-  installChatCards(env.hooks, {
-    port: env.port,
-    settings: () => readSettings(env.settings),
-    messages: env.messages,
-    onError: env.onError,
-    isGM: env.isGM,
-    canManage: (character) => env.isGM() || env.isOwner(character),
-    rerender: env.rerender,
-  });
+/** The active GM's work at startup: bastion actors, then interrupted work. */
+async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
+  const characters = env.port.characters().filter(hasFacilities);
+  for (const character of characters)
+    await ensureBastionActor(character, env.port);
+  await resumeDeliveries(characters, completion);
+  await repairRooms(characters, paymentDeps(env));
 }
 
-/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
-export function startModule(env: StartEnv): void {
-  const { port, hooks, onError } = env;
-  const settings = () => readSettings(env.settings);
-  let tables: ReadonlyMap<string, MagicCategory> = DMG_TABLES_LOADED;
+function categoryLookup(
+  env: StartEnv,
+): (item: CategoryItem) => MagicCategory | undefined {
+  let tables: ReadonlyMap<string, MagicCategory> = new Map();
   env
     .dmgTables()
     .then((data) => {
       tables = indexTables(data);
     })
-    .catch(onError);
-  const categoryOf = (item: Parameters<typeof resolveCategory>[0]) =>
+    .catch(env.onError);
+  return (item) =>
     resolveCategory(item, {
       overrides: readCategoryOverrides(env.settings),
       tables,
     });
-  const payment = { port, settings, messages: env.messages };
+}
 
-  installCompletions(env.bastion, hooks, {
-    port,
-    settings,
-    onError,
-    onLocked: async (facility, batch, entry) => {
-      await port.createChatMessage(
-        lockedCardData(facility, batch, entry, { port }),
-      );
-    },
-  });
-  installOrderHooks(hooks, { ...payment, categoryOf, onError });
-
+function listenForDocuments(env: StartEnv): void {
+  const { port, hooks, onError } = env;
   hooks.on("createItem", (item: ItemDocument) => {
     if (port.isActiveGM()) onFacilityCreated(item, env).catch(onError);
   });
-  if (port.isActiveGM()) setUpBastions(env).catch(onError);
+  hooks.on(
+    "updateActor",
+    (actor: ActorDocument, changes: { ownership?: unknown }) => {
+      if (changes.ownership === undefined || actor.type !== "character") return;
+      if (port.isActiveGM()) syncOwnership(actor, port).catch(onError);
+    },
+  );
+}
+
+/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
+export function startModule(env: StartEnv): void {
+  const payment = paymentDeps(env);
+  const completion: CompletionDeps = {
+    port: env.port,
+    settings: payment.settings,
+    onError: env.onError,
+    serial: createSerializer(),
+    onLocked: async (facility, batch, entry) => {
+      await env.port.createChatMessage(
+        lockedCardData(facility, batch, entry, env),
+      );
+    },
+  };
+  installCompletions(env.bastion, env.hooks, completion);
+  installOrderHooks(env.hooks, { ...payment, categoryOf: categoryLookup(env) });
+  listenForDocuments(env);
+  if (env.port.isActiveGM()) setUp(env, completion).catch(env.onError);
 }

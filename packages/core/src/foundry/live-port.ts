@@ -1,3 +1,4 @@
+import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -44,8 +45,10 @@ export function livePort(): FoundryPort {
     createActor: async (data) =>
       (await g.Actor.implementation.create(data)) as ActorDocument,
     createChatMessage: (data) => g.ChatMessage.implementation.create(data),
+    // Messages carry names users chose; Foundry escapes only the values
+    // it formats itself, and these come formatted already.
     notify: (level, message) => {
-      g.ui.notifications[level](message);
+      g.ui.notifications[level](escapeHtml(message));
     },
     localize: (key, data) =>
       data ? g.game.i18n.format(key, { ...data }) : g.game.i18n.localize(key),

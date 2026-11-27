@@ -73,7 +73,10 @@ class FakeDocument {
   }
 
   unsetFlag(scope: string, key: string): Promise<this> {
-    setPath(this.flags, `${scope}.-=${key}`, undefined);
+    // As Foundry does: the deletion marker goes on the last part.
+    const parts = key.split(".");
+    const last = parts.pop() ?? key;
+    setPath(this.flags, [scope, ...parts, `-=${last}`].join("."), undefined);
     return Promise.resolve(this);
   }
 
@@ -88,6 +91,7 @@ class FakeDocument {
 }
 
 export class FakeItem extends FakeDocument implements ItemDocument {
+  readonly documentName = "Item";
   readonly type: string;
   parent: FakeActor | null = null;
 

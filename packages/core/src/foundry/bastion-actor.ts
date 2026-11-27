@@ -21,13 +21,13 @@ export function findBastionActor(
     : undefined;
 }
 
-/** Creates the bastion actor when missing; only the active GM may. */
-export async function ensureBastionActor(
+/** Creations under way, so two at once make one actor. */
+const creating = new Map<string, Promise<ActorDocument>>();
+
+async function createBastionActor(
   character: ActorDocument,
   port: FoundryPort,
 ): Promise<ActorDocument> {
-  const found = findBastionActor(character, port);
-  if (found) return found;
   const actor = await port.createActor({
     name: port.localize(`${MODULE_ID}.bastion.actorName`, {
       name: character.name,
@@ -45,6 +45,43 @@ export async function ensureBastionActor(
   });
   await character.setFlag(MODULE_ID, FLAG.bastionActor, actor.id);
   return actor;
+}
+
+/** Creates the bastion actor when missing; only the active GM may. */
+export function ensureBastionActor(
+  character: ActorDocument,
+  port: FoundryPort,
+): Promise<ActorDocument> {
+  const found = findBastionActor(character, port);
+  if (found) return Promise.resolve(found);
+  const pending = creating.get(character.uuid);
+  if (pending) return pending;
+  const created = createBastionActor(character, port).finally(() => {
+    creating.delete(character.uuid);
+  });
+  creating.set(character.uuid, created);
+  return created;
+}
+
+/**
+ * Gives the bastion actor the character's ownership, so a player who
+ * gains or loses the character gains or loses its bastion too.
+ */
+export async function syncOwnership(
+  character: ActorDocument,
+  port: FoundryPort,
+): Promise<void> {
+  const bastion = findBastionActor(character, port);
+  if (!bastion) return;
+  const removed = Object.keys(bastion.ownership).filter(
+    (user) => !(user in character.ownership),
+  );
+  await bastion.update({
+    ownership: {
+      ...character.ownership,
+      ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
+    },
+  });
 }
 
 function containerData(name: string, flags: object): object {

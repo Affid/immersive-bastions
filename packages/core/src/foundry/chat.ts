@@ -3,7 +3,7 @@ import type { LockedBatch } from "../domain/completion.ts";
 import { isOpen, type LedgerEntry } from "../domain/ledger.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
-import { flag, FLAG, readLedger } from "./flags.ts";
+import { flag, FLAG, readLedger, readLockedBatch } from "./flags.ts";
 import { buttonsHtml, escapeHtml, type CardButton } from "./html.ts";
 import {
   forfeitEntry,
@@ -12,48 +12,70 @@ import {
   type PaymentDeps,
   type SettleOutcome,
 } from "./payments.ts";
-import type {
-  ActorDocument,
-  ChatMessageDocument,
-  FacilityItem,
+import {
+  isFacility,
+  type ActorDocument,
+  type ChatMessageDocument,
+  type FacilityItem,
 } from "./types.ts";
 
 export interface ChatDeps extends PaymentDeps {
-  readonly onError: (error: unknown) => void;
-  readonly isGM: () => boolean;
-  /** Whether this user may pay for the character: its owner or a GM. */
-  readonly canManage: (character: ActorDocument) => boolean;
   /** Draws a chat message again, so its buttons follow the ledger. */
   readonly rerender: (message: ChatMessageDocument) => void;
 }
 
 const T = `${MODULE_ID}.cards`;
-const LOCKED_CARD = "locked";
 
-/** The chat card that tells the owner finished results wait for payment. */
+/** The module's own cards: results locked, or an order waiting for money. */
+type CardKind = "locked" | "awaiting";
+const CARD_KINDS: readonly string[] = ["locked", "awaiting"];
+
+function cardData(
+  kind: CardKind,
+  facility: FacilityItem,
+  entry: LedgerEntry,
+  text: string,
+): object {
+  const character = facility.parent;
+  return {
+    speaker: { actor: character?.id ?? null, alias: facility.name },
+    content: `<div class="immersive-bastions-card"><p>${text}</p></div>`,
+    flags: {
+      [MODULE_ID]: {
+        [FLAG.card]: kind,
+        [FLAG.ledgerId]: entry.id,
+        actorUuid: character?.uuid ?? null,
+      },
+    },
+  };
+}
+
+/** The card that tells the owner finished results wait for payment. */
 export function lockedCardData(
   facility: FacilityItem,
   batch: LockedBatch,
   entry: LedgerEntry,
   deps: Pick<ChatDeps, "port">,
 ): object {
-  const character = facility.parent;
   const text = deps.port.localize(`${T}.locked.text`, {
     facility: escapeHtml(facility.name),
     gold: String(entry.amountGp),
     count: String(batch.items.reduce((n, i) => n + i.quantity, 0)),
   });
-  return {
-    speaker: { actor: character?.id ?? null, alias: facility.name },
-    content: `<div class="immersive-bastions-card"><p>${text}</p></div>`,
-    flags: {
-      [MODULE_ID]: {
-        [FLAG.card]: LOCKED_CARD,
-        [FLAG.ledgerId]: entry.id,
-        actorUuid: character?.uuid ?? null,
-      },
-    },
-  };
+  return cardData("locked", facility, entry, text);
+}
+
+/** A new card for an order that waits for payment and has lost its own. */
+export function awaitingCardData(
+  facility: FacilityItem,
+  entry: LedgerEntry,
+  deps: Pick<ChatDeps, "port">,
+): object {
+  const text = deps.port.localize(`${T}.awaiting.text`, {
+    facility: escapeHtml(facility.name),
+    gold: String(entry.amountGp),
+  });
+  return cardData("awaiting", facility, entry, text);
 }
 
 function openEntry(
@@ -66,9 +88,24 @@ function openEntry(
   return entry && isOpen(entry) ? entry : undefined;
 }
 
+/** Forfeit only where finished results are locked for this very entry. */
+function canForfeit(
+  character: ActorDocument,
+  entry: LedgerEntry,
+  onLockedCard: boolean,
+): boolean {
+  const facility = character.items.get(entry.facilityId);
+  return (
+    onLockedCard &&
+    isFacility(facility) &&
+    readLockedBatch(facility)?.ledgerId === entry.id
+  );
+}
+
 function buttonsFor(
   entry: LedgerEntry,
   character: ActorDocument,
+  onLockedCard: boolean,
   deps: ChatDeps,
 ): CardButton[] {
   if (!deps.canManage(character)) return [];
@@ -77,7 +114,7 @@ function buttonsFor(
   const buttons: CardButton[] = [
     { action: "pay", label: label("pay"), icon: "fa-coins" },
   ];
-  if (entry.status === "locked")
+  if (canForfeit(character, entry, onLockedCard))
     buttons.push({
       action: "forfeit",
       label: label("forfeit"),
@@ -133,6 +170,7 @@ function addButtons(
   container: Element | null,
   character: ActorDocument | undefined,
   entryId: string,
+  onLockedCard: boolean,
   deps: ChatDeps,
 ): void {
   if (!container || !character) return;
@@ -140,7 +178,7 @@ function addButtons(
   if (!entry) return;
   container.insertAdjacentHTML(
     "beforeend",
-    buttonsHtml(buttonsFor(entry, character, deps)),
+    buttonsHtml(buttonsFor(entry, character, onLockedCard, deps)),
   );
   wire(container as HTMLElement, character, entryId, deps);
 }
@@ -175,24 +213,24 @@ function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
 }
 
 /**
- * Pay, forfeit and waive buttons: on the module's own locked-results
- * cards, and in place of dnd5e's pay buttons on an order card the
- * ledger tracks, so nothing is paid twice.
+ * Pay, forfeit and waive buttons: on the module's own cards, and in
+ * place of dnd5e's pay buttons on an order card the ledger tracks, so
+ * nothing is paid twice. The module's cards count only when a GM's
+ * client made them, so a player can't post a look-alike.
  */
 export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
   hooks.on(
     "renderChatMessageHTML",
     (message: ChatMessageDocument, html: HTMLElement) => {
       const entryId = flag(message, FLAG.ledgerId);
-      if (
-        flag(message, FLAG.card) !== LOCKED_CARD ||
-        typeof entryId !== "string"
-      )
-        return;
+      const kind = flag(message, FLAG.card);
+      if (typeof kind !== "string" || !CARD_KINDS.includes(kind)) return;
+      if (typeof entryId !== "string" || message.author?.isGM !== true) return;
       addButtons(
         html.querySelector(".immersive-bastions-card"),
         characterOf(message, deps),
         entryId,
+        kind === "locked",
         deps,
       );
     },
@@ -210,6 +248,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
         html.querySelector(".order-card") ?? html,
         characterOf(message, deps),
         entryId,
+        false,
         deps,
       );
     },

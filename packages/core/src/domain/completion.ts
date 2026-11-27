@@ -47,18 +47,21 @@ export type CompletionPlan =
     };
 
 /** Identifies one completion, so its results are handled once. */
-function completionKey(c: Completion): string {
+export function completionKey(c: Completion): string {
   return `${c.facilityId}@${String(c.completedAt)}:${c.order}`;
 }
 
-/** What to do with a finished order's results. */
+/**
+ * What to do with a finished order's results. Items whose cost waits for
+ * completion are locked whatever the delivery target, so they can't be
+ * claimed from chat unpaid.
+ */
 export function planCompletion(
   completion: Completion,
   context: CompletionContext,
 ): CompletionPlan {
   const { items, gold } = completion;
   if (items.length === 0 && gold <= 0) return { kind: "none" };
-  if (context.target === "chat") return { kind: "native" };
   const key = completionKey(completion);
   if (context.owed?.status === "locked" && items.length > 0)
     return {
@@ -70,5 +73,6 @@ export function planCompletion(
       },
       key,
     };
+  if (context.target === "chat") return { kind: "native" };
   return { kind: "deliver", target: context.target, items, gold, key };
 }

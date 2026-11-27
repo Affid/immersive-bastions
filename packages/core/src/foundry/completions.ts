@@ -1,16 +1,30 @@
 import { MODULE_ID } from "../constants.ts";
 import {
+  completionKey,
   planCompletion,
   type Completion,
   type LockedBatch,
 } from "../domain/completion.ts";
-import { openEntriesFor, type LedgerEntry } from "../domain/ledger.ts";
+import {
+  openEntriesFor,
+  transition,
+  type LedgerEntry,
+} from "../domain/ledger.ts";
 import { recordTurn } from "../domain/turns.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { deliver } from "./delivery.ts";
-import { FLAG, isAwaitingPayment, readLedger, readTurn } from "./flags.ts";
+import {
+  FLAG,
+  isAwaitingPayment,
+  readLedger,
+  readPendingDeliveries,
+  readTurn,
+  type PendingDelivery,
+  type ProgressSnapshot,
+} from "./flags.ts";
 import { wrapMethod } from "./method-wrap.ts";
 import type { FoundryPort } from "./port.ts";
+import type { Serializer } from "./serial.ts";
 import type { ModuleSettings } from "./settings.ts";
 import type {
   ActorDocument,
@@ -18,6 +32,7 @@ import type {
   FacilityItem,
   ItemDocument,
 } from "./types.ts";
+import { isFacility } from "./types.ts";
 
 export interface TurnResult {
   readonly order?: string;
@@ -55,6 +70,8 @@ export interface CompletionDeps {
   readonly port: FoundryPort;
   readonly settings: () => ModuleSettings;
   readonly onError: (error: unknown) => void;
+  /** Runs one character's commits one after another. */
+  readonly serial: Serializer;
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -65,6 +82,23 @@ export interface CompletionDeps {
 
 /** Not results: a facility's turn without an order, or its repair. */
 const NO_RESULT_ORDERS: ReadonlySet<string> = new Set(["maintain", "repair"]);
+
+const PENDING = FLAG.pendingDeliveries;
+
+function snapshot(facility: FacilityItem): ProgressSnapshot {
+  const { value, max, order } = facility.system.progress;
+  return { value, max, order };
+}
+
+/** Whether the facility's progress moved on from before the turn. */
+function resetSaved(facility: FacilityItem, before: ProgressSnapshot): boolean {
+  const now = snapshot(facility);
+  return (
+    now.value !== before.value ||
+    now.max !== before.max ||
+    now.order !== before.order
+  );
+}
 
 function completionOf(
   facility: FacilityItem,
@@ -86,35 +120,102 @@ function completionOf(
 
 function owedOnCompletion(
   facility: FacilityItem,
+  order: string,
   port: FoundryPort,
-): LedgerEntry | undefined {
+): { entry: LedgerEntry; bastion: ActorDocument } | undefined {
   const character = facility.parent;
   const bastion = character ? findBastionActor(character, port) : undefined;
-  if (!bastion) return undefined;
-  return openEntriesFor(readLedger(bastion), facility.id).find(
-    (e) => e.status === "locked",
-  );
+  const entry = bastion
+    ? openEntriesFor(readLedger(bastion), facility.id).find(
+        (e) => e.status === "locked" && e.order === order,
+      )
+    : undefined;
+  return bastion && entry ? { entry, bastion } : undefined;
 }
 
-/** Delivers or locks one finished order's results. */
-export async function commitCompletion(
+/** Delivers or locks one pending record, then forgets it. */
+async function commitPending(
   facility: FacilityItem,
-  completion: Completion,
+  pending: PendingDelivery,
   deps: CompletionDeps,
 ): Promise<void> {
   const character = facility.parent;
   if (!character) return;
-  const owed = owedOnCompletion(facility, deps.port);
-  const plan = planCompletion(completion, {
-    target: deps.settings().deliveryTarget,
-    ...(owed ? { owed } : {}),
-  });
+  const owed = owedOnCompletion(facility, pending.order, deps.port);
+  const plan = planCompletion(
+    { ...pending, facilityId: facility.id },
+    {
+      target: deps.settings().deliveryTarget,
+      ...(owed ? { owed: owed.entry } : {}),
+    },
+  );
   if (plan.kind === "deliver") {
-    await deliver(plan, character, facility, deps.port);
+    await deliver(plan, character, facility, deps.port, {
+      from: pending.delivered,
+      onItem: async (done) => {
+        await facility.setFlag(
+          MODULE_ID,
+          `${PENDING}.${pending.key}.delivered`,
+          done,
+        );
+      },
+    });
   } else if (plan.kind === "lock" && owed) {
     await facility.setFlag(MODULE_ID, FLAG.lockedBatch, plan.batch);
-    await deps.onLocked(facility, plan.batch, owed);
+    await deps.onLocked(facility, plan.batch, owed.entry);
+  } else if (plan.kind === "none" && owed) {
+    // Nothing was made, so there's nothing to pay for.
+    const waived = transition(owed.entry, "waived", deps.port.worldTime());
+    await owed.bastion.setFlag(
+      MODULE_ID,
+      `${FLAG.ledger}.${waived.id}`,
+      waived,
+    );
   }
+  await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
+}
+
+/** Commits a facility's confirmed records, one character at a time. */
+function commitFacility(
+  facility: FacilityItem,
+  deps: CompletionDeps,
+): Promise<void> {
+  const owner = facility.parent?.uuid ?? facility.uuid;
+  return deps.serial(owner, async () => {
+    for (const pending of readPendingDeliveries(facility))
+      if (pending.confirmed) await commitPending(facility, pending, deps);
+  });
+}
+
+/**
+ * Confirms the records whose progress reset is saved, and drops those
+ * whose turn was never saved (the order will finish again later).
+ */
+async function confirmPending(facility: FacilityItem): Promise<void> {
+  for (const pending of readPendingDeliveries(facility)) {
+    if (pending.confirmed) continue;
+    if (resetSaved(facility, pending.before))
+      await facility.setFlag(
+        MODULE_ID,
+        `${PENDING}.${pending.key}.confirmed`,
+        true,
+      );
+    else await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
+  }
+}
+
+/** On the active GM's client at startup: finish interrupted deliveries. */
+export async function resumeDeliveries(
+  characters: readonly ActorDocument[],
+  deps: CompletionDeps,
+): Promise<void> {
+  for (const character of characters)
+    for (const item of character.items.filter(isFacility)) {
+      const facility = item as FacilityItem;
+      if (readPendingDeliveries(facility).length === 0) continue;
+      await confirmPending(facility);
+      await commitFacility(facility, deps);
+    }
 }
 
 async function recordActorTurn(
@@ -128,44 +229,54 @@ async function recordActorTurn(
 }
 
 function markResultsClaimed(message: ChatMessageDocument): void {
-  const system = message.system as {
-    items?: readonly Record<string, unknown>[];
-    gold?: { value?: number };
-  };
+  const items = (message.system as { items?: unknown }).items;
   message.updateSource({
-    "system.items": (system.items ?? []).map((i) => ({ ...i, claimed: true })),
+    "system.items": (Array.isArray(items) ? items : []).map((i: unknown) => ({
+      ...(i as object),
+      claimed: true,
+    })),
     "system.gold.claimed": true,
   });
 }
 
-/**
- * Wraps dnd5e's bastion advancement. A finished order's results are
- * delivered once the facility's progress reset is saved: at once when
- * `advanceTurn` saved it itself, otherwise when the update arrives (the
- * calendar saves its updates in one batch later). A room awaiting
- * payment makes no progress.
- */
-export function installCompletions(
-  bastion: BastionApi,
-  hooks: HookBus,
-  deps: CompletionDeps,
-): void {
-  const pending = new Map<string, Completion>();
-  const commit = (facility: FacilityItem, completion: Completion): void => {
-    commitCompletion(facility, completion, deps).catch(deps.onError);
-  };
+/** The module takes the results, so dnd5e's card mustn't offer them too. */
+function takesResults(settings: ModuleSettings): boolean {
+  return (
+    settings.deliveryTarget !== "chat" ||
+    settings.paymentTiming === "completion"
+  );
+}
 
+function wrapAdvanceTurn(
+  bastion: BastionApi,
+  deps: CompletionDeps,
+  unconfirmed: Set<string>,
+): void {
   wrapMethod(bastion, "advanceTurn", async (original, facility, options) => {
     if (isAwaitingPayment(facility)) return { updates: {} };
+    const before = snapshot(facility);
     const result = await original(facility, options);
     const completion = completionOf(facility, result, deps.port.worldTime());
     if (!completion) return result;
-    if (options?.performUpdates === false)
-      pending.set(facility.uuid, completion);
-    else commit(facility, completion);
+    const confirmed = options?.performUpdates !== false;
+    const record = { ...completion, before, confirmed, delivered: 0 };
+    try {
+      await facility.setFlag(
+        MODULE_ID,
+        `${PENDING}.${completionKey(completion)}`,
+        record,
+      );
+    } catch (error: unknown) {
+      deps.onError(error);
+      return result;
+    }
+    if (confirmed) commitFacility(facility, deps).catch(deps.onError);
+    else unconfirmed.add(facility.uuid);
     return result;
   });
+}
 
+function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
   wrapMethod(
     bastion,
     "advanceAllFacilities",
@@ -176,20 +287,39 @@ export function installCompletions(
       return result;
     },
   );
+}
+
+/**
+ * Wraps dnd5e's bastion advancement. A finished order's results are
+ * saved on the facility first, then delivered once its progress reset is
+ * saved: at once when `advanceTurn` saved it itself, otherwise when the
+ * update arrives (the calendar saves in one batch later). A room
+ * awaiting payment makes no progress.
+ */
+export function installCompletions(
+  bastion: BastionApi,
+  hooks: HookBus,
+  deps: CompletionDeps,
+): void {
+  const unconfirmed = new Set<string>();
+  wrapAdvanceTurn(bastion, deps, unconfirmed);
+  wrapAdvanceAll(bastion, deps);
 
   hooks.on(
     "updateItem",
     (item: ItemDocument, changes: { system?: { progress?: unknown } }) => {
-      const completion = pending.get(item.uuid);
-      if (!completion || changes.system?.progress === undefined) return;
-      pending.delete(item.uuid);
-      commit(item as FacilityItem, completion);
+      if (!unconfirmed.has(item.uuid) || changes.system?.progress === undefined)
+        return;
+      unconfirmed.delete(item.uuid);
+      const facility = item as FacilityItem;
+      confirmPending(facility)
+        .then(() => commitFacility(facility, deps))
+        .catch(deps.onError);
     },
   );
 
   hooks.on("preCreateChatMessage", (message: ChatMessageDocument) => {
-    if (message.type !== "bastionTurn") return;
-    if (deps.settings().deliveryTarget === "chat") return;
-    markResultsClaimed(message);
+    if (message.type === "bastionTurn" && takesResults(deps.settings()))
+      markResultsClaimed(message);
   });
 }

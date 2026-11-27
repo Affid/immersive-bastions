@@ -50,6 +50,8 @@ async function setup(settings: Partial<ModuleSettings> = {}, gp = 0) {
     messages: () => [],
     categoryOf: () => "armaments",
     onError: vi.fn(),
+    isGM: () => false,
+    canManage: () => true,
   };
   installOrderHooks(hooks, deps);
   const activity: OrderActivity = {
@@ -142,20 +144,48 @@ describe("issuing an order with a cost", () => {
     expect(ledgerOf(ctx.bastion)).toEqual([]);
   });
 
-  it("warns and leaves dnd5e's own flow when the bastion isn't set up", async () => {
+  it("refuses an order with a cost while the bastion isn't set up", async () => {
     // Arrange: the GM never came online to create the bastion actor
     const ctx = await setup({}, 50);
     await ctx.character.unsetFlag(M, "bastionActor");
 
     // Act
-    await issue(ctx, { costs: { gold: 20 } });
+    const { allowed } = await issue(ctx, { costs: { gold: 20 } });
 
     // Assert
+    expect(allowed).toBe(false);
     expect(ctx.world.notices).toContainEqual({
       level: "warn",
       message: "immersive-bastions.orders.noBastion",
     });
     expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+  });
+
+  it("still lets a free order through without a bastion", async () => {
+    const ctx = await setup({}, 50);
+    await ctx.character.unsetFlag(M, "bastionActor");
+
+    const { allowed } = await issue(ctx, { costs: { gold: 0 } });
+
+    expect(allowed).toBe(true);
+  });
+
+  it("doesn't charge a free order for an earlier order that was cancelled", async () => {
+    // Arrange: a paid order passed the cost check, then another hook cancelled it
+    const ctx = await setup({}, 50);
+    ctx.hooks.call(
+      "dnd5e.preActivityConsumption",
+      ctx.activity,
+      { costs: { gold: 20 } },
+      { data: {} },
+    );
+
+    // Act: a free order now
+    await issue(ctx, { costs: { gold: 0 } });
+
+    // Assert
+    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+    expect(Object.keys(ctx.bastion.getFlag(M, "ledger") ?? {})).toEqual([]);
   });
 });
 
@@ -225,7 +255,7 @@ describe("the crafting limits", () => {
     expect(allowed).toBe(true);
   });
 
-  it("let an order through when the item can't be read", async () => {
+  it("refuse an order when the item can't be read", async () => {
     const ctx = await setup({}, 50);
 
     const { allowed } = await issue(ctx, {
@@ -233,7 +263,10 @@ describe("the crafting limits", () => {
       craft: { item: "Item.unloaded" },
     });
 
-    expect(allowed).toBe(true);
+    expect(allowed).toBe(false);
+    expect(ctx.world.notices[0]?.message).toBe(
+      "immersive-bastions.caps.unreadable",
+    );
   });
 });
 

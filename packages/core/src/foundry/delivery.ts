@@ -53,7 +53,11 @@ async function deliverItem(
     });
     return;
   }
-  const source = (await port.fromUuid(result.uuid)) as ItemDocument | null;
+  const found = await port.fromUuid(result.uuid);
+  const source =
+    (found as { documentName?: unknown } | null)?.documentName === "Item"
+      ? (found as ItemDocument)
+      : undefined;
   if (!source) {
     port.notify(
       "error",
@@ -90,13 +94,18 @@ async function addGold(actor: ActorDocument, gold: number): Promise<void> {
 /**
  * Puts a finished order's results where the setting says: the room's
  * container and the bastion's purse, or the owner's own inventory.
- * Identical items stack.
+ * Identical items stack. `from` skips items delivered before an
+ * interruption; `onItem` hears how many are done after each one.
  */
 export async function deliver(
   delivery: Delivery,
   character: ActorDocument,
   facility: FacilityItem,
   port: FoundryPort,
+  progress: {
+    readonly from?: number;
+    readonly onItem?: (done: number) => Promise<void>;
+  } = {},
 ): Promise<void> {
   const where = await destinationFor(
     delivery.target,
@@ -104,6 +113,11 @@ export async function deliver(
     facility,
     port,
   );
-  for (const result of delivery.items) await deliverItem(result, where, port);
+  const from = progress.from ?? 0;
+  for (const [index, result] of delivery.items.entries()) {
+    if (index < from) continue;
+    await deliverItem(result, where, port);
+    await progress.onItem?.(index + 1);
+  }
   await addGold(where.actor, delivery.gold);
 }

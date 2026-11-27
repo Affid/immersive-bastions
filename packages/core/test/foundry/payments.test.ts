@@ -49,6 +49,9 @@ async function setup(
     port: world.port,
     settings: () => DEFAULT_SETTINGS,
     messages: () => [card as unknown as ChatMessageDocument],
+    isGM: () => true,
+    canManage: () => true,
+    onError: vi.fn(),
   };
   return { world, character, facility, bastion, deps, card };
 }
@@ -93,6 +96,9 @@ describe("payEntry", () => {
     const { character, facility, deps } = await setup("locked", {
       hero: 200,
       purse: 0,
+    });
+    await facility.update({
+      "system.progress": { value: 0, max: null, order: "", paid: false },
     });
 
     // Act
@@ -217,8 +223,116 @@ describe("forfeitEntry", () => {
   it("can't forfeit an entry that is only awaiting", async () => {
     const { character, deps } = await setup("awaiting");
 
-    await expect(forfeitEntry(character, "e1", deps)).rejects.toThrow(
-      'can\'t go from "awaiting" to "forfeited"',
+    expect(await forfeitEntry(character, "e1", deps)).toBe("missing");
+  });
+
+  it("can't forfeit a cost due on completion before anything was made", async () => {
+    // Arrange: locked entry, but no locked batch yet (the order still runs)
+    const { character, bastion, deps } = await setup("locked");
+
+    // Act
+    const outcome = await forfeitEntry(character, "e1", deps);
+
+    // Assert
+    expect(outcome).toBe("missing");
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({ status: "locked" });
+  });
+});
+
+describe("who may settle", () => {
+  it("lets only a GM waive", async () => {
+    const { character, bastion, deps } = await setup("awaiting");
+
+    const outcome = await waiveEntry(character, "e1", {
+      ...deps,
+      isGM: () => false,
+    });
+
+    expect(outcome).toBe("forbidden");
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
+      status: "awaiting",
+    });
+  });
+
+  it("lets only the owner or a GM pay or forfeit", async () => {
+    const { character, deps } = await setup("awaiting", {
+      hero: 500,
+      purse: 0,
+    });
+    const stranger = { ...deps, canManage: () => false };
+
+    expect(await payEntry(character, "e1", stranger)).toBe("forbidden");
+    expect(await forfeitEntry(character, "e1", stranger)).toBe("forbidden");
+    expect(character.system.currency).toMatchObject({ gp: 500 });
+  });
+});
+
+describe("paying safely", () => {
+  it("takes the money once when Pay is clicked twice", async () => {
+    // Arrange
+    const { character, deps } = await setup("awaiting", {
+      hero: 1000,
+      purse: 0,
+    });
+
+    // Act
+    const outcomes = await Promise.all([
+      payEntry(character, "e1", deps),
+      payEntry(character, "e1", deps),
+    ]);
+
+    // Assert
+    expect(outcomes.sort()).toEqual(["busy", "settled"]);
+    expect(character.system.currency).toMatchObject({ gp: 800 });
+  });
+
+  it("gives the character's coins back when recording the payment fails", async () => {
+    // Arrange: the bastion actor refuses the update
+    const { character, bastion, deps } = await setup("awaiting", {
+      hero: 300,
+      purse: 0,
+    });
+    vi.spyOn(bastion, "update").mockRejectedValueOnce(
+      new Error("disconnected"),
     );
+
+    // Act
+    const paying = payEntry(character, "e1", deps);
+
+    // Assert
+    await expect(paying).rejects.toThrow("disconnected");
+    expect(character.system.currency).toMatchObject({ gp: 300 });
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
+      status: "awaiting",
+    });
+  });
+
+  it("keeps locked results to retry when their delivery fails", async () => {
+    // Arrange: the item can't be found, and creating fails
+    const { world, character, facility, bastion, deps } = await setup(
+      "locked",
+      { hero: 200, purse: 0 },
+    );
+    world.documents.set(
+      "Item.sword",
+      new FakeItem({ name: "Longsword", type: "weapon" }),
+    );
+    await facility.setFlag(M, "lockedBatch", {
+      items: [{ uuid: "Item.sword", quantity: 1 }],
+      ledgerId: "e1",
+      completedAt: 5,
+    });
+    vi.spyOn(bastion, "createEmbeddedDocuments").mockRejectedValueOnce(
+      new Error("refused"),
+    );
+
+    // Act
+    await expect(payEntry(character, "e1", deps)).rejects.toThrow("refused");
+
+    // Assert: paid, and the batch is still there for the GM's repair
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({ status: "paid" });
+    expect(facility.getFlag(M, "lockedBatch")).toMatchObject({
+      ledgerId: "e1",
+    });
   });
 });

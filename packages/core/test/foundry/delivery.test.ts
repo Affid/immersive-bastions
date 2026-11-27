@@ -4,6 +4,7 @@ import {
   ensureGeneralContainer,
   findBastionActor,
   hasFacilities,
+  syncOwnership,
 } from "../../src/foundry/bastion-actor.ts";
 import { deliver } from "../../src/foundry/delivery.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
@@ -44,6 +45,35 @@ describe("the bastion actor", () => {
       storageOf(world, character)?.getFlag("immersive-bastions", "ownerUuid"),
     ).toBe(character.uuid);
     expect(findBastionActor(character, world.port)).toBe(first);
+  });
+
+  it("is created once when two deliveries ask at the same time", async () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+
+    const [a, b] = await Promise.all([
+      ensureBastionActor(character, world.port),
+      ensureBastionActor(character, world.port),
+    ]);
+
+    expect(a).toBe(b);
+    expect(world.actors.filter((x) => x.type === "group")).toHaveLength(1);
+  });
+
+  it("follows the character's ownership", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    await ensureBastionActor(character, world.port);
+    character.ownership.player2 = 3;
+    delete character.ownership.player1;
+
+    // Act
+    await syncOwnership(character, world.port);
+
+    // Assert
+    const storage = requireStorage(world, character);
+    expect(storage.ownership).toEqual({ default: 0, player2: 3 });
   });
 
   it("isn't found through a pointer to someone else's bastion", async () => {
@@ -171,6 +201,57 @@ describe("deliver", () => {
     expect(sword?.system.container).toBeUndefined();
     expect(character.system.currency).toMatchObject({ gp: 5 });
     expect(findBastionActor(character, world.port)).toBeUndefined();
+  });
+
+  it("skips items delivered before an interruption and reports progress", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world);
+    const uuid = swordIn(world);
+    const done: number[] = [];
+
+    // Act
+    await deliver(
+      {
+        target: "bastion",
+        items: [
+          { uuid, quantity: 1 },
+          { uuid, quantity: 5 },
+        ],
+        gold: 0,
+      },
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+      { from: 1, onItem: (n) => Promise.resolve(void done.push(n)) },
+    );
+
+    // Assert
+    const bastion = requireStorage(world, character);
+    expect(
+      bastion.items.find((i) => i.name === "Longsword")?.system,
+    ).toMatchObject({ quantity: 5 });
+    expect(done).toEqual([2]);
+  });
+
+  it("refuses to deliver a document that isn't an item", async () => {
+    // Arrange: a uuid that points at an actor
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world);
+    world.documents.set("Actor.x", new FakeActor({ name: "Not an item" }));
+
+    // Act
+    await deliver(
+      { target: "bastion", items: [{ uuid: "Actor.x", quantity: 1 }], gold: 0 },
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    const bastion = requireStorage(world, character);
+    expect(bastion.items.find((i) => i.name === "Not an item")).toBeUndefined();
+    expect(world.notices[0]?.level).toBe("error");
   });
 
   it("reports an item that no longer exists and goes on", async () => {

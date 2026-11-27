@@ -32,7 +32,7 @@
       "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"
     },
     "orders": {
-      "noBastion": "This character's bastion isn't set up yet: a GM needs to be online once. The order goes ahead without the module tracking its cost.",
+      "noBastion": "This character's bastion isn't set up yet, so the order's cost can't be tracked. A GM needs to be online once; then try again.",
       "awaitingPayment": "{facility} waits for {gold} gp before it starts.",
       "veto": {
         "awaiting-payment": "{facility} waits for its last order to be paid.",
@@ -47,7 +47,8 @@
       "owner-crafts": "This item lets its user cast spells: the owner must craft it themselves, with the hireling assisting, and have the spells prepared every day.",
       "scroll-level": "The Scriptorium scribes spells of level {allowed} or lower.",
       "scroll-list": "The Scriptorium scribes only spells on these lists: {allowed}.",
-      "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls."
+      "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls.",
+      "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
     },
     "cards": {
       "locked": {
@@ -61,8 +62,16 @@
       "outcome": {
         "settled": "Done.",
         "short": "Not enough money: the owner and the bastion's purse together fall short.",
-        "missing": "This was already settled."
+        "missing": "This was already settled.",
+        "forbidden": "Only the owner or a GM can do this.",
+        "busy": "This is being settled already."
+      },
+      "awaiting": {
+        "text": "{facility} waits for payment of {gold} gp before it starts its order."
       }
+    },
+    "repair": {
+      "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the room was released."
     }
   }
 }

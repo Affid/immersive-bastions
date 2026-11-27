@@ -412,6 +412,8 @@ The local development Foundry (`~/foundry/data`) has dnd5e but not the DMG modul
 - Players manage their own bastion: issue orders, pay from actors they own, move their staff, open their storage.
 - Players can see their staff, rename them and change portraits (7.4).
 - Room binding and presets are GM-only in v1.
+- **Known limit (review, 2026-11-27):** the ledger, the costs and the crafting limits run on the acting user's client. Foundry lets an owner edit their own documents, so a player with developer tools can bypass them; the module guards honest play, not a hostile owner. The fix is a GM-executed path: players get Observer on the bastion actor, and recording and settling costs go through `User#query` to the active GM, which recomputes the cost from the facility. Planned as a later step.
+- **Known limit:** two clients paying the same entry in the same moment can still both pass the open check; each client guards against double clicks, and the purse and ledger change in one update, but Foundry has no compare-and-set. The GM-executed path above removes this too.
 - GM-only actions go through `User#query` to the active GM. When no GM is online, those actions are disabled with a "needs a GM online" message. There's no offline queue in v1.
 
 ## 10. Settings
@@ -617,7 +619,9 @@ Ids and ranges only; the text stays in the DMG module.
 
 Updated as each step lands. Branch names are local; nothing is pushed.
 
-| Date       | Step                                                                                                                | Branch  | State |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
-| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module              | `main`  | Done  |
-| 2026-11-27 | M0: workspace from Modular Sound, `pnpm verify`, own test world, end-to-end smoke test for GM, Assistant and player | `setup` | Done  |
+| Date       | Step                                                                                                                                                                                                                                                                                                             | Branch  | State |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module                                                                                                                                                                                                           | `main`  | Done  |
+| 2026-11-27 | M0: workspace from Modular Sound, `pnpm verify`, own test world, end-to-end smoke test for GM, Assistant and player                                                                                                                                                                                              | `setup` | Done  |
+| 2026-11-27 | M1: payments, ledger, delivery to room storage, crafting limits, turn counter; end-to-end tests in the real world                                                                                                                                                                                                | `setup` | Done  |
+| 2026-11-27 | Review round of M1 (code and security reviews): results saved before delivery and resumed at startup, safer payments, forfeit only for locked results, compendium items readable by the caps, rooms repaired at startup, role checks, escaping in notifications; entry budget raised to 64 kB (unminified build) | `setup` | Done  |

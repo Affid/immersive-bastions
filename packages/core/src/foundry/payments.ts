@@ -26,6 +26,7 @@ import {
   isFacility,
   type ActorDocument,
   type ChatMessageDocument,
+  type FacilityItem,
 } from "./types.ts";
 
 export interface PaymentDeps {
@@ -33,9 +34,14 @@ export interface PaymentDeps {
   readonly settings: () => ModuleSettings;
   /** The order cards and the module's cards, to mirror a payment on. */
   readonly messages: () => readonly ChatMessageDocument[];
+  readonly isGM: () => boolean;
+  /** Whether this user may pay for the character: its owner or a GM. */
+  readonly canManage: (character: ActorDocument) => boolean;
+  readonly onError: (error: unknown) => void;
 }
 
-export type SettleOutcome = "settled" | "short" | "missing";
+export type SettleOutcome =
+  "settled" | "short" | "missing" | "forbidden" | "busy";
 
 /**
  * Where a bastion's costs are paid from, in order: the owner's own
@@ -56,6 +62,9 @@ export function availableCopper(purses: readonly Purse[]): number {
   return purses.reduce((sum, p) => sum + toCopper(p.coins), 0);
 }
 
+/** Entries being settled on this client, so a second click waits. */
+const settling = new Set<string>();
+
 async function mirrorOnOrderCard(
   entry: LedgerEntry,
   deps: PaymentDeps,
@@ -67,16 +76,36 @@ async function mirrorOnOrderCard(
     await card.update({ "system.costs.paid": true });
 }
 
+async function deliverBatch(
+  character: ActorDocument,
+  facility: FacilityItem,
+  entry: LedgerEntry,
+  deps: PaymentDeps,
+): Promise<void> {
+  const batch = readLockedBatch(facility);
+  if (batch?.ledgerId !== entry.id) return;
+  const target =
+    deps.settings().deliveryTarget === "bastion" ? "bastion" : "owner";
+  if (entry.status !== "forfeited")
+    await deliver(
+      { target, items: batch.items, gold: 0 },
+      character,
+      facility,
+      deps.port,
+    );
+  // Only after delivery: if it failed, the batch is still there to retry.
+  await facility.unsetFlag(MODULE_ID, FLAG.lockedBatch);
+}
+
 /** What a settled entry releases: the frozen order, or the locked results. */
-async function release(
+export async function release(
   character: ActorDocument,
   entry: LedgerEntry,
-  status: LedgerStatus,
   deps: PaymentDeps,
 ): Promise<void> {
   const facility = character.items.get(entry.facilityId);
   if (!isFacility(facility)) return;
-  const paid = status === "paid" || status === "waived";
+  const paid = entry.status === "paid" || entry.status === "waived";
   if (isAwaitingPayment(facility))
     await facility.unsetFlag(MODULE_ID, FLAG.awaitingPayment);
   // Mirror dnd5e's own flag while the paid order still runs; after it
@@ -84,57 +113,99 @@ async function release(
   const { progress } = facility.system;
   if (paid && progress.max && progress.order === entry.order)
     await facility.update({ "system.progress.paid": true });
-  const batch = readLockedBatch(facility);
-  if (batch?.ledgerId === entry.id) {
-    await facility.unsetFlag(MODULE_ID, FLAG.lockedBatch);
-    const target =
-      deps.settings().deliveryTarget === "owner" ? "owner" : "bastion";
-    if (paid)
-      await deliver(
-        { target, items: batch.items, gold: 0 },
-        character,
-        facility,
-        deps.port,
-      );
-  }
-  if (paid) await mirrorOnOrderCard(entry, deps).catch(() => undefined);
+  await deliverBatch(character, facility, entry, deps);
+  if (paid) await mirrorOnOrderCard(entry, deps).catch(deps.onError);
 }
 
-async function settle(
+function openEntry(
+  character: ActorDocument,
+  entryId: string,
+  deps: PaymentDeps,
+): { bastion: ActorDocument; entry: LedgerEntry } | undefined {
+  const bastion = findBastionActor(character, deps.port);
+  const entry = bastion ? readLedger(bastion)[entryId] : undefined;
+  return bastion && entry && isOpen(entry) ? { bastion, entry } : undefined;
+}
+
+async function guarded(
+  entryId: string,
+  run: () => Promise<SettleOutcome>,
+): Promise<SettleOutcome> {
+  if (settling.has(entryId)) return "busy";
+  settling.add(entryId);
+  try {
+    return await run();
+  } finally {
+    settling.delete(entryId);
+  }
+}
+
+async function settleWithoutMoney(
   character: ActorDocument,
   entryId: string,
   status: LedgerStatus,
   deps: PaymentDeps,
-  payerUuid?: string,
 ): Promise<SettleOutcome> {
-  const bastion = findBastionActor(character, deps.port);
-  const entry = bastion ? readLedger(bastion)[entryId] : undefined;
-  if (!bastion || !entry || !isOpen(entry)) return "missing";
-  const settled = transition(entry, status, deps.port.worldTime(), payerUuid);
-  await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${entryId}`, settled);
-  await release(character, settled, status, deps);
+  const open = openEntry(character, entryId, deps);
+  if (!open) return "missing";
+  const settled = transition(open.entry, status, deps.port.worldTime());
+  await open.bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${entryId}`, settled);
+  await release(character, settled, deps);
   return "settled";
 }
 
-/** Pays an open entry from the owner's coins, then the bastion's purse. */
-export async function payEntry(
+/**
+ * Takes the coins and records the payment. The character's coins go
+ * first; the bastion's purse and the ledger entry then change in one
+ * update, and if that fails the character's coins are put back.
+ */
+async function takePayment(
   character: ActorDocument,
-  entryId: string,
+  bastion: ActorDocument,
+  entry: LedgerEntry,
   deps: PaymentDeps,
 ): Promise<SettleOutcome> {
-  const bastion = findBastionActor(character, deps.port);
-  const entry = bastion ? readLedger(bastion)[entryId] : undefined;
-  if (!bastion || !entry || !isOpen(entry)) return "missing";
   const plan = deductFromPurses(
     pursesFor(character, bastion),
     entry.amountGp * COPPER_PER_GOLD,
   );
   if (!plan) return "short";
-  for (const step of plan) {
-    const actor = step.id === character.uuid ? character : bastion;
-    await actor.update({ "system.currency": step.coins });
+  const settled = transition(
+    entry,
+    "paid",
+    deps.port.worldTime(),
+    character.uuid,
+  );
+  const fromCharacter = plan.find((step) => step.id === character.uuid);
+  const fromBastion = plan.find((step) => step.id === bastion.uuid);
+  const before = { ...EMPTY_COINS, ...character.system.currency };
+  if (fromCharacter)
+    await character.update({ "system.currency": fromCharacter.coins });
+  try {
+    await bastion.update({
+      ...(fromBastion ? { "system.currency": fromBastion.coins } : {}),
+      [`flags.${MODULE_ID}.${FLAG.ledger}.${entry.id}`]: settled,
+    });
+  } catch (error: unknown) {
+    if (fromCharacter) await character.update({ "system.currency": before });
+    throw error;
   }
-  return settle(character, entryId, "paid", deps, character.uuid);
+  await release(character, settled, deps);
+  return "settled";
+}
+
+/** Pays an open entry from the owner's coins, then the bastion's purse. */
+export function payEntry(
+  character: ActorDocument,
+  entryId: string,
+  deps: PaymentDeps,
+): Promise<SettleOutcome> {
+  if (!deps.canManage(character)) return Promise.resolve("forbidden");
+  return guarded(entryId, () => {
+    const open = openEntry(character, entryId, deps);
+    if (!open) return Promise.resolve("missing");
+    return takePayment(character, open.bastion, open.entry, deps);
+  });
 }
 
 /** The GM lets an entry go without payment. */
@@ -143,7 +214,10 @@ export function waiveEntry(
   entryId: string,
   deps: PaymentDeps,
 ): Promise<SettleOutcome> {
-  return settle(character, entryId, "waived", deps);
+  if (!deps.isGM()) return Promise.resolve("forbidden");
+  return guarded(entryId, () =>
+    settleWithoutMoney(character, entryId, "waived", deps),
+  );
 }
 
 /** The owner gives up locked results instead of paying for them. */
@@ -152,5 +226,20 @@ export function forfeitEntry(
   entryId: string,
   deps: PaymentDeps,
 ): Promise<SettleOutcome> {
-  return settle(character, entryId, "forfeited", deps);
+  if (!deps.canManage(character)) return Promise.resolve("forbidden");
+  return guarded(entryId, () => {
+    const open = openEntry(character, entryId, deps);
+    const facility = open
+      ? character.items.get(open.entry.facilityId)
+      : undefined;
+    // Only finished, locked results can be forfeited, never a cost still
+    // to come: that would make the order free.
+    if (
+      !open ||
+      !isFacility(facility) ||
+      readLockedBatch(facility)?.ledgerId !== entryId
+    )
+      return Promise.resolve("missing");
+    return settleWithoutMoney(character, entryId, "forfeited", deps);
+  });
 }

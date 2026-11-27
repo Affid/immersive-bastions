@@ -234,3 +234,30 @@ test("the crafting limits refuse a Rare magic item", async () => {
   expect(order).toBe("");
   expect(gm.errors).toEqual([]);
 });
+
+test("the crafting limits read a compendium item without loading it", async () => {
+  // Arrange: a Rare item from dnd5e's own compendium, through its index only
+  const rareUuid = await evaluate<string | null>(
+    gm.page,
+    `const pack = game.packs.get("dnd5e.items");
+     const index = await pack.getIndex();
+     return index.find((e) => e.system?.rarity === "rare")?.uuid ?? null;`,
+  );
+  expect(rareUuid).not.toBeNull();
+
+  // Act
+  const issued = await evaluate<boolean>(gm.page, ISSUE, {
+    ...ctx,
+    gold: 0,
+    item: rareUuid,
+  });
+
+  // Assert: refused for its rarity, not because it couldn't be read
+  expect(issued).toBe(false);
+  const notices = await evaluate<string>(
+    gm.page,
+    `return document.querySelector("#notifications")?.textContent ?? "";`,
+  );
+  expect(notices).toContain("common, uncommon");
+  expect(notices).not.toContain("couldn't read");
+});
