@@ -16,6 +16,8 @@ interface FoundryGlobals {
       format(key: string, data: Record<string, string>): string;
     };
     user: { id: string; isActiveGM: boolean };
+    users: { get(id: string): { readonly isGM: boolean } | undefined };
+    packs: { get(id: string): PackLike | undefined };
     settings: { get(namespace: string, key: string): unknown };
   };
   fromUuid(uuid: string): Promise<unknown>;
@@ -67,13 +69,39 @@ async function roll(
 
 const DEFAULT_TURN_DAYS = 7;
 
+interface PackLike {
+  testUserPermission(user: unknown, level: string): boolean;
+}
+
+/** Whether every one of these users who isn't a GM can see the pack. */
+function seenBy(
+  g: FoundryGlobals,
+  packId: unknown,
+  viewers: readonly string[],
+): boolean {
+  if (viewers.length === 0) return true;
+  const pack =
+    typeof packId === "string" ? g.game.packs.get(packId) : undefined;
+  if (!pack) return false;
+  return viewers
+    .map((id) => g.game.users.get(id))
+    .every(
+      (user) => !user || user.isGM || pack.testUserPermission(user, "OBSERVER"),
+    );
+}
+
 async function importActor(
   g: FoundryGlobals,
   uuid: string,
   data: object,
+  viewers: readonly string[],
 ): Promise<ActorDocument | undefined> {
-  const source = (await g.fromUuid(uuid)) as { documentName?: unknown } | null;
+  const source = (await g.fromUuid(uuid)) as {
+    documentName?: unknown;
+    pack?: unknown;
+  } | null;
   if (source?.documentName !== "Actor") return undefined;
+  if (!seenBy(g, source.pack, viewers)) return undefined;
   // Foundry's own preparation: no id, folder or ownership of the source.
   const base = g.game.actors.fromCompendium(source);
   const merged = g.foundry.utils.mergeObject(base, data, { inplace: false });
@@ -107,7 +135,8 @@ export function livePort(): FoundryPort {
       g.game.actors.filter((a) => a.type === "character") as ActorDocument[],
     createActor: async (data) =>
       (await g.Actor.implementation.create(data)) as ActorDocument,
-    importActor: (uuid, data) => importActor(g, uuid, data),
+    importActor: (uuid, data, viewers = []) =>
+      importActor(g, uuid, data, viewers),
     createChatMessage: (data) => g.ChatMessage.implementation.create(data),
     // Messages carry names users chose; Foundry escapes only the values
     // it formats itself, and these come formatted already.

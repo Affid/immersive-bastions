@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   planMove,
+  ROOM_LIMIT,
   unassigned,
   withoutEntry,
   type MoveRefusal,
@@ -171,8 +172,12 @@ export function readRoster(
   const staff = deps.port
     .staffOf(character)
     .filter((a) => isOwnStaff(a, character));
+  // Only what the roster shows is looked up; a forged list can be long.
   const uuids = new Set([
-    ...rooms.flatMap((r) => [...r.hirelings, ...r.defenders]),
+    ...rooms.flatMap((r) => [
+      ...r.hirelings.slice(0, ROOM_LIMIT),
+      ...r.defenders.slice(0, ROOM_LIMIT),
+    ]),
     ...staff.map((a) => a.uuid),
   ]);
   // The shared defender and the army are kept by flags, not by slots.
@@ -271,8 +276,14 @@ function retiring(
 
 /** A GM deletes the actor; a player marks it for the active GM to delete. */
 async function retire(actor: ActorDocument, deps: RosterDeps): Promise<void> {
-  if (deps.isGM()) await actor.delete?.();
-  else await actor.setFlag(MODULE_ID, FLAG.status, "departed");
+  if (deps.isGM()) {
+    await actor.delete?.();
+    return;
+  }
+  // An unchanged flag sends no update, so the GM's client wouldn't hear it.
+  if (statusOf(actor) === "departed")
+    await actor.unsetFlag(MODULE_ID, FLAG.status);
+  await actor.setFlag(MODULE_ID, FLAG.status, "departed");
 }
 
 /**
@@ -318,6 +329,20 @@ export async function dismissUnplaced(
   return "dismissed";
 }
 
+/**
+ * The module keeps its staff owned exactly like their character, and
+ * players can't change ownership: an NPC owned otherwise, such as a pet
+ * shared with another player, isn't the module's to delete.
+ */
+function ownedLike(actor: ActorDocument, character: ActorDocument): boolean {
+  const a = Object.entries(actor.ownership).filter(([, level]) => level > 0);
+  const b = Object.entries(character.ownership).filter(([, l]) => l > 0);
+  return (
+    a.length === b.length &&
+    a.every(([user, level]) => character.ownership[user] === level)
+  );
+}
+
 const departedIn = (changes: object): boolean => {
   const flags = (changes as { flags?: Record<string, unknown> }).flags;
   const mine = flags?.[MODULE_ID] as Record<string, unknown> | undefined;
@@ -345,6 +370,7 @@ export async function onStaffDeparted(
       : undefined;
   if (character?.type !== "character" || !deps.userOwns(character, userId))
     return;
+  if (!ownedLike(actor, character)) return;
   if (placements(actor.uuid, roomsOf(character)) > 0) return;
   await actor.delete?.();
 }

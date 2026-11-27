@@ -52,13 +52,22 @@ export function newLieutenant(
   );
 }
 
-/** The War Room's army, if its actor still exists. */
+/**
+ * The War Room's army, if its actor still exists and is this character's
+ * army: the flag is the owner's to write, so a pointer to anyone else's
+ * actor is ignored everywhere.
+ */
 export function armyOf(
   facility: FacilityItem,
   port: FoundryPort,
 ): Army | undefined {
   const army = readArmy(flag(facility, FLAG.army));
-  return army && port.getActor(army.actorId) ? army : undefined;
+  const actor = army ? port.getActor(army.actorId) : undefined;
+  const ours =
+    actor !== undefined &&
+    flag(actor, FLAG.role) === "army" &&
+    flag(actor, FLAG.owner) === facility.parent?.uuid;
+  return ours ? army : undefined;
 }
 
 function refuse(port: FoundryPort, key: string, facility: FacilityItem) {
@@ -74,10 +83,14 @@ async function addLieutenant(
   facility: FacilityItem,
   port: FoundryPort,
 ): Promise<TroopOutcome> {
-  const value = facility.system.hirelings?.value ?? [];
-  const refusal = checkLieutenant(value.length);
+  const before = facility.system.hirelings?.value.length ?? 0;
+  const refusal = checkLieutenant(before);
   if (refusal) return refuse(port, refusal, facility);
   const lieutenant = await newLieutenant(character, port);
+  // Read again after the copy: the slots may have changed meanwhile.
+  const value = facility.system.hirelings?.value ?? [];
+  const late = checkLieutenant(value.length);
+  if (late) return refuse(port, late, facility);
   await facility.update({
     "system.hirelings.value": [...value, lieutenant.uuid],
   });

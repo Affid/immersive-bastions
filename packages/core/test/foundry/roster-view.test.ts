@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RoomSlots } from "../../src/domain/roster.ts";
+import { ROOM_LIMIT, type RoomSlots } from "../../src/domain/roster.ts";
 import type { RosterData, RosterPerson } from "../../src/foundry/roster.ts";
 import { rosterHtml } from "../../src/foundry/roster-view.ts";
 
@@ -149,6 +149,27 @@ describe("rosterHtml", () => {
     expect(html).toContain(
       shown("immersive-bastions.roster.defenders", { count: "3", max: "12" }),
     );
+  });
+
+  it("draws at most a room's limit of rows, however many entries it has", () => {
+    const many = Array.from({ length: 5000 }, (_v, i) => `X${String(i)}`);
+    const rooms = [
+      room({
+        id: "barrack",
+        subtype: "barrack",
+        hirelingMax: 0,
+        defenders: many,
+        defenderMax: 12,
+      }),
+      room({ id: "smithy", hirelings: many }),
+    ];
+    const html = rosterHtml(
+      { data: data({ rooms, people: new Map() }), refusal: undefined },
+      l,
+    );
+
+    expect(html.split("<li ").length - 1).toBeLessThanOrEqual(2 * ROOM_LIMIT);
+    expect(html).toContain("immersive-bastions.roster.over");
   });
 
   it("marks a room with more staff than slots", () => {

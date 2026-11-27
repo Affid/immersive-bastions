@@ -18,11 +18,13 @@ export interface FoundryPort {
   createActor(data: object): Promise<ActorDocument>;
   /**
    * A world copy of a compendium actor, with `data` laid over it; none
-   * when the source isn't an actor.
+   * when the source isn't an actor, or when one of `viewers` (user ids)
+   * can't see its compendium.
    */
   importActor(
     sourceUuid: string,
     data: object,
+    viewers?: readonly string[],
   ): Promise<ActorDocument | undefined>;
   createChatMessage(data: object): Promise<unknown>;
   notify(level: "info" | "warn" | "error", message: string): void;

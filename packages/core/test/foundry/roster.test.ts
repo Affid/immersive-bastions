@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PRESENT, type Presence } from "../../src/domain/turn-mode.ts";
 import {
   disbandArmy,
@@ -34,9 +34,11 @@ function staff(
   name: string,
   role = "hireling",
 ): FakeActor {
+  // Owned like the character, as the module keeps its staff.
   const actor = new FakeActor({
     name,
     type: "npc",
+    ownership: { ...owner.ownership },
     flags: { [M]: { ownerUuid: owner.uuid, role } },
   });
   world.actors.push(actor);
@@ -163,6 +165,28 @@ describe("readRoster", () => {
     });
     expect(roster.unplaced).toEqual([s.c.uuid]);
     expect(roster.unplaced).not.toContain(shared.uuid);
+  });
+});
+
+describe("a flooded room", () => {
+  it("is read, but only its first entries are looked up", () => {
+    // Arrange: a forged hireling list of thousands of entries
+    const s = setUp();
+    const lookups = vi.spyOn(s.world.port, "fromUuidSync");
+    const library = s.character.items.get(s.library);
+    (library?.system.hirelings as { value: string[] }).value = Array.from(
+      { length: 5000 },
+      (_v, i) => `Actor.x${String(i)}`,
+    );
+
+    // Act
+    const roster = readRoster(s.character, s.deps);
+
+    // Assert
+    expect(
+      roster.rooms.find((r) => r.id === s.library)?.hirelings,
+    ).toHaveLength(5000);
+    expect(lookups.mock.calls.length).toBeLessThan(200);
   });
 });
 
@@ -375,6 +399,21 @@ describe("dismissUnplaced", () => {
     expect(lost.getFlag(M, "status")).toBe("departed");
   });
 
+  it("marks it again so the GM's client hears it, if it was marked before", async () => {
+    // Arrange: an earlier dismissal the GM's client never got to
+    const s = setUp();
+    const lost = staff(s.world, s.character, "Wolf", "creature");
+    await lost.setFlag(M, "status", "departed");
+    const unset = vi.spyOn(lost, "unsetFlag");
+
+    // Act
+    await dismissUnplaced(s.character, lost.uuid, s.deps);
+
+    // Assert: an unchanged flag would send no update and fire no hook
+    expect(unset).toHaveBeenCalledWith(M, "status");
+    expect(lost.getFlag(M, "status")).toBe("departed");
+  });
+
   it("refuses staff that still has a room, or isn't the module's", async () => {
     const s = setUp();
     const other = new FakeActor({ name: "Pet", type: "npc" });
@@ -403,6 +442,31 @@ describe("onStaffDeparted", () => {
 
     // Assert
     expect(s.a.deleted).toBe(true);
+  });
+
+  it("deletes no NPC the owner shares with others, flags or not", async () => {
+    // Arrange: a pet the player owns with another player, given staff flags
+    const s = setUp();
+    s.world.documents.set(s.character.uuid, s.character);
+    const pet = new FakeActor({
+      name: "Shared pet",
+      type: "npc",
+      ownership: { default: 0, player1: 3, player2: 3 },
+      flags: {
+        [M]: {
+          ownerUuid: s.character.uuid,
+          role: "hireling",
+          status: "departed",
+        },
+      },
+    });
+    s.world.actors.push(pet);
+
+    // Act
+    await onStaffDeparted(pet, depart, "player1", s.deps);
+
+    // Assert
+    expect(pet.deleted).toBe(false);
   });
 
   it("deletes nothing still in a room, set by a stranger, or not the module's", async () => {

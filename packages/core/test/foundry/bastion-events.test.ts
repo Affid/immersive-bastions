@@ -181,6 +181,29 @@ describe("rollBastionEvent", () => {
     expect(bear.deleted).toBe(false);
   });
 
+  it("removes the dead even when marking a creature dead fails", async () => {
+    // Arrange
+    const { world, character, facility, deps } = await setup();
+    const bear = new FakeActor({
+      name: "Brown Bear",
+      type: "npc",
+      flags: { [M]: { ownerUuid: character.uuid, role: "creature" } },
+    });
+    bear.setFlag = () => Promise.reject(new Error("offline"));
+    world.documents.set(bear.uuid, bear);
+    (facility.system.defenders as { value: string[] }).value = [
+      bear.uuid,
+      "Actor.d2",
+    ];
+    world.rolls.push([52], [1, 4, 4, 5, 6, 2]);
+
+    // Act
+    await rollBastionEvent(character, deps).catch(() => undefined);
+
+    // Assert
+    expect(facility.system.defenders).toMatchObject({ value: ["Actor.d2"] });
+  });
+
   it("shuts a facility down when the attack leaves no defenders", async () => {
     const { world, character, facility, deps } = await setup();
     world.rolls.push([52], [1, 1, 1, 6, 6, 6]);

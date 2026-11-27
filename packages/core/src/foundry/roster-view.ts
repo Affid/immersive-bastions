@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   moveTargets,
+  ROOM_LIMIT,
   type MoveTarget,
   type RoomSlots,
 } from "../domain/roster.ts";
@@ -126,35 +127,46 @@ function hirelingRow(
   return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
 }
 
+function defenderRow(
+  p: RosterPerson,
+  row: { readonly key: string; readonly text: string; readonly button: string },
+  l: Localize,
+): string {
+  const button = row.button ? dismissButton(row.key, row.button) : "";
+  return `<li style="${ROW}">${portrait(p)}${label(p, l, row.text)}${button}</li>`;
+}
+
 /** The shared defender once with its count; anyone else one by one. */
 function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
   const edit = view.refusal === undefined;
-  const lastIndex = new Map(room.defenders.map((uuid, i) => [uuid, i]));
-  return [...lastIndex.entries()]
-    .flatMap(([uuid, last]) => {
-      const p = who(view.data, uuid, l);
-      const count = room.defenders.filter((u) => u === uuid).length;
-      if (p.role === "defender" || count > 1) {
-        const text = l(`${T}.count`, { name: p.name, count: String(count) });
-        const button = edit
-          ? dismissButton(
-              `${room.id}:defenders:${String(last)}`,
-              l(`${T}.dismissOne`),
-            )
-          : "";
-        return [
-          `<li style="${ROW}">${portrait(p)}${label(p, l, text)}${button}</li>`,
-        ];
-      }
-      return room.defenders.flatMap((u, i) =>
-        u === uuid
-          ? [
-              `<li style="${ROW}">${portrait(p)}${label(p, l)}${edit ? dismissButton(`${room.id}:defenders:${String(i)}`, l(`${T}.dismiss`)) : ""}</li>`,
-            ]
-          : [],
-      );
-    })
-    .join("");
+  const shown = room.defenders.slice(0, ROOM_LIMIT);
+  // One pass over the whole list: how many entries, and the last, per uuid.
+  const counts = new Map<string, { count: number; last: number }>();
+  room.defenders.forEach((uuid, i) => {
+    counts.set(uuid, { count: (counts.get(uuid)?.count ?? 0) + 1, last: i });
+  });
+  const grouped = (uuid: string): boolean =>
+    who(view.data, uuid, l).role === "defender" ||
+    (counts.get(uuid)?.count ?? 0) > 1;
+  const groups = [...new Set(shown.filter(grouped))].map((uuid) => {
+    const p = who(view.data, uuid, l);
+    const { count, last } = counts.get(uuid) ?? { count: 0, last: 0 };
+    const text = l(`${T}.count`, { name: p.name, count: String(count) });
+    const key = `${room.id}:defenders:${String(last)}`;
+    return defenderRow(
+      p,
+      { key, text, button: edit ? l(`${T}.dismissOne`) : "" },
+      l,
+    );
+  });
+  const singles = shown.flatMap((uuid, i) => {
+    if (grouped(uuid)) return [];
+    const p = who(view.data, uuid, l);
+    const key = `${room.id}:defenders:${String(i)}`;
+    const button = edit ? l(`${T}.dismiss`) : "";
+    return [defenderRow(p, { key, text: p.name, button }, l)];
+  });
+  return [...groups, ...singles].join("");
 }
 
 function slotCounts(room: RoomSlots, l: Localize): string {
@@ -204,6 +216,7 @@ function armyRow(army: RosterArmy, view: RosterView, l: Localize): string {
 
 function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
   const hirelings = room.hirelings
+    .slice(0, ROOM_LIMIT)
     .map((_u, i) => hirelingRow(room, i, view, l))
     .join("");
   const armies = view.data.armies

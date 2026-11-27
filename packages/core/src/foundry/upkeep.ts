@@ -84,11 +84,28 @@ async function feed(
   const paidGp = Math.min(amountGp, affordable);
   if (paidGp > 0) {
     const paid = await record(bastion, facility, paidGp, deps);
-    await payUpkeep(character, paid.id, deps);
+    if (!(await settled(character, paid, deps)))
+      await deps.port.createChatMessage(
+        unfedCard(character, facility, paid, deps),
+      );
   }
   if (paidGp === amountGp) return;
   const owed = await record(bastion, facility, amountGp - paidGp, deps);
   await deps.port.createChatMessage(unfedCard(character, facility, owed, deps));
+}
+
+/** Pays the entry; one that couldn't be paid stays open for the card. */
+async function settled(
+  character: ActorDocument,
+  entry: LedgerEntry,
+  deps: UpkeepDeps,
+): Promise<boolean> {
+  try {
+    return (await payUpkeep(character, entry.id, deps)) === "settled";
+  } catch (error: unknown) {
+    deps.onError(error);
+    return false;
+  }
 }
 
 /** Charges each War Room's army for `days` days; active GM only. */

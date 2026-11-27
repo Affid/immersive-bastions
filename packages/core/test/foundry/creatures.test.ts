@@ -112,6 +112,26 @@ describe("recruitCreature", () => {
     expect(world.notices.at(-1)?.level).toBe("warn");
   });
 
+  it("copies no creature from a compendium the character's players can't see", async () => {
+    // Arrange: the choice points into a GM-only compendium
+    const { world, character, facility } = menagerie();
+    world.hidden.add(BEAR);
+    await choose(facility, bearChoice);
+
+    // Act
+    const outcome = await recruitCreature(
+      character,
+      asFacility(facility),
+      world.port,
+    );
+
+    // Assert
+    expect(outcome).toBe("none");
+    expect(world.actors.some((a) => a.getFlag(M, "role") === "creature")).toBe(
+      false,
+    );
+  });
+
   it("recruits nothing for a missing, forged or too strong choice", async () => {
     // Arrange
     const { world, character, facility } = menagerie();

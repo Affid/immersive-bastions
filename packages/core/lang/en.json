@@ -472,6 +472,9 @@
         "noChoice": "{facility} finished recruiting, but nothing was chosen when the order was issued. Nobody joined.",
         "nothing": "{facility} has nothing left to recruit: ten lieutenants and an army."
       }
+    },
+    "recruit": {
+      "noOrder": "The recruit order of {facility} can't be found; nothing was issued."
     }
   }
 }

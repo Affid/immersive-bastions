@@ -135,6 +135,7 @@ describe("startModule", () => {
     const hireling = new FakeActor({
       name: "Alden",
       type: "npc",
+      ownership: { ...character.ownership },
       flags: {
         "immersive-bastions": {
           ownerUuid: character.uuid,

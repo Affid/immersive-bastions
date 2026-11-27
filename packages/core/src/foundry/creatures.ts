@@ -53,6 +53,15 @@ export function housedSizes(
   });
 }
 
+const OWNER = 3;
+
+/** The users who own the character (the "default" level isn't a user). */
+function ownerIds(character: ActorDocument): readonly string[] {
+  return Object.entries(character.ownership)
+    .filter(([user, level]) => user !== "default" && level >= OWNER)
+    .map(([user]) => user);
+}
+
 function warn(
   port: FoundryPort,
   key: string,
@@ -86,9 +95,11 @@ export async function recruitCreature(
   if (source?.type !== "npc" || refusal === "cr" || refusal === "size")
     return warn(port, "badChoice", facility);
   const name = typeof source.name === "string" ? source.name : choice.name;
+  // Only from a compendium the character's players can see.
   const actor = await port.importActor(
     choice.sourceUuid,
     staffData(character, name, "creature"),
+    ownerIds(character),
   );
   if (!actor) return warn(port, "badChoice", facility);
   if (refusal === "space") return warn(port, "noSpace", facility);

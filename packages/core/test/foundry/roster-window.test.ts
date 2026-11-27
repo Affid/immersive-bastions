@@ -371,7 +371,11 @@ describe("createRosterWindows", () => {
     const s = setup();
     const gmDeps = { ...s.deps, isGM: () => true };
     const windows = createRosterWindows(FakeApplication, gmDeps);
-    const army = new FakeActor({ name: "Army", type: "npc" });
+    const army = new FakeActor({
+      name: "Army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: s.character.uuid, role: "army" } },
+    });
     s.world.actors.push(army);
     await s.smithy.setFlag(M, "army", {
       actorId: army.id,

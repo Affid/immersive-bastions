@@ -16,8 +16,8 @@ import { creatureTraits, housedSizes } from "./creatures.ts";
 import { facilityOf } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import {
-  hasPass,
   issueChosen,
+  takePass,
   type PickDeps,
   type RecruitActivity,
 } from "./recruit-issue.ts";
@@ -97,10 +97,26 @@ async function pickCreature(
     size,
     cr,
   };
-  await issueChosen(activity, facility, choice, {
-    days: port.turnDays(),
-    gold: creaturePrice(cr) ?? 0,
-  });
+  await issueChosen(
+    activity,
+    facility,
+    choice,
+    { days: port.turnDays(), gold: creaturePrice(cr) ?? 0 },
+    port,
+  );
+}
+
+/** Facilities whose picker is open, so a double click opens one. */
+const picking = new Set<string>();
+
+function pickFor(
+  activity: RecruitActivity,
+  facility: FacilityItem,
+  deps: PickDeps,
+): Promise<void> {
+  return facility.system.type.subtype === MENAGERIE
+    ? pickCreature(activity, facility, deps)
+    : pickTroops(activity, facility, deps);
 }
 
 /** Stops a Menagerie's or War Room's recruit order to pick its recruit first. */
@@ -108,13 +124,14 @@ export function installRecruitPicker(hooks: HookBus, deps: PickDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
     const facility = facilityOf(activity);
     if (!facility || activity.order !== "recruit") return undefined;
-    if (hasPass(facility)) return undefined;
     const subtype = facility.system.type.subtype;
-    if (subtype === MENAGERIE)
-      pickCreature(activity, facility, deps).catch(deps.onError);
-    else if (subtype === WAR_ROOM && deps.ask)
-      pickTroops(activity, facility, deps).catch(deps.onError);
-    else return undefined;
+    const picked = subtype === MENAGERIE || (subtype === WAR_ROOM && deps.ask);
+    if (!picked || takePass(facility)) return undefined;
+    if (picking.has(facility.uuid)) return false;
+    picking.add(facility.uuid);
+    pickFor(activity, facility, deps)
+      .catch(deps.onError)
+      .finally(() => picking.delete(facility.uuid));
     return false;
   });
 }

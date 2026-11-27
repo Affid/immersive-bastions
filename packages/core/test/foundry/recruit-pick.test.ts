@@ -35,6 +35,11 @@ function setup(
     defenders?: string[];
     order?: string;
     useCallsHook?: boolean;
+    /** How many times dnd5e's use reaches the hook (a second, stray use). */
+    hookCalls?: number;
+    /** What dnd5e's use returns: null when another hook refused it. */
+    used?: object | null;
+    noActivity?: boolean;
     asked?: { action: string; count: number } | null;
     hirelings?: string[];
     army?: object;
@@ -73,10 +78,13 @@ function setup(
     listeners.map((fn) => fn(activity)).find((r) => r === false);
   const use = vi.fn(() => {
     if (options.useCallsHook !== false)
-      passedThrough.push(listeners.map((fn) => fn(activity))[0]);
-    return Promise.resolve({});
+      for (let i = 0; i < (options.hookCalls ?? 1); i++)
+        passedThrough.push(listeners.map((fn) => fn(activity))[0]);
+    return Promise.resolve(options.used === undefined ? {} : options.used);
   });
-  facility.system.activities = { get: () => ({ ...activity, use }) };
+  facility.system.activities = {
+    get: () => (options.noActivity ? undefined : { ...activity, use }),
+  };
   const deps: PickDeps = {
     port: world.port,
     onError: vi.fn(),
@@ -215,6 +223,48 @@ describe("the Menagerie's recruit picker", () => {
   });
 });
 
+describe("the picker's pass and guards", () => {
+  it("lets exactly one use through for the chosen recruit", async () => {
+    const ctx = setup({ hookCalls: 2 });
+
+    ctx.fire();
+    await flush();
+
+    // The second use within the same moment meets the picker again.
+    expect(ctx.passedThrough).toEqual([undefined, false]);
+  });
+
+  it("opens one picker for a double click", async () => {
+    const ctx = setup();
+
+    expect(ctx.fire()).toBe(false);
+    expect(ctx.fire()).toBe(false);
+    await flush();
+
+    expect(ctx.deps.browseActor).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the choice when the order is refused after all", async () => {
+    const ctx = setup({ used: null });
+
+    ctx.fire();
+    await flush();
+
+    expect(ctx.use).toHaveBeenCalledTimes(1);
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+
+  it("says so when the room's order can't be found", async () => {
+    const ctx = setup({ noActivity: true });
+
+    ctx.fire();
+    await flush();
+
+    expect(ctx.world.notices.at(-1)?.level).toBe("warn");
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+});
+
 describe("the War Room's recruit picker", () => {
   it("issues a lieutenant, free", async () => {
     const ctx = setup({ subtype: "warRoom" });
@@ -272,7 +322,14 @@ describe("the War Room's recruit picker", () => {
       army: { actorId: "army0", guards: 5, horses: 0 },
     });
     armed.world.actors.push(
-      new FakeActor({ _id: "army0", name: "Army", type: "npc" }),
+      new FakeActor({
+        _id: "army0",
+        name: "Army",
+        type: "npc",
+        flags: {
+          [M]: { ownerUuid: armed.facility.parent?.uuid, role: "army" },
+        },
+      }),
     );
     // Ten lieutenants and an army: nothing left to recruit
     const full = setup({
@@ -281,7 +338,12 @@ describe("the War Room's recruit picker", () => {
       army: { actorId: "army1", guards: 5, horses: 0 },
     });
     full.world.actors.push(
-      new FakeActor({ _id: "army1", name: "Army", type: "npc" }),
+      new FakeActor({
+        _id: "army1",
+        name: "Army",
+        type: "npc",
+        flags: { [M]: { ownerUuid: full.facility.parent?.uuid, role: "army" } },
+      }),
     );
 
     // Act

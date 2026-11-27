@@ -42,9 +42,17 @@ export type MoveResult =
   | { readonly ok: true; readonly changes: readonly RoomChange[] }
   | { readonly ok: false; readonly reason: MoveRefusal };
 
+/**
+ * More entries than any room has slots: a forged list. Such a room takes
+ * no part in moves, and the roster shows only its first entries.
+ */
+export const ROOM_LIMIT = 64;
+
 /** Whether hirelings may move in or out: not the War Room's lieutenants. */
 const movable = (room: RoomSlots): boolean =>
-  room.subtype !== WAR_ROOM && room.hirelingMax > 0;
+  room.subtype !== WAR_ROOM &&
+  room.hirelingMax > 0 &&
+  room.hirelings.length <= ROOM_LIMIT;
 
 export function freeHirelingSlots(room: RoomSlots): number {
   if (!movable(room)) return 0;

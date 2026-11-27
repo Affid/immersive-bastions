@@ -73,22 +73,21 @@ function pickVictims(
  * The module's own creatures among the dead are kept, marked dead, so the
  * roster can show them until they're dismissed.
  */
-async function markDead(
+function deadCreatures(
   dead: readonly DefenderSlot[],
   port: FoundryPort,
-): Promise<void> {
-  for (const { facility, index } of dead) {
+): ActorDocument[] {
+  return dead.flatMap(({ facility, index }) => {
     const uuid = (facility.system.defenders?.value ?? [])[index];
     const actor = uuid
       ? (port.fromUuidSync(uuid) as ActorDocument | undefined)
       : undefined;
-    if (
-      actor &&
+    const creature =
+      actor !== undefined &&
       flag(actor, FLAG.role) === "creature" &&
-      flag(actor, FLAG.owner) === facility.parent?.uuid
-    )
-      await actor.setFlag(MODULE_ID, FLAG.status, "dead");
-  }
+      flag(actor, FLAG.owner) === facility.parent?.uuid;
+    return creature ? [actor] : [];
+  });
 }
 
 /** Removes `deaths` defenders picked at random: from rooms, then mercenaries. */
@@ -104,7 +103,9 @@ async function removeDefenders(
     deaths,
     port,
   );
-  await markDead(dead, port);
+  // Read before the slots change; marked after, so a failed mark can't
+  // keep the dead in their rooms.
+  const creatures = deadCreatures(dead, port);
   const facilities = [...new Set(dead.map((d) => d.facility))];
   for (const facility of facilities) {
     const gone = new Set(
@@ -115,6 +116,8 @@ async function removeDefenders(
     );
     await facility.update({ "system.defenders.value": value });
   }
+  for (const creature of creatures)
+    await creature.setFlag(MODULE_ID, FLAG.status, "dead");
   return mercenaries - mercenariesLost;
 }
 

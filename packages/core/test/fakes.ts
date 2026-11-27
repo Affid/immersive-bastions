@@ -207,6 +207,8 @@ export interface FakeWorld {
   gm: boolean;
   /** dnd5e's calendar is on. */
   calendar: boolean;
+  /** Compendium entries players can't see. */
+  readonly hidden: Set<string>;
 }
 
 /** A port over in-memory actors and documents, as a GM's client by default. */
@@ -221,6 +223,7 @@ export function fakeWorld(): FakeWorld {
     clock: 0,
     gm: true,
     calendar: false,
+    hidden: new Set(),
     port: undefined as unknown as FoundryPort,
   };
   const port: FoundryPort = {
@@ -240,9 +243,11 @@ export function fakeWorld(): FakeWorld {
       world.actors.push(actor);
       return Promise.resolve(actor);
     },
-    importActor: (uuid, data) => {
+    importActor: (uuid, data, viewers = []) => {
       const source = world.documents.get(uuid) as FakeActor | undefined;
       if (!(source instanceof FakeActor)) return Promise.resolve(undefined);
+      if (viewers.length > 0 && world.hidden.has(uuid))
+        return Promise.resolve(undefined);
       const actor = new FakeActor({
         name: source.name,
         type: source.type,

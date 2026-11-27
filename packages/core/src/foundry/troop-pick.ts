@@ -109,8 +109,11 @@ export async function pickTroops(
     refuse(port, choice, facility);
     return;
   }
-  await issueChosen(activity, facility, choice, {
-    days: port.turnDays(),
-    gold: 0,
-  });
+  await issueChosen(
+    activity,
+    facility,
+    choice,
+    { days: port.turnDays(), gold: 0 },
+    port,
+  );
 }

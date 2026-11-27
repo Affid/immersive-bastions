@@ -3,6 +3,7 @@ import {
   freeHirelingSlots,
   moveTargets,
   planMove,
+  ROOM_LIMIT,
   unassigned,
   withoutEntry,
   type RoomSlots,
@@ -186,6 +187,29 @@ describe("planMove", () => {
       ok: false,
       reason: "same",
     });
+  });
+});
+
+describe("rooms with far more entries than any room has slots", () => {
+  it("take no part in moves, so nothing is written back from them", () => {
+    const flooded = room({
+      id: "flood",
+      hirelings: Array.from(
+        { length: ROOM_LIMIT + 1 },
+        (_v, i) => `x${String(i)}`,
+      ),
+      hirelingMax: 200,
+    });
+    const targets = moveTargets([smithy, garden, flooded], {
+      roomId: "garden",
+      index: 0,
+      uuid: "c",
+    });
+
+    expect(targets.some((t) => t.roomId === "flood")).toBe(false);
+    expect(
+      moveTargets([flooded, garden], { roomId: "flood", index: 0, uuid: "x0" }),
+    ).toEqual([]);
   });
 });
 

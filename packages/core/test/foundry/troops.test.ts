@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  armyOf,
   GUARD_SOURCE,
   LIEUTENANT_SOURCE,
   lieutenantCount,
@@ -90,6 +91,29 @@ describe("recruitTroops", () => {
     expect(facility.getFlag(M, "recruit")).toBeUndefined();
   });
 
+  it("keeps a change to the slots made while the lieutenant was being copied", async () => {
+    // Arrange: someone joins the War Room during the copy
+    const { world, character, facility } = warRoom();
+    await facility.setFlag(M, "recruit", { kind: "lieutenant" });
+    const port = {
+      ...world.port,
+      importActor: async (uuid: string, data: object) => {
+        (facility.system.hirelings as { value: string[] }).value = [
+          ...hirelingsOf(facility),
+          "Actor.meanwhile",
+        ];
+        return world.port.importActor(uuid, data);
+      },
+    };
+
+    // Act
+    await recruitTroops(character, asFacility(facility), port);
+
+    // Assert
+    expect(hirelingsOf(facility)).toHaveLength(4);
+    expect(hirelingsOf(facility)).toContain("Actor.meanwhile");
+  });
+
   it("musters soldiers into one army actor with a headcount", async () => {
     // Arrange
     const { world, character, facility } = warRoom();
@@ -122,7 +146,11 @@ describe("recruitTroops", () => {
     const full = warRoom(10);
     await full.facility.setFlag(M, "recruit", { kind: "lieutenant" });
     const armed = warRoom();
-    const army = new FakeActor({ name: "Army", type: "npc" });
+    const army = new FakeActor({
+      name: "Army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: armed.character.uuid, role: "army" } },
+    });
     armed.world.actors.push(army);
     await armed.facility.setFlag(M, "army", {
       actorId: army.id,
@@ -208,6 +236,39 @@ describe("recruitTroops", () => {
     );
 
     expect([first, second]).toEqual(["none", "none"]);
+  });
+});
+
+describe("armyOf", () => {
+  it("ignores a pointer to another character's army, or to anyone else", async () => {
+    // Arrange: two characters; the first points its War Room at the second's army
+    const { world, character, facility } = warRoom();
+    const other = characterWithFacility(world, "warRoom");
+    const theirs = new FakeActor({
+      name: "Their army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: other.character.uuid, role: "army" } },
+    });
+    const pet = new FakeActor({
+      name: "Pet",
+      type: "npc",
+      flags: { [M]: { ownerUuid: character.uuid } },
+    });
+    world.actors.push(theirs, pet);
+
+    // Act and assert
+    await facility.setFlag(M, "army", {
+      actorId: theirs.id,
+      guards: 5,
+      horses: 0,
+    });
+    expect(armyOf(asFacility(facility), world.port)).toBeUndefined();
+    await facility.setFlag(M, "army", {
+      actorId: pet.id,
+      guards: 5,
+      horses: 0,
+    });
+    expect(armyOf(asFacility(facility), world.port)).toBeUndefined();
   });
 });
 

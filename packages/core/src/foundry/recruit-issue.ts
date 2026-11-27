@@ -55,26 +55,40 @@ function realActivity(facility: FacilityItem, id: string): Usable | undefined {
   return typeof found?.use === "function" ? (found as Usable) : undefined;
 }
 
-/** Issues the order without dnd5e's dialog, letting it past the picker. */
+/**
+ * Issues the order without dnd5e's dialog, letting it past the picker
+ * once. When another hook refuses it, the choice is cleared again.
+ */
 export async function issueChosen(
   activity: RecruitActivity,
   facility: FacilityItem,
   choice: RecruitChoice,
   costs: { readonly days: number; readonly gold: number },
+  port: FoundryPort,
 ): Promise<void> {
   const real = realActivity(facility, activity.id);
-  if (!real) return;
+  if (!real) {
+    port.notify(
+      "warn",
+      port.localize(`${MODULE_ID}.recruit.noOrder`, {
+        facility: facility.name,
+      }),
+    );
+    return;
+  }
   await facility.setFlag(MODULE_ID, FLAG.recruit, choice);
   passes.add(facility.uuid);
+  let used: unknown;
   try {
-    await real.use({ costs: { ...costs } }, { configure: false }, {});
+    used = await real.use({ costs: { ...costs } }, { configure: false }, {});
   } finally {
     // Another hook may have refused it before the picker saw it.
     passes.delete(facility.uuid);
   }
+  if (!used) await facility.unsetFlag(MODULE_ID, FLAG.recruit);
 }
 
-/** Whether this facility's use is the module's own, already chosen. */
-export function hasPass(facility: FacilityItem): boolean {
-  return passes.has(facility.uuid);
+/** Takes the facility's one-time pass, if it has one. */
+export function takePass(facility: FacilityItem): boolean {
+  return passes.delete(facility.uuid);
 }

@@ -115,6 +115,31 @@ describe("chargeUpkeep", () => {
     expect(card.flags[M]).toMatchObject({ card: "upkeep", ledgerId: owed?.id });
   });
 
+  it("puts a payment that fails on a card too, and reports the error", async () => {
+    // Arrange: the purse's update fails once
+    const { world, character, bastion, deps } = await setup({ purse: 1000 });
+    const failure = new Error("offline");
+    const update = bastion.update.bind(bastion);
+    bastion.update = vi.fn((changes: Record<string, unknown>) =>
+      "system.currency" in changes ? Promise.reject(failure) : update(changes),
+    );
+
+    // Act
+    await chargeUpkeep(character, 1, deps);
+
+    // Assert
+    const [entry] = entries(bastion);
+    expect(entry).toMatchObject({ amountGp: 120, status: "awaiting" });
+    const card = world.messages.at(-1) as {
+      flags: Record<string, Record<string, unknown>>;
+    };
+    expect(card.flags[M]).toMatchObject({
+      card: "upkeep",
+      ledgerId: entry?.id,
+    });
+    expect(deps.onError).toHaveBeenCalledWith(failure);
+  });
+
   it("asks about all of it when nothing can be paid", async () => {
     const { world, character, bastion, deps } = await setup();
 
@@ -151,6 +176,30 @@ describe("disbandUnfed", () => {
     expect(entries(bastion)[0]).toMatchObject({ status: "waived" });
     expect(facility.getFlag(M, "army")).toBeUndefined();
     expect(army.deleted).toBe(true);
+  });
+
+  it("deletes no one else's actor through a forged army pointer", async () => {
+    // Arrange: the War Room points at another character's army
+    const { world, character, facility, bastion, deps } = await setup();
+    await chargeUpkeep(character, 1, deps);
+    const [owed] = entries(bastion);
+    const theirs = new FakeActor({
+      name: "Their army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: "Actor.someoneElse", role: "army" } },
+    });
+    world.actors.push(theirs);
+    await facility.setFlag(M, "army", {
+      actorId: theirs.id,
+      guards: 100,
+      horses: 0,
+    });
+
+    // Act
+    await disbandUnfed(character, owed?.id ?? "", deps);
+
+    // Assert
+    expect(theirs.deleted).toBe(false);
   });
 
   it("is the GM's alone", async () => {
