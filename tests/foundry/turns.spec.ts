@@ -1,0 +1,161 @@
+// Bastion turns end to end in this project's Foundry world, as the GM:
+// Maintain and its event, refused orders, absence, the turn boundary and
+// the panel on dnd5e's Bastion tab. Everything is named "E2E Turns" and
+// deleted afterwards.
+import { expect, test, type Page } from "@playwright/test";
+import { joinWorld, type Visitor } from "./world.ts";
+
+const M = "immersive-bastions";
+
+interface Ctx {
+  heroId: string;
+  heroUuid: string;
+  facilityId: string;
+}
+
+let gm: Visitor;
+let ctx: Ctx;
+
+function evaluate<T>(
+  page: Page,
+  script: string,
+  arg: unknown = null,
+): Promise<T> {
+  return page.evaluate<T>(
+    `(async (arg) => { ${script} })(${JSON.stringify(arg)})`,
+  );
+}
+
+async function waitFor(
+  page: Page,
+  script: string,
+  arg: unknown = null,
+): Promise<void> {
+  await expect
+    .poll(() => evaluate<boolean>(page, script, arg), { timeout: 15_000 })
+    .toBe(true);
+}
+
+const CLEAN = `
+  for (const a of game.actors.filter((a) => a.name.startsWith("E2E Turns"))) await a.delete();
+`;
+
+/** The hero's bastion actor and its turn record. */
+const STATE = `
+  const hero = game.actors.get(arg.heroId);
+  const storage = game.actors.get(hero.getFlag("${M}", "bastionActor") ?? "");
+  const record = storage?.getFlag("${M}", "turnRecord") ?? { mode: "undecided" };
+`;
+
+test.beforeAll(async ({ browser }) => {
+  gm = await joinWorld(browser, "Gamemaster");
+  ctx = await evaluate<Ctx>(
+    gm.page,
+    `${CLEAN}
+    // dnd5e shows the Bastion tab only with bastions switched on.
+    const config = game.settings.get("dnd5e", "bastionConfiguration");
+    const plain = config.toObject?.() ?? config;
+    if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
+    const hero = await Actor.create({ name: "E2E Turns Hero", type: "character" });
+    await hero.createEmbeddedDocuments("Item", [{ name: "E2E Turns Fighter", type: "class", system: { levels: 5 } }]);
+    const [facility] = await hero.createEmbeddedDocuments("Item", [{
+      name: "E2E Turns Library", type: "facility",
+      system: { type: { value: "special", subtype: "library" }, order: "research", building: { built: true }, size: "roomy" },
+    }]);
+    return { heroId: hero.id, heroUuid: hero.uuid, facilityId: facility.id };`,
+  );
+  await waitFor(gm.page, `${STATE} return !!storage;`, ctx);
+});
+
+test.afterAll(async () => {
+  await evaluate(gm.page, CLEAN);
+  await gm.close();
+});
+
+const RESEARCH = `
+  const f = game.actors.get(arg.heroId).items.get(arg.facilityId);
+  const activity = f.system.activities.find((a) => a.type === "order" && a.order === "research");
+  return !!(await activity.use({ costs: { days: 7, gold: 0 } }, { configure: false }, {}));
+`;
+
+/** Moves world time on, so the next advance is a new bastion turn. */
+const NEXT_TURN = `
+  await game.time.advance(7 * 86400);
+  await dnd5e.bastion.advanceAllFacilities(game.actors.get(arg.heroId));
+`;
+
+test("Maintain through the api rolls the bastion's event", async () => {
+  // Act
+  const outcome = await evaluate<string>(
+    gm.page,
+    `return game.modules.get("${M}").api.bastion.maintain(arg.heroUuid);`,
+    ctx,
+  );
+
+  // Assert
+  expect(outcome).toBe("maintained");
+  await waitFor(
+    gm.page,
+    `${STATE}
+    const card = game.messages.contents.findLast((m) => m.getFlag("${M}", "card") === "event");
+    return record.mode === "maintain" && card?.getFlag("${M}", "actorUuid") === arg.heroUuid;`,
+    ctx,
+  );
+});
+
+test("orders are refused on a Maintain turn", async () => {
+  expect(await evaluate<boolean>(gm.page, RESEARCH, ctx)).toBe(false);
+});
+
+test("a new turn starts undecided and takes orders again", async () => {
+  // Act
+  await evaluate(gm.page, NEXT_TURN, ctx);
+
+  // Assert
+  await waitFor(gm.page, `${STATE} return record.mode === "undecided";`, ctx);
+  expect(await evaluate<boolean>(gm.page, RESEARCH, ctx)).toBe(true);
+  await waitFor(gm.page, `${STATE} return record.mode === "orders";`, ctx);
+});
+
+test("an owner away from the bastion can't give orders", async () => {
+  // Arrange: a new turn, with the owner away and no magic
+  await evaluate(gm.page, NEXT_TURN, ctx);
+  await evaluate(
+    gm.page,
+    `const f = game.actors.get(arg.heroId).items.get(arg.facilityId);
+     await f.update({ "system.progress": { value: 0, max: null, order: "" } });
+     await game.modules.get("${M}").api.bastion.setPresence(arg.heroUuid,
+       { away: true, canCommunicate: false, outOfCommission: false });`,
+    ctx,
+  );
+
+  // Act and assert
+  expect(await evaluate<boolean>(gm.page, RESEARCH, ctx)).toBe(false);
+});
+
+test("the Bastion tab shows the turn panel, and its Maintain button works", async () => {
+  // Arrange: back home, on a fresh turn
+  await evaluate(
+    gm.page,
+    `await game.modules.get("${M}").api.bastion.setPresence(arg.heroUuid,
+       { away: false, canCommunicate: false, outOfCommission: false });
+     ${NEXT_TURN}
+     await game.actors.get(arg.heroId).sheet.render({ force: true });`,
+    ctx,
+  );
+  const panel = gm.page.locator(".immersive-bastions-turn").first();
+  await expect(panel).toBeAttached({ timeout: 15_000 });
+
+  // Act
+  const clicked = await evaluate<boolean>(
+    gm.page,
+    `const button = document.querySelector(".immersive-bastions-turn [data-ib-turn='maintain']");
+     button?.click();
+     return !!button;`,
+  );
+
+  // Assert
+  expect(clicked).toBe(true);
+  await waitFor(gm.page, `${STATE} return record.mode === "maintain";`, ctx);
+  expect(gm.errors).toEqual([]);
+});

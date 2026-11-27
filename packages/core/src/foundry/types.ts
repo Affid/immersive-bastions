@@ -25,6 +25,11 @@ export interface FacilitySystem {
   };
   readonly craft: { readonly item: string | null; readonly quantity: number };
   readonly disabled: boolean;
+  readonly defenders?: {
+    readonly value: readonly string[];
+    readonly max: number | null;
+  };
+  readonly trade?: { readonly stock?: { readonly stocked?: boolean } };
 }
 
 export interface ItemDocument extends FlagDocument {

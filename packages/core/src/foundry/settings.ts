@@ -7,13 +7,34 @@ export interface ModuleSettings {
   readonly paymentTiming: PaymentTiming;
   readonly deliveryTarget: DeliveryTarget;
   readonly enforceCaps: boolean;
+  /** An undecided turn becomes Maintain when it ends. */
+  readonly autoMaintain: boolean;
+  /** That automatic Maintain rolls an event. */
+  readonly rollOnAutoMaintain: boolean;
+  readonly neglect: boolean;
+  /** The Bastion Events table's uuid; empty rolls a plain d100. */
+  readonly eventTable: string;
 }
+
+export const DMG_EVENT_TABLE =
+  "Compendium.dnd-dungeon-masters-guide.tables.RollTable.dmgBastionEvents";
 
 export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   paymentTiming: "issue",
   deliveryTarget: "bastion",
   enforceCaps: true,
+  autoMaintain: true,
+  rollOnAutoMaintain: true,
+  neglect: true,
+  eventTable: DMG_EVENT_TABLE,
 });
+
+const BOOLEAN_SETTINGS = [
+  "enforceCaps",
+  "autoMaintain",
+  "rollOnAutoMaintain",
+  "neglect",
+] as const;
 
 export interface SettingsStore {
   register(namespace: string, key: string, data: object): void;
@@ -51,13 +72,22 @@ export function registerSettings(store: SettingsStore): void {
     type: Object,
     default: {},
   });
-  store.register(MODULE_ID, "enforceCaps", {
-    name: `${T}.enforceCaps.name`,
-    hint: `${T}.enforceCaps.hint`,
+  for (const key of BOOLEAN_SETTINGS)
+    store.register(MODULE_ID, key, {
+      name: `${T}.${key}.name`,
+      hint: `${T}.${key}.hint`,
+      scope: "world",
+      config: true,
+      type: Boolean,
+      default: DEFAULT_SETTINGS[key],
+    });
+  store.register(MODULE_ID, "eventTable", {
+    name: `${T}.eventTable.name`,
+    hint: `${T}.eventTable.hint`,
     scope: "world",
     config: true,
-    type: Boolean,
-    default: DEFAULT_SETTINGS.enforceCaps,
+    type: String,
+    default: DEFAULT_SETTINGS.eventTable,
   });
 }
 
@@ -70,8 +100,17 @@ function oneOf<T extends string>(
 }
 
 /** The current settings; an unknown stored value falls back to the default. */
+function readBoolean(
+  store: SettingsStore,
+  key: (typeof BOOLEAN_SETTINGS)[number],
+): boolean {
+  const value = store.get(MODULE_ID, key);
+  return typeof value === "boolean" ? value : DEFAULT_SETTINGS[key];
+}
+
+/** The current settings; an unknown stored value falls back to the default. */
 export function readSettings(store: SettingsStore): ModuleSettings {
-  const enforce = store.get(MODULE_ID, "enforceCaps");
+  const table = store.get(MODULE_ID, "eventTable");
   return {
     paymentTiming: oneOf(
       store.get(MODULE_ID, "paymentTiming"),
@@ -83,8 +122,11 @@ export function readSettings(store: SettingsStore): ModuleSettings {
       CHOICES.deliveryTarget,
       DEFAULT_SETTINGS.deliveryTarget,
     ),
-    enforceCaps:
-      typeof enforce === "boolean" ? enforce : DEFAULT_SETTINGS.enforceCaps,
+    enforceCaps: readBoolean(store, "enforceCaps"),
+    autoMaintain: readBoolean(store, "autoMaintain"),
+    rollOnAutoMaintain: readBoolean(store, "rollOnAutoMaintain"),
+    neglect: readBoolean(store, "neglect"),
+    eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
   };
 }
 

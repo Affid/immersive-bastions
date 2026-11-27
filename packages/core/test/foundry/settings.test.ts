@@ -27,6 +27,10 @@ describe("registerSettings", () => {
       "immersive-bastions.deliveryTarget",
       "immersive-bastions.categoryOverrides",
       "immersive-bastions.enforceCaps",
+      "immersive-bastions.autoMaintain",
+      "immersive-bastions.rollOnAutoMaintain",
+      "immersive-bastions.neglect",
+      "immersive-bastions.eventTable",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({
       scope: "world",
@@ -47,6 +51,7 @@ describe("readSettings", () => {
         }),
       ),
     ).toEqual({
+      ...DEFAULT_SETTINGS,
       paymentTiming: "completion",
       deliveryTarget: "owner",
       enforceCaps: false,

@@ -28,7 +28,8 @@ const T = `${MODULE_ID}.cards`;
 
 /** The module's own cards: results locked, or an order waiting for money. */
 type CardKind = "locked" | "awaiting";
-const CARD_KINDS: readonly string[] = ["locked", "awaiting"];
+/** Cards that may carry pay buttons; events carry them for a bribe. */
+const CARD_KINDS: readonly string[] = ["locked", "awaiting", "event"];
 
 function cardData(
   kind: CardKind,

@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.ts";
+import type { BastionActions } from "./foundry/actions.ts";
 import type { FoundryGame, FoundryHooks } from "./foundry/globals.ts";
 
 export type Phase = "starting" | "ready" | "failed";
@@ -11,6 +12,8 @@ export interface ModuleState {
 export interface ImmersiveBastionsApi {
   readonly version: string;
   readonly state: { get(): ModuleState };
+  /** Bastion actions for macros; absent in tests that don't need them. */
+  readonly bastion?: BastionActions;
 }
 
 export interface InstallDeps {
@@ -20,6 +23,7 @@ export interface InstallDeps {
   readonly onError: (error: unknown) => void;
   /** Work that needs Foundry ready, such as registering hooks on documents. */
   readonly onReady?: () => void;
+  readonly actions?: BastionActions;
 }
 
 /**
@@ -27,7 +31,7 @@ export interface InstallDeps {
  * once Foundry is, after the ready step has run.
  */
 export function installModule(deps: InstallDeps): ImmersiveBastionsApi {
-  const { game, hooks, onError, onReady } = deps;
+  const { game, hooks, onError, onReady, actions } = deps;
   const mod = game.modules.get(MODULE_ID);
   if (!mod) throw new Error(`Module "${MODULE_ID}" is not installed`);
 
@@ -36,6 +40,7 @@ export function installModule(deps: InstallDeps): ImmersiveBastionsApi {
   const api: ImmersiveBastionsApi = Object.freeze({
     version: mod.version,
     state: view,
+    ...(actions ? { bastion: actions } : {}),
   });
   mod.api = api;
 

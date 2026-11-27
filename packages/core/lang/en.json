@@ -22,6 +22,22 @@
       "enforceCaps": {
         "name": "Crafting limits",
         "hint": "Refuse craft orders the 2024 DMG doesn't allow: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists."
+      },
+      "autoMaintain": {
+        "name": "Maintain when no orders were given",
+        "hint": "A turn that ends without orders counts as the Maintain order, as it does for an absent owner."
+      },
+      "rollOnAutoMaintain": {
+        "name": "Roll an event for that Maintain",
+        "hint": "By the book, every Maintain rolls on the Bastion Events table. Switch off to roll only when the owner chose Maintain or was away."
+      },
+      "neglect": {
+        "name": "Neglect",
+        "hint": "Warn, and finally abandon the bastion, when an owner who is out of commission gives no orders for as many turns as their level."
+      },
+      "eventTable": {
+        "name": "Bastion Events table",
+        "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
       }
     },
     "bastion": {
@@ -72,6 +88,84 @@
     },
     "repair": {
       "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the room was released."
+    },
+    "turns": {
+      "refused": {
+        "maintain": "This turn is a Maintain turn: no other orders until the next turn.",
+        "away": "The owner is away and can't reach the hirelings, so the bastion maintains itself this turn.",
+        "out-of-commission": "The owner is out of commission and can't give orders."
+      },
+      "neglect": {
+        "warn": "{name}'s bastion is close to being abandoned: no orders for too long.",
+        "abandon": "{name}'s hirelings have abandoned the bastion: no orders for as many turns as {name}'s level."
+      },
+      "maintain": {
+        "maintained": "The Maintain order is issued for this turn.",
+        "orders-given": "Orders were already given this turn, so Maintain can't be issued.",
+        "no-bastion": "This character's bastion isn't set up yet.",
+        "no-character": "No such character."
+      }
+    },
+    "panel": {
+      "thisTurn": "This bastion turn:",
+      "mode": {
+        "undecided": "no orders yet",
+        "orders": "orders given",
+        "maintain": "Maintain"
+      },
+      "maintain": "Maintain this turn",
+      "away": "Away from the bastion",
+      "canCommunicate": "Can reach the hirelings by magic",
+      "outOfCommission": "Out of commission (GM)"
+    },
+    "events": {
+      "names": {
+        "all-is-well": "All is well",
+        "attack": "Attack",
+        "criminal-hireling": "Criminal hireling",
+        "extraordinary-opportunity": "Extraordinary opportunity",
+        "friendly-visitors": "Friendly visitors",
+        "guest": "Guest",
+        "lost-hirelings": "Lost hirelings",
+        "magical-discovery": "Magical discovery",
+        "refugees": "Refugees",
+        "request-for-aid": "Request for aid",
+        "treasure": "Treasure"
+      },
+      "attack": {
+        "rolled": "Rolled {dice}: {rolls}.",
+        "deaths": "Defenders lost: {count}.",
+        "shutDown": "{facility} was damaged and can't be used next turn.",
+        "armory": "The Armory's equipment is used up.",
+        "monster": "The friendly monster guest defended the bastion: no defenders lost. It leaves now."
+      },
+      "friendlyVisitors": "Visitors paid {gold} gp for the use of a facility; it's in the bastion's purse. Their visit doesn't interrupt any orders.",
+      "refugees": "{count} refugees found shelter and paid {gold} gp, now in the bastion's purse. They stay until the owner finds them a new home or the bastion is attacked.",
+      "guest": {
+        "renowned": "A guest of great renown stays for 7 days, then leaves a letter of recommendation (the GM adds it).",
+        "sanctuary": "A guest seeking sanctuary stays 7 days and leaves a gift of {gold} gp, now in the bastion's purse.",
+        "mercenary": "A mercenary joins as an extra defender until sent away or killed.",
+        "monster": "A friendly monster stays: if the bastion is attacked, it defends it and no defenders are lost, then it leaves."
+      },
+      "treasure": {
+        "art": "Treasure: an art object worth {gold} gp, placed in the bastion's general storage.",
+        "artName": "Art object ({gold} gp)",
+        "magic": "Treasure: a {rarity} magic item from a table of the owner's choice (Arcana, Armaments, Implements or Relics). The GM rolls it and adds it to storage."
+      },
+      "lostHirelings": {
+        "facility": "{facility} lost its hirelings and can't be used next turn; new ones arrive at no cost after that.",
+        "none": "No special facility to lose its hirelings."
+      },
+      "criminal": {
+        "bribe": "A hireling of {facility} turns out to be a criminal. They stay for a bribe of {gold} gp; otherwise they're arrested and, if the room is left empty, it can't be used next turn.",
+        "none": "No special facility had a hireling to accuse."
+      },
+      "notes": {
+        "all-is-well": "Nothing significant happens.",
+        "extraordinary-opportunity": "An extraordinary opportunity: the owner may pay 500 gp to take it, and the GM then rolls another event. Declining costs nothing.",
+        "magical-discovery": "The hirelings discover an Uncommon potion or scroll of the owner's choice, at no cost. The GM adds it.",
+        "request-for-aid": "Someone asks for help. The owner may send defenders: roll 1d6 each; 10 or more solves it for a 1d6 x 100 gp reward, less halves the reward and one defender dies."
+      }
     }
   }
 }

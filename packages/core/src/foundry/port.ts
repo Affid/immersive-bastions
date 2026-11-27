@@ -21,4 +21,10 @@ export interface FoundryPort {
   isActiveGM(): boolean;
   userId(): string;
   randomId(): string;
+  /** Rolls a dice formula, e.g. "6d6"; each die's result and the total. */
+  roll(
+    formula: string,
+  ): Promise<{ readonly total: number; readonly dice: readonly number[] }>;
+  /** A whole number from 0 to below `count`, for random picks. */
+  randomIndex(count: number): number;
 }

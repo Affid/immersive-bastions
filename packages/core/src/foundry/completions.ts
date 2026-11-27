@@ -72,6 +72,8 @@ export interface CompletionDeps {
   readonly onError: (error: unknown) => void;
   /** Runs one character's commits one after another. */
   readonly serial: Serializer;
+  /** A new bastion turn began for this character (active GM only). */
+  readonly onTurn?: (actor: ActorDocument) => Promise<void>;
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -220,12 +222,14 @@ export async function resumeDeliveries(
 
 async function recordActorTurn(
   actor: ActorDocument,
-  port: FoundryPort,
+  deps: CompletionDeps,
 ): Promise<void> {
-  const bastion = findBastionActor(actor, port);
+  const bastion = findBastionActor(actor, deps.port);
   if (!bastion) return;
-  const { state, isNew } = recordTurn(readTurn(bastion), port.worldTime());
-  if (isNew) await bastion.setFlag(MODULE_ID, FLAG.turn, state);
+  const { state, isNew } = recordTurn(readTurn(bastion), deps.port.worldTime());
+  if (!isNew) return;
+  await bastion.setFlag(MODULE_ID, FLAG.turn, state);
+  await deps.onTurn?.(actor);
 }
 
 function markResultsClaimed(message: ChatMessageDocument): void {
@@ -283,7 +287,7 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
     async (original, actor, options) => {
       const result = await original(actor, options);
       if (options?.turn !== false && deps.port.isActiveGM())
-        await recordActorTurn(actor, deps.port).catch(deps.onError);
+        await recordActorTurn(actor, deps).catch(deps.onError);
       return result;
     },
   );

@@ -23,6 +23,13 @@ interface FoundryGlobals {
   };
   foundry: { utils: { randomID(): string } };
   Actor: { implementation: { create(data: object): Promise<unknown> } };
+  Roll: new (formula: string) => {
+    evaluate(): Promise<{
+      total: number;
+      dice: readonly { results: readonly { result: number }[] }[];
+    }>;
+  };
+  CONFIG: { Dice: { randomUniform(): number } };
   ChatMessage: { implementation: { create(data: object): Promise<unknown> } };
 }
 
@@ -55,5 +62,13 @@ export function livePort(): FoundryPort {
     isActiveGM: () => g.game.user.isActiveGM,
     userId: () => g.game.user.id,
     randomId: () => g.foundry.utils.randomID(),
+    roll: async (formula) => {
+      const rolled = await new g.Roll(formula).evaluate();
+      return {
+        total: rolled.total,
+        dice: rolled.dice.flatMap((d) => d.results.map((r) => r.result)),
+      };
+    },
+    randomIndex: (count) => Math.floor(g.CONFIG.Dice.randomUniform() * count),
   };
 }

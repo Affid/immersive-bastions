@@ -19,11 +19,18 @@ import {
   type CompletionDeps,
   type HookBus,
 } from "./completions.ts";
+import { rollBastionEvent } from "./bastion-events.ts";
 import { installOrderHooks } from "./orders.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import { createSerializer } from "./serial.ts";
+import { installSheetControls } from "./sheet-controls.ts";
+import {
+  closeBastionTurn,
+  installTurnEngine,
+  type TurnDeps,
+} from "./turn-engine.ts";
 import {
   readCategoryOverrides,
   readSettings,
@@ -59,6 +66,18 @@ function paymentDeps(env: StartEnv): PaymentDeps {
     isGM: env.isGM,
     canManage: (character) => env.isGM() || env.isOwner(character),
     onError: env.onError,
+  };
+}
+
+/** The turn engine's dependencies; also behind the module's api. */
+export function turnDeps(env: StartEnv): TurnDeps {
+  const settings = () => readSettings(env.settings);
+  return {
+    port: env.port,
+    settings,
+    onError: env.onError,
+    rollEvent: (character) =>
+      rollBastionEvent(character, { port: env.port, settings }),
   };
 }
 
@@ -123,11 +142,13 @@ function listenForDocuments(env: StartEnv): void {
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
 export function startModule(env: StartEnv): void {
   const payment = paymentDeps(env);
+  const turns = turnDeps(env);
   const completion: CompletionDeps = {
     port: env.port,
     settings: payment.settings,
     onError: env.onError,
     serial: createSerializer(),
+    onTurn: (actor) => closeBastionTurn(actor, turns),
     onLocked: async (facility, batch, entry) => {
       await env.port.createChatMessage(
         lockedCardData(facility, batch, entry, env),
@@ -136,6 +157,12 @@ export function startModule(env: StartEnv): void {
   };
   installCompletions(env.bastion, env.hooks, completion);
   installOrderHooks(env.hooks, { ...payment, categoryOf: categoryLookup(env) });
+  installTurnEngine(env.hooks, turns);
+  installSheetControls(env.hooks, {
+    ...turns,
+    isGM: env.isGM,
+    canManage: payment.canManage,
+  });
   listenForDocuments(env);
   if (env.port.isActiveGM()) setUp(env, completion).catch(env.onError);
 }

@@ -186,6 +186,8 @@ export interface FakeWorld {
   readonly documents: Map<string, unknown>;
   readonly notices: { level: string; message: string }[];
   readonly messages: object[];
+  /** Dice the next rolls show, one list per roll; empty rolls all 1s. */
+  readonly rolls: number[][];
   time: number;
   gm: boolean;
 }
@@ -197,6 +199,7 @@ export function fakeWorld(): FakeWorld {
     documents: new Map(),
     notices: [],
     messages: [],
+    rolls: [],
     time: 1000,
     gm: true,
     port: undefined as unknown as FoundryPort,
@@ -221,6 +224,15 @@ export function fakeWorld(): FakeWorld {
     isActiveGM: () => world.gm,
     userId: () => "user1",
     randomId: vi.fn(fakeId),
+    roll: (formula) => {
+      const count = Number(/^(\d+)d/.exec(formula)?.[1] ?? 1);
+      const dice =
+        world.rolls.shift() ?? Array.from({ length: count }, () => 1);
+      const multiplier = Number(/\*\s*(\d+)/.exec(formula)?.[1] ?? 1);
+      const total = dice.reduce((sum, d) => sum + d, 0) * multiplier;
+      return Promise.resolve({ total, dice });
+    },
+    randomIndex: () => 0,
   };
   return Object.assign(world, { port });
 }

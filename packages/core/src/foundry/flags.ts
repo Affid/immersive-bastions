@@ -1,6 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
 import type { ItemResult, LockedBatch } from "../domain/completion.ts";
 import type { Ledger, LedgerEntry, LedgerStatus } from "../domain/ledger.ts";
+import {
+  NEW_TURN,
+  PRESENT,
+  type Presence,
+  type TurnMode,
+  type TurnRecord,
+} from "../domain/turn-mode.ts";
 import { START_TURN, type TurnState } from "../domain/turns.ts";
 import type { FlagDocument } from "./types.ts";
 
@@ -25,6 +32,14 @@ export const FLAG = {
   pendingDeliveries: "pendingDeliveries",
   ledger: "ledger",
   turn: "turn",
+  /** On a bastion actor: this turn's mode, event and neglect count. */
+  turnRecord: "turnRecord",
+  /** On a bastion actor: an event waits for the GM's client to roll it. */
+  eventPending: "eventPending",
+  /** On a bastion actor: where the owner is. */
+  presence: "presence",
+  /** On a bastion actor: guests that change attacks. */
+  guests: "guests",
   /** On a delivered item: what it was made from, for stacking. */
   source: "sourceUuid",
   /** On an order card: its ledger entry. */
@@ -189,4 +204,46 @@ export function readPendingDeliveries(
 
 export function isAwaitingPayment(doc: FlagDocument): boolean {
   return flag(doc, FLAG.awaitingPayment) === true;
+}
+
+const MODES: readonly TurnMode[] = ["undecided", "orders", "maintain"];
+
+export function readTurnRecord(doc: FlagDocument): TurnRecord {
+  const stored = flag(doc, FLAG.turnRecord);
+  if (!isRecord(stored)) return NEW_TURN;
+  return {
+    mode: MODES.includes(stored.mode as TurnMode)
+      ? (stored.mode as TurnMode)
+      : "undecided",
+    eventRolled: stored.eventRolled === true,
+    idleTurns: Number.isSafeInteger(stored.idleTurns)
+      ? Math.max(0, stored.idleTurns as number)
+      : 0,
+  };
+}
+
+export function readPresence(doc: FlagDocument): Presence {
+  const stored = flag(doc, FLAG.presence);
+  if (!isRecord(stored)) return PRESENT;
+  return {
+    away: stored.away === true,
+    canCommunicate: stored.canCommunicate === true,
+    outOfCommission: stored.outOfCommission === true,
+  };
+}
+
+export interface Guests {
+  /** Mercenaries: extra defenders that need no facility. */
+  readonly mercenaries: number;
+  /** A friendly monster: the next attack costs no defenders. */
+  readonly monster: boolean;
+}
+
+export function readGuests(doc: FlagDocument): Guests {
+  const stored = flag(doc, FLAG.guests);
+  if (!isRecord(stored)) return { mercenaries: 0, monster: false };
+  const mercenaries = Number.isSafeInteger(stored.mercenaries)
+    ? Math.max(0, stored.mercenaries as number)
+    : 0;
+  return { mercenaries, monster: stored.monster === true };
 }
