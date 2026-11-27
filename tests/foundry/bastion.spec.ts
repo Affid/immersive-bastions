@@ -85,12 +85,16 @@ test("adding a facility gives the character a bastion actor with a room containe
 });
 
 test("a finished craft order is delivered into the room's container", async () => {
-  // Arrange: a craft order of two swords, one turn from done
+  // Arrange: a craft order of two swords, one turn from done. Set as
+  // issuing it would, an Orders turn: ending it rolls no random event,
+  // which could shut the Smithy down for the next test.
   await evaluate(
     gm.page,
-    `const f = game.actors.get(arg.heroId).items.get(arg.facilityId);
+    `${STORAGE}
+     const f = hero.items.get(arg.facilityId);
      await f.update({ "system.progress": { value: 0, max: 7, order: "craft" },
-                      "system.craft": { item: arg.swordUuid, quantity: 2 } });`,
+                      "system.craft": { item: arg.swordUuid, quantity: 2 } });
+     await storage.setFlag("${M}", "turnRecord", { mode: "orders", eventRolled: false, idleTurns: 0 });`,
     ctx,
   );
 
