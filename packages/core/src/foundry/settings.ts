@@ -19,6 +19,8 @@ export interface ModuleSettings {
   readonly overlayVisibility: OverlayVisibility;
   /** New special facilities get hireling actors up to their slots. */
   readonly autoStaff: boolean;
+  /** While the owner is away, costs come from the bastion's purse only. */
+  readonly awayPaysFromPurse: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   eventTable: DMG_EVENT_TABLE,
   overlayVisibility: "owners",
   autoStaff: true,
+  awayPaysFromPurse: true,
 });
 
 const BOOLEAN_SETTINGS = [
@@ -42,6 +45,7 @@ const BOOLEAN_SETTINGS = [
   "autoMaintain",
   "rollOnAutoMaintain",
   "neglect",
+  "awayPaysFromPurse",
 ] as const;
 
 export interface SettingsStore {
@@ -146,6 +150,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     rollOnAutoMaintain: readBoolean(store, "rollOnAutoMaintain"),
     neglect: readBoolean(store, "neglect"),
     autoStaff: readBoolean(store, "autoStaff"),
+    awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(
       store.get(MODULE_ID, "overlayVisibility"),

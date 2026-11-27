@@ -44,3 +44,16 @@ export function decideOnIssue(context: IssueContext): IssueDecision {
   if (timing === "gm") return "await";
   return availableCopper >= costGp * COPPER_PER_GOLD ? "pay" : "await";
 }
+
+/**
+ * Whether the owner's own coins can pay a bastion cost. Coins carried on
+ * an adventure aren't at the bastion, so while the owner is away the
+ * table can have costs paid from the bastion's purse only (setting).
+ * Magic that reaches the hirelings carries no coins, so it doesn't count.
+ */
+export function ownCoinsUsable(
+  away: boolean,
+  awayPaysFromPurse: boolean,
+): boolean {
+  return !(away && awayPaysFromPurse);
+}

@@ -19,6 +19,7 @@ import type { HookBus } from "./completions.ts";
 import { FLAG, isAwaitingPayment, readLockedBatch } from "./flags.ts";
 import {
   availableCopper,
+  ownCoinsAllowed,
   payEntry,
   pursesFor,
   type PaymentDeps,
@@ -145,11 +146,19 @@ async function recordIssue(
     return;
   deps.port.notify(
     "info",
-    deps.port.localize(`${T}.awaitingPayment`, {
+    deps.port.localize(awaitingKey(bastion, deps), {
       facility: facility.name,
       gold: String(issue.costGp),
     }),
   );
+}
+
+/** Why the room waits: say so when the owner's coins were left out. */
+function awaitingKey(bastion: ActorDocument, deps: OrderDeps): string {
+  const { paymentTiming, awayPaysFromPurse } = deps.settings();
+  const purseOnly =
+    paymentTiming !== "gm" && !ownCoinsAllowed(bastion, awayPaysFromPurse);
+  return `${T}.${purseOnly ? "awaitingPaymentAway" : "awaitingPayment"}`;
 }
 
 type Listener = (...args: never[]) => unknown;
@@ -192,7 +201,9 @@ function consumptionListener(
     const decision = decideOnIssue({
       costGp,
       timing: effectiveTiming(deps.settings().paymentTiming, activity.order),
-      availableCopper: availableCopper(pursesFor(character, bastion)),
+      availableCopper: availableCopper(
+        pursesFor(character, bastion, deps.settings().awayPaysFromPurse),
+      ),
     });
     if (decision === "free") return undefined;
     if (!bastion) {

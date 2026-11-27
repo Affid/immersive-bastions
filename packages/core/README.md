@@ -11,17 +11,18 @@ Bastion Events table and its magic item tables.
 
 ## What it does
 
-| Area             | What happens                                                                                                                                                                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage          | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion.                                                                                                                                                |
-| Finished work    | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                          |
-| Costs            | An order's cost goes into a ledger. It is paid at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. |
-| Crafting limits  | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                   |
-| Turns            | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                              |
-| Events           | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                  |
-| Neglect          | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                               |
-| Staff            | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                               |
-| Rooms on the map | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
+| Area              | What happens                                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage           | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion.                                                                                                                                                |
+| Finished work     | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                          |
+| Costs             | An order's cost goes into a ledger. It is paid at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. |
+| Paying while away | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion tab.                                                                                                        |
+| Crafting limits   | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                   |
+| Turns             | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                              |
+| Events            | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                  |
+| Neglect           | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                               |
+| Staff             | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                               |
+| Rooms on the map  | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
 
 ## How to use it
 
@@ -33,7 +34,8 @@ Bastion Events table and its magic item tables.
    order card.
 3. On the character sheet's Bastion tab, a turn panel shows this turn's
    mode, a "Maintain this turn" button, and the owner's presence. The GM
-   also marks out of commission and walls there.
+   also marks out of commission and walls there. Below it, the bastion's
+   purse and a Deposit form move coins from the character into the purse.
 4. To show rooms on a map: open a region's configuration, and on its
    Appearance tab pick the facility under "Bastion room".
 
@@ -43,16 +45,17 @@ For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 
 ## Settings
 
-| Setting                            | Default         | What it does                                                           |
-| ---------------------------------- | --------------- | ---------------------------------------------------------------------- |
-| When order costs are paid          | When issued     | Or when the order completes (items only), or the GM decides each time. |
-| Where finished work goes           | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                   |
-| Crafting limits                    | On              | The DMG's limits on what hirelings craft.                              |
-| Maintain when no orders were given | On              | A turn that ends without orders counts as Maintain.                    |
-| Roll an event for that Maintain    | On              | Off rolls only when the owner chose Maintain or was away.              |
-| Neglect                            | On              | Warnings and abandonment for owners out of commission.                 |
-| Bastion Events table               | The DMG's       | Empty rolls a plain d100 with the module's own short texts.            |
-| Rooms on the map                   | GM and owners   | Who sees the room labels.                                              |
+| Setting                                       | Default         | What it does                                                                         |
+| --------------------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
+| When order costs are paid                     | When issued     | Or when the order completes (items only), or the GM decides each time.               |
+| Where finished work goes                      | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                                 |
+| Crafting limits                               | On              | The DMG's limits on what hirelings craft.                                            |
+| Maintain when no orders were given            | On              | A turn that ends without orders counts as Maintain.                                  |
+| Roll an event for that Maintain               | On              | Off rolls only when the owner chose Maintain or was away.                            |
+| Neglect                                       | On              | Warnings and abandonment for owners out of commission.                               |
+| While away, pay only from the bastion's purse | On              | Away owners pay from the purse only, even when in touch by magic, and can't deposit. |
+| Bastion Events table                          | The DMG's       | Empty rolls a plain d100 with the module's own short texts.                          |
+| Rooms on the map                              | GM and owners   | Who sees the room labels.                                                            |
 
 ## Known limits
 

@@ -33,6 +33,7 @@ describe("registerSettings", () => {
       "immersive-bastions.autoMaintain",
       "immersive-bastions.rollOnAutoMaintain",
       "immersive-bastions.neglect",
+      "immersive-bastions.awayPaysFromPurse",
       "immersive-bastions.eventTable",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({
@@ -44,6 +45,10 @@ describe("registerSettings", () => {
 });
 
 describe("readSettings", () => {
+  it("pays only from the purse while away, by default", () => {
+    expect(readSettings(store()).awayPaysFromPurse).toBe(true);
+  });
+
   it("reads stored values", () => {
     expect(
       readSettings(
@@ -51,6 +56,7 @@ describe("readSettings", () => {
           paymentTiming: "completion",
           deliveryTarget: "owner",
           enforceCaps: false,
+          awayPaysFromPurse: false,
         }),
       ),
     ).toEqual({
@@ -58,6 +64,7 @@ describe("readSettings", () => {
       paymentTiming: "completion",
       deliveryTarget: "owner",
       enforceCaps: false,
+      awayPaysFromPurse: false,
     });
   });
 

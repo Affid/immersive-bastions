@@ -63,10 +63,64 @@ describe("pursesFor", () => {
       purse: 7,
     });
 
-    const purses = pursesFor(character, bastion);
+    const purses = pursesFor(character, bastion, true);
 
     expect(purses.map((p) => p.id)).toEqual([character.uuid, bastion.uuid]);
     expect(availableCopper(purses)).toBe(1000);
+  });
+
+  it("leaves the owner's coins out while they're away", async () => {
+    const { character, bastion } = await setup("awaiting", {
+      hero: 3,
+      purse: 7,
+    });
+    await bastion.setFlag(M, "presence", { away: true, canCommunicate: true });
+
+    expect(pursesFor(character, bastion, true).map((p) => p.id)).toEqual([
+      bastion.uuid,
+    ]);
+    expect(pursesFor(character, bastion, false).map((p) => p.id)).toEqual([
+      character.uuid,
+      bastion.uuid,
+    ]);
+  });
+});
+
+describe("paying while the owner is away", () => {
+  it("pays from the purse only, leaving the owner's coins alone", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup("awaiting", {
+      hero: 500,
+      purse: 300,
+    });
+    await bastion.setFlag(M, "presence", { away: true, canCommunicate: true });
+
+    // Act
+    const outcome = await payEntry(character, "e1", deps);
+
+    // Assert
+    expect(outcome).toBe("settled");
+    expect(character.system.currency).toMatchObject({ gp: 500 });
+    expect(bastion.system.currency).toMatchObject({ gp: 100 });
+  });
+
+  it("says the purse is short when only the purse may pay", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup("awaiting", {
+      hero: 500,
+      purse: 100,
+    });
+    await bastion.setFlag(M, "presence", { away: true, canCommunicate: true });
+
+    // Act
+    const outcome = await payEntry(character, "e1", deps);
+
+    // Assert
+    expect(outcome).toBe("short-away");
+    expect(character.system.currency).toMatchObject({ gp: 500 });
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
+      status: "awaiting",
+    });
   });
 });
 

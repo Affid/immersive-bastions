@@ -3,6 +3,7 @@ import {
   allowsPayOnCompletion,
   decideOnIssue,
   effectiveTiming,
+  ownCoinsUsable,
 } from "../../src/domain/payment.ts";
 
 describe("allowsPayOnCompletion", () => {
@@ -62,5 +63,19 @@ describe("decideOnIssue", () => {
     expect(
       decideOnIssue({ costGp: 2, timing: "gm", availableCopper: 9999 }),
     ).toBe("await");
+  });
+});
+
+describe("ownCoinsUsable", () => {
+  it("lets a present owner pay from their own coins", () => {
+    expect(ownCoinsUsable(false, true)).toBe(true);
+  });
+
+  it("keeps an away owner's coins out when the table pays from the purse", () => {
+    expect(ownCoinsUsable(true, true)).toBe(false);
+  });
+
+  it("lets an away owner pay from their coins when the rule is off", () => {
+    expect(ownCoinsUsable(true, false)).toBe(true);
   });
 });

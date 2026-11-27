@@ -12,6 +12,7 @@ import {
   toCopper,
   type Purse,
 } from "../domain/money.ts";
+import { ownCoinsUsable } from "../domain/payment.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { deliver } from "./delivery.ts";
 import {
@@ -19,6 +20,7 @@ import {
   isAwaitingPayment,
   readLedger,
   readLockedBatch,
+  readPresence,
 } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ModuleSettings } from "./settings.ts";
@@ -41,21 +43,35 @@ export interface PaymentDeps {
 }
 
 export type SettleOutcome =
-  "settled" | "short" | "missing" | "forbidden" | "busy";
+  "settled" | "short" | "short-away" | "missing" | "forbidden" | "busy";
+
+/** Whether the owner's own coins may pay now (see `ownCoinsUsable`). */
+export function ownCoinsAllowed(
+  bastion: ActorDocument | undefined,
+  awayPaysFromPurse: boolean,
+): boolean {
+  const away = bastion ? readPresence(bastion).away : false;
+  return ownCoinsUsable(away, awayPaysFromPurse);
+}
 
 /**
  * Where a bastion's costs are paid from, in order: the owner's own
  * coins, then the bastion's purse. Players pay only from their own
- * character and its bastion (owner's decision, 2026-11-27).
+ * character and its bastion (owner's decision, 2026-11-27). While the
+ * owner is away, only the purse, when the table says so (setting).
  */
 export function pursesFor(
   character: ActorDocument,
   bastion: ActorDocument | undefined,
+  awayPaysFromPurse: boolean,
 ): readonly Purse[] {
-  return [character, ...(bastion ? [bastion] : [])].map((actor) => ({
-    id: actor.uuid,
-    coins: { ...EMPTY_COINS, ...actor.system.currency },
-  }));
+  const own = ownCoinsAllowed(bastion, awayPaysFromPurse);
+  return [...(own ? [character] : []), ...(bastion ? [bastion] : [])].map(
+    (actor) => ({
+      id: actor.uuid,
+      coins: { ...EMPTY_COINS, ...actor.system.currency },
+    }),
+  );
 }
 
 export function availableCopper(purses: readonly Purse[]): number {
@@ -166,11 +182,13 @@ async function takePayment(
   entry: LedgerEntry,
   deps: PaymentDeps,
 ): Promise<SettleOutcome> {
+  const { awayPaysFromPurse } = deps.settings();
   const plan = deductFromPurses(
-    pursesFor(character, bastion),
+    pursesFor(character, bastion, awayPaysFromPurse),
     entry.amountGp * COPPER_PER_GOLD,
   );
-  if (!plan) return "short";
+  if (!plan)
+    return ownCoinsAllowed(bastion, awayPaysFromPurse) ? "short" : "short-away";
   const settled = transition(
     entry,
     "paid",
@@ -195,7 +213,10 @@ async function takePayment(
   return "settled";
 }
 
-/** Pays an open entry from the owner's coins, then the bastion's purse. */
+/**
+ * Pays an open entry from the owner's coins, then the bastion's purse;
+ * from the purse only while the owner is away, if the table says so.
+ */
 export function payEntry(
   character: ActorDocument,
   entryId: string,

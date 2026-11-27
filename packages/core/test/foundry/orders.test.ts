@@ -189,6 +189,51 @@ describe("issuing an order with a cost", () => {
   });
 });
 
+describe("issuing an order while the owner is away", () => {
+  const away = { away: true, canCommunicate: true };
+
+  it("pays from the bastion's purse, not the owner's coins", async () => {
+    // Arrange
+    const ctx = await setup({}, 50);
+    await ctx.bastion.update({
+      "system.currency": { pp: 0, gp: 30, ep: 0, sp: 0, cp: 0 },
+    });
+    await ctx.bastion.setFlag(M, "presence", away);
+
+    // Act
+    await issue(ctx, { costs: { gold: 20 } });
+
+    // Assert
+    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+    expect(ctx.bastion.system.currency).toMatchObject({ gp: 10 });
+  });
+
+  it("waits, and says why, when only the owner's coins could pay", async () => {
+    // Arrange
+    const ctx = await setup({}, 50);
+    await ctx.bastion.setFlag(M, "presence", away);
+
+    // Act
+    await issue(ctx, { costs: { gold: 20 } });
+
+    // Assert
+    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(ctx.world.notices.map((n) => n.message)).toContainEqual(
+      expect.stringContaining("orders.awaitingPaymentAway"),
+    );
+  });
+
+  it("uses the owner's coins when the rule is off", async () => {
+    const ctx = await setup({ awayPaysFromPurse: false }, 50);
+    await ctx.bastion.setFlag(M, "presence", away);
+
+    await issue(ctx, { costs: { gold: 20 } });
+
+    expect(ctx.character.system.currency).toMatchObject({ gp: 30 });
+  });
+});
+
 describe("a room that can't take orders", () => {
   it.each([
     ["awaitingPayment", true],

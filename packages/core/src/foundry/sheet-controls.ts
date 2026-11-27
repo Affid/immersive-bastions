@@ -1,6 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
+import { EMPTY_COINS } from "../domain/money.ts";
 import type { Presence, TurnMode } from "../domain/turn-mode.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { depositBlocked } from "./deposit.ts";
+import {
+  depositPanelHtml,
+  wireDeposit,
+  type DepositPanelState,
+} from "./deposit-panel.ts";
 import type { HookBus } from "./completions.ts";
 import { readTurnRecord } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
@@ -121,21 +128,48 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
         ? findBastionActor(character, deps.port)
         : undefined;
       if (!character || !tab || !bastion) return;
-      const state: PanelState = {
-        mode: readTurnRecord(bastion).mode,
-        presence: presenceOf(bastion, deps),
-        walled: deps.gm.get(bastion.id).walled,
-        canManage: deps.canManage(character),
-        isGM: deps.isGM(),
-      };
+      const l = (k: string) => deps.port.localize(k);
       tab.querySelector(".immersive-bastions-turn")?.remove();
       const anchor = tab.querySelector("section.name") ?? tab.firstElementChild;
       anchor?.insertAdjacentHTML(
         "afterend",
-        turnPanelHtml(state, (k) => deps.port.localize(k)),
+        turnPanelHtml(panelState(character, bastion, deps), l),
       );
       const panel = tab.querySelector(".immersive-bastions-turn");
-      if (panel) wirePanel(panel, app, character, deps);
+      if (!panel) return;
+      wirePanel(panel, app, character, deps);
+      panel.insertAdjacentHTML(
+        "beforeend",
+        depositPanelHtml(depositState(character, bastion, deps), l),
+      );
+      wireDeposit(panel, app, character, deps);
     },
   );
+}
+
+function panelState(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: SheetDeps,
+): PanelState {
+  return {
+    mode: readTurnRecord(bastion).mode,
+    presence: presenceOf(bastion, deps),
+    walled: deps.gm.get(bastion.id).walled,
+    canManage: deps.canManage(character),
+    isGM: deps.isGM(),
+  };
+}
+
+function depositState(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: SheetDeps,
+): DepositPanelState {
+  return {
+    purse: { ...EMPTY_COINS, ...bastion.system.currency },
+    held: { ...EMPTY_COINS, ...character.system.currency },
+    canManage: deps.canManage(character),
+    blocked: depositBlocked(bastion, deps),
+  };
 }
