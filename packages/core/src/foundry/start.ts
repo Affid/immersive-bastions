@@ -155,6 +155,7 @@ export function consoleEnv(
   env: StartEnv,
   ui: ConsoleUi,
   run?: { readonly runner: Runner; readonly live: LiveRun },
+  openRoster?: (characterUuid: string) => void,
 ): ConsoleEnv {
   const settings = () => readSettings(env.settings);
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
@@ -169,6 +170,7 @@ export function consoleEnv(
       gm: env.gmState,
       advance: () => env.bastion.confirmAdvance?.() ?? Promise.resolve(false),
       onError: env.onError,
+      ...(openRoster ? { openRoster } : {}),
     },
     ...(run
       ? {
@@ -305,8 +307,13 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
   };
 }
 
+/** Windows the sheet can open, made before Foundry is ready. */
+export interface StartUi {
+  readonly openRoster?: (characterUuid: string) => unknown;
+}
+
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
-export function startModule(env: StartEnv): void {
+export function startModule(env: StartEnv, ui: StartUi = {}): void {
   const payment = paymentDeps(env);
   const turns = turnDeps(env);
   const categoryOf = categoryLookup(env);
@@ -319,6 +326,7 @@ export function startModule(env: StartEnv): void {
     isGM: env.isGM,
     canManage: payment.canManage,
     categoryOf,
+    ...(ui.openRoster ? { openRoster: ui.openRoster } : {}),
   });
   installRegionBinding(env.hooks, {
     port: env.port,

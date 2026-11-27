@@ -1,0 +1,216 @@
+import { MODULE_ID } from "../constants.ts";
+import {
+  moveTargets,
+  type MoveTarget,
+  type RoomSlots,
+} from "../domain/roster.ts";
+import { escapeHtml } from "./html.ts";
+import type { RosterData, RosterPerson, StaffRefusal } from "./roster.ts";
+
+/**
+ * The roster window's content, built in code: one section per room, each
+ * person with a "Move to" list and a Dismiss button. Every name and
+ * image path is escaped; no player text goes into a tooltip.
+ */
+
+type Localize = (
+  key: string,
+  data?: Readonly<Record<string, string>>,
+) => string;
+
+export interface RosterView {
+  readonly data: RosterData;
+  /** Why this user can't change anything; undefined when they can. */
+  readonly refusal: StaffRefusal | undefined;
+}
+
+const T = `${MODULE_ID}.roster`;
+
+// The module has no stylesheet.
+const COLUMN = "display: flex; flex-direction: column; gap: 0.75em";
+const SECTION =
+  "border: 1px solid var(--color-border, #999); border-radius: 4px; padding: 0.5em";
+const LIST =
+  "list-style: none; margin: 0.25em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.25em";
+const ROW = "display: flex; align-items: center; gap: 0.5em";
+const PORTRAIT = "width: 28px; height: 28px; border: none; object-fit: cover";
+const GROW = "flex: 1";
+
+const unknown = (uuid: string, l: Localize): RosterPerson => ({
+  uuid,
+  name: l(`${T}.unknown`),
+  img: null,
+  role: "other",
+  status: null,
+  own: false,
+});
+
+const who = (data: RosterData, uuid: string, l: Localize): RosterPerson =>
+  data.people.get(uuid) ?? unknown(uuid, l);
+
+function portrait(p: RosterPerson): string {
+  return p.img
+    ? `<img src="${escapeHtml(p.img)}" alt="" style="${PORTRAIT}">`
+    : `<i class="fa-solid fa-user" inert style="width: 28px; text-align: center"></i>`;
+}
+
+function label(p: RosterPerson, l: Localize, extra = ""): string {
+  const role = l(`${T}.role.${p.role}`);
+  const status = p.status ? `, ${l(`${T}.status.${p.status}`)}` : "";
+  return `<span style="${GROW}"><strong>${escapeHtml(extra || p.name)}</strong> <span class="hint">${escapeHtml(role + status)}</span></span>`;
+}
+
+function targetOption(
+  target: MoveTarget,
+  data: RosterData,
+  names: ReadonlyMap<string, string>,
+  l: Localize,
+): string {
+  const room = escapeHtml(names.get(target.roomId) ?? "");
+  if (target.kind === "move")
+    return `<option value="move:${escapeHtml(target.roomId)}">${room}</option>`;
+  const text = l(`${T}.swapOption`, {
+    name: who(data, target.uuid, l).name,
+    room: names.get(target.roomId) ?? "",
+  });
+  return `<option value="swap:${escapeHtml(target.roomId)}:${String(target.index)}">${escapeHtml(text)}</option>`;
+}
+
+function moveList(
+  room: RoomSlots,
+  index: number,
+  data: RosterData,
+  l: Localize,
+): string {
+  const uuid = room.hirelings[index] ?? "";
+  const targets = moveTargets(data.rooms, { roomId: room.id, index, uuid });
+  if (targets.length === 0) return "";
+  const names = new Map(data.rooms.map((r) => [r.id, r.name]));
+  const moves = targets.filter((t) => t.kind === "move");
+  const swaps = targets.filter((t) => t.kind === "swap");
+  const options = moves.map((t) => targetOption(t, data, names, l)).join("");
+  const swapGroup = swaps.length
+    ? `<optgroup label="${escapeHtml(l(`${T}.swapWith`))}">${swaps.map((t) => targetOption(t, data, names, l)).join("")}</optgroup>`
+    : "";
+  return `<select data-ib-move="${escapeHtml(room.id)}:${String(index)}" aria-label="${escapeHtml(l(`${T}.moveTo`))}"><option value="">${escapeHtml(l(`${T}.moveTo`))}</option>${options}${swapGroup}</select>`;
+}
+
+const dismissButton = (key: string, text: string): string =>
+  `<button type="button" data-ib-dismiss="${escapeHtml(key)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(text)}</button>`;
+
+function hirelingRow(
+  room: RoomSlots,
+  index: number,
+  view: RosterView,
+  l: Localize,
+): string {
+  const p = who(view.data, room.hirelings[index] ?? "", l);
+  const edit = view.refusal === undefined;
+  const drag = edit
+    ? ` draggable="true" data-ib-entry="${escapeHtml(room.id)}:${String(index)}"`
+    : "";
+  const controls = edit
+    ? `${moveList(room, index, view.data, l)}${dismissButton(`${room.id}:hirelings:${String(index)}`, l(`${T}.dismiss`))}`
+    : "";
+  return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${controls}</li>`;
+}
+
+/** The shared defender once with its count; anyone else one by one. */
+function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
+  const edit = view.refusal === undefined;
+  const lastIndex = new Map(room.defenders.map((uuid, i) => [uuid, i]));
+  return [...lastIndex.entries()]
+    .flatMap(([uuid, last]) => {
+      const p = who(view.data, uuid, l);
+      const count = room.defenders.filter((u) => u === uuid).length;
+      if (p.role === "defender" || count > 1) {
+        const text = l(`${T}.count`, { name: p.name, count: String(count) });
+        const button = edit
+          ? dismissButton(
+              `${room.id}:defenders:${String(last)}`,
+              l(`${T}.dismissOne`),
+            )
+          : "";
+        return [
+          `<li style="${ROW}">${portrait(p)}${label(p, l, text)}${button}</li>`,
+        ];
+      }
+      return room.defenders.flatMap((u, i) =>
+        u === uuid
+          ? [
+              `<li style="${ROW}">${portrait(p)}${label(p, l)}${edit ? dismissButton(`${room.id}:defenders:${String(i)}`, l(`${T}.dismiss`)) : ""}</li>`,
+            ]
+          : [],
+      );
+    })
+    .join("");
+}
+
+function slotCounts(room: RoomSlots, l: Localize): string {
+  const parts = [
+    ...(room.hirelingMax > 0 || room.hirelings.length > 0
+      ? [
+          l(`${T}.hirelings`, {
+            count: String(room.hirelings.length),
+            max: String(room.hirelingMax),
+          }),
+        ]
+      : []),
+    ...(room.defenderMax > 0 || room.defenders.length > 0
+      ? [
+          l(`${T}.defenders`, {
+            count: String(room.defenders.length),
+            max: String(room.defenderMax),
+          }),
+        ]
+      : []),
+  ];
+  const over =
+    room.hirelings.length > room.hirelingMax ||
+    room.defenders.length > room.defenderMax
+      ? ` <strong>${escapeHtml(l(`${T}.over`))}</strong>`
+      : "";
+  return `<span class="hint">${escapeHtml(parts.join(", "))}</span>${over}`;
+}
+
+function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
+  const hirelings = room.hirelings
+    .map((_u, i) => hirelingRow(room, i, view, l))
+    .join("");
+  const rows = hirelings + defenderRows(room, view, l);
+  return [
+    `<section data-ib-room="${escapeHtml(room.id)}" style="${SECTION}">`,
+    `<h3 style="margin: 0; display: flex; gap: 0.5em; align-items: baseline">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,
+    rows
+      ? `<ul style="${LIST}">${rows}</ul>`
+      : `<p class="hint" style="margin: 0.25em 0 0">${escapeHtml(l(`${T}.empty`))}</p>`,
+    `</section>`,
+  ].join("");
+}
+
+function unplacedSection(view: RosterView, l: Localize): string {
+  if (view.data.unplaced.length === 0) return "";
+  const edit = view.refusal === undefined;
+  const rows = view.data.unplaced
+    .map((uuid, i) => {
+      const p = who(view.data, uuid, l);
+      const button = edit
+        ? `<button type="button" data-ib-unplaced="${String(i)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
+        : "";
+      return `<li style="${ROW}">${portrait(p)}${label(p, l)}${button}</li>`;
+    })
+    .join("");
+  return `<section style="${SECTION}"><h3 style="margin: 0">${escapeHtml(l(`${T}.unplaced`))}</h3><ul style="${LIST}">${rows}</ul></section>`;
+}
+
+/** The roster: every room that houses staff, then staff without a room. */
+export function rosterHtml(view: RosterView, l: Localize): string {
+  const refusal = view.refusal
+    ? `<p class="hint">${escapeHtml(l(`${T}.refusal.${view.refusal}`))}</p>`
+    : "";
+  const rooms =
+    view.data.rooms.length === 0
+      ? `<p>${escapeHtml(l(`${T}.noRooms`))}</p>`
+      : view.data.rooms.map((r) => roomSection(r, view, l)).join("");
+  return `<div class="immersive-bastions-roster" style="${COLUMN}">${refusal}${rooms}${unplacedSection(view, l)}</div>`;
+}

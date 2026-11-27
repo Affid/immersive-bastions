@@ -5,6 +5,7 @@ import type { ButtonDocument } from "./console-button.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import type { LiveRun } from "./run-control.ts";
 import { livePort } from "./live-port.ts";
+import { escapeHtml } from "./html.ts";
 import type { SettingsStore } from "./settings.ts";
 import { settingsGmState, type WritableSettings } from "./gm-state.ts";
 import type { CanvasLike } from "./map-overlay.ts";
@@ -184,4 +185,27 @@ export function liveRun(): LiveRun {
       return typeof picked === "string" ? picked : null;
     },
   };
+}
+
+interface DialogGlobals {
+  foundry?: {
+    applications?: {
+      api?: { DialogV2?: { confirm(options: object): Promise<unknown> } };
+    };
+  };
+}
+
+/** Foundry's yes/no dialog; the text is escaped. */
+export async function liveConfirm(
+  title: string,
+  text: string,
+): Promise<boolean> {
+  const dialog = (globalThis as DialogGlobals).foundry?.applications?.api
+    ?.DialogV2;
+  if (!dialog) return false;
+  const answer = await dialog.confirm({
+    window: { title },
+    content: `<p>${escapeHtml(text)}</p>`,
+  });
+  return answer === true;
 }

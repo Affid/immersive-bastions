@@ -24,12 +24,16 @@ export interface BastionActions {
   rooms(sceneUuid: string): readonly RoomModel[];
   /** GM only: opens the Turn Console; false when it can't open. */
   console(): boolean;
+  /** Owner or GM: opens the character's roster; false when it can't open. */
+  roster(characterUuid: string): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
   readonly isOwner: (actor: ActorDocument) => boolean;
   /** Opens the Turn Console for a GM; absent before it's set up. */
   readonly openConsole?: () => boolean;
+  /** Opens a character's roster for its owner or a GM. */
+  readonly openRoster?: (characterUuid: string) => boolean;
 }
 
 function characterFrom(
@@ -69,5 +73,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
       }).filter((room) => room.visible);
     },
     console: () => deps().openConsole?.() ?? false,
+    roster: (uuid: string) => deps().openRoster?.(uuid) ?? false,
   });
 }

@@ -21,6 +21,8 @@ export interface ConsoleView {
   readonly open: ReadonlySet<string>;
   /** "Play through weeks" can be opened from here. */
   readonly run?: boolean;
+  /** Each character's roster can be opened from its row. */
+  readonly roster?: boolean;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -142,7 +144,16 @@ function roomsTable(rooms: readonly RoomForecast[], l: Localize): string {
   ].join("");
 }
 
-function rowHtml(row: ConsoleRow, open: boolean, l: Localize): string {
+function rosterButton(row: ConsoleRow, l: Localize): string {
+  return `<p style="margin: 0 0 0.5em"><button type="button" data-ib-roster="${escapeHtml(row.uuid)}"><i class="fa-solid fa-users" inert></i> ${escapeHtml(l(`${MODULE_ID}.roster.open`))}</button></p>`;
+}
+
+function rowHtml(
+  row: ConsoleRow,
+  open: boolean,
+  roster: boolean,
+  l: Localize,
+): string {
   const name = `<strong>${escapeHtml(row.name)}</strong>`;
   const f = row.forecast;
   if (!f) return `<p>${name}: ${escapeHtml(l(`${T}.noBastion`))}</p>`;
@@ -159,6 +170,7 @@ function rowHtml(row: ConsoleRow, open: boolean, l: Localize): string {
     `<details data-ib-row="${escapeHtml(row.uuid)}"${open ? " open" : ""}>`,
     `<summary>${name}: ${escapeHtml(summary)}</summary>`,
     `<ul style="${FACTS}">${lines}</ul>`,
+    roster ? rosterButton(row, l) : "",
     roomsTable(f.rooms, l),
     `</details>`,
   ].join("");
@@ -169,7 +181,11 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
   const rows =
     view.rows.length === 0
       ? `<p>${escapeHtml(l(`${T}.empty`))}</p>`
-      : view.rows.map((r) => rowHtml(r, view.open.has(r.uuid), l)).join("");
+      : view.rows
+          .map((r) =>
+            rowHtml(r, view.open.has(r.uuid), view.roster === true, l),
+          )
+          .join("");
   return [
     `<div class="immersive-bastions-console" style="${COLUMN}">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,

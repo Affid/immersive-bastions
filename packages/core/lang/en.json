@@ -379,7 +379,52 @@
       }
     },
     "roster": {
-      "unknown": "Unknown"
+      "title": "Staff: {name}",
+      "open": "Staff",
+      "unknown": "Unknown",
+      "hirelings": "Hirelings {count} of {max}",
+      "defenders": "Defenders {count} of {max}",
+      "over": "More staff than slots",
+      "empty": "Nobody here yet.",
+      "noRooms": "No room of this bastion houses staff yet.",
+      "moveTo": "Move to...",
+      "swapWith": "Swap with",
+      "swapOption": "{name} ({room})",
+      "dismiss": "Dismiss",
+      "dismissOne": "Dismiss one",
+      "count": "{name}, {count} of them",
+      "unplaced": "Without a room",
+      "role": {
+        "hireling": "Hireling",
+        "lieutenant": "Lieutenant",
+        "defender": "Defender",
+        "creature": "Creature",
+        "army": "Army",
+        "other": "Not hired by the module"
+      },
+      "status": {
+        "dead": "lost in an attack",
+        "departed": "leaving"
+      },
+      "refusal": {
+        "forbidden": "Only the owner or the GM can change this bastion's staff.",
+        "away": "The owner is away and out of touch, so the staff can't be directed now.",
+        "out-of-commission": "The owner is out of commission, so the staff can't be directed now."
+      },
+      "outcome": {
+        "full": "That room has no free slot.",
+        "gone": "The roster changed in the meantime; try again.",
+        "fixed": "Lieutenants stay in the War Room, and nobody else moves in.",
+        "same": "That person is already in that room.",
+        "no-gm": "Dismissing needs a GM online.",
+        "forbidden": "Only the owner or the GM can change this bastion's staff.",
+        "away": "The owner is away and out of touch, so the staff can't be directed now.",
+        "out-of-commission": "The owner is out of commission, so the staff can't be directed now."
+      },
+      "confirm": {
+        "title": "Dismiss",
+        "text": "Dismiss {name}? They leave the bastion for good."
+      }
     }
   }
 }

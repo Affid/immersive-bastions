@@ -42,8 +42,8 @@ export interface TurnConsole {
 
 const SECONDS_PER_DAY = 86_400;
 
-/** Changes that can alter a forecast. */
-const REFRESH_HOOKS: readonly string[] = [
+/** Changes that can alter a forecast or a roster. */
+export const REFRESH_HOOKS: readonly string[] = [
   "createActor",
   "updateActor",
   "deleteActor",

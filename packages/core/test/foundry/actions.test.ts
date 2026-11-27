@@ -124,5 +124,30 @@ describe("console", () => {
     const { actions } = await setup();
 
     expect(actions.console()).toBe(false);
+    expect(actions.roster("Actor.any")).toBe(false);
+  });
+
+  it("opens a character's roster through its opener", () => {
+    // Arrange
+    const world = fakeWorld();
+    const openRoster = vi.fn(() => true);
+    const actions = createActions(() => ({
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      rollEvent: vi.fn(() => Promise.resolve()),
+      isGM: () => false,
+      isOwner: () => true,
+      gm: memoryGmState(),
+      serial: createSerializer(),
+      canManage: () => true,
+      canUserManage: () => true,
+      recipients: () => [],
+      openRoster,
+    }));
+
+    // Act and assert
+    expect(actions.roster("Actor.hero")).toBe(true);
+    expect(openRoster).toHaveBeenCalledWith("Actor.hero");
   });
 });

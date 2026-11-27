@@ -37,6 +37,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly advance: () => Promise<unknown>;
   /** Opens "Play through weeks"; absent when it isn't available. */
   readonly openRun?: () => void;
+  /** Opens a character's roster; absent when it isn't available. */
+  readonly openRoster?: (characterUuid: string) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -74,6 +76,11 @@ function wire(
   content
     .querySelector("[data-ib-console='run']")
     ?.addEventListener("click", () => deps.openRun?.());
+  for (const button of content.querySelectorAll("[data-ib-roster]"))
+    button.addEventListener("click", () => {
+      const uuid = button.dataset.ibRoster;
+      if (uuid) deps.openRoster?.(uuid);
+    });
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
@@ -110,6 +117,7 @@ export function createConsoleWindow(
         days: deps.port.turnDays(),
         open,
         run: deps.openRun !== undefined,
+        roster: deps.openRoster !== undefined,
       };
       return Promise.resolve(consoleHtml(view, localize));
     }

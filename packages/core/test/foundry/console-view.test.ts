@@ -115,6 +115,14 @@ describe("consoleHtml", () => {
     expect(html).not.toContain("<details");
   });
 
+  it("offers each character's roster when it can be opened", () => {
+    const withRoster = consoleHtml(view({ rows: [row()], roster: true }), l);
+    const without = consoleHtml(view({ rows: [row()] }), l);
+
+    expect(withRoster).toContain('data-ib-roster="Actor.hero"');
+    expect(without).not.toContain("data-ib-roster");
+  });
+
   it("gives each character a row that remembers being open", () => {
     // Arrange
     const rows = [row(), row({ uuid: "Actor.aria", name: "Aria" })];

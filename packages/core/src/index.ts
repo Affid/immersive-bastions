@@ -4,13 +4,16 @@ import { createConsole } from "./foundry/console.ts";
 import { createRunner } from "./foundry/run-control.ts";
 import {
   extendCompendiumIndex,
+  liveConfirm,
   liveConsoleUi,
   liveRun,
   liveStartEnv,
 } from "./foundry/live-env.ts";
+import { createRosterUi } from "./foundry/roster-ui.ts";
 import { registerSettings } from "./foundry/settings.ts";
 import {
   consoleEnv,
+  rosterDeps,
   runnerDeps,
   startEarly,
   startModule,
@@ -26,8 +29,14 @@ Hooks.once("init", () => {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
+  const rosterUi = createRosterUi({
+    hooks: env.hooks,
+    applicationBase: liveConsoleUi().applicationBase,
+    deps: { ...rosterDeps(env), confirm: liveConfirm, onError: logError },
+  });
+  const openRoster = (uuid: string): boolean => rosterUi.open(uuid);
   const turnConsole = createConsole(
-    consoleEnv(env, liveConsoleUi(), { runner, live }),
+    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
   );
   startEarly(env);
   installModule({
@@ -39,10 +48,12 @@ Hooks.once("init", () => {
       isGM: env.isGM,
       isOwner: env.isOwner,
       openConsole: () => turnConsole.open(),
+      openRoster,
     })),
     onReady: () => {
-      startModule(env);
+      startModule(env, { openRoster });
       turnConsole.install();
+      rosterUi.install();
     },
   });
 });

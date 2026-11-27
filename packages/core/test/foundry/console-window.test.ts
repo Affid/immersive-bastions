@@ -155,6 +155,31 @@ describe("the Turn Console window", () => {
     expect(deps.onError).toHaveBeenCalledWith(failure);
   });
 
+  it("opens a character's roster from its row", async () => {
+    // Arrange
+    const { app, deps, world, character } = await setup();
+    const openRoster = vi.fn();
+    const withRoster = createConsoleWindow(FakeApplication, {
+      ...deps,
+      openRoster,
+    });
+    FakeApplication.instances = [];
+    withRoster.open();
+    await flush();
+    const button = new FakeElement({ ibRoster: character.uuid });
+    app().content.rows = [button, new FakeElement({})];
+    await app().render();
+
+    // Act
+    for (const row of app().content.rows) row.fire("click");
+
+    // Assert
+    expect(app().content.innerHTML).toContain("data-ib-roster");
+    expect(openRoster).toHaveBeenCalledTimes(1);
+    expect(openRoster).toHaveBeenCalledWith(character.uuid);
+    expect(world.notices).toEqual([]);
+  });
+
   it("keeps a row open across renders", async () => {
     // Arrange
     const { console, app, character } = await setup();

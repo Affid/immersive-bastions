@@ -16,6 +16,7 @@ import type { CategoryItem } from "./categories.ts";
 import { escapeHtml } from "./html.ts";
 import { planPanelHtml, wirePlan, type PlanPanelState } from "./plan-panel.ts";
 import { queueableActivities } from "./queue-order.ts";
+import { placeRosterButton } from "./roster-button.ts";
 import {
   maintain,
   presenceOf,
@@ -74,6 +75,8 @@ export function turnPanelHtml(state: PanelState, l: Localize): string {
 export type SheetDeps = TurnDeps & {
   /** The crafting limits' item categories, for queued craft orders. */
   readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
+  /** Opens the character's roster; absent leaves dnd5e's defender list. */
+  readonly openRoster?: (characterUuid: string) => unknown;
 };
 
 interface SheetApp {
@@ -153,6 +156,11 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
       );
       wireDeposit(panel, app, character, deps);
       addPlan(tab, app, character, bastion, deps);
+      const { openRoster } = deps;
+      if (openRoster)
+        placeRosterButton(tab, l(`${MODULE_ID}.roster.open`), () => {
+          openRoster(character.uuid);
+        });
     },
   );
 }
