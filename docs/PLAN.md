@@ -617,6 +617,7 @@ Ids and ranges only; the text stays in the DMG module.
 
 Updated as each step lands. Branch names are local; nothing is pushed.
 
-| Date       | Step                                                                                                   | Branch | State |
-| ---------- | ------------------------------------------------------------------------------------------------------ | ------ | ----- |
-| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module | `main` | Done  |
+| Date       | Step                                                                                                                | Branch  | State |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- | ------- | ----- |
+| 2026-11-27 | Plan approved; own Foundry (`~/foundry/data-bastions`, port 30200) with dnd5e 6.1.2 and the DMG module              | `main`  | Done  |
+| 2026-11-27 | M0: workspace from Modular Sound, `pnpm verify`, own test world, end-to-end smoke test for GM, Assistant and player | `setup` | Done  |
