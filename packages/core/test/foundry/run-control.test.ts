@@ -221,12 +221,14 @@ describe("a run", () => {
 
   it("fails when deliveries don't finish", async () => {
     // Arrange: a delivery that stays pending
-    const { runner, ui, request, facility } = await setup();
-    await facility.setFlag(M, "pendingDeliveries", {
-      k: {
-        order: "craft",
-        completedAt: 1,
-        before: { value: 0, max: 7, order: "craft" },
+    const { runner, ui, request, facility, bastion } = await setup();
+    await bastion.setFlag(M, "deliveries", {
+      [facility.id]: {
+        k: {
+          order: "craft",
+          completedAt: 1,
+          before: { value: 0, max: 7, order: "craft" },
+        },
       },
     });
 

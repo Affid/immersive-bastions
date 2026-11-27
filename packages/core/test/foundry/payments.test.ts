@@ -8,6 +8,11 @@ import {
   waiveEntry,
   type PaymentDeps,
 } from "../../src/foundry/payments.ts";
+import {
+  awaitsPayment,
+  lockedOf,
+  setLocked,
+} from "../../src/foundry/room-store.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import type { ChatMessageDocument } from "../../src/foundry/types.ts";
 import {
@@ -164,11 +169,10 @@ describe("payEntry", () => {
 
   it("releases a frozen order and mirrors dnd5e's paid flags", async () => {
     // Arrange
-    const { character, facility, deps, card } = await setup("awaiting", {
-      hero: 200,
-      purse: 0,
-    });
-    await facility.setFlag(M, "awaitingPayment", true);
+    const { character, facility, bastion, deps, card } = await setup(
+      "awaiting",
+      { hero: 200, purse: 0 },
+    );
     await facility.update({
       "system.progress": { value: 0, max: 7, order: "craft", paid: false },
     });
@@ -177,7 +181,7 @@ describe("payEntry", () => {
     await payEntry(character, "e1", deps);
 
     // Assert
-    expect(facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+    expect(awaitsPayment(bastion, facility.id)).toBe(false);
     expect(facility.system.progress).toMatchObject({ paid: true });
     expect(card.update).toHaveBeenCalledWith({ "system.costs.paid": true });
   });
@@ -192,7 +196,7 @@ describe("payEntry", () => {
       "Item.sword",
       new FakeItem({ name: "Longsword", type: "weapon" }),
     );
-    await facility.setFlag(M, "lockedBatch", {
+    await setLocked(bastion, facility.id, {
       items: [{ uuid: "Item.sword", quantity: 2 }],
       ledgerId: "e1",
       completedAt: 5,
@@ -202,7 +206,7 @@ describe("payEntry", () => {
     await payEntry(character, "e1", deps);
 
     // Assert
-    expect(facility.getFlag(M, "lockedBatch")).toBeUndefined();
+    expect(lockedOf(bastion, facility.id)).toBeUndefined();
     expect(
       bastion.items.find((i) => i.name === "Longsword")?.system,
     ).toMatchObject({ quantity: 2 });
@@ -239,12 +243,12 @@ describe("waiveEntry", () => {
       hero: 500,
       purse: 0,
     });
-    await facility.setFlag(M, "awaitingPayment", true);
+    expect(awaitsPayment(bastion, facility.id)).toBe(true);
 
     expect(await waiveEntry(character, "e1", deps)).toBe("settled");
     expect(character.system.currency).toMatchObject({ gp: 500 });
     expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({ status: "waived" });
-    expect(facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+    expect(awaitsPayment(bastion, facility.id)).toBe(false);
   });
 });
 
@@ -256,7 +260,7 @@ describe("forfeitEntry", () => {
       "Item.sword",
       new FakeItem({ name: "Longsword", type: "weapon" }),
     );
-    await facility.setFlag(M, "lockedBatch", {
+    await setLocked(bastion, facility.id, {
       items: [{ uuid: "Item.sword", quantity: 2 }],
       ledgerId: "e1",
       completedAt: 5,
@@ -267,7 +271,7 @@ describe("forfeitEntry", () => {
 
     // Assert
     expect(outcome).toBe("settled");
-    expect(facility.getFlag(M, "lockedBatch")).toBeUndefined();
+    expect(lockedOf(bastion, facility.id)).toBeUndefined();
     expect(bastion.items.find((i) => i.name === "Longsword")).toBeUndefined();
     expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
       status: "forfeited",
@@ -371,7 +375,7 @@ describe("paying safely", () => {
       "Item.sword",
       new FakeItem({ name: "Longsword", type: "weapon" }),
     );
-    await facility.setFlag(M, "lockedBatch", {
+    await setLocked(bastion, facility.id, {
       items: [{ uuid: "Item.sword", quantity: 1 }],
       ledgerId: "e1",
       completedAt: 5,
@@ -385,7 +389,7 @@ describe("paying safely", () => {
 
     // Assert: paid, and the batch is still there for the GM's repair
     expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({ status: "paid" });
-    expect(facility.getFlag(M, "lockedBatch")).toMatchObject({
+    expect(lockedOf(bastion, facility.id)).toMatchObject({
       ledgerId: "e1",
     });
   });
@@ -398,7 +402,6 @@ describe("a bribe", () => {
       hero: 1000,
       purse: 0,
     });
-    await facility.setFlag(M, "awaitingPayment", true);
     await bastion.setFlag(
       M,
       "ledger.b1",
@@ -416,7 +419,7 @@ describe("a bribe", () => {
     await payEntry(character, "b1", deps);
 
     // Assert
-    expect(facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(awaitsPayment(bastion, facility.id)).toBe(true);
     expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
       status: "awaiting",
     });

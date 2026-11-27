@@ -6,6 +6,11 @@ import {
 } from "../../src/domain/ledger.ts";
 import type { PaymentDeps } from "../../src/foundry/payments.ts";
 import { repairRooms } from "../../src/foundry/repair.ts";
+import {
+  awaitsPayment,
+  lockedOf,
+  setLocked,
+} from "../../src/foundry/room-store.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import type { ChatMessageDocument } from "../../src/foundry/types.ts";
 import {
@@ -59,7 +64,6 @@ describe("repairRooms", () => {
     // Arrange
     const { world, character, facility, bastion, deps, entry } = await setup();
     await bastion.setFlag(M, "ledger.e1", entry("awaiting"));
-    await facility.setFlag(M, "awaitingPayment", true);
 
     // Act
     await repairRooms([character], deps);
@@ -69,31 +73,28 @@ describe("repairRooms", () => {
     expect(world.messages[0]).toMatchObject({
       flags: { [M]: { card: "awaiting", ledgerId: "e1" } },
     });
-    expect(facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(awaitsPayment(bastion, facility.id)).toBe(true);
   });
 
   it("leaves a room alone whose card still exists", async () => {
     const card = {
       getFlag: (_s: string, k: string) => (k === "ledgerId" ? "e1" : undefined),
     } as unknown as ChatMessageDocument;
-    const { world, character, facility, bastion, deps, entry } = await setup([
-      card,
-    ]);
+    const { world, character, bastion, deps, entry } = await setup([card]);
     await bastion.setFlag(M, "ledger.e1", entry("awaiting"));
-    await facility.setFlag(M, "awaitingPayment", true);
 
     await repairRooms([character], deps);
 
     expect(world.messages).toHaveLength(0);
   });
 
-  it("releases a frozen room whose ledger entry is gone, with a warning", async () => {
-    const { world, character, facility, deps } = await setup();
-    await facility.setFlag(M, "awaitingPayment", true);
+  it("releases locked results whose ledger entry is gone, with a warning", async () => {
+    const { world, character, facility, bastion, deps } = await setup();
+    await setLocked(bastion, facility.id, BATCH);
 
     await repairRooms([character], deps);
 
-    expect(facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+    expect(lockedOf(bastion, facility.id)).toBeUndefined();
     expect(world.notices[0]?.level).toBe("warn");
   });
 
@@ -101,20 +102,20 @@ describe("repairRooms", () => {
     // Arrange
     const { character, facility, bastion, deps, entry } = await setup();
     await bastion.setFlag(M, "ledger.e1", entry("locked", "paid"));
-    await facility.setFlag(M, "lockedBatch", BATCH);
+    await setLocked(bastion, facility.id, BATCH);
 
     // Act
     await repairRooms([character], deps);
 
     // Assert
     expect(bastion.items.find((i) => i.name === "Longsword")).toBeDefined();
-    expect(facility.getFlag(M, "lockedBatch")).toBeUndefined();
+    expect(lockedOf(bastion, facility.id)).toBeUndefined();
   });
 
   it("posts a new card for locked results whose card is gone", async () => {
     const { world, character, facility, bastion, deps, entry } = await setup();
     await bastion.setFlag(M, "ledger.e1", entry("locked"));
-    await facility.setFlag(M, "lockedBatch", BATCH);
+    await setLocked(bastion, facility.id, BATCH);
 
     await repairRooms([character], deps);
 

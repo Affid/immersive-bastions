@@ -24,12 +24,18 @@ export const FLAG = {
   facility: "facilityUuid",
   /** On a bastion actor's container: the general storage. */
   general: "general",
-  /** On a facility: an issued order waits for payment. */
+  /** Schema 1, on a facility: an order waits for payment (now the ledger). */
   awaitingPayment: "awaitingPayment",
-  /** On a facility: finished results wait for payment. */
+  /** Schema 1, on a facility: locked results (now `lockedResults`). */
   lockedBatch: "lockedBatch",
-  /** On a facility: finished results not yet delivered, by completion key. */
+  /** Schema 1, on a facility: undelivered results (now `deliveries`). */
   pendingDeliveries: "pendingDeliveries",
+  /** On a bastion actor: finished results waiting for payment, by room. */
+  lockedResults: "lockedResults",
+  /** On a bastion actor: results not yet delivered, by room and key. */
+  deliveries: "deliveries",
+  /** On a bastion actor: what the GM recorded of each room's order. */
+  orderRecords: "orderRecords",
   ledger: "ledger",
   turn: "turn",
   /** On a bastion actor: this turn's mode, event and neglect count. */
@@ -134,8 +140,8 @@ export function readItemResults(value: unknown): readonly ItemResult[] {
     : [];
 }
 
-export function readLockedBatch(doc: FlagDocument): LockedBatch | undefined {
-  const stored = flag(doc, FLAG.lockedBatch);
+/** Locked results from stored data; none when malformed. */
+export function readLockedValue(stored: unknown): LockedBatch | undefined {
   if (
     !isRecord(stored) ||
     typeof stored.ledgerId !== "string" ||
@@ -179,6 +185,9 @@ function isSnapshot(value: unknown): value is ProgressSnapshot {
   );
 }
 
+/** Far above any real delivery; more is a forged record. */
+const MAX_GOLD = 10_000_000;
+
 function readPending(key: string, value: unknown): PendingDelivery | undefined {
   if (
     !isRecord(value) ||
@@ -187,8 +196,8 @@ function readPending(key: string, value: unknown): PendingDelivery | undefined {
     !isSnapshot(value.before)
   )
     return undefined;
-  const gold = Number.isSafeInteger(value.gold)
-    ? Math.max(0, value.gold as number)
+  const gold = Number.isFinite(value.gold)
+    ? Math.min(MAX_GOLD, Math.max(0, Math.floor(value.gold as number)))
     : 0;
   const delivered = Number.isSafeInteger(value.delivered)
     ? (value.delivered as number)
@@ -205,19 +214,13 @@ function readPending(key: string, value: unknown): PendingDelivery | undefined {
   };
 }
 
-export function readPendingDeliveries(
-  doc: FlagDocument,
-): readonly PendingDelivery[] {
-  const stored = flag(doc, FLAG.pendingDeliveries);
+/** Delivery records keyed by completion key, from stored data. */
+export function readPendingValues(stored: unknown): readonly PendingDelivery[] {
   if (!isRecord(stored)) return [];
   return Object.entries(stored).flatMap(([key, value]) => {
     const pending = readPending(key, value);
     return pending ? [pending] : [];
   });
-}
-
-export function isAwaitingPayment(doc: FlagDocument): boolean {
-  return flag(doc, FLAG.awaitingPayment) === true;
 }
 
 const MODES: readonly TurnMode[] = ["undecided", "orders", "maintain"];

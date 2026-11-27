@@ -6,14 +6,9 @@ import {
   type TradeInput,
 } from "../domain/forecast.ts";
 import { findBastionActor, hasFacilities } from "./bastion-actor.ts";
-import {
-  isAwaitingPayment,
-  readLedger,
-  readLockedBatch,
-  readPendingDeliveries,
-  readTurnRecord,
-} from "./flags.ts";
+import { readLedger, readTurnRecord } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { pendingOf, roomHold } from "./room-store.ts";
 import { presenceOf, type TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
@@ -55,6 +50,7 @@ export function readFacility(
   port: FoundryPort,
 ): FacilityInput {
   const { system } = facility;
+  const hold = roomHold(facility, port);
   const { value, max, order } = system.progress;
   const trade = readTrade(system);
   return {
@@ -62,8 +58,8 @@ export function readFacility(
     name: facility.name,
     special: system.type.value !== "basic",
     disabled: system.disabled,
-    awaitingPayment: isAwaitingPayment(facility),
-    lockedResults: readLockedBatch(facility) !== undefined,
+    awaitingPayment: hold.awaitingPayment,
+    lockedResults: hold.locked !== undefined,
     progress: { value, max, order },
     craft: system.craft.item
       ? {
@@ -100,7 +96,7 @@ export function readForecast(
     eventRolled: gm.rolledFor === gm.turn,
     abandoned: gm.abandoned,
     ledger: readLedger(bastion),
-    undelivered: facilities.filter((f) => readPendingDeliveries(f).length > 0)
+    undelivered: facilities.filter((f) => pendingOf(bastion, f.id).length > 0)
       .length,
     facilities: facilities.map((f) => readFacility(f, deps.port)),
     days: deps.port.turnDays(),

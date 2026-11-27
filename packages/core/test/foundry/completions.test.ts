@@ -7,6 +7,7 @@ import {
   type CompletionDeps,
   type TurnResult,
 } from "../../src/foundry/completions.ts";
+import { lockedOf, pendingOf } from "../../src/foundry/room-store.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import {
   DEFAULT_SETTINGS,
@@ -20,7 +21,7 @@ import {
   fakeWorld,
   storageOf,
 } from "../fakes.ts";
-import type { FakeActor } from "../fakes.ts";
+import type { FakeActor, FakeWorld } from "../fakes.ts";
 
 const M = "immersive-bastions";
 type Listener = (...args: never[]) => unknown;
@@ -107,11 +108,10 @@ const CRAFTED: TurnResult = {
 
 const swordsIn = (actor: FakeActor | undefined) =>
   actor?.items.filter((i) => i.name === "Longsword") ?? [];
-function pendingOf(facility: FakeItem): unknown[] {
-  const stored: unknown = facility.getFlag(M, "pendingDeliveries");
-  return typeof stored === "object" && stored !== null
-    ? Object.values(stored)
-    : [];
+/** The room's deliveries in progress, kept on its bastion actor. */
+function pendingIn(world: FakeWorld, facility: FakeItem): readonly unknown[] {
+  const character = facility.parent;
+  return character ? pendingOf(storageOf(world, character), facility.id) : [];
 }
 
 describe("a finished order", () => {
@@ -122,18 +122,18 @@ describe("a finished order", () => {
     await flush();
 
     expect(swordsIn(storageOf(world, character))[0]?.system.quantity).toBe(2);
-    expect(pendingOf(fake)).toEqual([]);
+    expect(pendingIn(world, fake)).toEqual([]);
   });
 
-  it("is kept on the facility until the progress reset is saved", async () => {
+  it("is kept until the progress reset is saved", async () => {
     // Arrange
     const { world, character, facility, bastion, hooks, fake } = setup(CRAFTED);
 
     // Act: the calendar path advances without saving...
     await bastion.advanceTurn(facility, { performUpdates: false });
     await flush();
-    const kept = pendingOf(fake);
-    const before = storageOf(world, character);
+    const kept = pendingIn(world, fake);
+    const before = swordsIn(storageOf(world, character));
     // ...and saves the progress reset later
     await fake.update(RESET);
     hooks.call("updateItem", facility, { system: { progress: { value: 0 } } });
@@ -141,9 +141,9 @@ describe("a finished order", () => {
 
     // Assert
     expect(kept).toHaveLength(1);
-    expect(before).toBeUndefined();
+    expect(before).toHaveLength(0);
     expect(swordsIn(storageOf(world, character))).toHaveLength(1);
-    expect(pendingOf(fake)).toEqual([]);
+    expect(pendingIn(world, fake)).toEqual([]);
   });
 
   it("isn't delivered when the progress update didn't reset the order", async () => {
@@ -158,8 +158,8 @@ describe("a finished order", () => {
     await flush();
 
     // Assert: dropped, since the order will finish again later
-    expect(storageOf(world, character)).toBeUndefined();
-    expect(pendingOf(fake)).toEqual([]);
+    expect(swordsIn(storageOf(world, character))).toHaveLength(0);
+    expect(pendingIn(world, fake)).toEqual([]);
   });
 
   it("ignores updates of the facility that don't touch progress", async () => {
@@ -169,8 +169,8 @@ describe("a finished order", () => {
     hooks.call("updateItem", facility, { name: "Renamed" });
     await flush();
 
-    expect(storageOf(world, character)).toBeUndefined();
-    expect(pendingOf(fake)).toHaveLength(1);
+    expect(swordsIn(storageOf(world, character))).toHaveLength(0);
+    expect(pendingIn(world, fake)).toHaveLength(1);
   });
 
   it("is left in chat when that's the setting", async () => {
@@ -181,7 +181,7 @@ describe("a finished order", () => {
     await bastion.advanceTurn(facility);
     await flush();
 
-    expect(storageOf(world, character)).toBeUndefined();
+    expect(swordsIn(storageOf(world, character))).toHaveLength(0);
   });
 
   it("is locked while its cost waits for completion", async () => {
@@ -205,7 +205,7 @@ describe("a finished order", () => {
 
     // Assert
     expect(swordsIn(storage)).toHaveLength(0);
-    expect(facility.getFlag(M, "lockedBatch")).toMatchObject({
+    expect(lockedOf(storage, facility.id)).toMatchObject({
       ledgerId: "e1",
       items: CRAFTED.items,
     });
@@ -248,8 +248,8 @@ describe("a finished order", () => {
     await bastion.advanceTurn(facility);
     await flush();
 
-    expect(storageOf(world, character)).toBeUndefined();
-    expect(pendingOf(fake)).toEqual([]);
+    expect(storageOf(world, character)?.items.all ?? []).toEqual([]);
+    expect(pendingIn(world, fake)).toEqual([]);
   });
 
   it("credits both rooms when two finish gold orders in the same turn", async () => {
@@ -299,24 +299,38 @@ describe("resumeDeliveries", () => {
       confirmed,
       delivered: 0,
     });
-    await fake.setFlag(M, "pendingDeliveries", {
-      done: record(true, { value: 0, max: 7, order: "craft" }),
-      unsaved: record(false, { value: 0, max: 7, order: "craft" }),
+    const storage = await ensureStorage(world, character);
+    await storage.setFlag(M, "deliveries", {
+      [fake.id]: {
+        done: record(true, { value: 0, max: 7, order: "craft" }),
+        unsaved: record(false, { value: 0, max: 7, order: "craft" }),
+      },
     });
 
     // Act
     await resumeDeliveries([character], deps);
 
     // Assert
-    expect(swordsIn(storageOf(world, character))[0]?.system.quantity).toBe(1);
-    expect(pendingOf(fake)).toEqual([]);
+    expect(swordsIn(storage)[0]?.system.quantity).toBe(1);
+    expect(pendingIn(world, fake)).toEqual([]);
   });
 });
 
 describe("a room awaiting payment", () => {
   it("makes no progress", async () => {
-    const { facility, bastion, fake } = setup(CRAFTED);
-    await facility.setFlag(M, "awaitingPayment", true);
+    const { world, character, facility, bastion, fake } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+    await storage.setFlag(M, "ledger", {
+      e1: createEntry({
+        id: "e1",
+        facilityId: facility.id,
+        source: "order",
+        order: "craft",
+        amountGp: 200,
+        status: "awaiting",
+        createdAt: 1,
+      }),
+    });
     const updates = fake.updates.length;
 
     const result = await bastion.advanceTurn(facility);

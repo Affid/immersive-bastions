@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import {
   consoleRows,
   readFacility,
@@ -35,7 +36,7 @@ async function setup(settings: Partial<ModuleSettings> = {}) {
 describe("readFacility", () => {
   it("reads the craft item's name and the room's holds", async () => {
     // Arrange
-    const { world, facility } = await setup();
+    const { world, facility, bastion } = await setup();
     world.documents.set("Item.sword", { name: "Longsword" });
     await facility.update({
       system: {
@@ -44,7 +45,19 @@ describe("readFacility", () => {
         disabled: true,
       },
     });
-    await facility.setFlag(M, "awaitingPayment", true);
+    await bastion.setFlag(
+      M,
+      "ledger.e1",
+      createEntry({
+        id: "e1",
+        facilityId: facility.id,
+        source: "order",
+        order: "craft",
+        amountGp: 10,
+        status: "awaiting",
+        createdAt: 0,
+      }),
+    );
 
     // Act
     const input = readFacility(facility as unknown as FacilityItem, world.port);
@@ -186,14 +199,16 @@ describe("readForecast", () => {
 
   it("counts rooms whose results aren't delivered yet", async () => {
     // Arrange
-    const { character, facility, deps } = await setup();
-    await facility.setFlag(M, "pendingDeliveries", {
-      k1: {
-        order: "craft",
-        completedAt: 1,
-        before: { value: 0, max: 7, order: "craft" },
-        items: [],
-        gold: 0,
+    const { character, facility, bastion, deps } = await setup();
+    await bastion.setFlag(M, "deliveries", {
+      [facility.id]: {
+        k1: {
+          order: "craft",
+          completedAt: 1,
+          before: { value: 0, max: 7, order: "craft" },
+          items: [],
+          gold: 0,
+        },
       },
     });
 

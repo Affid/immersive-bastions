@@ -1,5 +1,6 @@
 import { roomState, type RoomState } from "../domain/room-state.ts";
-import { flag, FLAG, isAwaitingPayment, readLockedBatch } from "./flags.ts";
+import { flag, FLAG } from "./flags.ts";
+import { roomHold } from "./room-store.ts";
 import type { FoundryPort } from "./port.ts";
 import {
   isFacility,
@@ -58,12 +59,16 @@ export function facilityOfRegion(
   return isFacility(found) ? found : undefined;
 }
 
-export function facilityRoomState(facility: FacilityItem): RoomState {
+export function facilityRoomState(
+  facility: FacilityItem,
+  port: FoundryPort,
+): RoomState {
+  const hold = roomHold(facility, port);
   return roomState({
     built: facility.system.building?.built ?? true,
     disabled: facility.system.disabled,
-    awaitingPayment: isAwaitingPayment(facility),
-    lockedResults: readLockedBatch(facility) !== undefined,
+    awaitingPayment: hold.awaitingPayment,
+    lockedResults: hold.locked !== undefined,
     progress: facility.system.progress,
   });
 }
@@ -91,7 +96,7 @@ export function roomModels(
         facilityUuid: facility.uuid,
         facilityName: facility.name,
         ownerName: facility.parent?.name ?? "",
-        state: facilityRoomState(facility),
+        state: facilityRoomState(facility, deps.port),
         // A region the GM hid stays secret, label and all.
         visible:
           canSee(facility.parent, deps) &&

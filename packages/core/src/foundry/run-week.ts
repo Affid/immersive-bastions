@@ -3,7 +3,8 @@ import type { BastionForecast } from "../domain/forecast.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { AdvanceOptions } from "./completions.ts";
 import { outcomeText } from "./console-view.ts";
-import { readLedger, readPendingDeliveries } from "./flags.ts";
+import { readLedger } from "./flags.ts";
+import { roomHold } from "./room-store.ts";
 import { readForecast } from "./forecast-read.ts";
 import {
   issueOwner,
@@ -11,7 +12,8 @@ import {
   type OwnerIssue,
   type RunOwner,
 } from "./run-issue.ts";
-import { isFacility, type ActorDocument } from "./types.ts";
+import type { FoundryPort } from "./port.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 export interface WeekDeps extends IssueDeps {
   /** dnd5e's calendar mode: progress moves with the clock. */
@@ -111,11 +113,14 @@ function foreseen(forecast: BastionForecast | undefined, deps: WeekDeps) {
   return { completed, neglect };
 }
 
-function deliveriesDone(characters: readonly ActorDocument[]): boolean {
+function deliveriesDone(
+  characters: readonly ActorDocument[],
+  port: FoundryPort,
+): boolean {
   return characters.every((c) =>
     c.items
       .filter(isFacility)
-      .every((f) => readPendingDeliveries(f).length === 0),
+      .every((f) => roomHold(f as FacilityItem, port).pending.length === 0),
   );
 }
 
@@ -138,7 +143,10 @@ async function advanceWeek(ctx: WeekContext, deps: WeekDeps): Promise<void> {
     passed.catch(() => undefined);
     await deps.advanceClock(days * SECONDS_PER_DAY);
     await passed;
-    await deps.waitUntil(() => deliveriesDone(characters), "deliveries");
+    await deps.waitUntil(
+      () => deliveriesDone(characters, deps.port),
+      "deliveries",
+    );
   } else if (moveTime && ctx.moveClock)
     await deps.advanceClock(days * SECONDS_PER_DAY);
   const options: AdvanceOptions = {
@@ -196,7 +204,11 @@ export async function playWeek(
   ctx.takeEvents();
   await advanceWeek(ctx, deps);
   await deps.waitUntil(
-    () => deliveriesDone(ctx.owners.map((o) => o.character)),
+    () =>
+      deliveriesDone(
+        ctx.owners.map((o) => o.character),
+        deps.port,
+      ),
     "deliveries",
   );
   const events = ctx.takeEvents();

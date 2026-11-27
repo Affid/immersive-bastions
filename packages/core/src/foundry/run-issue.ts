@@ -13,8 +13,9 @@ import {
   type QueuedOrder,
 } from "../domain/week-plan.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { isAwaitingPayment, readLockedBatch } from "./flags.ts";
 import { availableCopper, pursesFor } from "./payments.ts";
+import type { FoundryPort } from "./port.ts";
+import { roomHold } from "./room-store.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { editPlan, readPlan } from "./week-plan-store.ts";
@@ -58,13 +59,10 @@ const NOTHING: OwnerIssue = Object.freeze({
 });
 
 /** No order running, and nothing holding the room: it can take one. */
-export function roomIsFree(facility: FacilityItem): boolean {
-  return (
-    !facility.system.progress.max &&
-    !facility.system.disabled &&
-    !isAwaitingPayment(facility) &&
-    readLockedBatch(facility) === undefined
-  );
+export function roomIsFree(facility: FacilityItem, port: FoundryPort): boolean {
+  if (facility.system.progress.max || facility.system.disabled) return false;
+  const hold = roomHold(facility, port);
+  return !hold.awaitingPayment && hold.locked === undefined;
 }
 
 interface Replayable {
@@ -226,7 +224,7 @@ export async function issueOwner(
   let total: OwnerIssue = NOTHING;
   for (const item of owner.character.items.filter(isFacility)) {
     const facility = item as FacilityItem;
-    if (!roomIsFree(facility)) continue;
+    if (!roomIsFree(facility, deps.port)) continue;
     const room = await issueRoom(owner, facility, week, deps);
     total = {
       issued: [...total.issued, ...room.issued],

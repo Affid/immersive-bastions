@@ -4,7 +4,8 @@ import { MODULE_ID } from "../constants.ts";
 import { isOpen, transition } from "../domain/ledger.ts";
 import { readArmy } from "../domain/war-room.ts";
 import { deliver } from "./delivery.ts";
-import { readLedger, readLockedBatch, readPendingDeliveries } from "./flags.ts";
+import { readLedger } from "./flags.ts";
+import { forgetRoomRecords, lockedOf, pendingOf } from "./room-store.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 import { forgetRoom } from "./week-plan-store.ts";
@@ -97,7 +98,7 @@ async function settleLeftovers(
   bastion: ActorDocument,
   port: FoundryPort,
 ): Promise<void> {
-  for (const pending of readPendingDeliveries(facility))
+  for (const pending of pendingOf(bastion, facility.id))
     if (pending.confirmed)
       await deliver(
         {
@@ -110,7 +111,7 @@ async function settleLeftovers(
         port,
       );
   const ledger = readLedger(bastion);
-  const batch = readLockedBatch(facility);
+  const batch = lockedOf(bastion, facility.id);
   const owed = batch ? ledger[batch.ledgerId] : undefined;
   if (batch && owed && !isOpen(owed))
     await deliver(
@@ -153,6 +154,7 @@ export async function onFacilityDeleted(
   if (bastion) {
     await settleLeftovers(character, facility, bastion, port);
     await emptyRoom(bastion, facility, port);
+    await forgetRoomRecords(bastion, facility.id);
     await forgetRoom(bastion, facility.id);
   }
   for (const actor of staffToRelease(character, facility, port))

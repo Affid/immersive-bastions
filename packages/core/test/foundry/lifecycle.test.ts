@@ -7,6 +7,11 @@ import {
   onFacilityDeleted,
   syncStaffOwnership,
 } from "../../src/foundry/lifecycle.ts";
+import {
+  lockedOf,
+  pendingOf,
+  setLocked,
+} from "../../src/foundry/room-store.ts";
 import { staffFacility } from "../../src/foundry/staff.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import { createEntry, transition } from "../../src/domain/ledger.ts";
@@ -197,15 +202,17 @@ describe("results a removed facility still held", () => {
       "Item.sword",
       new FakeItem({ name: "Longsword", type: "weapon" }),
     );
-    await facility.setFlag(M, "pendingDeliveries", {
-      k: {
-        order: "craft",
-        items: [{ uuid: "Item.sword", quantity: 2 }],
-        gold: 30,
-        completedAt: 1,
-        before: { value: 0, max: 7, order: "craft" },
-        confirmed: true,
-        delivered: 0,
+    await bastion.setFlag(M, "deliveries", {
+      [facility.id]: {
+        k: {
+          order: "craft",
+          items: [{ uuid: "Item.sword", quantity: 2 }],
+          gold: 30,
+          completedAt: 1,
+          before: { value: 0, max: 7, order: "craft" },
+          confirmed: true,
+          delivered: 0,
+        },
       },
     });
     const entry = (id: string, status: "awaiting" | "locked") =>
@@ -272,20 +279,22 @@ describe("paid locked results of a removed facility", () => {
       2,
     );
     await bastion.setFlag(M, "ledger", { p: paid });
-    await facility.setFlag(M, "lockedBatch", {
+    await setLocked(bastion, facility.id, {
       items: [{ uuid: "Item.ring", quantity: 1 }],
       ledgerId: "p",
       completedAt: 1,
     });
-    await facility.setFlag(M, "pendingDeliveries", {
-      u: {
-        order: "craft",
-        items: [{ uuid: "Item.cap", quantity: 1 }],
-        gold: 0,
-        completedAt: 1,
-        before: { value: 0, max: 7, order: "craft" },
-        confirmed: false,
-        delivered: 0,
+    await bastion.setFlag(M, "deliveries", {
+      [facility.id]: {
+        u: {
+          order: "craft",
+          items: [{ uuid: "Item.cap", quantity: 1 }],
+          gold: 0,
+          completedAt: 1,
+          before: { value: 0, max: 7, order: "craft" },
+          confirmed: false,
+          delivered: 0,
+        },
       },
     });
 
@@ -296,9 +305,11 @@ describe("paid locked results of a removed facility", () => {
       world.port,
     );
 
-    // Assert
+    // Assert: delivered, and the room's records forgotten
     expect(bastion.items.find((i) => i.name === "Ring")).toBeDefined();
     expect(bastion.items.find((i) => i.name === "Cap")).toBeUndefined();
+    expect(lockedOf(bastion, facility.id)).toBeUndefined();
+    expect(pendingOf(bastion, facility.id)).toEqual([]);
   });
 });
 

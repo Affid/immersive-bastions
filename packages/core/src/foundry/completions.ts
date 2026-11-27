@@ -17,17 +17,23 @@ import {
   nextTurn,
   type LastBoundary,
 } from "../domain/turns.ts";
-import { findBastionActor } from "./bastion-actor.ts";
+import { ensureBastionActor, findBastionActor } from "./bastion-actor.ts";
 import { deliver } from "./delivery.ts";
 import {
   FLAG,
-  isAwaitingPayment,
   readLedger,
-  readPendingDeliveries,
   readTurn,
   type PendingDelivery,
   type ProgressSnapshot,
 } from "./flags.ts";
+import {
+  awaitsPayment,
+  clearPending,
+  pendingOf,
+  setLocked,
+  setPending,
+  setPendingField,
+} from "./room-store.ts";
 import { wrapMethod } from "./method-wrap.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Serializer } from "./serial.ts";
@@ -101,8 +107,6 @@ export interface CompletionDeps {
 /** Not results: a facility's turn without an order, or its repair. */
 const NO_RESULT_ORDERS: ReadonlySet<string> = new Set(["maintain", "repair"]);
 
-const PENDING = FLAG.pendingDeliveries;
-
 function snapshot(facility: FacilityItem): ProgressSnapshot {
   const { value, max, order } = facility.system.progress;
   return { value, max, order };
@@ -139,82 +143,74 @@ function completionOf(
 function owedOnCompletion(
   facility: FacilityItem,
   order: string,
-  port: FoundryPort,
-): { entry: LedgerEntry; bastion: ActorDocument } | undefined {
-  const character = facility.parent;
-  const bastion = character ? findBastionActor(character, port) : undefined;
-  const entry = bastion
-    ? openEntriesFor(readLedger(bastion), facility.id).find(
-        (e) => e.status === "locked" && e.order === order,
-      )
-    : undefined;
-  return bastion && entry ? { entry, bastion } : undefined;
+  bastion: ActorDocument,
+): LedgerEntry | undefined {
+  return openEntriesFor(readLedger(bastion), facility.id).find(
+    (e) => e.status === "locked" && e.order === order,
+  );
 }
 
 /** Delivers or locks one pending record, then forgets it. */
 async function commitPending(
   facility: FacilityItem,
+  bastion: ActorDocument,
   pending: PendingDelivery,
   deps: CompletionDeps,
 ): Promise<void> {
   const character = facility.parent;
   if (!character) return;
-  const owed = owedOnCompletion(facility, pending.order, deps.port);
+  const owed = owedOnCompletion(facility, pending.order, bastion);
   const plan = planCompletion(
     { ...pending, facilityId: facility.id },
     {
       target: deps.settings().deliveryTarget,
-      ...(owed ? { owed: owed.entry } : {}),
+      ...(owed ? { owed } : {}),
     },
   );
   if (plan.kind === "deliver") {
     await deliver(plan, character, facility, deps.port, {
       from: pending.delivered,
       onItem: async (done) => {
-        await facility.setFlag(
-          MODULE_ID,
-          `${PENDING}.${pending.key}.delivered`,
+        await setPendingField(
+          bastion,
+          facility.id,
+          pending.key,
+          "delivered",
           done,
         );
       },
     });
   } else if (plan.kind === "lock" && owed) {
-    await facility.setFlag(MODULE_ID, FLAG.lockedBatch, plan.batch);
-    await deps.onLocked(facility, plan.batch, owed.entry);
+    await setLocked(bastion, facility.id, plan.batch);
+    await deps.onLocked(facility, plan.batch, owed);
   } else if (plan.kind === "none" && owed) {
     // Nothing was made, so there's nothing to pay for.
-    const waived = transition(owed.entry, "waived", deps.port.worldTime());
-    await owed.bastion.setFlag(
-      MODULE_ID,
-      `${FLAG.ledger}.${waived.id}`,
-      waived,
-    );
+    const waived = transition(owed, "waived", deps.port.worldTime());
+    await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${waived.id}`, waived);
   }
   if (pending.order === "recruit") {
     // Only the active GM creates staff; the record waits for it otherwise.
     if (!deps.port.isActiveGM()) return;
     if (pending.delivered === 0) {
       // Marked first, so a resumed record never recruits twice.
-      await facility.setFlag(
-        MODULE_ID,
-        `${PENDING}.${pending.key}.delivered`,
-        1,
-      );
+      await setPendingField(bastion, facility.id, pending.key, "delivered", 1);
       await deps.onRecruit?.(facility);
     }
   }
-  await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
+  await clearPending(bastion, facility.id, pending.key);
 }
 
 /** Commits a facility's confirmed records, one character at a time. */
 function commitFacility(
   facility: FacilityItem,
+  bastion: ActorDocument,
   deps: CompletionDeps,
 ): Promise<void> {
   const owner = facility.parent?.uuid ?? facility.uuid;
   return deps.serial(owner, async () => {
-    for (const pending of readPendingDeliveries(facility))
-      if (pending.confirmed) await commitPending(facility, pending, deps);
+    for (const pending of pendingOf(bastion, facility.id))
+      if (pending.confirmed)
+        await commitPending(facility, bastion, pending, deps);
   });
 }
 
@@ -222,16 +218,21 @@ function commitFacility(
  * Confirms the records whose progress reset is saved, and drops those
  * whose turn was never saved (the order will finish again later).
  */
-async function confirmPending(facility: FacilityItem): Promise<void> {
-  for (const pending of readPendingDeliveries(facility)) {
+async function confirmPending(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+): Promise<void> {
+  for (const pending of pendingOf(bastion, facility.id)) {
     if (pending.confirmed) continue;
     if (resetSaved(facility, pending.before))
-      await facility.setFlag(
-        MODULE_ID,
-        `${PENDING}.${pending.key}.confirmed`,
+      await setPendingField(
+        bastion,
+        facility.id,
+        pending.key,
+        "confirmed",
         true,
       );
-    else await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
+    else await clearPending(bastion, facility.id, pending.key);
   }
 }
 
@@ -240,13 +241,27 @@ export async function resumeDeliveries(
   characters: readonly ActorDocument[],
   deps: CompletionDeps,
 ): Promise<void> {
-  for (const character of characters)
+  for (const character of characters) {
+    const bastion = findBastionActor(character, deps.port);
+    if (!bastion) continue;
     for (const item of character.items.filter(isFacility)) {
       const facility = item as FacilityItem;
-      if (readPendingDeliveries(facility).length === 0) continue;
-      await confirmPending(facility);
-      await commitFacility(facility, deps);
+      if (pendingOf(bastion, facility.id).length === 0) continue;
+      await confirmPending(facility, bastion);
+      await commitFacility(facility, bastion, deps);
     }
+  }
+}
+
+/** Where a finished order's records go; only the active GM creates one. */
+async function recordsBastion(
+  facility: FacilityItem,
+  found: ActorDocument | undefined,
+  port: FoundryPort,
+): Promise<ActorDocument | undefined> {
+  const character = facility.parent;
+  if (found || !character || !port.isActiveGM()) return found;
+  return ensureBastionActor(character, port);
 }
 
 async function recordActorTurn(
@@ -282,30 +297,53 @@ function takesResults(settings: ModuleSettings): boolean {
   );
 }
 
+/** Saves a finished order's results on the bastion; none on failure. */
+async function savePending(
+  facility: FacilityItem,
+  found: ActorDocument | undefined,
+  record: Completion & { before: ProgressSnapshot; confirmed: boolean },
+  deps: CompletionDeps,
+): Promise<ActorDocument | undefined> {
+  try {
+    const store = await recordsBastion(facility, found, deps.port);
+    if (!store) throw new Error(`No bastion actor for ${facility.uuid}`);
+    await setPending(store, facility.id, {
+      key: completionKey(record),
+      order: record.order,
+      items: record.items,
+      gold: record.gold,
+      completedAt: record.completedAt,
+      before: record.before,
+      confirmed: record.confirmed,
+      delivered: 0,
+    });
+    return store;
+  } catch (error: unknown) {
+    deps.onError(error);
+    return undefined;
+  }
+}
+
 function wrapAdvanceTurn(
   bastion: BastionApi,
   deps: CompletionDeps,
   unconfirmed: Set<string>,
 ): void {
   wrapMethod(bastion, "advanceTurn", async (original, facility, options) => {
-    if (isAwaitingPayment(facility)) return { updates: {} };
+    const character = facility.parent;
+    const found = character
+      ? findBastionActor(character, deps.port)
+      : undefined;
+    if (awaitsPayment(found, facility.id)) return { updates: {} };
     const before = snapshot(facility);
     const result = await original(facility, options);
     const completion = completionOf(facility, result, deps.port.worldTime());
     if (!completion) return result;
     const confirmed = options?.performUpdates !== false;
-    const record = { ...completion, before, confirmed, delivered: 0 };
-    try {
-      await facility.setFlag(
-        MODULE_ID,
-        `${PENDING}.${completionKey(completion)}`,
-        record,
-      );
-    } catch (error: unknown) {
-      deps.onError(error);
-      return result;
-    }
-    if (confirmed) commitFacility(facility, deps).catch(deps.onError);
+    const record = { ...completion, before, confirmed };
+    const store = await savePending(facility, found, record, deps);
+    if (!store) return result;
+    if (confirmed) commitFacility(facility, store, deps).catch(deps.onError);
     else unconfirmed.add(facility.uuid);
     return result;
   });
@@ -379,8 +417,12 @@ export function installCompletions(
         return;
       unconfirmed.delete(item.uuid);
       const facility = item as FacilityItem;
-      confirmPending(facility)
-        .then(() => commitFacility(facility, deps))
+      const store = facility.parent
+        ? findBastionActor(facility.parent, deps.port)
+        : undefined;
+      if (!store) return;
+      confirmPending(facility, store)
+        .then(() => commitFacility(facility, store, deps))
         .catch(deps.onError);
     },
   );

@@ -14,9 +14,10 @@ import {
 } from "../domain/payment.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { candidateFrom } from "./candidate.ts";
+import { roomHold } from "./room-store.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
-import { FLAG, isAwaitingPayment, readLockedBatch } from "./flags.ts";
+import { FLAG } from "./flags.ts";
 import {
   availableCopper,
   ownCoinsAllowed,
@@ -140,10 +141,9 @@ async function recordIssue(
     status: issue.decision === "defer" ? "locked" : "awaiting",
     createdAt: deps.port.worldTime(),
   });
+  // An awaiting entry freezes the room: if paying fails, the order waits.
   await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${entry.id}`, entry);
   if (issue.decision === "defer") return;
-  // Freeze the room first: if paying fails, the order still waits.
-  await facility.setFlag(MODULE_ID, FLAG.awaitingPayment, true);
   if (
     issue.decision === "pay" &&
     (await payEntry(character, entry.id, deps)) === "settled"
@@ -173,9 +173,10 @@ function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
     const facility = facilityOf(activity);
     if (!facility) return undefined;
+    const hold = roomHold(facility, deps.port);
     const veto = orderVeto({
-      awaitingPayment: isAwaitingPayment(facility),
-      lockedBatch: readLockedBatch(facility) !== undefined,
+      awaitingPayment: hold.awaitingPayment,
+      lockedBatch: hold.locked !== undefined,
     });
     if (!veto) return undefined;
     deps.port.notify(

@@ -15,14 +15,9 @@ import {
 import { ownCoinsUsable } from "../domain/payment.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { deliver } from "./delivery.ts";
-import {
-  FLAG,
-  isAwaitingPayment,
-  readLedger,
-  readLockedBatch,
-  readPresence,
-} from "./flags.ts";
+import { FLAG, readLedger, readPresence } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { clearLocked, lockedOf } from "./room-store.ts";
 import type { ModuleSettings } from "./settings.ts";
 import {
   isFacility,
@@ -98,8 +93,9 @@ async function deliverBatch(
   entry: LedgerEntry,
   deps: PaymentDeps,
 ): Promise<void> {
-  const batch = readLockedBatch(facility);
-  if (batch?.ledgerId !== entry.id) return;
+  const bastion = findBastionActor(character, deps.port);
+  const batch = lockedOf(bastion, facility.id);
+  if (!bastion || batch?.ledgerId !== entry.id) return;
   const target =
     deps.settings().deliveryTarget === "bastion" ? "bastion" : "owner";
   if (entry.status !== "forfeited")
@@ -110,7 +106,7 @@ async function deliverBatch(
       deps.port,
     );
   // Only after delivery: if it failed, the batch is still there to retry.
-  await facility.unsetFlag(MODULE_ID, FLAG.lockedBatch);
+  await clearLocked(bastion, facility.id);
 }
 
 /** What a settled entry releases: the frozen order, or the locked results. */
@@ -122,9 +118,7 @@ export async function release(
   const facility = character.items.get(entry.facilityId);
   if (!isFacility(facility)) return;
   const paid = entry.status === "paid" || entry.status === "waived";
-  // Only an order's own entry unfreezes its room; a bribe doesn't.
-  if (entry.source === "order" && isAwaitingPayment(facility))
-    await facility.unsetFlag(MODULE_ID, FLAG.awaitingPayment);
+  // The room is free once its entry is settled: nothing to unset.
   // Mirror dnd5e's own flag while the paid order still runs; after it
   // completes, a stale flag would block issuing the same order again.
   const { progress } = facility.system;
@@ -284,7 +278,7 @@ export function forfeitEntry(
     if (
       !open ||
       !isFacility(facility) ||
-      readLockedBatch(facility)?.ledgerId !== entryId
+      lockedOf(open.bastion, facility.id)?.ledgerId !== entryId
     )
       return Promise.resolve("missing");
     return settleWithoutMoney(character, entryId, "forfeited", deps);

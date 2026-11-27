@@ -10,7 +10,8 @@ import {
 } from "../domain/run.ts";
 import { roomOf } from "../domain/week-plan.ts";
 import { findBastionActor, hasFacilities } from "./bastion-actor.ts";
-import { isAwaitingPayment, readLockedBatch } from "./flags.ts";
+import type { FoundryPort } from "./port.ts";
+import { roomHold } from "./room-store.ts";
 import { presenceOf, type TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { readPlan } from "./week-plan-store.ts";
@@ -25,8 +26,10 @@ export type PreviewDeps = Pick<TurnDeps, "port" | "settings" | "gm">;
 export function busyWeeks(
   facility: FacilityItem,
   turnDays: number,
+  port: FoundryPort,
 ): number | null {
-  if (isAwaitingPayment(facility) || readLockedBatch(facility)) return null;
+  const hold = roomHold(facility, port);
+  if (hold.awaitingPayment || hold.locked) return null;
   const { value, max } = facility.system.progress;
   const running = max ? Math.ceil(Math.max(0, max - value) / turnDays) : 0;
   return running + (facility.system.disabled ? 1 : 0);
@@ -89,7 +92,7 @@ export function ownerPreview(
     .filter((f) => plan[f.id])
     .map((f) => ({
       name: f.name,
-      busyWeeks: busyWeeks(f, turnDays),
+      busyWeeks: busyWeeks(f, turnDays, deps.port),
       room: roomOf(plan, f.id),
     }));
   return previewOwner(

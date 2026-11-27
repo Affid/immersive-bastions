@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import type { QueuedOrder } from "../../src/domain/week-plan.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
@@ -69,16 +70,35 @@ describe("busyWeeks", () => {
       },
       2,
     ],
-    [
-      "waiting for payment",
-      { flags: { [M]: { awaitingPayment: true } } },
-      null,
-    ],
   ])("is %s: %o", async (_name, change, weeks) => {
-    const { facility, room } = await setup();
+    const { world, facility, room } = await setup();
     await facility.update(change);
 
-    expect(busyWeeks(room, 7)).toBe(weeks);
+    expect(busyWeeks(room, 7, world.port)).toBe(weeks);
+  });
+
+  it("is unknown while the room waits for payment", async () => {
+    // Arrange
+    const { world, facility, room, bastion } = await setup();
+    await bastion.setFlag(
+      M,
+      "ledger.e",
+      createEntry({
+        id: "e",
+        facilityId: facility.id,
+        source: "order",
+        order: "research",
+        amountGp: 10,
+        status: "awaiting",
+        createdAt: 0,
+      }),
+    );
+
+    // Act
+    const weeks = busyWeeks(room, 7, world.port);
+
+    // Assert
+    expect(weeks).toBeNull();
   });
 });
 

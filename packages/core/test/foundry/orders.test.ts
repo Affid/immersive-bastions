@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import {
   installOrderHooks,
   orderSettled,
@@ -7,6 +8,7 @@ import {
   type OrderDeps,
   type OrderUsage,
 } from "../../src/foundry/orders.ts";
+import { awaitsPayment, setLocked } from "../../src/foundry/room-store.ts";
 import {
   DEFAULT_SETTINGS,
   type ModuleSettings,
@@ -109,7 +111,7 @@ describe("issuing an order with a cost", () => {
     expect(ledgerOf(ctx.bastion)).toEqual([
       expect.objectContaining({ status: "paid", amountGp: 20 }),
     ]);
-    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(false);
   });
 
   it("waits for payment and freezes the room when the owner can't", async () => {
@@ -121,7 +123,7 @@ describe("issuing an order with a cost", () => {
     expect(ledgerOf(ctx.bastion)).toEqual([
       expect.objectContaining({ status: "awaiting" }),
     ]);
-    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(true);
   });
 
   it("records a cost to be paid on completion without taking money", async () => {
@@ -133,7 +135,7 @@ describe("issuing an order with a cost", () => {
     expect(ledgerOf(ctx.bastion)).toEqual([
       expect.objectContaining({ status: "locked" }),
     ]);
-    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(false);
   });
 
   it("does nothing for a free order", async () => {
@@ -244,7 +246,7 @@ describe("issuing an order while the owner is away", () => {
 
     // Assert
     expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
-    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(true);
     expect(ctx.world.notices.map((n) => n.message)).toContainEqual(
       expect.stringContaining("orders.awaitingPaymentAway"),
     );
@@ -261,12 +263,38 @@ describe("issuing an order while the owner is away", () => {
 });
 
 describe("a room that can't take orders", () => {
+  type Setup = Awaited<ReturnType<typeof setup>>;
+
   it.each([
-    ["awaitingPayment", true],
-    ["lockedBatch", { items: [], ledgerId: "e", completedAt: 1 }],
-  ])("refuses a new order while %s", async (key, value) => {
+    [
+      "waiting for payment",
+      ({ bastion, facility }: Setup) =>
+        bastion.setFlag(
+          M,
+          "ledger.e",
+          createEntry({
+            id: "e",
+            facilityId: facility.id,
+            source: "order",
+            order: "craft",
+            amountGp: 20,
+            status: "awaiting",
+            createdAt: 0,
+          }),
+        ),
+    ],
+    [
+      "holding unpaid results",
+      ({ bastion, facility }: Setup) =>
+        setLocked(bastion, facility.id, {
+          items: [],
+          ledgerId: "e",
+          completedAt: 1,
+        }),
+    ],
+  ])("refuses a new order while %s", async (_name, arrange) => {
     const ctx = await setup({}, 50);
-    await ctx.facility.setFlag(M, key, value);
+    await arrange(ctx);
 
     const { allowed } = await issue(ctx, { costs: { gold: 20 } });
 

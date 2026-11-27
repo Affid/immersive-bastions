@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import type { StopChoice } from "../../src/domain/run.ts";
 import type { QueuedOrder } from "../../src/domain/week-plan.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { setLocked } from "../../src/foundry/room-store.ts";
 import {
   issueOwner,
   roomIsFree,
@@ -110,33 +112,62 @@ async function setup(
   };
 }
 
+type Setup = Awaited<ReturnType<typeof setup>>;
+
 describe("roomIsFree", () => {
   it("is free without an order or anything holding it", async () => {
-    const { facility } = await setup();
+    const { world, facility } = await setup();
 
-    expect(roomIsFree(facility as unknown as FacilityItem)).toBe(true);
+    expect(roomIsFree(facility as unknown as FacilityItem, world.port)).toBe(
+      true,
+    );
   });
 
   it.each([
     [
       "running an order",
-      { system: { progress: { value: 1, max: 7, order: "craft" } } },
+      ({ facility }: Setup) =>
+        facility.update({
+          system: { progress: { value: 1, max: 7, order: "craft" } },
+        }),
     ],
-    ["shut down", { system: { disabled: true } }],
-    ["waiting for payment", { flags: { [M]: { awaitingPayment: true } } }],
+    [
+      "shut down",
+      ({ facility }: Setup) => facility.update({ system: { disabled: true } }),
+    ],
+    [
+      "waiting for payment",
+      ({ facility, bastion }: Setup) =>
+        bastion.setFlag(
+          M,
+          "ledger.e",
+          createEntry({
+            id: "e",
+            facilityId: facility.id,
+            source: "order",
+            order: "craft",
+            amountGp: 10,
+            status: "awaiting",
+            createdAt: 0,
+          }),
+        ),
+    ],
     [
       "holding unpaid results",
-      {
-        flags: {
-          [M]: { lockedBatch: { ledgerId: "e", completedAt: 1, items: [] } },
-        },
-      },
+      ({ facility, bastion }: Setup) =>
+        setLocked(bastion, facility.id, {
+          ledgerId: "e",
+          completedAt: 1,
+          items: [],
+        }),
     ],
-  ])("isn't free while %s", async (_name, change) => {
-    const { facility } = await setup();
-    await facility.update(change);
+  ])("isn't free while %s", async (_name, arrange) => {
+    const ctx = await setup();
+    await arrange(ctx);
 
-    expect(roomIsFree(facility as unknown as FacilityItem)).toBe(false);
+    expect(
+      roomIsFree(ctx.facility as unknown as FacilityItem, ctx.world.port),
+    ).toBe(false);
   });
 });
 

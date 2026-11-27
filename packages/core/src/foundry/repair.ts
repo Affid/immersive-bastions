@@ -2,43 +2,36 @@ import { MODULE_ID } from "../constants.ts";
 import { isOpen, openEntriesFor, type LedgerEntry } from "../domain/ledger.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { awaitingCardData, lockedCardData } from "./chat.ts";
-import {
-  flag,
-  FLAG,
-  isAwaitingPayment,
-  readLedger,
-  readLockedBatch,
-} from "./flags.ts";
+import { flag, FLAG, readLedger } from "./flags.ts";
 import { release, type PaymentDeps } from "./payments.ts";
+import { clearLocked, lockedOf } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+
+type Ledger = Readonly<Record<string, LedgerEntry>>;
 
 function hasCard(entry: LedgerEntry, deps: PaymentDeps): boolean {
   return deps.messages().some((m) => flag(m, FLAG.ledgerId) === entry.id);
 }
 
-async function unfreeze(
-  facility: FacilityItem,
-  deps: PaymentDeps,
-): Promise<void> {
-  await facility.unsetFlag(MODULE_ID, FLAG.awaitingPayment);
-  await facility.unsetFlag(MODULE_ID, FLAG.lockedBatch);
-  deps.port.notify(
-    "warn",
-    deps.port.localize(`${MODULE_ID}.repair.released`, {
-      facility: facility.name,
-    }),
-  );
-}
-
 async function repairLocked(
   character: ActorDocument,
   facility: FacilityItem,
-  entry: LedgerEntry | undefined,
+  bastion: ActorDocument,
   deps: PaymentDeps,
 ): Promise<void> {
-  const batch = readLockedBatch(facility);
+  const batch = lockedOf(bastion, facility.id);
   if (!batch) return;
-  if (!entry) return unfreeze(facility, deps);
+  const entry = readLedger(bastion)[batch.ledgerId];
+  if (!entry) {
+    await clearLocked(bastion, facility.id);
+    deps.port.notify(
+      "warn",
+      deps.port.localize(`${MODULE_ID}.repair.released`, {
+        facility: facility.name,
+      }),
+    );
+    return;
+  }
   // Paid or waived before an interruption: deliver what was paid for.
   if (!isOpen(entry)) return release(character, entry, deps);
   if (!hasCard(entry, deps))
@@ -47,25 +40,28 @@ async function repairLocked(
     );
 }
 
+/** An order waiting for payment always has a card to pay it from. */
 async function repairAwaiting(
   facility: FacilityItem,
-  ledger: Readonly<Record<string, LedgerEntry>>,
+  ledger: Ledger,
   deps: PaymentDeps,
 ): Promise<void> {
-  if (!isAwaitingPayment(facility)) return;
-  const entry = openEntriesFor(ledger, facility.id).find(
-    (e) => e.status === "awaiting",
+  const waiting = openEntriesFor(ledger, facility.id).filter(
+    (e) => e.status === "awaiting" && e.source === "order",
   );
-  if (!entry) return unfreeze(facility, deps);
-  if (!hasCard(entry, deps))
-    await deps.port.createChatMessage(awaitingCardData(facility, entry, deps));
+  for (const entry of waiting)
+    if (!hasCard(entry, deps))
+      await deps.port.createChatMessage(
+        awaitingCardData(facility, entry, deps),
+      );
 }
 
 /**
- * On the active GM's client at startup: no room stays frozen without a
- * way out. Rooms whose card is gone get a new one; rooms whose ledger
- * entry is gone (the bastion actor was deleted) are released, with a
- * warning; results paid for before an interruption are delivered.
+ * On the active GM's client at startup: no room stays held without a way
+ * out. Rooms whose card is gone get a new one; locked results whose ledger
+ * entry is gone are released, with a warning; results paid for before an
+ * interruption are delivered. A room waits for payment only while its
+ * entry does, so a deleted bastion actor frees every room.
  */
 export async function repairRooms(
   characters: readonly ActorDocument[],
@@ -73,17 +69,11 @@ export async function repairRooms(
 ): Promise<void> {
   for (const character of characters) {
     const bastion = findBastionActor(character, deps.port);
-    const ledger = bastion ? readLedger(bastion) : {};
+    if (!bastion) continue;
     for (const item of character.items.filter(isFacility)) {
       const facility = item as FacilityItem;
-      const batch = readLockedBatch(facility);
-      await repairLocked(
-        character,
-        facility,
-        batch ? ledger[batch.ledgerId] : undefined,
-        deps,
-      );
-      await repairAwaiting(facility, ledger, deps);
+      await repairLocked(character, facility, bastion, deps);
+      await repairAwaiting(facility, readLedger(bastion), deps);
     }
   }
 }

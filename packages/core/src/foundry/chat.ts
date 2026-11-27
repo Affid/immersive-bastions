@@ -3,7 +3,8 @@ import type { LockedBatch } from "../domain/completion.ts";
 import { isOpen, type LedgerEntry } from "../domain/ledger.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
-import { flag, FLAG, readLedger, readLockedBatch } from "./flags.ts";
+import { flag, FLAG, readLedger } from "./flags.ts";
+import { lockedOf } from "./room-store.ts";
 import { buttonsHtml, escapeHtml, type CardButton } from "./html.ts";
 import {
   forfeitEntry,
@@ -98,12 +99,14 @@ function canForfeit(
   character: ActorDocument,
   entry: LedgerEntry,
   kind: string,
+  deps: ChatDeps,
 ): boolean {
   const facility = character.items.get(entry.facilityId);
+  const bastion = findBastionActor(character, deps.port);
   return (
     kind === "locked" &&
     isFacility(facility) &&
-    readLockedBatch(facility)?.ledgerId === entry.id
+    lockedOf(bastion, facility.id)?.ledgerId === entry.id
   );
 }
 
@@ -120,7 +123,7 @@ export function cardButtons(
   const buttons: CardButton[] = [
     { action: "pay", label: label("pay"), icon: "fa-coins" },
   ];
-  if (canForfeit(character, entry, kind))
+  if (canForfeit(character, entry, kind, deps))
     buttons.push({
       action: "forfeit",
       label: label("forfeit"),
