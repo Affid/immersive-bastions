@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
+  consoleEnv,
   startEarly,
   startModule,
   type StartEnv,
@@ -122,5 +123,42 @@ describe("startModule", () => {
     expect(storage?.items.find((i) => i.type === "container")?.name).toBe(
       "Smithy",
     );
+  });
+});
+
+describe("consoleEnv", () => {
+  const ui = {
+    applicationBase: () => undefined,
+    document: () => undefined,
+    bastionsEnabled: () => true,
+  };
+
+  it("advances the turn with dnd5e's own confirmation", async () => {
+    // Arrange
+    const { start } = env();
+    const confirmAdvance = vi.fn(() => Promise.resolve(true));
+    const withButton = {
+      ...start,
+      bastion: { ...start.bastion, confirmAdvance },
+    };
+
+    // Act
+    const result = await consoleEnv(withButton, ui).deps.advance();
+
+    // Assert
+    expect(result).toBe(true);
+    expect(confirmAdvance).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on a dnd5e without that call", async () => {
+    const { start } = env();
+
+    expect(await consoleEnv(start, ui).deps.advance()).toBe(false);
+  });
+
+  it("reads the module's settings when asked", () => {
+    const { start } = env();
+
+    expect(consoleEnv(start, ui).deps.settings().autoMaintain).toBe(true);
   });
 });

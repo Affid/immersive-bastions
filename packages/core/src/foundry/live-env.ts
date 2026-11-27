@@ -1,5 +1,8 @@
 import type { TableData } from "./categories.ts";
 import type { BastionApi, HookBus } from "./completions.ts";
+import type { ConsoleUi } from "./console.ts";
+import type { ButtonDocument } from "./console-button.ts";
+import type { ApplicationBase } from "./console-window.ts";
 import { livePort } from "./live-port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { settingsGmState, type WritableSettings } from "./gm-state.ts";
@@ -110,5 +113,25 @@ export function liveStartEnv(onError: (error: unknown) => void): StartEnv {
       g.game.users.filter((u) => ownsOrIsGM(u, actor)).map((u) => u.id),
     pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,
     onError,
+  };
+}
+
+interface UiGlobals {
+  foundry?: { applications?: { api?: { ApplicationV2?: ApplicationBase } } };
+  document?: unknown;
+  game: { settings: SettingsStore };
+}
+
+/** Foundry's window class and the page, for the Turn Console. */
+export function liveConsoleUi(): ConsoleUi {
+  const g = globalThis as unknown as UiGlobals;
+  return {
+    applicationBase: () => g.foundry?.applications?.api?.ApplicationV2,
+    document: () => g.document as ButtonDocument | undefined,
+    bastionsEnabled: () => {
+      const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
+        { enabled?: unknown } | undefined;
+      return config?.enabled === true;
+    },
   };
 }

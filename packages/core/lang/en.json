@@ -229,6 +229,56 @@
         "invalid": "Coin counts must be whole numbers of zero or more.",
         "too-much": "The character doesn't hold that many coins."
       }
+    },
+    "console": {
+      "title": "Bastion Turn Console",
+      "open": "Bastion Turn Console",
+      "intro": "What the next bastion turn of {days} day(s) will do. Nothing changes until the turn is advanced.",
+      "advance": "Advance the bastion turn",
+      "empty": "No character has a bastion yet.",
+      "noBastion": "the bastion isn't set up yet. A GM needs to be online once.",
+      "turn": {
+        "undecided": "No orders yet",
+        "orders": "Orders given",
+        "maintain": "Maintain"
+      },
+      "end": {
+        "maintainRoll": "When the turn ends: Maintain, and the Bastion Event is rolled.",
+        "maintain": "When the turn ends: Maintain, without an event roll.",
+        "none": "When the turn ends: nothing more."
+      },
+      "eventRolled": "This turn's Bastion Event is rolled.",
+      "presence": {
+        "present": "At the bastion",
+        "away": "Away",
+        "awayInTouch": "Away, in touch by magic",
+        "outOfCommission": "Out of commission"
+      },
+      "neglect": {
+        "count": "Turns in a row without orders, after this one: {count}.",
+        "warn": "The bastion is close to being abandoned.",
+        "abandon": "The hirelings will abandon the bastion when this turn ends.",
+        "abandoned": "The hirelings have abandoned the bastion."
+      },
+      "unpaid": "Unpaid: {count} entries, {gold} gp in all.",
+      "locked": "Rooms holding finished work until it's paid for: {count}.",
+      "undelivered": "Rooms whose results are still being delivered: {count}.",
+      "room": "Room",
+      "next": "Next turn",
+      "item": "{quantity} × {name}",
+      "unknownItem": "an item that can't be found",
+      "outcome": {
+        "awaiting": "Waits for payment: {order} makes no progress.",
+        "repair": "Out of action this turn, then repaired.",
+        "repairPaused": "Out of action this turn, then repaired. {order} is paused, not lost.",
+        "idle": "Idle.",
+        "idleMaintain": "Idle (dnd5e counts it as Maintain).",
+        "progress": "{order}: {days} day(s) left after this turn.",
+        "complete": "{order} completes.",
+        "completeWith": "{order} completes: {result}.",
+        "owed": "The results wait for {gold} gp.",
+        "locked": "Finished work waits for payment, so it takes no new orders."
+      }
     }
   }
 }

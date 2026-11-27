@@ -78,6 +78,11 @@ When the work is done, the current facts move into docs/PLAN.md (8.1, 8.2, 17) a
   It refreshes on actor and item changes, at most once per second. It isn't
   a gate: dnd5e's button keeps working. A button in it advances the turn
   with dnd5e's own call.
+- **Done.** As built: dnd5e's turn button is a full-width bar in the left
+  column, so a square beside it would mean moving dnd5e's own element.
+  The console button is a slimmer bar of the same look right under it, and
+  takes its place when dnd5e's button is switched off in the settings
+  (as in the test world). It shows for GMs while bastions are on.
 
 ### Step 3: week plans
 

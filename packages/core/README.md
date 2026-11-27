@@ -23,6 +23,7 @@ Bastion Events table and its magic item tables.
 | Neglect           | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                               |
 | Staff             | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                               |
 | Rooms on the map  | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
+| Turn Console      | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                       |
 
 ## How to use it
 
@@ -38,10 +39,16 @@ Bastion Events table and its magic item tables.
    purse and a Deposit form move coins from the character into the purse.
 4. To show rooms on a map: open a region's configuration, and on its
    Appearance tab pick the facility under "Bastion room".
+5. Before a turn, the GM opens the Bastion Turn Console from the button
+   under dnd5e's turn button (or in its place when that button is off).
+   Each character's row opens to its rooms. The window follows changes as
+   they happen; its "Advance the bastion turn" button runs dnd5e's own
+   turn, confirmation and all.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
-`rollEvent(characterUuid)` (GM) and `rooms(sceneUuid)`.
+`rollEvent(characterUuid)` (GM), `rooms(sceneUuid)` and `console()` (GM,
+opens the Turn Console).
 
 ## Settings
 
@@ -64,8 +71,7 @@ For macros, `game.modules.get("immersive-bastions").api.bastion` offers
   a player with developer tools. What only the GM decides (the turn count,
   events rolled, out of commission, walls) is kept where players can't
   write it.
-- Not yet: playing through several weeks at once, the GM's turn console,
-  room state presets, a roster to move staff between rooms, other recruit orders (Menagerie, War Room), and the events that
+- Not yet: playing through several weeks at once, room state presets, a roster to move staff between rooms, other recruit orders (Menagerie, War Room), and the events that
   need the owner's choice (extraordinary opportunity, request for aid).
 
 ## Inside this package

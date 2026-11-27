@@ -12,6 +12,7 @@ import {
   type TableData,
 } from "./categories.ts";
 import { installChatCards, lockedCardData } from "./chat.ts";
+import type { ConsoleEnv, ConsoleUi } from "./console.ts";
 import {
   installCompletions,
   resumeDeliveries,
@@ -109,6 +110,22 @@ export function turnDeps(env: StartEnv): TurnDeps {
     canManage: (character) => env.isGM() || env.isOwner(character),
     canUserManage: env.canUserManage,
     recipients: env.recipients,
+  };
+}
+
+/** What the Turn Console needs: the forecast's reads and dnd5e's turn. */
+export function consoleEnv(env: StartEnv, ui: ConsoleUi): ConsoleEnv {
+  return {
+    hooks: env.hooks,
+    isGM: env.isGM,
+    ui,
+    deps: {
+      port: env.port,
+      settings: () => readSettings(env.settings),
+      gm: env.gmState,
+      advance: () => env.bastion.confirmAdvance?.() ?? Promise.resolve(false),
+      onError: env.onError,
+    },
   };
 }
 

@@ -65,6 +65,8 @@ export interface BastionApi {
     actor: ActorDocument,
     options?: AdvanceOptions,
   ): Promise<unknown>;
+  /** dnd5e's turn button: asks the GM, then advances every bastion. */
+  confirmAdvance?(): Promise<boolean>;
 }
 
 export interface HookBus {

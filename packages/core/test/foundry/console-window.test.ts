@@ -1,0 +1,237 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createConsoleWindow,
+  type ConsoleDeps,
+} from "../../src/foundry/console-window.ts";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
+import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+
+type Handler = () => void;
+
+/** An element as the window wires it: listeners kept by event name. */
+class FakeElement {
+  readonly listeners = new Map<string, Handler>();
+  open = false;
+  readonly dataset: Record<string, string>;
+  constructor(dataset: Record<string, string> = {}) {
+    this.dataset = dataset;
+  }
+  addEventListener(event: string, fn: Handler): void {
+    this.listeners.set(event, fn);
+  }
+  fire(event: string): void {
+    this.listeners.get(event)?.();
+  }
+}
+
+class FakeContent {
+  innerHTML = "";
+  readonly style: Record<string, string> = {};
+  advance = new FakeElement();
+  rows: FakeElement[] = [];
+  querySelector(selector: string): FakeElement | null {
+    return selector.includes("advance") ? this.advance : null;
+  }
+  querySelectorAll(): FakeElement[] {
+    return this.rows;
+  }
+}
+
+/** Foundry's ApplicationV2, as far as the window uses it. */
+class FakeApplication {
+  static instances: FakeApplication[] = [];
+  readonly content = new FakeContent();
+  element: { style: Record<string, string> } | null = null;
+  rendered = false;
+  renders = 0;
+  fronted = 0;
+  constructor() {
+    FakeApplication.instances.push(this);
+  }
+  async render(): Promise<this> {
+    this.renders += 1;
+    const html = await this._renderHTML();
+    this.element = { style: {} };
+    this._replaceHTML(html, this.content);
+    this.rendered = true;
+    return this;
+  }
+  bringToFront(): void {
+    this.fronted += 1;
+  }
+  _renderHTML(): Promise<unknown> {
+    return Promise.resolve("");
+  }
+  _replaceHTML(_result: unknown, _content: FakeContent): void {
+    // Replaced by the window.
+  }
+}
+
+async function setup() {
+  FakeApplication.instances = [];
+  const world = fakeWorld();
+  const { character } = characterWithFacility(world);
+  await ensureStorage(world, character);
+  const deps: ConsoleDeps = {
+    port: world.port,
+    settings: () => DEFAULT_SETTINGS,
+    gm: memoryGmState(),
+    advance: vi.fn(() => Promise.resolve(true)),
+    onError: vi.fn(),
+  };
+  const console = createConsoleWindow(FakeApplication, deps);
+  const app = () => {
+    const found = FakeApplication.instances[0];
+    if (!found) throw new Error("The window wasn't created");
+    return found;
+  };
+  return { world, character, deps, console, app };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("the Turn Console window", () => {
+  it("opens with a row for each character with a bastion", async () => {
+    // Arrange
+    const { console, app } = await setup();
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    expect(app().content.innerHTML).toContain(`data-ib-row="Actor.`);
+    expect(app().content.innerHTML).toContain("Hero");
+    expect(app().element?.style.maxHeight).toBe("calc(100vh - 32px)");
+  });
+
+  it("opens the same window again and brings it to the front", async () => {
+    // Arrange
+    const { console, app } = await setup();
+    console.open();
+    await flush();
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    expect(FakeApplication.instances).toHaveLength(1);
+    expect(app().renders).toBe(2);
+    expect(app().fronted).toBe(2);
+  });
+
+  it("advances the turn with dnd5e's call", async () => {
+    // Arrange
+    const { console, app, deps } = await setup();
+    console.open();
+    await flush();
+
+    // Act
+    app().content.advance.fire("click");
+
+    // Assert
+    expect(deps.advance).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed advance", async () => {
+    // Arrange
+    const { console, app, deps } = await setup();
+    const failure = new Error("no");
+    vi.mocked(deps.advance).mockRejectedValueOnce(failure);
+    console.open();
+    await flush();
+
+    // Act
+    app().content.advance.fire("click");
+    await flush();
+
+    // Assert
+    expect(deps.onError).toHaveBeenCalledWith(failure);
+  });
+
+  it("keeps a row open across renders", async () => {
+    // Arrange
+    const { console, app, character } = await setup();
+    const row = new FakeElement({ ibRow: character.uuid });
+    console.open();
+    await flush();
+    app().content.rows = [row];
+    await app().render();
+
+    // Act
+    row.open = true;
+    row.fire("toggle");
+    await app().render();
+
+    // Assert
+    expect(app().content.innerHTML).toContain(
+      `data-ib-row="${character.uuid}" open`,
+    );
+  });
+
+  it("forgets a row closed again", async () => {
+    // Arrange
+    const { console, app, character } = await setup();
+    console.open();
+    await flush();
+    const row = new FakeElement({ ibRow: character.uuid });
+    app().content.rows = [row];
+    await app().render();
+    row.open = true;
+    row.fire("toggle");
+
+    // Act
+    row.open = false;
+    row.fire("toggle");
+    await app().render();
+
+    // Assert
+    expect(app().content.innerHTML).not.toContain(" open>");
+  });
+
+  it("asks for a redraw while Foundry is still drawing the window", async () => {
+    // Arrange: Foundry reports "not rendered" until a draw is done
+    const { console, app } = await setup();
+    console.open();
+    await flush();
+    app().rendered = false;
+
+    // Act
+    console.refresh();
+
+    // Assert: Foundry queues it, and skips it for a closed window
+    expect(app().renders).toBe(2);
+  });
+
+  it("doesn't refresh a window that isn't open", async () => {
+    const { console } = await setup();
+
+    console.refresh();
+
+    expect(FakeApplication.instances).toHaveLength(0);
+  });
+
+  it("refreshes an open window at most once a second", async () => {
+    // Arrange
+    const { console, app } = await setup();
+    console.open();
+    await flush();
+    vi.useFakeTimers();
+
+    // Act
+    console.refresh();
+    console.refresh();
+    console.refresh();
+
+    // Assert
+    expect(app().renders).toBe(2);
+    vi.advanceTimersByTime(1000);
+    expect(app().renders).toBe(3);
+  });
+});

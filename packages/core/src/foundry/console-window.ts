@@ -1,0 +1,139 @@
+import { MODULE_ID } from "../constants.ts";
+import { consoleHtml } from "./console-view.ts";
+import { consoleRows, type ForecastDeps } from "./forecast-read.ts";
+import { throttle } from "./throttle.ts";
+
+/** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
+export type ApplicationBase = abstract new (...args: never[]) => object;
+
+/** The parts of ApplicationV2 the window overrides or calls. */
+interface ApplicationLike {
+  readonly element: { readonly style: Record<string, string> } | null;
+  render(options?: object): Promise<unknown>;
+  bringToFront?(): void;
+  _renderHTML(context: object, options: object): Promise<unknown>;
+  _replaceHTML(result: unknown, content: ContentLike, options: object): void;
+}
+
+interface Listening {
+  addEventListener(event: string, fn: () => void): void;
+}
+
+interface RowLike extends Listening {
+  readonly open: boolean;
+  readonly dataset: Readonly<Record<string, string | undefined>>;
+}
+
+/** The window's content element, as far as the window touches it. */
+interface ContentLike {
+  innerHTML: string;
+  readonly style: Record<string, string>;
+  querySelector(selector: string): Listening | null;
+  querySelectorAll(selector: string): Iterable<RowLike>;
+}
+
+export interface ConsoleDeps extends ForecastDeps {
+  /** dnd5e's own turn: its confirmation, then every bastion advances. */
+  readonly advance: () => Promise<unknown>;
+  readonly onError: (error: unknown) => void;
+}
+
+export interface ConsoleWindow {
+  open(): void;
+  /** Draws an open console again, at most once a second. */
+  refresh(): void;
+}
+
+export const REFRESH_MS = 1000;
+
+const windowOptions = {
+  id: `${MODULE_ID}-console`,
+  tag: "section",
+  classes: [`${MODULE_ID}-console`],
+  window: {
+    title: `${MODULE_ID}.console.title`,
+    icon: "fa-solid fa-chess-rook",
+    resizable: true,
+  },
+  position: { width: 600, height: "auto" },
+};
+
+/** The buttons and rows of freshly drawn content. */
+function wire(
+  content: ContentLike,
+  deps: ConsoleDeps,
+  toggled: (uuid: string, isOpen: boolean) => void,
+): void {
+  content
+    .querySelector("[data-ib-console='advance']")
+    ?.addEventListener("click", () => {
+      deps.advance().catch(deps.onError);
+    });
+  for (const row of content.querySelectorAll("details[data-ib-row]"))
+    row.addEventListener("toggle", () => {
+      const uuid = row.dataset.ibRow;
+      if (uuid) toggled(uuid, row.open);
+    });
+}
+
+/**
+ * The GM's Turn Console: what the next bastion turn does, per character
+ * and room. Built in code (no templates), with every name escaped.
+ */
+export function createConsoleWindow(
+  base: ApplicationBase,
+  deps: ConsoleDeps,
+): ConsoleWindow {
+  const Base = base as unknown as new () => ApplicationLike;
+  const localize = (key: string, data?: Readonly<Record<string, string>>) =>
+    deps.port.localize(key, data);
+  // Which rows the GM opened, so a refresh keeps them open.
+  let open: ReadonlySet<string> = new Set();
+
+  const toggled = (uuid: string, isOpen: boolean): void => {
+    open = isOpen
+      ? new Set([...open, uuid])
+      : new Set([...open].filter((u) => u !== uuid));
+  };
+
+  class ImmersiveBastionsConsole extends Base {
+    static DEFAULT_OPTIONS = windowOptions;
+
+    override _renderHTML(): Promise<unknown> {
+      const view = {
+        rows: consoleRows(deps),
+        days: deps.port.turnDays(),
+        open,
+      };
+      return Promise.resolve(consoleHtml(view, localize));
+    }
+
+    override _replaceHTML(result: unknown, content: ContentLike): void {
+      content.innerHTML = typeof result === "string" ? result : "";
+      content.style.overflowY = "auto";
+      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
+      wire(content, deps, toggled);
+    }
+  }
+
+  let app: ImmersiveBastionsConsole | undefined;
+  const redraw = throttle(() => {
+    app?.render().catch(deps.onError);
+  }, REFRESH_MS);
+
+  return {
+    open: () => {
+      app ??= new ImmersiveBastionsConsole();
+      const shown = app;
+      shown
+        .render({ force: true })
+        .then(() => shown.bringToFront?.())
+        .catch(deps.onError);
+    },
+    refresh: () => {
+      // Not `rendered`, which is false mid-draw: Foundry queues a redraw
+      // asked for then, and skips one for a closed window.
+      if (app) redraw();
+    },
+  };
+}

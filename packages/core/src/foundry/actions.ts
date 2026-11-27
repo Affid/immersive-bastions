@@ -22,10 +22,14 @@ export interface BastionActions {
   rollEvent(characterUuid: string): Promise<EventKind | undefined>;
   /** The rooms of a scene and what each shows, as the map overlay does. */
   rooms(sceneUuid: string): readonly RoomModel[];
+  /** GM only: opens the Turn Console; false when it can't open. */
+  console(): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
   readonly isOwner: (actor: ActorDocument) => boolean;
+  /** Opens the Turn Console for a GM; absent before it's set up. */
+  readonly openConsole?: () => boolean;
 }
 
 function characterFrom(
@@ -64,5 +68,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
         isOwner: d.isOwner,
       }).filter((room) => room.visible);
     },
+    console: () => deps().openConsole?.() ?? false,
   });
 }

@@ -91,3 +91,38 @@ describe("rooms", () => {
     expect(actions.rooms("Scene.missing")).toEqual([]);
   });
 });
+
+describe("console", () => {
+  it("opens the Turn Console through the given opener", async () => {
+    // Arrange
+    const { world } = await setup();
+    const openConsole = vi.fn(() => true);
+    const actions = createActions(() => ({
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      rollEvent: vi.fn(() => Promise.resolve()),
+      isGM: () => true,
+      isOwner: () => true,
+      gm: memoryGmState(),
+      serial: createSerializer(),
+      canManage: () => true,
+      canUserManage: () => true,
+      recipients: () => [],
+      openConsole,
+    }));
+
+    // Act
+    const opened = actions.console();
+
+    // Assert
+    expect(opened).toBe(true);
+    expect(openConsole).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it can't open without an opener", async () => {
+    const { actions } = await setup();
+
+    expect(actions.console()).toBe(false);
+  });
+});
