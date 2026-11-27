@@ -1,5 +1,5 @@
 /**
- * A bastion's week plan (docs/PLAN-WEEKS.md, step 3, decision 4): per
+ * A bastion's week plan (docs/PLAN.md 8.1, and 13 item 12): per
  * room, one-off orders taken in the order given, and at most one
  * repeating order, taken whenever no one-off order is left. Used only by
  * "Play through weeks". Kept in a flag owners can write, so every read

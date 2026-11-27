@@ -33,7 +33,7 @@ function weekHtml(record: WeekRecord, l: Localize): string {
   return `<p><strong>${escapeHtml(heading)}</strong> ${escapeHtml(body)}</p>`;
 }
 
-/** One character's run, a short line per week (decision 8). */
+/** One character's run, a short line per week (docs/PLAN.md 13, item 14). */
 export function summaryHtml(
   name: string,
   weeks: readonly WeekRecord[],

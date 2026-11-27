@@ -42,7 +42,7 @@ export interface LiveRun {
 export interface RunRequest {
   /** From the form: checked to be 1 to MAX_WEEKS. */
   readonly weeks: unknown;
-  /** Manual mode: also move the game clock (decision 7). */
+  /** Manual mode: also move the game clock (docs/PLAN.md 13, item 13). */
   readonly moveClock: boolean;
   /** The clock moved already, outside a run: play the missed weeks. */
   readonly timePassed?: boolean;
@@ -227,7 +227,7 @@ function listen(hooks: HookBus, session: () => Session | undefined): void {
       [uuid, [...(current.events.get(uuid) ?? []), kind]],
     ]);
   });
-  // Decision 8: the run's summary cards take the place of dnd5e's.
+  // The run's summary cards take the place of dnd5e's (docs/PLAN.md 13, item 14).
   hooks.on("preCreateChatMessage", (message: { type?: string }) =>
     session() && message.type === "bastionTurn" ? false : undefined,
   );
@@ -241,9 +241,9 @@ function listen(hooks: HookBus, session: () => Session | undefined): void {
 }
 
 /**
- * Plays several weeks at once (docs/PLAN-WEEKS.md, step 4): one run at a
+ * Plays several weeks at once (docs/PLAN.md 8.1): one run at a
  * time, on the active GM's client. Weeks played stay played; the summary
- * cards cover them even when the run stops or fails (decision 9).
+ * cards cover them even when the run stops or fails (docs/PLAN.md 13, item 14).
  */
 export function createRunner(deps: RunnerDeps): Runner {
   let session: Session | undefined;

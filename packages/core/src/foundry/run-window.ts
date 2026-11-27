@@ -181,7 +181,7 @@ function play(store: Store, deps: RunWindowDeps): void {
   if (weeks === undefined) return;
   const request = {
     weeks,
-    // After a jump the clock has moved already (decision 13).
+    // After a jump the clock has moved already (docs/PLAN.md 13, item 17).
     moveClock: state.jump ? false : state.moveClock,
     timePassed: state.jump !== undefined,
     owners: owners(store, deps).map((o) => ({

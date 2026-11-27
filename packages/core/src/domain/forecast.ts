@@ -2,7 +2,7 @@
  * What the next bastion turn does, read without changing anything: for
  * each facility it follows dnd5e's `advanceTurn` and the module's hold on
  * rooms waiting for payment; for the bastion, the turn's end as
- * `closeTurn` decides it (docs/PLAN-WEEKS.md, step 2).
+ * `closeTurn` decides it (docs/PLAN.md 8.1, Turn Console).
  */
 import { isOpen, openEntriesFor, type Ledger } from "./ledger.ts";
 import {

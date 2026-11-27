@@ -1,15 +1,15 @@
 /**
- * Playing through several weeks at once (docs/PLAN-WEEKS.md, step 4):
+ * Playing through several weeks at once (docs/PLAN.md 8.1):
  * who gives orders, how long a run may be, what the GM may choose when a
  * run stops, and the preview of which queued orders go out when.
  */
 import type { Presence } from "./turn-mode.ts";
 import { takeNext, type RoomPlan } from "./week-plan.ts";
 
-/** The longest run (decision 10): one fixed number, no calendar's year. */
+/** The longest run (docs/PLAN.md 13, item 15): one fixed number, no calendar's year. */
 export const MAX_WEEKS = 60;
 
-/** One choice per owner for the whole run (decision 6). */
+/** One choice per owner for the whole run (docs/PLAN.md 13, item 13). */
 export type Availability = "present" | "in-touch" | "away" | "out";
 
 export const AVAILABILITIES: readonly Availability[] = [
@@ -151,7 +151,7 @@ export function previewOwner(
 const SECONDS_PER_DAY = 86_400;
 
 /**
- * Whole turns a clock change made elsewhere skipped (decision 13): each
+ * Whole turns a clock change made elsewhere skipped (docs/PLAN.md 13, item 17): each
  * can be played afterwards. Nothing for a change shorter than a turn or
  * backwards; never more than a run may play.
  */

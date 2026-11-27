@@ -34,7 +34,7 @@ export interface WeekContext {
   readonly owners: readonly RunOwner[];
   readonly moveClock: boolean;
   /**
-   * The clock moved already, outside a run (decision 13): the clock stays,
+   * The clock moved already, outside a run (docs/PLAN.md 13, item 17): the clock stays,
    * and in calendar mode, where the rooms moved with it, no orders go out.
    */
   readonly timePassed: boolean;

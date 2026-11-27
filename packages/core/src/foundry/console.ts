@@ -55,7 +55,7 @@ const REFRESH_HOOKS: readonly string[] = [
 
 /**
  * One clock change of a turn or more, made outside a run on the active
- * GM's client, offers to play the turns it skipped (decision 13).
+ * GM's client, offers to play the turns it skipped (docs/PLAN.md 13, item 17).
  */
 function missedJump(
   delta: number,
