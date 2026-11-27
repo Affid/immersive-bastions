@@ -231,6 +231,17 @@ function consumptionListener(
   };
 }
 
+/** Each room's last cost still being recorded and paid, by facility uuid. */
+const settling = new Map<string, Promise<void>>();
+
+/**
+ * Resolves once the room's last issued order has its cost recorded and
+ * paid (or waiting), so a run checks the next order against what's left.
+ */
+export function orderSettled(facilityUuid: string): Promise<void> {
+  return settling.get(facilityUuid) ?? Promise.resolve();
+}
+
 /** Records the cost in the ledger once the order is saved, and settles it. */
 function postUseListener(
   deps: OrderDeps,
@@ -241,7 +252,13 @@ function postUseListener(
     const issue = facility ? issues.get(facility.uuid) : undefined;
     if (!facility?.parent || !issue) return;
     issues.delete(facility.uuid);
-    recordIssue(facility.parent, facility, issue, deps).catch(deps.onError);
+    const done = recordIssue(facility.parent, facility, issue, deps)
+      .catch(deps.onError)
+      .finally(() => {
+        if (settling.get(facility.uuid) === done)
+          settling.delete(facility.uuid);
+      });
+    settling.set(facility.uuid, done);
   };
 }
 

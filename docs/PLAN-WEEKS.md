@@ -139,6 +139,36 @@ false })` once the room is free.
 - **Summary:** one card per character (decision 8): for each week, the orders
   issued, the results delivered, the costs paid, the event, and any warnings.
 - Only the active GM can run it, and only one run at a time.
+- **Done.** As built:
+  - A week is one bastion turn of dnd5e's configured length (7 days by
+    default).
+  - Step 2 (Maintain) follows the same settings as an ordinary turn: an
+    owner with no new order that week is undecided, and the turn's end
+    makes it Maintain and rolls the event when "Maintain when no orders
+    were given" and its roll are on (the defaults). A GM who switched
+    automatic Maintain off isn't overridden.
+  - Affordability is the module's own payment decision: the run stops
+    where an issued order would have to wait for money. With "pay on
+    completion" it doesn't stop; with "the GM decides" every cost stops it.
+  - The run waits for each issued order's cost to be settled (the order
+    hooks keep its promise), so the next order is checked against what's
+    left. It waits for deliveries by polling the facilities' pending
+    records, 30 seconds at most.
+  - Calendar mode waits for `dnd5e.preCreateTimePassedMessage`, which dnd5e
+    calls at the end of its time passage, after the facility updates are
+    saved. dnd5e's "a bastion turn has passed" reminder is left out during
+    a run, and each week is added to dnd5e's `bastionTurns` record, as its
+    own button does.
+  - Back-to-back weeks at one world time would look like repeats to the
+    turn count; `advanceAllFacilities` gets the module's `runWeek` marker,
+    which always counts.
+  - During a run, dnd5e's turn cards (`bastionTurn` messages, from both
+    modes) are held back; event cards still post. The summary card has one
+    short line per week, since the chat column is narrow for a table.
+  - Results in the summary come from the step 2 forecast taken just before
+    the turn; costs from the ledger entries the week added; events from the
+    event cards.
+  - The size budget went to 200 kB (owner's choice, 2026-11-27).
 
 ### Step 5: time jumps made elsewhere
 

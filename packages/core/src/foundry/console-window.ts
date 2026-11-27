@@ -35,6 +35,8 @@ interface ContentLike {
 export interface ConsoleDeps extends ForecastDeps {
   /** dnd5e's own turn: its confirmation, then every bastion advances. */
   readonly advance: () => Promise<unknown>;
+  /** Opens "Play through weeks"; absent when it isn't available. */
+  readonly openRun?: () => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -69,6 +71,9 @@ function wire(
     ?.addEventListener("click", () => {
       deps.advance().catch(deps.onError);
     });
+  content
+    .querySelector("[data-ib-console='run']")
+    ?.addEventListener("click", () => deps.openRun?.());
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
@@ -104,6 +109,7 @@ export function createConsoleWindow(
         rows: consoleRows(deps),
         days: deps.port.turnDays(),
         open,
+        run: deps.openRun !== undefined,
       };
       return Promise.resolve(consoleHtml(view, localize));
     }

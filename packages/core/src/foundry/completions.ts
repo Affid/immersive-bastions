@@ -53,6 +53,10 @@ export interface AdvanceOptions {
   readonly duration?: number;
   readonly performUpdates?: boolean;
   readonly turn?: boolean;
+  /** dnd5e's turn card: false leaves it out. */
+  readonly summary?: boolean | "auto";
+  /** The module's own: a week of a run, never a repeat of the last turn. */
+  readonly runWeek?: boolean;
 }
 
 /** The parts of dnd5e's `dnd5e.bastion` the module wraps. */
@@ -318,7 +322,9 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
         return result;
       const worldTime = deps.port.worldTime();
       const at = deps.port.now();
-      if (isRepeat(last.get(actor.uuid), worldTime, at)) return result;
+      // A run's weeks follow each other within moments, at one world time.
+      if (!options?.runWeek && isRepeat(last.get(actor.uuid), worldTime, at))
+        return result;
       last.set(actor.uuid, { worldTime, at });
       await recordActorTurn(actor, deps).catch(deps.onError);
       return result;

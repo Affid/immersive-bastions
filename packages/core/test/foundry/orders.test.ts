@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   installOrderHooks,
+  orderSettled,
   type MessageConfig,
   type OrderActivity,
   type OrderDeps,
@@ -186,6 +187,31 @@ describe("issuing an order with a cost", () => {
     // Assert
     expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
     expect(Object.keys(ctx.bastion.getFlag(M, "ledger") ?? {})).toEqual([]);
+  });
+});
+
+describe("orderSettled", () => {
+  it("resolves once an issued order's cost is recorded and paid", async () => {
+    // Arrange: the three hooks, without waiting afterwards
+    const ctx = await setup({}, 50);
+    const usage = { costs: { gold: 20 } };
+    ctx.hooks.call("dnd5e.preUseActivity", ctx.activity);
+    ctx.hooks.call("dnd5e.preActivityConsumption", ctx.activity, usage, {
+      data: {},
+    });
+    ctx.hooks.call("dnd5e.postUseActivity", ctx.activity, usage, {});
+
+    // Act
+    await orderSettled(ctx.facility.uuid);
+
+    // Assert
+    expect(ledgerOf(ctx.bastion)).toEqual([
+      expect.objectContaining({ status: "paid", amountGp: 20 }),
+    ]);
+  });
+
+  it("resolves at once for a room with nothing being settled", async () => {
+    await expect(orderSettled("Actor.x.Item.none")).resolves.toBeUndefined();
   });
 });
 

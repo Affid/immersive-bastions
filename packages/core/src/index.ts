@@ -1,14 +1,17 @@
 import "./foundry/globals.ts";
 import { createActions } from "./foundry/actions.ts";
 import { createConsole } from "./foundry/console.ts";
+import { createRunner } from "./foundry/run-control.ts";
 import {
   extendCompendiumIndex,
   liveConsoleUi,
+  liveRun,
   liveStartEnv,
 } from "./foundry/live-env.ts";
 import { registerSettings } from "./foundry/settings.ts";
 import {
   consoleEnv,
+  runnerDeps,
   startEarly,
   startModule,
   turnDeps,
@@ -20,7 +23,12 @@ Hooks.once("init", () => {
   registerSettings(game.settings);
   extendCompendiumIndex();
   const env = liveStartEnv(logError);
-  const turnConsole = createConsole(consoleEnv(env, liveConsoleUi()));
+  const live = liveRun();
+  const runner = createRunner(runnerDeps(env, live));
+  runner.install(env.hooks);
+  const turnConsole = createConsole(
+    consoleEnv(env, liveConsoleUi(), { runner, live }),
+  );
   startEarly(env);
   installModule({
     game,

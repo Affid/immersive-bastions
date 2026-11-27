@@ -1,0 +1,263 @@
+import { MODULE_ID } from "../constants.ts";
+import {
+  AVAILABILITIES,
+  presenceFor,
+  readWeeks,
+  type Availability,
+  type StopChoice,
+} from "../domain/run.ts";
+import { findBastionActor } from "./bastion-actor.ts";
+import type { HookBus } from "./completions.ts";
+import { FLAG } from "./flags.ts";
+import type { RunOwner, StopInfo } from "./run-issue.ts";
+import { summaryCardData } from "./run-summary.ts";
+import {
+  playWeek,
+  type WeekContext,
+  type WeekDeps,
+  type WeekRecord,
+} from "./run-week.ts";
+import { setPresence } from "./turn-engine.ts";
+import type { ActorDocument, ChatMessageDocument } from "./types.ts";
+
+export type RunnerDeps = Omit<WeekDeps, "ask" | "timePassage" | "waitUntil"> & {
+  readonly delay: (ms: number) => Promise<void>;
+};
+
+/** What a run needs from the running Foundry and dnd5e. */
+export interface LiveRun {
+  readonly calendar: () => boolean;
+  readonly advanceClock: (seconds: number) => Promise<unknown>;
+  readonly recordTurn: () => Promise<unknown>;
+  readonly delay: (ms: number) => Promise<void>;
+  /** A dialog with buttons: the action picked, or null when it's closed. */
+  readonly choose: (
+    title: string,
+    content: string,
+    buttons: readonly { readonly action: string; readonly label: string }[],
+  ) => Promise<string | null>;
+}
+
+export interface RunRequest {
+  /** From the form: checked to be 1 to MAX_WEEKS. */
+  readonly weeks: unknown;
+  /** Manual mode: also move the game clock (decision 7). */
+  readonly moveClock: boolean;
+  readonly owners: readonly {
+    readonly characterUuid: string;
+    readonly availability: Availability;
+  }[];
+}
+
+/** The run window's side: the GM's answers and the run's progress. */
+export interface RunUi {
+  readonly ask: (stop: StopInfo) => Promise<StopChoice>;
+  readonly progress: (week: number, weeks: number) => void;
+  /** The GM asked to stop once the current week is played. */
+  readonly stopRequested: () => boolean;
+}
+
+export type RunResult =
+  | { readonly kind: "done" | "stopped"; readonly weeks: number }
+  | { readonly kind: "failed"; readonly weeks: number; readonly error: unknown }
+  | { readonly kind: "busy" | "forbidden" | "invalid" };
+
+export interface Runner {
+  run(request: RunRequest, ui: RunUi): Promise<RunResult>;
+  isRunning(): boolean;
+  /** Listens for events, dnd5e's turn cards and its time passage. */
+  install(hooks: HookBus): void;
+}
+
+interface TimePassedConfig {
+  create: boolean;
+  data: { system?: { changes?: readonly unknown[]; bastion?: unknown } };
+}
+
+const POLL_MS = 100;
+/** 30 seconds of polling, for deliveries to finish. */
+const MAX_POLLS = 300;
+const TIME_PASSAGE_TIMEOUT_MS = 30_000;
+
+type Records = ReadonlyMap<string, readonly WeekRecord[]>;
+
+function ownersOf(request: RunRequest, deps: RunnerDeps): readonly RunOwner[] {
+  return request.owners.flatMap((o) => {
+    const found = deps.port.fromUuidSync(o.characterUuid) as
+      ActorDocument | undefined;
+    if (found?.type !== "character" || !findBastionActor(found, deps.port))
+      return [];
+    const availability = AVAILABILITIES.includes(o.availability)
+      ? o.availability
+      : "present";
+    return [{ character: found, availability }];
+  });
+}
+
+function append(
+  records: Records,
+  week: ReadonlyMap<string, WeekRecord>,
+): Records {
+  return new Map([
+    ...records,
+    ...[...week].map(([uuid, record]): [string, readonly WeekRecord[]] => [
+      uuid,
+      [...(records.get(uuid) ?? []), record],
+    ]),
+  ]);
+}
+
+async function postSummaries(
+  owners: readonly RunOwner[],
+  records: Records,
+  deps: RunnerDeps,
+): Promise<void> {
+  const l = (key: string, data?: Readonly<Record<string, string>>) =>
+    deps.port.localize(key, data);
+  for (const { character } of owners) {
+    const weeks = records.get(character.uuid) ?? [];
+    if (weeks.length === 0) continue;
+    await deps.port.createChatMessage(
+      summaryCardData(character, weeks, deps.recipients(character), l),
+    );
+  }
+}
+
+/** dnd5e's "a bastion turn has passed" reminder means nothing in a run. */
+function quietReminder(config: TimePassedConfig): void {
+  const { system } = config.data;
+  if (system?.bastion === undefined) return;
+  // dnd5e's hook hands over its message config for changes like this.
+  Reflect.deleteProperty(system, "bastion");
+  config.create = (system.changes?.length ?? 0) > 0;
+}
+
+/** What one run keeps while it plays: the events seen, the clock's waiter. */
+interface Session {
+  events: ReadonlyMap<string, readonly string[]>;
+  passage: (() => void) | undefined;
+}
+
+function takeEvents(session: Session): ReadonlyMap<string, readonly string[]> {
+  const { events } = session;
+  session.events = new Map();
+  return events;
+}
+
+/** The waits a week needs, on this run's session. */
+function waits(
+  session: Session,
+  deps: RunnerDeps,
+): Pick<WeekDeps, "timePassage" | "waitUntil"> {
+  return {
+    waitUntil: async (test, what) => {
+      for (let i = 0; i < MAX_POLLS; i += 1) {
+        if (test()) return;
+        await deps.delay(POLL_MS);
+      }
+      throw new Error(`Waited too long for ${what}`);
+    },
+    timePassage: () =>
+      new Promise<void>((resolve, reject) => {
+        session.passage = resolve;
+        deps
+          .delay(TIME_PASSAGE_TIMEOUT_MS)
+          .then(() => {
+            reject(new Error("dnd5e's time passage didn't finish"));
+          })
+          .catch(reject);
+      }),
+  };
+}
+
+async function playRun(
+  request: RunRequest,
+  weeks: number,
+  ui: RunUi,
+  session: Session,
+  deps: RunnerDeps,
+): Promise<RunResult> {
+  const owners = ownersOf(request, deps);
+  let records: Records = new Map();
+  let played = 0;
+  try {
+    for (const o of owners)
+      await setPresence(o.character, presenceFor(o.availability), deps);
+    const ctx: WeekContext = {
+      owners,
+      moveClock: request.moveClock,
+      takeEvents: () => takeEvents(session),
+    };
+    const weekDeps: WeekDeps = {
+      ...deps,
+      ...waits(session, deps),
+      ask: ui.ask,
+    };
+    for (let week = 1; week <= weeks; week += 1) {
+      if (ui.stopRequested()) return { kind: "stopped", weeks: played };
+      ui.progress(week, weeks);
+      const result = await playWeek(week, ctx, weekDeps);
+      records = append(records, result.records);
+      if (result.stop) return { kind: "stopped", weeks: played };
+      played = week;
+    }
+    return { kind: "done", weeks: played };
+  } catch (error: unknown) {
+    return { kind: "failed", weeks: played, error };
+  } finally {
+    await postSummaries(owners, records, deps).catch(deps.onError);
+  }
+}
+
+function listen(hooks: HookBus, session: () => Session | undefined): void {
+  hooks.on("createChatMessage", (message: ChatMessageDocument) => {
+    const current = session();
+    if (!current || message.getFlag(MODULE_ID, FLAG.card) !== "event") return;
+    const uuid = message.getFlag(MODULE_ID, "actorUuid");
+    const kind = message.getFlag(MODULE_ID, "event");
+    if (typeof uuid !== "string" || typeof kind !== "string") return;
+    current.events = new Map([
+      ...current.events,
+      [uuid, [...(current.events.get(uuid) ?? []), kind]],
+    ]);
+  });
+  // Decision 8: the run's summary cards take the place of dnd5e's.
+  hooks.on("preCreateChatMessage", (message: { type?: string }) =>
+    session() && message.type === "bastionTurn" ? false : undefined,
+  );
+  hooks.on("dnd5e.preCreateTimePassedMessage", (config: TimePassedConfig) => {
+    const current = session();
+    if (!current) return;
+    quietReminder(config);
+    current.passage?.();
+    current.passage = undefined;
+  });
+}
+
+/**
+ * Plays several weeks at once (docs/PLAN-WEEKS.md, step 4): one run at a
+ * time, on the active GM's client. Weeks played stay played; the summary
+ * cards cover them even when the run stops or fails (decision 9).
+ */
+export function createRunner(deps: RunnerDeps): Runner {
+  let session: Session | undefined;
+  return {
+    run: async (request, ui) => {
+      if (!deps.port.isActiveGM()) return { kind: "forbidden" };
+      if (session) return { kind: "busy" };
+      const weeks = readWeeks(request.weeks);
+      if (weeks === undefined) return { kind: "invalid" };
+      const mine: Session = { events: new Map(), passage: undefined };
+      session = mine;
+      try {
+        return await playRun(request, weeks, ui, mine, deps);
+      } finally {
+        session = undefined;
+      }
+    },
+    isRunning: () => session !== undefined,
+    install: (hooks) => {
+      listen(hooks, () => session);
+    },
+  };
+}

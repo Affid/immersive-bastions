@@ -336,6 +336,26 @@ describe("a bastion turn", () => {
     expect(storage.getFlag(M, "turn")).toMatchObject({ index: 2 });
   });
 
+  it("is counted for each week of a run, back to back at the same time", async () => {
+    // Arrange
+    const { world, character, bastion } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+
+    // Act: two run weeks within moments, in manual mode
+    await bastion.advanceAllFacilities(character, {
+      duration: 7,
+      runWeek: true,
+    });
+    world.clock += 10;
+    await bastion.advanceAllFacilities(character, {
+      duration: 7,
+      runWeek: true,
+    });
+
+    // Assert
+    expect(storage.getFlag(M, "turn")).toMatchObject({ index: 2 });
+  });
+
   it("isn't counted for daily progress or a single calendar day", async () => {
     const { world, character, bastion } = setup(CRAFTED);
     const storage = await ensureStorage(world, character);

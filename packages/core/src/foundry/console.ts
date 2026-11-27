@@ -7,6 +7,11 @@ import {
   type ConsoleDeps,
   type ConsoleWindow,
 } from "./console-window.ts";
+import {
+  createRunWindow,
+  type RunWindow,
+  type RunWindowDeps,
+} from "./run-window.ts";
 
 /** What the browser gives the console: Foundry's window class, the page. */
 export interface ConsoleUi {
@@ -21,6 +26,8 @@ export interface ConsoleEnv {
   readonly isGM: () => boolean;
   readonly ui: ConsoleUi;
   readonly deps: ConsoleDeps;
+  /** "Play through weeks", opened from the console; absent without a runner. */
+  readonly run?: RunWindowDeps;
 }
 
 export interface TurnConsole {
@@ -45,11 +52,29 @@ const REFRESH_HOOKS: readonly string[] = [
 export function createConsole(env: ConsoleEnv): TurnConsole {
   let window: ConsoleWindow | undefined;
 
+  let runWindow: RunWindow | undefined;
+
+  const openRun = (base: ApplicationBase, run: RunWindowDeps): void => {
+    if (!env.isGM()) return;
+    runWindow ??= createRunWindow(base, run);
+    runWindow.open();
+  };
+
   const open = (): boolean => {
     if (!env.isGM()) return false;
     const base = env.ui.applicationBase();
     if (!base) return false;
-    window ??= createConsoleWindow(base, env.deps);
+    const { run } = env;
+    window ??= createConsoleWindow(base, {
+      ...env.deps,
+      ...(run
+        ? {
+            openRun: () => {
+              openRun(base, run);
+            },
+          }
+        : {}),
+    });
     window.open();
     return true;
   };

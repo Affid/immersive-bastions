@@ -13,6 +13,8 @@ import {
 } from "./categories.ts";
 import { installChatCards, lockedCardData } from "./chat.ts";
 import type { ConsoleEnv, ConsoleUi } from "./console.ts";
+import type { LiveRun, Runner, RunnerDeps } from "./run-control.ts";
+import { askWith } from "./run-window.ts";
 import {
   installCompletions,
   resumeDeliveries,
@@ -23,7 +25,7 @@ import {
 import { rollBastionEvent } from "./bastion-events.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
-import { installOrderHooks } from "./orders.ts";
+import { installOrderHooks, orderSettled } from "./orders.ts";
 import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
@@ -113,19 +115,53 @@ export function turnDeps(env: StartEnv): TurnDeps {
   };
 }
 
+/** What a run needs: the turn engine's, and dnd5e's turn and clock. */
+export function runnerDeps(env: StartEnv, live: LiveRun): RunnerDeps {
+  return {
+    ...turnDeps(env),
+    settled: orderSettled,
+    calendar: live.calendar,
+    advanceFacilities: (actor, options) =>
+      env.bastion.advanceAllFacilities(actor, options),
+    advanceClock: live.advanceClock,
+    recordTurn: live.recordTurn,
+    delay: live.delay,
+  };
+}
+
 /** What the Turn Console needs: the forecast's reads and dnd5e's turn. */
-export function consoleEnv(env: StartEnv, ui: ConsoleUi): ConsoleEnv {
+export function consoleEnv(
+  env: StartEnv,
+  ui: ConsoleUi,
+  run?: { readonly runner: Runner; readonly live: LiveRun },
+): ConsoleEnv {
+  const settings = () => readSettings(env.settings);
+  const l = (key: string, data?: Readonly<Record<string, string>>) =>
+    env.port.localize(key, data);
   return {
     hooks: env.hooks,
     isGM: env.isGM,
     ui,
     deps: {
       port: env.port,
-      settings: () => readSettings(env.settings),
+      settings,
       gm: env.gmState,
       advance: () => env.bastion.confirmAdvance?.() ?? Promise.resolve(false),
       onError: env.onError,
     },
+    ...(run
+      ? {
+          run: {
+            port: env.port,
+            settings,
+            gm: env.gmState,
+            runner: run.runner,
+            calendar: run.live.calendar,
+            ask: askWith(run.live.choose, l),
+            onError: env.onError,
+          },
+        }
+      : {}),
   };
 }
 

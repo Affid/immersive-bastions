@@ -3,6 +3,7 @@ import type { BastionApi, HookBus } from "./completions.ts";
 import type { ConsoleUi } from "./console.ts";
 import type { ButtonDocument } from "./console-button.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import type { LiveRun } from "./run-control.ts";
 import { livePort } from "./live-port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { settingsGmState, type WritableSettings } from "./gm-state.ts";
@@ -132,6 +133,53 @@ export function liveConsoleUi(): ConsoleUi {
       const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
         { enabled?: unknown } | undefined;
       return config?.enabled === true;
+    },
+  };
+}
+
+interface RunGlobals {
+  game: {
+    settings: WritableSettings;
+    time: { worldTime: number; advance(seconds: number): Promise<unknown> };
+  };
+  foundry: {
+    applications: {
+      api: { DialogV2: { wait(options: object): Promise<unknown> } };
+    };
+  };
+}
+
+/** dnd5e's calendar flag and turn record, the clock, and Foundry's dialog. */
+export function liveRun(): LiveRun {
+  const g = globalThis as unknown as RunGlobals;
+  return {
+    calendar: () => {
+      const config = g.game.settings.get("dnd5e", "calendarConfig") as
+        { enabled?: unknown } | undefined;
+      return config?.enabled === true;
+    },
+    advanceClock: (seconds) => g.game.time.advance(seconds),
+    recordTurn: async () => {
+      const turns = g.game.settings.get("dnd5e", "bastionTurns");
+      await g.game.settings.set("dnd5e", "bastionTurns", [
+        ...(Array.isArray(turns) ? (turns as unknown[]) : []),
+        g.game.time.worldTime,
+      ]);
+    },
+    delay: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    choose: async (title, content, buttons) => {
+      const picked = await g.foundry.applications.api.DialogV2.wait({
+        window: { title },
+        content,
+        buttons: buttons.map((b, i) => ({
+          action: b.action,
+          label: b.label,
+          default: i === 0,
+        })),
+        rejectClose: false,
+        modal: true,
+      });
+      return typeof picked === "string" ? picked : null;
     },
   };
 }

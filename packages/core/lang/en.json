@@ -278,7 +278,8 @@
         "completeWith": "{order} completes: {result}.",
         "owed": "The results wait for {gold} gp.",
         "locked": "Finished work waits for payment, so it takes no new orders."
-      }
+      },
+      "run": "Play through weeks"
     },
     "plan": {
       "title": "Week plan",
@@ -307,6 +308,67 @@
         "not-an-order": "That isn't an order a room can queue.",
         "full": "This room's queue is full. Remove an order first.",
         "invalid": "The order's details couldn't be saved. Try again."
+      }
+    },
+    "run": {
+      "title": "Play through weeks",
+      "intro": "Plays several bastion turns in a row. Each week, free rooms take their next order from the week plan, owners without orders Maintain as on any turn, and the turn ends with deliveries and events. A run stops to ask when an order can't be paid for.",
+      "weeks": "Weeks",
+      "moveClock": "Also move the game clock",
+      "calendar": "Calendar mode: the clock moves {days} day(s) each week.",
+      "badWeeks": "Enter a number of weeks from 1 to {max}.",
+      "play": "Play {weeks} week(s)",
+      "availability": {
+        "present": "At the bastion",
+        "in-touch": "Away, in touch by magic",
+        "away": "Away",
+        "out": "Out of commission"
+      },
+      "preview": {
+        "maintains": "Gives no orders: Maintains each week with an event roll, and the queue waits.",
+        "order": "Week {week}: {room}: {label} ({gold} gp)",
+        "totals": "{count} order(s), {gold} gp in all. Money that can pay: {money} gp.",
+        "short": "Short by {gold} gp: the run will stop at the first order nobody can pay for.",
+        "held": "Held for payment, so taking no orders until paid: {rooms}."
+      },
+      "running": "Playing week {week} of {weeks}...",
+      "stopButton": "Stop after this week",
+      "back": "Back",
+      "result": {
+        "done": "Done: {weeks} week(s) played. Each character's summary is in the chat.",
+        "stopped": "Stopped after {weeks} week(s). The weeks played stay played; the summaries are in the chat.",
+        "failed": "Stopped by an error after {weeks} week(s): {error}",
+        "busy": "A run is already playing.",
+        "forbidden": "Only the active GM can play through weeks.",
+        "invalid": "The number of weeks isn't valid."
+      },
+      "stop": {
+        "title": "The run stopped",
+        "unaffordable": "Week {week}: {name}'s {room} can't pay {gold} gp for {label}. Deposit coins and try again, or choose what to do.",
+        "refused": "Week {week}: {name}'s {room} couldn't issue {label}; the notice says why. Choose what to do."
+      },
+      "choice": {
+        "retry": "Try again",
+        "await": "Issue it waiting for payment",
+        "skip": "Skip it this week",
+        "remove": "Remove it from the plan",
+        "stop": "Stop the run"
+      },
+      "issued": "{room}: {label}",
+      "note": {
+        "skipped": "Skipped {room}: {label} this week.",
+        "removed": "Removed {room}: {label} from the plan."
+      },
+      "summary": {
+        "title": "{name}: {weeks} week(s) played",
+        "week": "Week {week}.",
+        "unplayed": "Week {week}, stopped before its turn ended.",
+        "issued": "Orders: {list}.",
+        "completed": "Done: {list}",
+        "paid": "Paid {gold} gp.",
+        "events": "Event: {list}.",
+        "quiet": "Nothing new.",
+        "total": "Paid in all: {gold} gp."
       }
     }
   }
