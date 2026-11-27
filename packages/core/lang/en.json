@@ -424,7 +424,10 @@
       "confirm": {
         "title": "Dismiss",
         "text": "Dismiss {name}? They leave the bastion for good."
-      }
+      },
+      "army": "{name}: {guards} guards and {horses} horses, {gold} gp a day",
+      "guards": "Guards",
+      "disband": "Disband"
     },
     "menagerie": {
       "noChoice": "{facility} finished recruiting, but no creature was chosen when the order was issued. Nothing joined.",
@@ -444,6 +447,26 @@
       "confirm": {
         "title": "Recruit a creature",
         "text": "{name}: {size}, challenge rating {cr}, for {gold} gp. Afterwards the Menagerie has space for {large} Large or {small} Small or Medium creatures."
+      }
+    },
+    "warRoom": {
+      "lieutenantName": "Lieutenant {name}",
+      "armyName": "{name}'s army",
+      "ask": {
+        "title": "Recruit for the War Room",
+        "text": "{lieutenants} lieutenants. Each musters 100 guards on foot or 20 on horseback: up to {foot} on foot, or {mounted} mounted. Upkeep is 1 gp a day for each guard and each horse.",
+        "count": "Soldiers",
+        "lieutenant": "A lieutenant",
+        "soldiers": "Soldiers on foot",
+        "mounted": "Mounted soldiers"
+      },
+      "refusal": {
+        "lieutenants": "{facility} has its ten lieutenants already.",
+        "noLieutenants": "{facility} has no lieutenant to muster soldiers.",
+        "army": "{facility} has an army already; disband it first.",
+        "count": "That's more soldiers than the lieutenants of {facility} can muster.",
+        "noChoice": "{facility} finished recruiting, but nothing was chosen when the order was issued. Nobody joined.",
+        "nothing": "{facility} has nothing left to recruit: ten lieutenants and an army."
       }
     }
   }

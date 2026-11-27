@@ -2,6 +2,7 @@ import { ensureGeneralContainer, findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import { MODULE_ID } from "../constants.ts";
 import { isOpen, transition } from "../domain/ledger.ts";
+import { readArmy } from "../domain/war-room.ts";
 import { deliver } from "./delivery.ts";
 import { readLedger, readLockedBatch, readPendingDeliveries } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
@@ -66,6 +67,22 @@ function staffToRelease(
         RELEASED_ROLES.has(flag(actor, FLAG.role)) &&
         flag(actor, FLAG.owner) === character.uuid,
     );
+}
+
+/** A removed War Room's army goes with it. */
+async function disbandWith(
+  character: ActorDocument,
+  facility: FacilityItem,
+  port: FoundryPort,
+): Promise<void> {
+  const army = readArmy(flag(facility, FLAG.army));
+  const actor = army ? port.getActor(army.actorId) : undefined;
+  if (
+    actor &&
+    flag(actor, FLAG.role) === "army" &&
+    flag(actor, FLAG.owner) === character.uuid
+  )
+    await actor.delete?.();
 }
 
 /**
@@ -140,6 +157,7 @@ export async function onFacilityDeleted(
   }
   for (const actor of staffToRelease(character, facility, port))
     await actor.delete?.();
+  await disbandWith(character, facility, port);
 }
 
 /**

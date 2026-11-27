@@ -6,6 +6,31 @@ import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 const M = "immersive-bastions";
 
 describe("staffFacility", () => {
+  it("starts a War Room with two lieutenants instead of filling its ten slots", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "warRoom", {
+      hirelings: { value: [], max: 10 },
+    });
+
+    // Act
+    const hired = await staffFacility(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(hired).toBe(2);
+    const lieutenants = world.actors.filter(
+      (a) => a.getFlag(M, "role") === "lieutenant",
+    );
+    expect(lieutenants).toHaveLength(2);
+    expect((facility.system.hirelings as { value: string[] }).value).toEqual(
+      lieutenants.map((a) => a.uuid),
+    );
+  });
+
   it("hires actors up to the room's slots, owned like the character", async () => {
     // Arrange: a Smithy with two hireling slots, one filled
     const world = fakeWorld();

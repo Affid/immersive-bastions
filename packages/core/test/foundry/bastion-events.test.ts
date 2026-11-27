@@ -130,6 +130,23 @@ describe("rollBastionEvent", () => {
     expect(card(world).content).toContain("4d6");
   });
 
+  it("rolls a die fewer for each War Room lieutenant", async () => {
+    const { world, character, deps } = await setup();
+    character.addItem({
+      name: "War Room",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "warRoom" },
+        hirelings: { value: ["Actor.l1", "Actor.l2", "Actor.l3"], max: 10 },
+      },
+    });
+    world.rolls.push([52], [6, 6, 6]);
+
+    await rollBastionEvent(character, deps);
+
+    expect(card(world).content).toContain("3d6");
+  });
+
   it("applies an attack: a defender lost for each 1", async () => {
     const { world, character, facility, deps } = await setup();
     world.rolls.push([52], [1, 4, 4, 5, 6, 2]);

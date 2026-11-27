@@ -8,7 +8,7 @@ const l = (key: string, data?: Readonly<Record<string, string>>): string =>
 
 /** How a localized text with data looks once escaped into the page. */
 const shown = (key: string, data: Readonly<Record<string, string>>): string =>
-  l(key, data).replaceAll('"', "&quot;");
+  l(key, data).replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
 const room = (over: Partial<RoomSlots> & { id: string }): RoomSlots => ({
   name: over.id,
@@ -48,6 +48,7 @@ function data(over: Partial<RosterData> = {}): RosterData {
       person("D", "Dagny"),
     ]),
     unplaced: [],
+    armies: [],
     ...over,
   };
 }
@@ -179,5 +180,60 @@ describe("rosterHtml", () => {
     );
 
     expect(html).toContain("immersive-bastions.roster.noRooms");
+  });
+});
+
+describe("the army row", () => {
+  const warRoom = room({
+    id: "war",
+    name: "War Room",
+    subtype: "warRoom",
+    hirelings: ["L"],
+    hirelingMax: 10,
+  });
+  const army = {
+    roomId: "war",
+    name: "Hero's army",
+    guards: 200,
+    horses: 0,
+    upkeepGp: 200,
+  };
+  const armyData = data({
+    rooms: [warRoom],
+    people: new Map([person("L", "Lieutenant Alden", { role: "lieutenant" })]),
+    armies: [army],
+  });
+
+  it("shows the army's headcount and upkeep with a Disband button", () => {
+    const html = rosterHtml({ data: armyData, refusal: undefined }, l);
+
+    expect(html).toContain(
+      shown("immersive-bastions.roster.army", {
+        name: "Hero's army",
+        guards: "200",
+        horses: "0",
+        gold: "200",
+      }),
+    );
+    expect(html).toContain('data-ib-disband="war"');
+    expect(html).not.toContain("data-ib-guards");
+    // Lieutenants stay in the War Room: nothing to drag
+    expect(html).not.toContain('data-ib-entry="war:0"');
+  });
+
+  it("gives the GM the headcount to change", () => {
+    const html = rosterHtml(
+      { data: armyData, refusal: undefined, gm: true },
+      l,
+    );
+
+    expect(html).toContain('data-ib-guards="war"');
+    expect(html).toContain('value="200"');
+  });
+
+  it("offers no Disband to a user who can't change staff", () => {
+    const html = rosterHtml({ data: armyData, refusal: "forbidden" }, l);
+
+    expect(html).not.toContain("data-ib-disband");
   });
 });

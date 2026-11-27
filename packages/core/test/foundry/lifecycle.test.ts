@@ -135,6 +135,30 @@ describe("onFacilityDeleted", () => {
     expect(defender.deleted).toBe(false);
   });
 
+  it("disbands a removed War Room's army", async () => {
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "warRoom");
+    const army = new FakeActor({
+      name: "Army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: character.uuid, role: "army" } },
+    });
+    world.actors.push(army);
+    await facility.setFlag(M, "army", {
+      actorId: army.id,
+      guards: 100,
+      horses: 0,
+    });
+
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    expect(army.deleted).toBe(true);
+  });
+
   it("keeps a hireling another room also uses", async () => {
     // Arrange: the second room shares one of the Smithy's hirelings
     const { world, character, facility } = await setup();

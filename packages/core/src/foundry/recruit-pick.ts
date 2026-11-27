@@ -10,35 +10,27 @@ import {
   spaceLeft,
 } from "../domain/menagerie.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
+import { WAR_ROOM } from "../domain/war-room.ts";
 import type { HookBus } from "./completions.ts";
 import { creatureTraits, housedSizes } from "./creatures.ts";
-import { FLAG } from "./flags.ts";
-import { facilityOf, type OrderActivity } from "./orders.ts";
+import { facilityOf } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
+import {
+  hasPass,
+  issueChosen,
+  type PickDeps,
+  type RecruitActivity,
+} from "./recruit-issue.ts";
+import { pickTroops } from "./troop-pick.ts";
 import type { FacilityItem } from "./types.ts";
 
+export type { PickDeps } from "./recruit-issue.ts";
+
 /**
- * Recruit orders that bring someone in (docs/PLAN.md, 8.4): the choice is
- * made before the order is issued, so its cost is known. dnd5e's own use
- * is stopped, the choice is saved on the facility, and the order is then
- * issued through `use()` without dnd5e's dialog, with a one-time pass, so
- * the module's vetoes, limits and payment run as for any order.
+ * The pickers of recruit orders that bring someone in: the Menagerie's
+ * creature, from dnd5e's Compendium Browser, and the War Room's troops
+ * (troop-pick.ts). See recruit-issue.ts for how the order is then issued.
  */
-
-export interface PickDeps {
-  readonly port: FoundryPort;
-  readonly onError: (error: unknown) => void;
-  /** dnd5e's Compendium Browser in selection mode: one uuid, or null. */
-  readonly browseActor: (options: object) => Promise<string | null>;
-  /** Foundry's yes/no dialog. */
-  readonly confirm: (title: string, text: string) => Promise<boolean>;
-}
-
-interface Usable {
-  use(usage: object, dialog: object, message: object): Promise<unknown>;
-}
-
-type RecruitActivity = OrderActivity & { readonly id: string };
 
 const T = `${MODULE_ID}.menagerie`;
 const QUARTERS_PER_LARGE = 4;
@@ -56,36 +48,6 @@ export const CREATURE_FILTERS = {
     },
   },
 };
-
-/** Facilities whose next use is the module's own, by uuid. */
-const passes = new Set<string>();
-
-function realActivity(facility: FacilityItem, id: string): Usable | undefined {
-  const { activities } = facility.system as {
-    activities?: { get(id: string): Partial<Usable> | undefined };
-  };
-  const found = activities?.get(id);
-  return typeof found?.use === "function" ? (found as Usable) : undefined;
-}
-
-/** Issues the order without dnd5e's dialog, letting it past the picker. */
-export async function issueChosen(
-  activity: RecruitActivity,
-  facility: FacilityItem,
-  choice: RecruitChoice,
-  costs: { readonly days: number; readonly gold: number },
-): Promise<void> {
-  const real = realActivity(facility, activity.id);
-  if (!real) return;
-  await facility.setFlag(MODULE_ID, FLAG.recruit, choice);
-  passes.add(facility.uuid);
-  try {
-    await real.use({ costs: { ...costs } }, { configure: false }, {});
-  } finally {
-    // Another hook may have refused it before the picker saw it.
-    passes.delete(facility.uuid);
-  }
-}
 
 function confirmText(
   name: string,
@@ -141,14 +103,18 @@ async function pickCreature(
   });
 }
 
-/** Stops a Menagerie's recruit order to pick its creature first. */
+/** Stops a Menagerie's or War Room's recruit order to pick its recruit first. */
 export function installRecruitPicker(hooks: HookBus, deps: PickDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
     const facility = facilityOf(activity);
     if (!facility || activity.order !== "recruit") return undefined;
-    if (passes.has(facility.uuid)) return undefined;
-    if (facility.system.type.subtype !== MENAGERIE) return undefined;
-    pickCreature(activity, facility, deps).catch(deps.onError);
+    if (hasPass(facility)) return undefined;
+    const subtype = facility.system.type.subtype;
+    if (subtype === MENAGERIE)
+      pickCreature(activity, facility, deps).catch(deps.onError);
+    else if (subtype === WAR_ROOM && deps.ask)
+      pickTroops(activity, facility, deps).catch(deps.onError);
+    else return undefined;
     return false;
   });
 }

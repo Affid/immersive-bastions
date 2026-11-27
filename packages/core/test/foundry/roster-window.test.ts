@@ -341,6 +341,58 @@ describe("createRosterWindows", () => {
     expect(hirelings(s.garden)).toEqual([s.c.uuid]);
   });
 
+  it("disbands the army after confirmation", async () => {
+    // Arrange
+    const s = setup();
+    const army = new FakeActor({
+      name: "Army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: s.character.uuid, role: "army" } },
+    });
+    s.world.actors.push(army);
+    await s.smithy.setFlag(M, "army", {
+      actorId: army.id,
+      guards: 10,
+      horses: 0,
+    });
+    const app = await opened(s);
+
+    // Act
+    app.content.control("disband", s.smithy.id).fire("click");
+    await flush();
+
+    // Assert
+    expect(s.smithy.getFlag(M, "army")).toBeUndefined();
+    expect(army.getFlag(M, "status")).toBe("departed");
+  });
+
+  it("lets the GM record the army's losses", async () => {
+    // Arrange
+    const s = setup();
+    const gmDeps = { ...s.deps, isGM: () => true };
+    const windows = createRosterWindows(FakeApplication, gmDeps);
+    const army = new FakeActor({ name: "Army", type: "npc" });
+    s.world.actors.push(army);
+    await s.smithy.setFlag(M, "army", {
+      actorId: army.id,
+      guards: 10,
+      horses: 0,
+    });
+    FakeApplication.instances = [];
+    windows.open(s.character);
+    await flush();
+    const app = FakeApplication.instances[0];
+    const field = app?.content.control("guards", s.smithy.id);
+
+    // Act
+    if (field) field.value = "7";
+    field?.fire("change");
+    await flush();
+
+    // Assert
+    expect(s.smithy.getFlag(M, "army")).toMatchObject({ guards: 7 });
+  });
+
   it("redraws open windows on refresh", async () => {
     const s = setup();
     const app = await opened(s);

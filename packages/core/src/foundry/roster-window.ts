@@ -6,10 +6,12 @@ import {
 } from "../domain/roster.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import {
+  disbandArmy,
   dismissEntry,
   dismissUnplaced,
   moveStaff,
   readRoster,
+  setArmyHeadcount,
   staffRefusal,
   type DismissTarget,
   type RosterData,
@@ -184,6 +186,41 @@ function wireLists(
     button.addEventListener("click", () => {
       letGo(drawn, button.dataset.ibUnplaced, deps).catch(deps.onError);
     });
+  wireArmy(content, drawn, deps);
+}
+
+async function disband(
+  drawn: Drawn,
+  roomId: string | undefined,
+  deps: RosterWindowDeps,
+): Promise<void> {
+  const army = drawn.data.armies.find((a) => a.roomId === roomId);
+  if (!army || !(await confirmed(army.name, deps))) return;
+  report(
+    await disbandArmy(drawn.character, army.roomId, deps),
+    "dismissed",
+    deps,
+  );
+}
+
+function wireArmy(
+  content: ContentLike,
+  drawn: Drawn,
+  deps: RosterWindowDeps,
+): void {
+  for (const button of content.querySelectorAll("[data-ib-disband]"))
+    button.addEventListener("click", () => {
+      disband(drawn, button.dataset.ibDisband, deps).catch(deps.onError);
+    });
+  for (const field of content.querySelectorAll("[data-ib-guards]"))
+    field.addEventListener("change", () => {
+      const roomId = field.dataset.ibGuards ?? "";
+      setArmyHeadcount(drawn.character, roomId, Number(field.value), deps)
+        .then((outcome) => {
+          report(outcome, "moved", deps);
+        })
+        .catch(deps.onError);
+    });
 }
 
 /** Where a dragged hireling goes when dropped on a room or a person. */
@@ -266,7 +303,7 @@ function render(character: ActorDocument, deps: RosterWindowDeps): Rendered {
   const data = readRoster(character, deps);
   const refusal = staffRefusal(character, deps);
   const l = deps.port.localize.bind(deps.port);
-  return { html: rosterHtml({ data, refusal }, l), data };
+  return { html: rosterHtml({ data, refusal, gm: deps.isGM() }, l), data };
 }
 
 type RosterApp = ApplicationLike & { readonly character: ActorDocument };

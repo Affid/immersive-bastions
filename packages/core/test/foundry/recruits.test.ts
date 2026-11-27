@@ -81,6 +81,23 @@ describe("recruitDone", () => {
     ).toHaveLength(1);
   });
 
+  it("brings a War Room its chosen lieutenant", async () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "warRoom", {
+      hirelings: { value: ["Actor.a", "Actor.b"], max: 10 },
+    });
+    await facility.setFlag(M, "recruit", { kind: "lieutenant" });
+
+    await recruitDone(facility as unknown as FacilityItem, {
+      port: world.port,
+      autoStaff: () => false,
+    });
+
+    expect(
+      (facility.system.hirelings as { value: unknown[] }).value,
+    ).toHaveLength(3);
+  });
+
   it("does nothing for a facility without a character", async () => {
     const world = fakeWorld();
     const { facility } = characterWithFacility(world, "menagerie");

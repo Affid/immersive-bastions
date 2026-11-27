@@ -7,6 +7,7 @@ import {
 } from "../domain/events.ts";
 import { flag, FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { lieutenantCount } from "./troops.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 const T = `${MODULE_ID}.events.attack`;
@@ -208,7 +209,7 @@ export async function applyAttack(
   const defences: AttackDefences = {
     armoryStocked: armory !== undefined,
     wallsComplete: walled,
-    diceReduction: 0,
+    diceReduction: lieutenantCount(facilities),
     guestMonster: guests.monster,
   };
   const { rolls, line } = await rollAttack(defences, port);

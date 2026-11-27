@@ -13,8 +13,10 @@ import {
   type OrderRefusal,
   type Presence,
 } from "../domain/turn-mode.ts";
+import { MAX_SOLDIERS, upkeepGp, type Army } from "../domain/war-room.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { armyOf } from "./troops.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
@@ -51,11 +53,22 @@ export interface RosterPerson {
   readonly own: boolean;
 }
 
+/** A War Room's army, as the roster shows it. */
+export interface RosterArmy {
+  readonly roomId: string;
+  readonly name: string;
+  readonly guards: number;
+  readonly horses: number;
+  /** What feeding it costs each day. */
+  readonly upkeepGp: number;
+}
+
 export interface RosterData {
   readonly rooms: readonly RoomSlots[];
   readonly people: ReadonlyMap<string, RosterPerson>;
   /** The module's staff found in no room (lost, dismissed, left over). */
   readonly unplaced: readonly string[];
+  readonly armies: readonly RosterArmy[];
 }
 
 export interface RosterDeps {
@@ -172,7 +185,39 @@ export function readRoster(
       [...uuids].map((uuid) => [uuid, person(uuid, character, deps.port)]),
     ),
     unplaced: unassigned(loose, rooms),
+    armies: armiesOf(character, deps.port),
   };
+}
+
+const facilityById = (
+  character: ActorDocument,
+  id: string,
+): FacilityItem | undefined => {
+  const item = character.items.get(id);
+  return isFacility(item) ? item : undefined;
+};
+
+/** The War Rooms' armies whose actors still exist. */
+function armiesOf(
+  character: ActorDocument,
+  port: FoundryPort,
+): readonly RosterArmy[] {
+  return (character.items.filter(isFacility) as FacilityItem[]).flatMap(
+    (facility) => {
+      const army = armyOf(facility, port);
+      const actor = army ? port.getActor(army.actorId) : undefined;
+      if (!army || !actor) return [];
+      return [
+        {
+          roomId: facility.id,
+          name: actor.name,
+          guards: army.guards,
+          horses: army.horses,
+          upkeepGp: upkeepGp(1, army),
+        },
+      ];
+    },
+  );
 }
 
 /** Why this user can't move or dismiss the character's staff now. */
@@ -302,4 +347,39 @@ export async function onStaffDeparted(
     return;
   if (placements(actor.uuid, roomsOf(character)) > 0) return;
   await actor.delete?.();
+}
+
+/** Sends a War Room's army home: its flag goes, and its actor with it. */
+export async function disbandArmy(
+  character: ActorDocument,
+  roomId: string,
+  deps: RosterDeps,
+): Promise<DismissOutcome> {
+  const refused = staffRefusal(character, deps);
+  if (refused) return refused;
+  const facility = facilityById(character, roomId);
+  const army = facility ? armyOf(facility, deps.port) : undefined;
+  const actor = army ? deps.port.getActor(army.actorId) : undefined;
+  if (!facility || !actor) return "gone";
+  if (!deps.isGM() && !deps.gmOnline()) return "no-gm";
+  await facility.unsetFlag(MODULE_ID, FLAG.army);
+  if (isOwnStaff(actor, character)) await retire(actor, deps);
+  return "dismissed";
+}
+
+/** The GM records the army's losses; it never keeps more horses than guards. */
+export async function setArmyHeadcount(
+  character: ActorDocument,
+  roomId: string,
+  guards: number,
+  deps: RosterDeps,
+): Promise<"moved" | "gone" | "forbidden"> {
+  if (!deps.isGM()) return "forbidden";
+  const facility = facilityById(character, roomId);
+  const army = facility ? armyOf(facility, deps.port) : undefined;
+  if (!facility || !army || !Number.isInteger(guards)) return "gone";
+  if (guards < 1 || guards > MAX_SOLDIERS) return "gone";
+  const next: Army = { ...army, guards, horses: Math.min(army.horses, guards) };
+  await facility.setFlag(MODULE_ID, FLAG.army, next);
+  return "moved";
 }

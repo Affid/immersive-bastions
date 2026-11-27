@@ -5,7 +5,12 @@ import {
   type RoomSlots,
 } from "../domain/roster.ts";
 import { escapeHtml } from "./html.ts";
-import type { RosterData, RosterPerson, StaffRefusal } from "./roster.ts";
+import type {
+  RosterArmy,
+  RosterData,
+  RosterPerson,
+  StaffRefusal,
+} from "./roster.ts";
 
 /**
  * The roster window's content, built in code: one section per room, each
@@ -22,6 +27,8 @@ export interface RosterView {
   readonly data: RosterData;
   /** Why this user can't change anything; undefined when they can. */
   readonly refusal: StaffRefusal | undefined;
+  /** The GM also changes an army's headcount. */
+  readonly gm?: boolean;
 }
 
 const T = `${MODULE_ID}.roster`;
@@ -105,14 +112,18 @@ function hirelingRow(
   l: Localize,
 ): string {
   const p = who(view.data, room.hirelings[index] ?? "", l);
-  const edit = view.refusal === undefined;
-  const drag = edit
+  if (view.refusal !== undefined)
+    return `<li style="${ROW}">${portrait(p)}${label(p, l)}</li>`;
+  const list = moveList(room, index, view.data, l);
+  // Only someone with somewhere to go can be dragged.
+  const drag = list
     ? ` draggable="true" data-ib-entry="${escapeHtml(room.id)}:${String(index)}"`
     : "";
-  const controls = edit
-    ? `${moveList(room, index, view.data, l)}${dismissButton(`${room.id}:hirelings:${String(index)}`, l(`${T}.dismiss`))}`
-    : "";
-  return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${controls}</li>`;
+  const dismiss = dismissButton(
+    `${room.id}:hirelings:${String(index)}`,
+    l(`${T}.dismiss`),
+  );
+  return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
 }
 
 /** The shared defender once with its count; anyone else one by one. */
@@ -173,11 +184,33 @@ function slotCounts(room: RoomSlots, l: Localize): string {
   return `<span class="hint">${escapeHtml(parts.join(", "))}</span>${over}`;
 }
 
+/** A War Room's army: its headcount, upkeep, and what can be done. */
+function armyRow(army: RosterArmy, view: RosterView, l: Localize): string {
+  const text = l(`${T}.army`, {
+    name: army.name,
+    guards: String(army.guards),
+    horses: String(army.horses),
+    gold: String(army.upkeepGp),
+  });
+  const guards = view.gm
+    ? `<input type="number" data-ib-guards="${escapeHtml(army.roomId)}" min="1" value="${String(army.guards)}" aria-label="${escapeHtml(l(`${T}.guards`))}" style="width: 5em; flex: 0 0 auto">`
+    : "";
+  const disband =
+    view.refusal === undefined
+      ? `<button type="button" data-ib-disband="${escapeHtml(army.roomId)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-flag" inert></i> ${escapeHtml(l(`${T}.disband`))}</button>`
+      : "";
+  return `<li style="${ROW}"><i class="fa-solid fa-people-group" inert style="width: 28px; text-align: center"></i><span style="${GROW}">${escapeHtml(text)}</span>${guards}${disband}</li>`;
+}
+
 function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
   const hirelings = room.hirelings
     .map((_u, i) => hirelingRow(room, i, view, l))
     .join("");
-  const rows = hirelings + defenderRows(room, view, l);
+  const armies = view.data.armies
+    .filter((a) => a.roomId === room.id)
+    .map((a) => armyRow(a, view, l))
+    .join("");
+  const rows = hirelings + defenderRows(room, view, l) + armies;
   return [
     `<section data-ib-room="${escapeHtml(room.id)}" style="${SECTION}">`,
     `<h3 style="margin: 0; display: flex; gap: 0.5em; align-items: baseline">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,

@@ -35,14 +35,24 @@ function setup(
     defenders?: string[];
     order?: string;
     useCallsHook?: boolean;
+    asked?: { action: string; count: number } | null;
+    hirelings?: string[];
+    army?: object;
   } = {},
 ): Ctx {
   const world = fakeWorld();
   const { facility } = characterWithFacility(
     world,
     options.subtype ?? "menagerie",
-    { defenders: { value: options.defenders ?? [], max: 16 } },
+    {
+      defenders: { value: options.defenders ?? [], max: 16 },
+      hirelings: {
+        value: options.hirelings ?? ["Actor.l1", "Actor.l2"],
+        max: 10,
+      },
+    },
   );
+  if (options.army) void facility.setFlag(M, "army", options.army);
   world.documents.set(
     BEAR,
     new FakeActor({
@@ -74,6 +84,13 @@ function setup(
       Promise.resolve(options.pick === undefined ? BEAR : options.pick),
     ),
     confirm: vi.fn(() => Promise.resolve(options.confirm ?? true)),
+    ask: vi.fn(() =>
+      Promise.resolve(
+        options.asked === undefined
+          ? { action: "lieutenant", count: 0 }
+          : options.asked,
+      ),
+    ),
   };
   installRecruitPicker(
     {
@@ -195,5 +212,100 @@ describe("the Menagerie's recruit picker", () => {
     // Assert: the picker opens again instead of letting it through
     expect(again).toBe(false);
     expect(ctx.deps.browseActor).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the War Room's recruit picker", () => {
+  it("issues a lieutenant, free", async () => {
+    const ctx = setup({ subtype: "warRoom" });
+
+    expect(ctx.fire()).toBe(false);
+    await flush();
+
+    expect(ctx.facility.getFlag(M, "recruit")).toEqual({ kind: "lieutenant" });
+    expect(ctx.use).toHaveBeenCalledWith(
+      { costs: { days: 7, gold: 0 } },
+      { configure: false },
+      {},
+    );
+  });
+
+  it("issues soldiers, mounted or on foot, within what the lieutenants muster", async () => {
+    // Arrange
+    const foot = setup({
+      subtype: "warRoom",
+      asked: { action: "soldiers", count: 150 },
+    });
+    const mounted = setup({
+      subtype: "warRoom",
+      asked: { action: "mounted", count: 40 },
+    });
+    const greedy = setup({
+      subtype: "warRoom",
+      asked: { action: "mounted", count: 41 },
+    });
+
+    // Act
+    for (const ctx of [foot, mounted, greedy]) ctx.fire();
+    await flush();
+
+    // Assert
+    expect(foot.facility.getFlag(M, "recruit")).toEqual({
+      kind: "soldiers",
+      count: 150,
+      mounted: false,
+    });
+    expect(mounted.facility.getFlag(M, "recruit")).toEqual({
+      kind: "soldiers",
+      count: 40,
+      mounted: true,
+    });
+    expect(greedy.use).not.toHaveBeenCalled();
+    expect(greedy.world.notices.at(-1)?.level).toBe("warn");
+  });
+
+  it("refuses soldiers while an army exists, and offers nothing once all is recruited", async () => {
+    // Arrange
+    const armed = setup({
+      subtype: "warRoom",
+      asked: { action: "soldiers", count: 10 },
+      army: { actorId: "army0", guards: 5, horses: 0 },
+    });
+    armed.world.actors.push(
+      new FakeActor({ _id: "army0", name: "Army", type: "npc" }),
+    );
+    // Ten lieutenants and an army: nothing left to recruit
+    const full = setup({
+      subtype: "warRoom",
+      hirelings: Array.from({ length: 10 }, (_v, i) => `Actor.l${String(i)}`),
+      army: { actorId: "army1", guards: 5, horses: 0 },
+    });
+    full.world.actors.push(
+      new FakeActor({ _id: "army1", name: "Army", type: "npc" }),
+    );
+
+    // Act
+    armed.fire();
+    full.fire();
+    await flush();
+
+    // Assert: the army leaves only a lieutenant to offer
+    expect(armed.deps.ask).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      [{ action: "lieutenant", label: expect.any(String) as unknown }],
+    );
+    expect(armed.use).not.toHaveBeenCalled();
+    expect(full.deps.ask).not.toHaveBeenCalled();
+    expect(full.world.notices.at(-1)?.level).toBe("warn");
+  });
+
+  it("does nothing when the dialog is closed", async () => {
+    const ctx = setup({ subtype: "warRoom", asked: null });
+
+    ctx.fire();
+    await flush();
+
+    expect(ctx.use).not.toHaveBeenCalled();
   });
 });

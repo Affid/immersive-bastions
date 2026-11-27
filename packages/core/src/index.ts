@@ -4,6 +4,7 @@ import { createConsole } from "./foundry/console.ts";
 import { createRunner } from "./foundry/run-control.ts";
 import {
   extendCompendiumIndex,
+  liveAsk,
   liveBrowseActor,
   liveConfirm,
   liveConsoleUi,
@@ -56,6 +57,7 @@ Hooks.once("init", () => {
         openRoster,
         confirm: liveConfirm,
         browseActor: liveBrowseActor,
+        ask: liveAsk,
       });
       turnConsole.install();
       rosterUi.install();

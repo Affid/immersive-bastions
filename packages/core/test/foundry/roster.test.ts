@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PRESENT, type Presence } from "../../src/domain/turn-mode.ts";
 import {
+  disbandArmy,
   dismissEntry,
   dismissUnplaced,
   moveStaff,
   onStaffDeparted,
   readRoster,
+  setArmyHeadcount,
   type RosterDeps,
 } from "../../src/foundry/roster.ts";
 import {
@@ -434,5 +436,94 @@ describe("onStaffDeparted", () => {
     expect(s.a.deleted).toBe(false);
     expect(lost.deleted).toBe(false);
     expect(self.deleted).toBe(false);
+  });
+});
+
+describe("the War Room's army in the roster", () => {
+  async function withArmy() {
+    const s = setUp();
+    const army = staff(s.world, s.character, "Hero's army", "army");
+    const warRoom = s.character.addItem({
+      name: "War Room",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "warRoom" },
+        hirelings: { value: [], max: 10 },
+      },
+    });
+    await warRoom.setFlag(M, "army", {
+      actorId: army.id,
+      guards: 200,
+      horses: 0,
+    });
+    // The same object: the deps read `gm` and `gmOnline` from it.
+    return Object.assign(s, { army, warRoom });
+  }
+
+  it("is read with its headcount and daily upkeep, and isn't lost staff", async () => {
+    const s = await withArmy();
+
+    const roster = readRoster(s.character, s.deps);
+
+    expect(roster.armies).toEqual([
+      {
+        roomId: s.warRoom.id,
+        name: "Hero's army",
+        guards: 200,
+        horses: 0,
+        upkeepGp: 200,
+      },
+    ]);
+    expect(roster.unplaced).not.toContain(s.army.uuid);
+  });
+
+  it("is disbanded by its owner: the flag goes, the actor is marked for the GM", async () => {
+    const s = await withArmy();
+
+    expect(await disbandArmy(s.character, s.warRoom.id, s.deps)).toBe(
+      "dismissed",
+    );
+
+    expect(s.warRoom.getFlag(M, "army")).toBeUndefined();
+    expect(s.army.getFlag(M, "status")).toBe("departed");
+  });
+
+  it("can't be disbanded twice, or without a GM online", async () => {
+    const s = await withArmy();
+    s.gmOnline = false;
+    expect(await disbandArmy(s.character, s.warRoom.id, s.deps)).toBe("no-gm");
+    s.gmOnline = true;
+    await disbandArmy(s.character, s.warRoom.id, s.deps);
+    expect(await disbandArmy(s.character, s.warRoom.id, s.deps)).toBe("gone");
+  });
+
+  it("takes losses from the GM only, never more horses than guards", async () => {
+    // Arrange: a mounted army
+    const s = await withArmy();
+    await s.warRoom.setFlag(M, "army", {
+      actorId: s.army.id,
+      guards: 40,
+      horses: 40,
+    });
+
+    // Act and assert
+    expect(await setArmyHeadcount(s.character, s.warRoom.id, 25, s.deps)).toBe(
+      "forbidden",
+    );
+    s.gm = true;
+    expect(await setArmyHeadcount(s.character, s.warRoom.id, 25, s.deps)).toBe(
+      "moved",
+    );
+    expect(s.warRoom.getFlag(M, "army")).toEqual({
+      actorId: s.army.id,
+      guards: 25,
+      horses: 25,
+    });
+    expect(await setArmyHeadcount(s.character, s.warRoom.id, 0, s.deps)).toBe(
+      "gone",
+    );
+    expect(await setArmyHeadcount(s.character, s.warRoom.id, 1.5, s.deps)).toBe(
+      "gone",
+    );
   });
 });

@@ -3,12 +3,15 @@ import {
   hirelingName,
   missingHirelings,
   recruitedDefenders,
+  staffingTarget,
 } from "../domain/staff.ts";
+import { WAR_ROOM } from "../domain/war-room.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
-import type { StaffRole } from "./roster.ts";
 import { createSerializer } from "./serial.ts";
+import { staffData } from "./staff-data.ts";
+import { newLieutenant } from "./troops.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 const T = `${MODULE_ID}.staff`;
@@ -16,23 +19,23 @@ const NAME_PICKS = 1000;
 /** No room has more hireling slots than this; more is a mistake or a forgery. */
 const MAX_SLOTS = 12;
 
+/** A new hireling for the room; a War Room's are lieutenants. */
+function hireOne(
+  character: ActorDocument,
+  facility: FacilityItem,
+  port: FoundryPort,
+): Promise<ActorDocument> {
+  if (facility.system.type.subtype === WAR_ROOM)
+    return newLieutenant(character, port);
+  const name = port.localize(`${T}.hirelingName`, {
+    name: hirelingName(port.randomIndex(NAME_PICKS)),
+    facility: facility.name,
+  });
+  return port.createActor(staffData(character, name, "hireling"));
+}
+
 /** One staffing at a time per facility, so two never hire for the same slots. */
 const staffQueue = createSerializer();
-
-/** A new staff actor's data: named, owned and filed like the character. */
-export function staffData(
-  character: ActorDocument,
-  name: string,
-  role: StaffRole,
-): object {
-  return {
-    name,
-    type: "npc",
-    ownership: { ...character.ownership },
-    ...(character.folder ? { folder: character.folder.id } : {}),
-    flags: { [MODULE_ID]: { [FLAG.owner]: character.uuid, [FLAG.role]: role } },
-  };
-}
 
 /**
  * Fills a special facility's hireling slots with new actors, named and
@@ -49,16 +52,10 @@ export function staffFacility(
     const max = Math.min(facility.system.hirelings?.max ?? 0, MAX_SLOTS);
     const missing = missingHirelings(
       facility.system.hirelings?.value.length ?? 0,
-      max,
+      staffingTarget(facility.system.type.subtype, max),
     );
     for (let i = 0; i < missing; i++) {
-      const name = port.localize(`${T}.hirelingName`, {
-        name: hirelingName(port.randomIndex(NAME_PICKS)),
-        facility: facility.name,
-      });
-      const actor = await port.createActor(
-        staffData(character, name, "hireling"),
-      );
+      const actor = await hireOne(character, facility, port);
       // Recorded at once, so an interruption leaves no unrecorded actor.
       const value = facility.system.hirelings?.value ?? [];
       await facility.update({

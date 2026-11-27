@@ -7,7 +7,7 @@ import {
 import { readRecruitChoice } from "../domain/recruit.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
-import { staffData } from "./staff.ts";
+import { staffData } from "./staff-data.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**

@@ -6,6 +6,7 @@ import type { ApplicationBase } from "./console-window.ts";
 import type { LiveRun } from "./run-control.ts";
 import { livePort } from "./live-port.ts";
 import { escapeHtml } from "./html.ts";
+import type { AskAnswer, AskButton } from "./recruit-issue.ts";
 import type { SettingsStore } from "./settings.ts";
 import { settingsGmState, type WritableSettings } from "./gm-state.ts";
 import type { CanvasLike } from "./map-overlay.ts";
@@ -226,4 +227,53 @@ export async function liveBrowseActor(options: object): Promise<string | null> {
     ?.CompendiumBrowser;
   if (!browser) return null;
   return browser.selectOne(options);
+}
+
+interface AskButtonElement {
+  readonly form?: {
+    readonly elements: {
+      namedItem(name: string): { readonly value?: string } | null;
+    };
+  } | null;
+}
+
+interface WaitGlobals {
+  foundry?: {
+    applications?: {
+      api?: { DialogV2?: { wait(options: object): Promise<unknown> } };
+    };
+  };
+}
+
+const isAnswer = (value: unknown): value is AskAnswer =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as AskAnswer).action === "string" &&
+  typeof (value as AskAnswer).count === "number";
+
+/** Foundry's dialog with buttons: the button pressed and the count field. */
+export async function liveAsk(
+  title: string,
+  content: string,
+  buttons: readonly AskButton[],
+): Promise<AskAnswer | null> {
+  const dialog = (globalThis as WaitGlobals).foundry?.applications?.api
+    ?.DialogV2;
+  if (!dialog) return null;
+  const picked = await dialog.wait({
+    window: { title },
+    content,
+    rejectClose: false,
+    modal: true,
+    buttons: buttons.map((b, i) => ({
+      action: b.action,
+      label: b.label,
+      default: i === 0,
+      callback: (_event: unknown, button: AskButtonElement): AskAnswer => ({
+        action: b.action,
+        count: Number(button.form?.elements.namedItem("count")?.value ?? 0),
+      }),
+    })),
+  });
+  return isAnswer(picked) ? picked : null;
 }

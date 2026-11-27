@@ -317,6 +317,8 @@ export interface StartUi {
   readonly confirm?: PickDeps["confirm"];
   /** dnd5e's Compendium Browser in selection mode. */
   readonly browseActor?: PickDeps["browseActor"];
+  /** A dialog with buttons and a count, for the War Room's recruits. */
+  readonly ask?: PickDeps["ask"];
 }
 
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
@@ -334,6 +336,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
       onError: env.onError,
       confirm: ui.confirm,
       browseActor: ui.browseActor,
+      ...(ui.ask ? { ask: ui.ask } : {}),
     });
   installTurnEngine(env.hooks, turns);
   installSheetControls(env.hooks, {
