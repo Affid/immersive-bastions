@@ -40,6 +40,10 @@ export const FLAG = {
   presence: "presence",
   /** On a bastion actor: guests that change attacks. */
   guests: "guests",
+  /** On a bastion actor: the shared actor its defenders refer to. */
+  defenderActor: "defenderActor",
+  /** On a staff actor: "hireling" or "defender". */
+  role: "role",
   /** On a bastion actor: the hirelings left for neglect. */
   abandoned: "abandoned",
   /** On a scene region: the uuid of the facility it is the room of. */

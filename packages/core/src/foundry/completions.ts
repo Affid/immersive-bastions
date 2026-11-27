@@ -79,6 +79,8 @@ export interface CompletionDeps {
   readonly serial: Serializer;
   /** A new bastion turn began for this character (active GM only). */
   readonly onTurn?: (actor: ActorDocument) => Promise<void>;
+  /** A recruit order finished (it has no items or gold to deliver). */
+  readonly onRecruit?: (facility: FacilityItem) => Promise<void>;
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -179,6 +181,7 @@ async function commitPending(
       waived,
     );
   }
+  if (pending.order === "recruit") await deps.onRecruit?.(facility);
   await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
 }
 

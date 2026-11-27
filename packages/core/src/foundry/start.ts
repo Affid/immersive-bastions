@@ -28,6 +28,7 @@ import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
+import { recruitDefenders, staffFacility } from "./staff.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import {
   closeBastionTurn,
@@ -44,6 +45,7 @@ import {
   isFacility,
   type ActorDocument,
   type ChatMessageDocument,
+  type FacilityItem,
   type ItemDocument,
 } from "./types.ts";
 
@@ -122,6 +124,19 @@ async function onFacilityCreated(
   if (!isFacility(item) || character?.type !== "character") return;
   const bastion = await ensureBastionActor(character, env.port);
   await ensureRoomContainer(bastion, item);
+  if (readSettings(env.settings).autoStaff)
+    await staffFacility(character, item, env.port);
+}
+
+/** Fills every special facility's hireling slots (setting). */
+async function staffAll(
+  characters: readonly ActorDocument[],
+  env: StartEnv,
+): Promise<void> {
+  if (!readSettings(env.settings).autoStaff) return;
+  for (const character of characters)
+    for (const item of character.items.filter(isFacility))
+      await staffFacility(character, item as FacilityItem, env.port);
 }
 
 /** The active GM's work at startup: bastion actors, then interrupted work. */
@@ -132,6 +147,7 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
   await sweepPendingEvents(characters, turnDeps(env));
+  await staffAll(characters, env);
 }
 
 function categoryLookup(
@@ -175,6 +191,15 @@ export function startModule(env: StartEnv): void {
     onError: env.onError,
     serial: createSerializer(),
     onTurn: (actor) => closeBastionTurn(actor, turns),
+    onRecruit: async (facility) => {
+      const character = facility.parent;
+      if (
+        character &&
+        facility.system.type.subtype === "barrack" &&
+        payment.settings().autoStaff
+      )
+        await recruitDefenders(character, facility, env.port);
+    },
     onLocked: async (facility, batch, entry) => {
       await env.port.createChatMessage(
         lockedCardData(facility, batch, entry, env),

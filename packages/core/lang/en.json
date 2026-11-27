@@ -47,6 +47,10 @@
           "owners": "The GM and each room's owner",
           "all": "Everyone"
         }
+      },
+      "autoStaff": {
+        "name": "Hire staff automatically",
+        "hint": "Special facilities get hireling actors up to their slots, named and owned like the character, and a Barrack's recruit order adds up to four defenders."
       }
     },
     "bastion": {
@@ -192,6 +196,10 @@
         "disabled": "out of use this turn",
         "unbuilt": "not built yet"
       }
+    },
+    "staff": {
+      "hirelingName": "{name} ({facility})",
+      "defenderName": "Bastion Defender ({name})"
     }
   }
 }

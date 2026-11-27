@@ -31,6 +31,10 @@ export interface FacilitySystem {
   };
   readonly trade?: { readonly stock?: { readonly stocked?: boolean } };
   readonly building?: { readonly built?: boolean };
+  readonly hirelings?: {
+    readonly value: readonly string[];
+    readonly max: number | null;
+  };
 }
 
 export interface ItemDocument extends FlagDocument {

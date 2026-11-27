@@ -20,6 +20,7 @@ Bastion Events table and its magic item tables.
 | Turns            | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                              |
 | Events           | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                  |
 | Neglect          | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                               |
+| Staff            | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                               |
 | Rooms on the map | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
 
 ## How to use it
@@ -61,7 +62,7 @@ For macros, `game.modules.get("immersive-bastions").api.bastion` offers
   events rolled, out of commission, walls) is kept where players can't
   write it.
 - Not yet: playing through several weeks at once, the GM's turn console,
-  room state presets, managing hirelings and defenders, and the events that
+  room state presets, a roster to move staff between rooms, other recruit orders (Menagerie, War Room), and the events that
   need the owner's choice (extraordinary opportunity, request for aid).
 
 ## Inside this package

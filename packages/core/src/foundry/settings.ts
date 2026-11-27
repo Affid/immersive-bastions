@@ -17,6 +17,8 @@ export interface ModuleSettings {
   readonly eventTable: string;
   /** Who sees the rooms' labels on the map. */
   readonly overlayVisibility: OverlayVisibility;
+  /** New special facilities get hireling actors up to their slots. */
+  readonly autoStaff: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -31,10 +33,12 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   neglect: true,
   eventTable: DMG_EVENT_TABLE,
   overlayVisibility: "owners",
+  autoStaff: true,
 });
 
 const BOOLEAN_SETTINGS = [
   "enforceCaps",
+  "autoStaff",
   "autoMaintain",
   "rollOnAutoMaintain",
   "neglect",
@@ -141,6 +145,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     autoMaintain: readBoolean(store, "autoMaintain"),
     rollOnAutoMaintain: readBoolean(store, "rollOnAutoMaintain"),
     neglect: readBoolean(store, "neglect"),
+    autoStaff: readBoolean(store, "autoStaff"),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(
       store.get(MODULE_ID, "overlayVisibility"),
