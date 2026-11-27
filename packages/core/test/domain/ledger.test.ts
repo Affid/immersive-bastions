@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import {
+  addEntry,
+  createEntry,
+  openEntriesFor,
+  transition,
+  updateEntry,
+  type Ledger,
+} from "../../src/domain/ledger.ts";
+
+const entry = (overrides = {}) =>
+  createEntry({
+    id: "e1",
+    facilityId: "smithy",
+    source: "order",
+    order: "craft",
+    amountGp: 200,
+    status: "awaiting",
+    createdAt: 100,
+    ...overrides,
+  });
+
+describe("createEntry", () => {
+  it("makes a frozen entry", () => {
+    const made = entry();
+
+    expect(made).toMatchObject({ id: "e1", amountGp: 200, status: "awaiting" });
+    expect(Object.isFrozen(made)).toBe(true);
+  });
+
+  it("refuses a negative or fractional amount", () => {
+    expect(() => entry({ amountGp: -1 })).toThrow(RangeError);
+    expect(() => entry({ amountGp: 1.5 })).toThrow(RangeError);
+  });
+
+  it("only starts an entry as awaiting or locked", () => {
+    expect(() => entry({ status: "paid" })).toThrow(
+      'A ledger entry can\'t start as "paid"',
+    );
+  });
+});
+
+describe("transition", () => {
+  it("pays an awaiting entry, recording who paid and when", () => {
+    // Act
+    const paid = transition(entry(), "paid", 200, "Actor.hero");
+
+    // Assert
+    expect(paid).toMatchObject({
+      status: "paid",
+      resolvedAt: 200,
+      payerUuid: "Actor.hero",
+    });
+  });
+
+  it.each([
+    ["awaiting", "paid"],
+    ["awaiting", "waived"],
+    ["awaiting", "refunded"],
+    ["locked", "paid"],
+    ["locked", "waived"],
+    ["locked", "forfeited"],
+    ["paid", "refunded"],
+  ] as const)("allows %s to %s", (from, to) => {
+    const start =
+      from === "paid"
+        ? transition(entry(), "paid", 150, "Actor.hero")
+        : entry({ status: from });
+
+    expect(transition(start, to, 200).status).toBe(to);
+  });
+
+  it.each([
+    ["awaiting", "forfeited"],
+    ["locked", "refunded"],
+    ["waived", "paid"],
+    ["forfeited", "paid"],
+  ] as const)("refuses %s to %s", (from, to) => {
+    const start =
+      from === "waived" || from === "forfeited"
+        ? transition(entry({ status: "locked" }), from, 150)
+        : entry({ status: from });
+
+    expect(() => transition(start, to, 200)).toThrow(
+      `A ledger entry can't go from "${from}" to "${to}"`,
+    );
+  });
+
+  it("does not change the entry it was given", () => {
+    const start = entry();
+
+    transition(start, "paid", 200, "Actor.hero");
+
+    expect(start.status).toBe("awaiting");
+  });
+});
+
+describe("a ledger", () => {
+  it("adds and updates entries without changing the old ledger", () => {
+    // Arrange
+    const empty: Ledger = {};
+
+    // Act
+    const one = addEntry(empty, entry());
+    const two = updateEntry(one, "e1", (e) => transition(e, "paid", 5, "A"));
+
+    // Assert
+    expect(empty).toEqual({});
+    expect(one.e1?.status).toBe("awaiting");
+    expect(two.e1?.status).toBe("paid");
+  });
+
+  it("refuses to add an id twice or update a missing one", () => {
+    const one = addEntry({}, entry());
+
+    expect(() => addEntry(one, entry())).toThrow('Ledger entry "e1" exists');
+    expect(() => updateEntry(one, "nope", (e) => e)).toThrow(
+      'No ledger entry "nope"',
+    );
+  });
+
+  it("lists a facility's open entries, oldest first", () => {
+    // Arrange
+    let ledger: Ledger = {};
+    ledger = addEntry(ledger, entry({ id: "b", createdAt: 20 }));
+    ledger = addEntry(ledger, entry({ id: "a", createdAt: 10 }));
+    ledger = addEntry(ledger, entry({ id: "other", facilityId: "garden" }));
+    ledger = addEntry(ledger, entry({ id: "done", createdAt: 5 }));
+    ledger = updateEntry(ledger, "done", (e) => transition(e, "waived", 6));
+
+    // Act
+    const open = openEntriesFor(ledger, "smithy");
+
+    // Assert
+    expect(open.map((e) => e.id)).toEqual(["a", "b"]);
+  });
+});

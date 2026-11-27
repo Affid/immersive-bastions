@@ -1,0 +1,97 @@
+/**
+ * What a bastion owes and has paid. Entries are frozen and only change
+ * through `transition`, which allows the moves in TRANSITIONS.
+ */
+export type LedgerStatus =
+  "awaiting" | "locked" | "paid" | "waived" | "forfeited" | "refunded";
+
+export type LedgerSource = "order" | "upkeep" | "bribe" | "event";
+
+export interface LedgerEntry {
+  readonly id: string;
+  readonly facilityId: string;
+  readonly source: LedgerSource;
+  /** The bastion order, for entries that come from one. */
+  readonly order?: string;
+  readonly amountGp: number;
+  readonly status: LedgerStatus;
+  /** World time, in seconds. */
+  readonly createdAt: number;
+  readonly resolvedAt?: number;
+  readonly payerUuid?: string;
+}
+
+/** An object keyed by entry id, as stored in a document's flags. */
+export type Ledger = Readonly<Record<string, LedgerEntry>>;
+
+const STARTING: readonly LedgerStatus[] = ["awaiting", "locked"];
+
+const TRANSITIONS: Readonly<Record<LedgerStatus, readonly LedgerStatus[]>> = {
+  awaiting: ["paid", "waived", "refunded"],
+  locked: ["paid", "waived", "forfeited"],
+  paid: ["refunded"],
+  waived: [],
+  forfeited: [],
+  refunded: [],
+};
+
+const OPEN: readonly LedgerStatus[] = ["awaiting", "locked"];
+
+export function createEntry(
+  data: Omit<LedgerEntry, "resolvedAt" | "payerUuid">,
+): LedgerEntry {
+  if (!Number.isInteger(data.amountGp) || data.amountGp < 0)
+    throw new RangeError(
+      `A ledger amount must be whole gold, not ${String(data.amountGp)}`,
+    );
+  if (!STARTING.includes(data.status))
+    throw new Error(`A ledger entry can't start as "${data.status}"`);
+  return Object.freeze({ ...data });
+}
+
+export function transition(
+  entry: LedgerEntry,
+  to: LedgerStatus,
+  at: number,
+  payerUuid?: string,
+): LedgerEntry {
+  if (!TRANSITIONS[entry.status].includes(to))
+    throw new Error(
+      `A ledger entry can't go from "${entry.status}" to "${to}"`,
+    );
+  return Object.freeze({
+    ...entry,
+    status: to,
+    resolvedAt: at,
+    ...(payerUuid === undefined ? {} : { payerUuid }),
+  });
+}
+
+export function addEntry(ledger: Ledger, entry: LedgerEntry): Ledger {
+  if (ledger[entry.id]) throw new Error(`Ledger entry "${entry.id}" exists`);
+  return Object.freeze({ ...ledger, [entry.id]: entry });
+}
+
+export function updateEntry(
+  ledger: Ledger,
+  id: string,
+  change: (entry: LedgerEntry) => LedgerEntry,
+): Ledger {
+  const entry = ledger[id];
+  if (!entry) throw new Error(`No ledger entry "${id}"`);
+  return Object.freeze({ ...ledger, [id]: change(entry) });
+}
+
+export function isOpen(entry: LedgerEntry): boolean {
+  return OPEN.includes(entry.status);
+}
+
+/** A facility's entries still awaiting or locked, oldest first. */
+export function openEntriesFor(
+  ledger: Ledger,
+  facilityId: string,
+): readonly LedgerEntry[] {
+  return Object.values(ledger)
+    .filter((e) => e.facilityId === facilityId && isOpen(e))
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
