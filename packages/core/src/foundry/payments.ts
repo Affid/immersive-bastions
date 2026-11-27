@@ -106,7 +106,8 @@ export async function release(
   const facility = character.items.get(entry.facilityId);
   if (!isFacility(facility)) return;
   const paid = entry.status === "paid" || entry.status === "waived";
-  if (isAwaitingPayment(facility))
+  // Only an order's own entry unfreezes its room; a bribe doesn't.
+  if (entry.source === "order" && isAwaitingPayment(facility))
     await facility.unsetFlag(MODULE_ID, FLAG.awaitingPayment);
   // Mirror dnd5e's own flag while the paid order still runs; after it
   // completes, a stale flag would block issuing the same order again.

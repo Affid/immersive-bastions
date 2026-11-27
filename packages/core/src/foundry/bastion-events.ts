@@ -18,6 +18,9 @@ import type { ActorDocument } from "./types.ts";
 export interface EventDeps {
   readonly port: FoundryPort;
   readonly settings: () => ModuleSettings;
+  /** Whether the GM marked the bastion completely walled. */
+  readonly walled?: (bastion: ActorDocument) => boolean;
+  readonly onError?: (error: unknown) => void;
 }
 
 interface Drawn {
@@ -31,16 +34,27 @@ interface DrawableTable {
 
 const T = `${MODULE_ID}.events`;
 
-/** Draws from the configured table, or rolls a plain d100 without one. */
+/**
+ * Draws from the configured table when it is a RollTable whose result the
+ * module knows (the DMG's ids); anything else, or a failed draw, falls
+ * back to the module's own d100, so an event is never lost.
+ */
 async function drawEvent(deps: EventDeps): Promise<EventKind> {
   const uuid = deps.settings().eventTable;
-  const table = uuid
-    ? ((await deps.port.fromUuid(uuid)) as Partial<DrawableTable> | null)
-    : null;
-  if (typeof table?.draw === "function") {
-    const drawn = await table.draw({ displayChat: true });
-    const kind = eventForResult(drawn.results[0]?.id ?? "", drawn.roll.total);
-    if (kind) return kind;
+  try {
+    const found = uuid ? await deps.port.fromUuid(uuid) : null;
+    const table = found as
+      (Partial<DrawableTable> & { documentName?: unknown }) | null;
+    if (
+      table?.documentName === "RollTable" &&
+      typeof table.draw === "function"
+    ) {
+      const drawn = await table.draw({ displayChat: true });
+      const kind = eventForResult(drawn.results[0]?.id ?? "");
+      if (kind) return kind;
+    }
+  } catch (error: unknown) {
+    deps.onError?.(error);
   }
   return eventForRoll((await deps.port.roll("1d100")).total);
 }
@@ -173,7 +187,12 @@ async function eventLines(
 ): Promise<readonly string[]> {
   switch (kind) {
     case "attack":
-      return applyAttack(character, bastion, deps.port);
+      return applyAttack(
+        character,
+        bastion,
+        deps.port,
+        deps.walled?.(bastion) ?? false,
+      );
     case "lost-hirelings":
       return lostHirelings(character, deps);
     case "friendly-visitors":

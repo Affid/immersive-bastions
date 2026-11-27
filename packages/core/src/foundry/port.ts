@@ -27,4 +27,8 @@ export interface FoundryPort {
   ): Promise<{ readonly total: number; readonly dice: readonly number[] }>;
   /** A whole number from 0 to below `count`, for random picks. */
   randomIndex(count: number): number;
+  /** Real time in milliseconds, to tell repeated calls apart. */
+  now(): number;
+  /** dnd5e's configured length of a bastion turn, in days. */
+  turnDays(): number;
 }

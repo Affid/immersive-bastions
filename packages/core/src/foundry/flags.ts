@@ -40,6 +40,10 @@ export const FLAG = {
   presence: "presence",
   /** On a bastion actor: guests that change attacks. */
   guests: "guests",
+  /** On a bastion actor: the hirelings left for neglect. */
+  abandoned: "abandoned",
+  /** On a scene region: the uuid of the facility it is the room of. */
+  room: "facilityUuid",
   /** On a delivered item: what it was made from, for stacking. */
   source: "sourceUuid",
   /** On an order card: its ledger entry. */
@@ -232,6 +236,9 @@ export function readPresence(doc: FlagDocument): Presence {
   };
 }
 
+/** More mercenaries than this is a forged flag, not a story. */
+const MAX_MERCENARIES = 20;
+
 export interface Guests {
   /** Mercenaries: extra defenders that need no facility. */
   readonly mercenaries: number;
@@ -243,7 +250,7 @@ export function readGuests(doc: FlagDocument): Guests {
   const stored = flag(doc, FLAG.guests);
   if (!isRecord(stored)) return { mercenaries: 0, monster: false };
   const mercenaries = Number.isSafeInteger(stored.mercenaries)
-    ? Math.max(0, stored.mercenaries as number)
+    ? Math.min(MAX_MERCENARIES, Math.max(0, stored.mercenaries as number))
     : 0;
   return { mercenaries, monster: stored.monster === true };
 }

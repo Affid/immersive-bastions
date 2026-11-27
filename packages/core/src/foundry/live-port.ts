@@ -15,6 +15,7 @@ interface FoundryGlobals {
       format(key: string, data: Record<string, string>): string;
     };
     user: { id: string; isActiveGM: boolean };
+    settings: { get(namespace: string, key: string): unknown };
   };
   fromUuid(uuid: string): Promise<unknown>;
   fromUuidSync(uuid: string, options?: object): unknown;
@@ -24,7 +25,7 @@ interface FoundryGlobals {
   foundry: { utils: { randomID(): string } };
   Actor: { implementation: { create(data: object): Promise<unknown> } };
   Roll: new (formula: string) => {
-    evaluate(): Promise<{
+    evaluate(options?: object): Promise<{
       total: number;
       dice: readonly { results: readonly { result: number }[] }[];
     }>;
@@ -63,12 +64,23 @@ export function livePort(): FoundryPort {
     userId: () => g.game.user.id,
     randomId: () => g.foundry.utils.randomID(),
     roll: async (formula) => {
-      const rolled = await new g.Roll(formula).evaluate();
+      // Never prompt for manual dice in the middle of a turn.
+      const rolled = await new g.Roll(formula).evaluate({
+        allowInteractive: false,
+      });
       return {
         total: rolled.total,
         dice: rolled.dice.flatMap((d) => d.results.map((r) => r.result)),
       };
     },
     randomIndex: (count) => Math.floor(g.CONFIG.Dice.randomUniform() * count),
+    now: () => Date.now(),
+    turnDays: () => {
+      const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
+        { duration?: unknown } | undefined;
+      return typeof config?.duration === "number" && config.duration > 0
+        ? config.duration
+        : 7;
+    },
   };
 }

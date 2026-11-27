@@ -320,23 +320,39 @@ describe("a room awaiting payment", () => {
 });
 
 describe("a bastion turn", () => {
-  it("is counted once per world time on the bastion actor", async () => {
-    // Arrange
+  it("is counted for each real advance, even at the same world time", async () => {
+    // Arrange: manual mode, where dnd5e's Advance doesn't move world time
     const { world, character, bastion } = setup(CRAFTED);
     const storage = await ensureStorage(world, character);
 
-    // Act
+    // Act: two GM advances a minute apart, a repeat from another module
     await bastion.advanceAllFacilities(character);
+    world.clock += 500;
     await bastion.advanceAllFacilities(character);
-    world.time += 604800;
-    await bastion.advanceAllFacilities(character, { turn: true });
-    await bastion.advanceAllFacilities(character, { turn: false });
+    world.clock += 60_000;
+    await bastion.advanceAllFacilities(character);
 
     // Assert
-    expect(storage.getFlag(M, "turn")).toEqual({
-      index: 2,
-      lastTurnAt: 1000 + 604800,
-    });
+    expect(storage.getFlag(M, "turn")).toMatchObject({ index: 2 });
+  });
+
+  it("isn't counted for daily progress or a single calendar day", async () => {
+    const { world, character, bastion } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+
+    await bastion.advanceAllFacilities(character, { turn: false });
+    await bastion.advanceAllFacilities(character, { duration: 1 });
+
+    expect(storage.getFlag(M, "turn")).toBeUndefined();
+  });
+
+  it("is counted for the calendar's turn button, which passes no days", async () => {
+    const { world, character, bastion } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+
+    await bastion.advanceAllFacilities(character, { duration: 0 });
+
+    expect(storage.getFlag(M, "turn")).toMatchObject({ index: 1 });
   });
 
   it("is counted only by the active GM", async () => {

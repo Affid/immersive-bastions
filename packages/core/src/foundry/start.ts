@@ -20,15 +20,19 @@ import {
   type HookBus,
 } from "./completions.ts";
 import { rollBastionEvent } from "./bastion-events.ts";
+import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks } from "./orders.ts";
+import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
-import { createSerializer } from "./serial.ts";
+import type { GmStateStore } from "./gm-state.ts";
+import { createSerializer, type Serializer } from "./serial.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
+  sweepPendingEvents,
   type TurnDeps,
 } from "./turn-engine.ts";
 import {
@@ -55,6 +59,13 @@ export interface StartEnv {
   readonly rerender: (message: ChatMessageDocument) => void;
   /** The DMG module's tables compendium, when installed. */
   readonly dmgTables: () => Promise<readonly TableData[]>;
+  readonly canvas: OverlayDeps["canvas"];
+  readonly pixi: OverlayDeps["pixi"];
+  /** What only the GM decides about each bastion (a world setting). */
+  readonly gmState: GmStateStore;
+  readonly canUserManage: (userId: string, character: ActorDocument) => boolean;
+  /** The character's owners and the GMs, for whispers. */
+  readonly recipients: (character: ActorDocument) => readonly string[];
   readonly onError: (error: unknown) => void;
 }
 
@@ -69,6 +80,9 @@ function paymentDeps(env: StartEnv): PaymentDeps {
   };
 }
 
+/** One queue per bastion for its turn work, shared by every caller. */
+const turnQueue: Serializer = createSerializer();
+
 /** The turn engine's dependencies; also behind the module's api. */
 export function turnDeps(env: StartEnv): TurnDeps {
   const settings = () => readSettings(env.settings);
@@ -77,7 +91,18 @@ export function turnDeps(env: StartEnv): TurnDeps {
     settings,
     onError: env.onError,
     rollEvent: (character) =>
-      rollBastionEvent(character, { port: env.port, settings }),
+      rollBastionEvent(character, {
+        port: env.port,
+        settings,
+        walled: (bastion) => env.gmState.get(bastion.id).walled,
+        onError: env.onError,
+      }),
+    gm: env.gmState,
+    serial: turnQueue,
+    isGM: env.isGM,
+    canManage: (character) => env.isGM() || env.isOwner(character),
+    canUserManage: env.canUserManage,
+    recipients: env.recipients,
   };
 }
 
@@ -106,6 +131,7 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     await ensureBastionActor(character, env.port);
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
+  await sweepPendingEvents(characters, turnDeps(env));
 }
 
 function categoryLookup(
@@ -162,6 +188,20 @@ export function startModule(env: StartEnv): void {
     ...turns,
     isGM: env.isGM,
     canManage: payment.canManage,
+  });
+  installRegionBinding(env.hooks, {
+    port: env.port,
+    isGM: env.isGM,
+    onError: env.onError,
+  });
+  installMapOverlay(env.hooks, {
+    port: env.port,
+    visibility: () => payment.settings().overlayVisibility,
+    isGM: env.isGM,
+    isOwner: env.isOwner,
+    canvas: env.canvas,
+    pixi: env.pixi,
+    onError: env.onError,
   });
   listenForDocuments(env);
   if (env.port.isActiveGM()) setUp(env, completion).catch(env.onError);

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
   startEarly,
   startModule,
@@ -34,6 +35,11 @@ function env(world = fakeWorld()) {
     isOwner: () => false,
     rerender: vi.fn(),
     dmgTables: () => Promise.resolve([]),
+    canvas: () => undefined,
+    pixi: () => undefined,
+    gmState: memoryGmState(),
+    canUserManage: () => true,
+    recipients: () => [],
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {

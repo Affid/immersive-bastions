@@ -38,6 +38,15 @@
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
+      },
+      "overlayVisibility": {
+        "name": "Rooms on the map",
+        "hint": "Who sees the labels on scene regions linked to facilities: what each room is doing, how far along, and what holds it up.",
+        "choices": {
+          "gm": "The GM only",
+          "owners": "The GM and each room's owner",
+          "all": "Everyone"
+        }
       }
     },
     "bastion": {
@@ -103,7 +112,10 @@
         "maintained": "The Maintain order is issued for this turn.",
         "orders-given": "Orders were already given this turn, so Maintain can't be issued.",
         "no-bastion": "This character's bastion isn't set up yet.",
-        "no-character": "No such character."
+        "no-character": "No such character.",
+        "forbidden": "Only the owner or a GM can do this.",
+        "away": "The owner is away and can't reach the hirelings; the bastion maintains itself anyway.",
+        "out-of-commission": "The owner is out of commission."
       }
     },
     "panel": {
@@ -116,7 +128,8 @@
       "maintain": "Maintain this turn",
       "away": "Away from the bastion",
       "canCommunicate": "Can reach the hirelings by magic",
-      "outOfCommission": "Out of commission (GM)"
+      "outOfCommission": "Out of commission (GM)",
+      "walled": "Completely walled (GM): attacks roll 2 fewer dice"
     },
     "events": {
       "names": {
@@ -165,6 +178,19 @@
         "extraordinary-opportunity": "An extraordinary opportunity: the owner may pay 500 gp to take it, and the GM then rolls another event. Declining costs nothing.",
         "magical-discovery": "The hirelings discover an Uncommon potion or scroll of the owner's choice, at no cost. The GM adds it.",
         "request-for-aid": "Someone asks for help. The owner may send defenders: roll 1d6 each; 10 or more solves it for a 1d6 x 100 gp reward, less halves the reward and one defender dies."
+      }
+    },
+    "rooms": {
+      "label": "Bastion room",
+      "hint": "Link this region to a facility: the map then shows what the room is doing, and clicking its label opens its storage.",
+      "none": "Not a bastion room",
+      "status": {
+        "working": "{order}, {days} day(s) left",
+        "idle": "idle",
+        "awaiting": "waits for payment",
+        "locked": "finished work waits for payment",
+        "disabled": "out of use this turn",
+        "unbuilt": "not built yet"
       }
     }
   }

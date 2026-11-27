@@ -189,6 +189,8 @@ export interface FakeWorld {
   /** Dice the next rolls show, one list per roll; empty rolls all 1s. */
   readonly rolls: number[][];
   time: number;
+  /** Real time in ms, for telling repeated calls apart. */
+  clock: number;
   gm: boolean;
 }
 
@@ -201,6 +203,7 @@ export function fakeWorld(): FakeWorld {
     messages: [],
     rolls: [],
     time: 1000,
+    clock: 0,
     gm: true,
     port: undefined as unknown as FoundryPort,
   };
@@ -233,6 +236,8 @@ export function fakeWorld(): FakeWorld {
       return Promise.resolve({ total, dice });
     },
     randomIndex: () => 0,
+    now: () => world.clock,
+    turnDays: () => 7,
   };
   return Object.assign(world, { port });
 }

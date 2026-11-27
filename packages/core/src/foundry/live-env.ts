@@ -2,6 +2,8 @@ import type { TableData } from "./categories.ts";
 import type { BastionApi, HookBus } from "./completions.ts";
 import { livePort } from "./live-port.ts";
 import type { SettingsStore } from "./settings.ts";
+import { settingsGmState, type WritableSettings } from "./gm-state.ts";
+import type { CanvasLike } from "./map-overlay.ts";
 import type { StartEnv } from "./start.ts";
 import type { ActorDocument, ChatMessageDocument } from "./types.ts";
 
@@ -37,12 +39,35 @@ interface TableDocument {
   };
 }
 
+interface LiveUser {
+  readonly id: string;
+  readonly isGM: boolean;
+}
+
+type PermissionActor = ActorDocument & {
+  testUserPermission?(user: LiveUser, level: string): boolean;
+};
+
+const ownsOrIsGM = (
+  user: LiveUser | undefined,
+  actor: ActorDocument,
+): boolean =>
+  user !== undefined &&
+  (user.isGM ||
+    (actor as PermissionActor).testUserPermission?.(user, "OWNER") === true);
+
 interface LiveGlobals {
   Hooks: HookBus;
+  canvas?: CanvasLike;
+  PIXI?: unknown;
   ui: { chat?: { updateMessage?(message: ChatMessageDocument): unknown } };
   dnd5e: { bastion: BastionApi };
   game: {
-    settings: SettingsStore;
+    settings: SettingsStore & WritableSettings;
+    users: {
+      get(id: string): LiveUser | undefined;
+      filter(test: (u: LiveUser) => boolean): LiveUser[];
+    };
     messages: { contents: readonly ChatMessageDocument[] };
     user: { isGM: boolean };
     packs: {
@@ -77,6 +102,13 @@ export function liveStartEnv(onError: (error: unknown) => void): StartEnv {
     isOwner: (actor) =>
       (actor as ActorDocument & { isOwner?: boolean }).isOwner === true,
     dmgTables: () => dmgTables(g),
+    canvas: () => g.canvas,
+    gmState: settingsGmState(g.game.settings),
+    canUserManage: (userId, actor) =>
+      ownsOrIsGM(g.game.users.get(userId), actor),
+    recipients: (actor) =>
+      g.game.users.filter((u) => ownsOrIsGM(u, actor)).map((u) => u.id),
+    pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,
     onError,
   };
 }

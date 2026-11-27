@@ -1,0 +1,98 @@
+import { roomState, type RoomState } from "../domain/room-state.ts";
+import { flag, FLAG, isAwaitingPayment, readLockedBatch } from "./flags.ts";
+import type { FoundryPort } from "./port.ts";
+import {
+  isFacility,
+  type ActorDocument,
+  type FacilityItem,
+  type FlagDocument,
+  type ItemDocument,
+} from "./types.ts";
+
+/** Who sees the rooms on the map (setting). */
+export type OverlayVisibility = "gm" | "owners" | "all";
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A scene region, as far as rooms need it. */
+export interface RegionDocument extends FlagDocument {
+  /** The region on the canvas, when the scene is drawn. */
+  readonly object?: { readonly center?: Point } | null;
+}
+
+export interface SceneDocument {
+  readonly id: string;
+  readonly uuid: string;
+  readonly regions: { readonly contents: readonly RegionDocument[] };
+}
+
+export interface RoomModel {
+  readonly regionId: string;
+  readonly facilityUuid: string;
+  readonly facilityName: string;
+  readonly ownerName: string;
+  readonly state: RoomState;
+  readonly visible: boolean;
+  readonly center?: Point;
+}
+
+export interface RoomDeps {
+  readonly port: FoundryPort;
+  readonly visibility: () => OverlayVisibility;
+  readonly isGM: () => boolean;
+  readonly isOwner: (actor: ActorDocument) => boolean;
+}
+
+export function facilityOfRegion(
+  region: FlagDocument,
+  port: FoundryPort,
+): FacilityItem | undefined {
+  const uuid = flag(region, FLAG.room);
+  if (typeof uuid !== "string") return undefined;
+  const found = port.fromUuidSync(uuid) as ItemDocument | undefined;
+  return isFacility(found) ? found : undefined;
+}
+
+export function facilityRoomState(facility: FacilityItem): RoomState {
+  return roomState({
+    built: facility.system.building?.built ?? true,
+    disabled: facility.system.disabled,
+    awaitingPayment: isAwaitingPayment(facility),
+    lockedResults: readLockedBatch(facility) !== undefined,
+    progress: facility.system.progress,
+  });
+}
+
+function canSee(character: ActorDocument | null, deps: RoomDeps): boolean {
+  const visibility = deps.visibility();
+  if (visibility === "all" || deps.isGM()) return true;
+  return (
+    visibility === "owners" && character !== null && deps.isOwner(character)
+  );
+}
+
+/** The rooms of a scene: each region bound to a facility, and its state. */
+export function roomModels(
+  scene: SceneDocument,
+  deps: RoomDeps,
+): readonly RoomModel[] {
+  return scene.regions.contents.flatMap((region) => {
+    const facility = facilityOfRegion(region, deps.port);
+    if (!facility) return [];
+    const center = region.object?.center;
+    return [
+      {
+        regionId: region.id,
+        facilityUuid: facility.uuid,
+        facilityName: facility.name,
+        ownerName: facility.parent?.name ?? "",
+        state: facilityRoomState(facility),
+        visible: canSee(facility.parent, deps),
+        ...(center ? { center: { x: center.x, y: center.y } } : {}),
+      },
+    ];
+  });
+}

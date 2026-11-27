@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import type { DeliveryTarget } from "../domain/completion.ts";
 import type { PaymentTiming } from "../domain/payment.ts";
+import type { OverlayVisibility } from "./rooms.ts";
 
 export interface ModuleSettings {
   readonly paymentTiming: PaymentTiming;
@@ -14,6 +15,8 @@ export interface ModuleSettings {
   readonly neglect: boolean;
   /** The Bastion Events table's uuid; empty rolls a plain d100. */
   readonly eventTable: string;
+  /** Who sees the rooms' labels on the map. */
+  readonly overlayVisibility: OverlayVisibility;
 }
 
 export const DMG_EVENT_TABLE =
@@ -27,6 +30,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   rollOnAutoMaintain: true,
   neglect: true,
   eventTable: DMG_EVENT_TABLE,
+  overlayVisibility: "owners",
 });
 
 const BOOLEAN_SETTINGS = [
@@ -46,6 +50,7 @@ const T = `${MODULE_ID}.settings`;
 const CHOICES = {
   paymentTiming: ["issue", "completion", "gm"],
   deliveryTarget: ["bastion", "owner", "chat"],
+  overlayVisibility: ["gm", "owners", "all"],
 } as const;
 
 function choices(key: keyof typeof CHOICES): Record<string, string> {
@@ -56,7 +61,11 @@ function choices(key: keyof typeof CHOICES): Record<string, string> {
 
 /** Registers the world settings; called at `init`. */
 export function registerSettings(store: SettingsStore): void {
-  for (const key of ["paymentTiming", "deliveryTarget"] as const)
+  for (const key of [
+    "paymentTiming",
+    "deliveryTarget",
+    "overlayVisibility",
+  ] as const)
     store.register(MODULE_ID, key, {
       name: `${T}.${key}.name`,
       hint: `${T}.${key}.hint`,
@@ -66,6 +75,12 @@ export function registerSettings(store: SettingsStore): void {
       choices: choices(key),
       default: DEFAULT_SETTINGS[key],
     });
+  store.register(MODULE_ID, "bastionState", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+  });
   store.register(MODULE_ID, "categoryOverrides", {
     scope: "world",
     config: false,
@@ -127,6 +142,11 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     rollOnAutoMaintain: readBoolean(store, "rollOnAutoMaintain"),
     neglect: readBoolean(store, "neglect"),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
+    overlayVisibility: oneOf(
+      store.get(MODULE_ID, "overlayVisibility"),
+      CHOICES.overlayVisibility,
+      DEFAULT_SETTINGS.overlayVisibility,
+    ),
   };
 }
 

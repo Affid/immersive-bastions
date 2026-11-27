@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createActions } from "../../src/foundry/actions.ts";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { createSerializer } from "../../src/foundry/serial.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
@@ -15,6 +17,12 @@ async function setup(gm = true) {
     onError: vi.fn(),
     rollEvent: vi.fn(() => Promise.resolve()),
     isGM: () => gm,
+    isOwner: () => true,
+    gm: memoryGmState(),
+    serial: createSerializer(),
+    canManage: () => true,
+    canUserManage: () => true,
+    recipients: () => [],
   }));
   return { world, character, actions };
 }

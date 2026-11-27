@@ -24,11 +24,47 @@ interface DefenderSlot {
 }
 
 function defenderSlots(facilities: readonly FacilityItem[]): DefenderSlot[] {
-  return facilities.flatMap((facility) =>
-    (facility.system.defenders?.value ?? []).map((_uuid, index) => ({
-      facility,
-      index,
-    })),
+  // As dnd5e counts them: only facilities that house defenders.
+  return facilities
+    .filter((facility) => (facility.system.defenders?.max ?? 0) > 0)
+    .flatMap((facility) =>
+      (facility.system.defenders?.value ?? []).map((_uuid, index) => ({
+        facility,
+        index,
+      })),
+    );
+}
+
+/**
+ * Picks `deaths` victims at random among the room defenders and the
+ * mercenaries; returns which slots died and how many mercenaries did.
+ */
+function pickVictims(
+  slots: readonly DefenderSlot[],
+  mercenaries: number,
+  deaths: number,
+  port: FoundryPort,
+): {
+  readonly dead: readonly DefenderSlot[];
+  readonly mercenariesLost: number;
+} {
+  return Array.from({ length: deaths }).reduce<{
+    readonly alive: readonly DefenderSlot[];
+    readonly dead: readonly DefenderSlot[];
+    readonly mercenariesLost: number;
+  }>(
+    (acc) => {
+      const mercenariesLeft = mercenaries - acc.mercenariesLost;
+      const pick = port.randomIndex(acc.alive.length + mercenariesLeft);
+      const slot = acc.alive[pick];
+      if (!slot) return { ...acc, mercenariesLost: acc.mercenariesLost + 1 };
+      return {
+        alive: acc.alive.filter((_s, i) => i !== pick),
+        dead: [...acc.dead, slot],
+        mercenariesLost: acc.mercenariesLost,
+      };
+    },
+    { alive: slots, dead: [], mercenariesLost: 0 },
   );
 }
 
@@ -39,29 +75,23 @@ async function removeDefenders(
   deaths: number,
   port: FoundryPort,
 ): Promise<number> {
-  const remaining = [...slots];
-  const removed = new Map<FacilityItem, Set<number>>();
-  let mercenariesLeft = mercenaries;
-  for (let i = 0; i < deaths; i++) {
-    const pick = port.randomIndex(remaining.length + mercenariesLeft);
-    const slot = remaining[pick];
-    if (!slot) {
-      mercenariesLeft -= 1;
-      continue;
-    }
-    remaining.splice(pick, 1);
-    removed.set(
-      slot.facility,
-      (removed.get(slot.facility) ?? new Set()).add(slot.index),
+  const { dead, mercenariesLost } = pickVictims(
+    slots,
+    mercenaries,
+    deaths,
+    port,
+  );
+  const facilities = [...new Set(dead.map((d) => d.facility))];
+  for (const facility of facilities) {
+    const gone = new Set(
+      dead.filter((d) => d.facility === facility).map((d) => d.index),
     );
-  }
-  for (const [facility, indexes] of removed) {
     const value = (facility.system.defenders?.value ?? []).filter(
-      (_u, i) => !indexes.has(i),
+      (_u, i) => !gone.has(i),
     );
     await facility.update({ "system.defenders.value": value });
   }
-  return mercenariesLeft;
+  return mercenaries - mercenariesLost;
 }
 
 async function shutDownOne(
@@ -147,13 +177,14 @@ export async function applyAttack(
   character: ActorDocument,
   bastion: ActorDocument,
   port: FoundryPort,
+  walled = false,
 ): Promise<readonly string[]> {
   const facilities = specialFacilities(character);
   const guests = readGuests(bastion);
   const armory = stockedArmory(facilities);
   const defences: AttackDefences = {
     armoryStocked: armory !== undefined,
-    wallsComplete: false,
+    wallsComplete: walled,
     diceReduction: 0,
     guestMonster: guests.monster,
   };

@@ -40,6 +40,7 @@ describe("rollBastionEvent", () => {
   it("draws from the configured table and reads its result", async () => {
     const { world, character } = await setup();
     world.documents.set("RollTable.events", {
+      documentName: "RollTable",
       draw: () =>
         Promise.resolve({
           roll: { total: 99 },
@@ -54,6 +55,74 @@ describe("rollBastionEvent", () => {
     });
 
     expect(kind).toBe("attack");
+  });
+
+  it("falls back to its own d100 for a table it doesn't know, or one that fails", async () => {
+    // Arrange: a custom table with unknown results, then a broken one
+    const { world, character } = await setup();
+    const settings = () => ({
+      ...DEFAULT_SETTINGS,
+      eventTable: "RollTable.custom",
+    });
+    world.documents.set("RollTable.custom", {
+      documentName: "RollTable",
+      draw: () =>
+        Promise.resolve({
+          roll: { total: 3 },
+          results: [{ id: "custom0000000001" }],
+        }),
+    });
+    world.rolls.push([66], [1]);
+
+    // Act
+    const unknown = await rollBastionEvent(character, {
+      port: world.port,
+      settings,
+    });
+    world.documents.set("RollTable.custom", {
+      documentName: "RollTable",
+      draw: () => Promise.reject(new Error("broken")),
+    });
+    world.rolls.push([10]);
+    const broken = await rollBastionEvent(character, {
+      port: world.port,
+      settings,
+    });
+
+    // Assert: the module's d100 said visitors (66), then all is well (10)
+    expect(unknown).toBe("friendly-visitors");
+    expect(broken).toBe("all-is-well");
+  });
+
+  it("ignores a document that isn't a RollTable", async () => {
+    const { world, character } = await setup();
+    world.documents.set("Cards.deck", {
+      documentName: "Cards",
+      draw: () => Promise.resolve({}),
+    });
+    world.rolls.push([10]);
+
+    const kind = await rollBastionEvent(character, {
+      port: world.port,
+      settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "Cards.deck" }),
+    });
+
+    expect(kind).toBe("all-is-well");
+  });
+
+  it("rolls two fewer dice against a walled bastion", async () => {
+    const { world, character, facility } = await setup();
+    world.rolls.push([52], [1, 1, 1, 1]);
+
+    await rollBastionEvent(character, {
+      port: world.port,
+      settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+      walled: () => true,
+    });
+
+    // Two defenders, four dice of 1: both die
+    expect(facility.system.defenders).toMatchObject({ value: [] });
+    expect(card(world).content).toContain("4d6");
   });
 
   it("applies an attack: a defender lost for each 1", async () => {

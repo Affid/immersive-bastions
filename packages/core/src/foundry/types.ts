@@ -30,6 +30,7 @@ export interface FacilitySystem {
     readonly max: number | null;
   };
   readonly trade?: { readonly stock?: { readonly stocked?: boolean } };
+  readonly building?: { readonly built?: boolean };
 }
 
 export interface ItemDocument extends FlagDocument {

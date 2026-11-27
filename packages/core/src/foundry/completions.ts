@@ -10,7 +10,12 @@ import {
   transition,
   type LedgerEntry,
 } from "../domain/ledger.ts";
-import { recordTurn } from "../domain/turns.ts";
+import {
+  isRepeat,
+  isTurnBoundary,
+  nextTurn,
+  type LastBoundary,
+} from "../domain/turns.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { deliver } from "./delivery.ts";
 import {
@@ -226,9 +231,11 @@ async function recordActorTurn(
 ): Promise<void> {
   const bastion = findBastionActor(actor, deps.port);
   if (!bastion) return;
-  const { state, isNew } = recordTurn(readTurn(bastion), deps.port.worldTime());
-  if (!isNew) return;
-  await bastion.setFlag(MODULE_ID, FLAG.turn, state);
+  await bastion.setFlag(
+    MODULE_ID,
+    FLAG.turn,
+    nextTurn(readTurn(bastion), deps.port.worldTime()),
+  );
   await deps.onTurn?.(actor);
 }
 
@@ -281,13 +288,22 @@ function wrapAdvanceTurn(
 }
 
 function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
+  const last = new Map<string, LastBoundary>();
   wrapMethod(
     bastion,
     "advanceAllFacilities",
     async (original, actor, options) => {
       const result = await original(actor, options);
-      if (options?.turn !== false && deps.port.isActiveGM())
-        await recordActorTurn(actor, deps).catch(deps.onError);
+      if (
+        !deps.port.isActiveGM() ||
+        !isTurnBoundary(options ?? {}, deps.port.turnDays())
+      )
+        return result;
+      const worldTime = deps.port.worldTime();
+      const at = deps.port.now();
+      if (isRepeat(last.get(actor.uuid), worldTime, at)) return result;
+      last.set(actor.uuid, { worldTime, at });
+      await recordActorTurn(actor, deps).catch(deps.onError);
       return result;
     },
   );

@@ -25,6 +25,8 @@ describe("registerSettings", () => {
     expect(keys).toEqual([
       "immersive-bastions.paymentTiming",
       "immersive-bastions.deliveryTarget",
+      "immersive-bastions.overlayVisibility",
+      "immersive-bastions.bastionState",
       "immersive-bastions.categoryOverrides",
       "immersive-bastions.enforceCaps",
       "immersive-bastions.autoMaintain",

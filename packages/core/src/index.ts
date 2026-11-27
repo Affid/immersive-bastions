@@ -15,7 +15,11 @@ Hooks.once("init", () => {
     game,
     hooks: Hooks,
     onError: logError,
-    actions: createActions(() => ({ ...turnDeps(env), isGM: env.isGM })),
+    actions: createActions(() => ({
+      ...turnDeps(env),
+      isGM: env.isGM,
+      isOwner: env.isOwner,
+    })),
     onReady: () => {
       startModule(env);
     },

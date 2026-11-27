@@ -1,32 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { recordTurn, START_TURN } from "../../src/domain/turns.ts";
+import {
+  isRepeat,
+  isTurnBoundary,
+  nextTurn,
+  START_TURN,
+} from "../../src/domain/turns.ts";
 
-describe("recordTurn", () => {
-  it("counts the first turn", () => {
-    const { state, isNew } = recordTurn(START_TURN, 1000);
+describe("nextTurn", () => {
+  it("counts a turn and remembers its world time", () => {
+    expect(nextTurn(START_TURN, 1000)).toEqual({ index: 1, lastTurnAt: 1000 });
+  });
+});
 
-    expect(isNew).toBe(true);
-    expect(state).toEqual({ index: 1, lastTurnAt: 1000 });
+describe("isTurnBoundary", () => {
+  it.each([
+    [{}, true],
+    [{ duration: 7 }, true],
+    [{ duration: 14 }, true],
+    [{ duration: 0 }, true],
+    [{ duration: 1 }, false],
+    [{ turn: false }, false],
+    [{ turn: false, duration: 7 }, false],
+  ])("reads %o as a turn: %s", (call, expected) => {
+    expect(isTurnBoundary(call, 7)).toBe(expected);
+  });
+});
+
+describe("isRepeat", () => {
+  it("treats a second call at the same world time within moments as a repeat", () => {
+    expect(isRepeat({ worldTime: 5, at: 1000 }, 5, 1500)).toBe(true);
   });
 
-  it("ignores a second call at the same world time", () => {
-    // Arrange: several modules advance the same turn
-    const first = recordTurn(START_TURN, 1000).state;
-
-    // Act
-    const again = recordTurn(first, 1000);
-
-    // Assert
-    expect(again.isNew).toBe(false);
-    expect(again.state).toBe(first);
+  it("counts a later advance at the same world time, as in manual mode", () => {
+    expect(isRepeat({ worldTime: 5, at: 1000 }, 5, 4000)).toBe(false);
   });
 
-  it("counts a later turn", () => {
-    const first = recordTurn(START_TURN, 1000).state;
-
-    expect(recordTurn(first, 1000 + 604800).state).toEqual({
-      index: 2,
-      lastTurnAt: 605800,
-    });
+  it("counts an advance at another world time, and the first one", () => {
+    expect(isRepeat({ worldTime: 5, at: 1000 }, 6, 1100)).toBe(false);
+    expect(isRepeat(undefined, 5, 0)).toBe(false);
   });
 });

@@ -336,3 +336,35 @@ describe("paying safely", () => {
     });
   });
 });
+
+describe("a bribe", () => {
+  it("doesn't unfreeze a room waiting for its own order's payment", async () => {
+    // Arrange: the room waits for e1 (its order); a bribe entry on the same room
+    const { character, facility, bastion, deps } = await setup("awaiting", {
+      hero: 1000,
+      purse: 0,
+    });
+    await facility.setFlag(M, "awaitingPayment", true);
+    await bastion.setFlag(
+      M,
+      "ledger.b1",
+      createEntry({
+        id: "b1",
+        facilityId: facility.id,
+        source: "bribe",
+        amountGp: 100,
+        status: "awaiting",
+        createdAt: 2,
+      }),
+    );
+
+    // Act
+    await payEntry(character, "b1", deps);
+
+    // Assert
+    expect(facility.getFlag(M, "awaitingPayment")).toBe(true);
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
+      status: "awaiting",
+    });
+  });
+});

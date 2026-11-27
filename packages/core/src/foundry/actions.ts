@@ -1,6 +1,7 @@
 import type { EventKind } from "../domain/events.ts";
 import type { Presence } from "../domain/turn-mode.ts";
 import { rollBastionEvent } from "./bastion-events.ts";
+import { roomModels, type RoomModel, type SceneDocument } from "./rooms.ts";
 import {
   maintain,
   setPresence,
@@ -13,13 +14,19 @@ import type { ActorDocument } from "./types.ts";
 export interface BastionActions {
   /** The character issues Maintain for this turn. */
   maintain(characterUuid: string): Promise<MaintainOutcome | "no-character">;
-  setPresence(characterUuid: string, presence: Presence): Promise<boolean>;
+  /** Owner or GM; out of commission is the GM's alone. */
+  setPresence(
+    characterUuid: string,
+    presence: Partial<Presence>,
+  ): Promise<boolean>;
   /** GM only: rolls the character's Bastion Events now. */
   rollEvent(characterUuid: string): Promise<EventKind | undefined>;
+  /** The rooms of a scene and what each shows, as the map overlay does. */
+  rooms(sceneUuid: string): readonly RoomModel[];
 }
 
 export interface ActionDeps extends TurnDeps {
-  readonly isGM: () => boolean;
+  readonly isOwner: (actor: ActorDocument) => boolean;
 }
 
 function characterFrom(
@@ -36,9 +43,9 @@ export function createActions(deps: () => ActionDeps): BastionActions {
       const character = characterFrom(uuid, deps());
       return character ? maintain(character, deps()) : "no-character";
     },
-    setPresence: async (uuid: string, presence: Presence) => {
+    setPresence: async (uuid: string, presence: Partial<Presence>) => {
       const character = characterFrom(uuid, deps());
-      return character ? setPresence(character, presence, deps().port) : false;
+      return character ? setPresence(character, presence, deps()) : false;
     },
     rollEvent: async (uuid: string) => {
       const d = deps();
@@ -47,6 +54,17 @@ export function createActions(deps: () => ActionDeps): BastionActions {
       return rollBastionEvent(character, {
         port: d.port,
         settings: d.settings,
+      });
+    },
+    rooms: (sceneUuid: string) => {
+      const d = deps();
+      const scene = d.port.fromUuidSync(sceneUuid) as SceneDocument | undefined;
+      if (!scene?.regions) return [];
+      return roomModels(scene, {
+        port: d.port,
+        visibility: () => d.settings().overlayVisibility,
+        isGM: d.isGM,
+        isOwner: d.isOwner,
       });
     },
   });
