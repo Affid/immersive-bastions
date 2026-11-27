@@ -65,25 +65,35 @@ export async function onFacilityDeleted(
     await actor.delete?.();
 }
 
-/** The module's staff follow the character's ownership, as its bastion does. */
+/**
+ * The module's staff follow the character's ownership, as its bastion
+ * does. Each actor is updated on its own, so one failure doesn't leave
+ * the others with access the character no longer gives.
+ */
 export async function syncStaffOwnership(
   character: ActorDocument,
   staff: readonly ActorDocument[],
 ): Promise<void> {
-  for (const actor of staff) {
-    if (
-      flag(actor, FLAG.owner) !== character.uuid ||
-      typeof flag(actor, FLAG.role) !== "string"
-    )
-      continue;
-    const removed = Object.keys(actor.ownership).filter(
-      (user) => !(user in character.ownership),
-    );
-    await actor.update({
-      ownership: {
-        ...character.ownership,
-        ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
-      },
-    });
-  }
+  const mine = staff.filter(
+    (actor) =>
+      flag(actor, FLAG.owner) === character.uuid &&
+      typeof flag(actor, FLAG.role) === "string",
+  );
+  const results = await Promise.allSettled(
+    mine.map((actor) => {
+      const removed = Object.keys(actor.ownership).filter(
+        (user) => !(user in character.ownership),
+      );
+      return actor.update({
+        ownership: {
+          ...character.ownership,
+          ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
+        },
+      });
+    }),
+  );
+  const failed = results.find(
+    (r): r is PromiseRejectedResult => r.status === "rejected",
+  );
+  if (failed) throw failed.reason;
 }
