@@ -4,6 +4,7 @@ import {
   HIRELING_NAMES,
   missingHirelings,
   recruitedDefenders,
+  staffingTarget,
 } from "../../src/domain/staff.ts";
 
 describe("missingHirelings", () => {
@@ -32,5 +33,18 @@ describe("hirelingName", () => {
     expect(hirelingName(0)).toBe(HIRELING_NAMES[0]);
     expect(HIRELING_NAMES).toContain(hirelingName(1000));
     expect(HIRELING_NAMES).toContain(hirelingName(-3));
+  });
+});
+
+describe("staffingTarget", () => {
+  it("fills most rooms to their slots", () => {
+    expect(staffingTarget("smithy", 2)).toBe(2);
+    expect(staffingTarget("smithy", null)).toBe(0);
+  });
+
+  it("starts a War Room with two lieutenants, within its slots", () => {
+    expect(staffingTarget("warRoom", 10)).toBe(2);
+    expect(staffingTarget("warRoom", 1)).toBe(1);
+    expect(staffingTarget("warRoom", null)).toBe(0);
   });
 });

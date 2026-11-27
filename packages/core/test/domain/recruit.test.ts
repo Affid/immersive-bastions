@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { readRecruitChoice } from "../../src/domain/recruit.ts";
+
+const bear = {
+  kind: "creature",
+  sourceUuid: "Compendium.dnd5e.actors24.Actor.mmBrownBear00000",
+  name: "Brown Bear",
+  size: "lg",
+  cr: 1,
+};
+
+describe("readRecruitChoice", () => {
+  it("reads a creature, a lieutenant and soldiers", () => {
+    expect(readRecruitChoice(bear)).toEqual(bear);
+    expect(readRecruitChoice({ kind: "lieutenant" })).toEqual({
+      kind: "lieutenant",
+    });
+    expect(
+      readRecruitChoice({ kind: "soldiers", count: 200, mounted: false }),
+    ).toEqual({
+      kind: "soldiers",
+      count: 200,
+      mounted: false,
+    });
+  });
+
+  it("keeps only the fields it knows", () => {
+    expect(readRecruitChoice({ kind: "lieutenant", extra: 1 })).toEqual({
+      kind: "lieutenant",
+    });
+  });
+
+  it("refuses a creature with a broken field", () => {
+    expect(
+      readRecruitChoice({ ...bear, sourceUuid: "javascript:alert(1)" }),
+    ).toBeUndefined();
+    expect(
+      readRecruitChoice({ ...bear, sourceUuid: "Actor.abc" }),
+    ).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, name: "" })).toBeUndefined();
+    expect(
+      readRecruitChoice({ ...bear, name: "x".repeat(201) }),
+    ).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, size: "huge" })).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, cr: 4 })).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, cr: "1" })).toBeUndefined();
+  });
+
+  it("refuses soldiers with a broken count", () => {
+    expect(
+      readRecruitChoice({ kind: "soldiers", count: 0, mounted: false }),
+    ).toBeUndefined();
+    expect(
+      readRecruitChoice({ kind: "soldiers", count: 1001, mounted: false }),
+    ).toBeUndefined();
+    expect(
+      readRecruitChoice({ kind: "soldiers", count: 10, mounted: "yes" }),
+    ).toBeUndefined();
+  });
+
+  it("refuses anything else", () => {
+    expect(readRecruitChoice(undefined)).toBeUndefined();
+    expect(readRecruitChoice("lieutenant")).toBeUndefined();
+    expect(readRecruitChoice({ kind: "dragon" })).toBeUndefined();
+    expect(readRecruitChoice([])).toBeUndefined();
+  });
+});
