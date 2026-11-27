@@ -61,6 +61,33 @@ describe("onFacilityDeleted", () => {
     expect(bastion.items.find((i) => i.id === room.id)).toBeUndefined();
   });
 
+  it("forgets the room's week plan", async () => {
+    // Arrange
+    const { world, character, facility, bastion } = await setup();
+    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+      queue: [
+        {
+          id: "q1",
+          activityId: "dnd5eFacOrder000",
+          order: "research",
+          config: { costs: { days: 7, gold: 0 } },
+          label: "Research",
+        },
+      ],
+      repeat: [],
+    });
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(bastion.getFlag(M, `weekPlan.${facility.id}`)).toBeUndefined();
+  });
+
   it("releases the hirelings the module hired for the room", async () => {
     const { world, character, facility } = await setup();
 

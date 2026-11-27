@@ -1,0 +1,309 @@
+import { describe, expect, it, vi } from "vitest";
+import { MAX_QUEUE } from "../../src/domain/week-plan.ts";
+import {
+  orderLabel,
+  queueableActivities,
+  queueOrder,
+  type QueueDeps,
+} from "../../src/foundry/queue-order.ts";
+import { createSerializer } from "../../src/foundry/serial.ts";
+import {
+  DEFAULT_SETTINGS,
+  type ModuleSettings,
+} from "../../src/foundry/settings.ts";
+import type { FacilityItem } from "../../src/foundry/types.ts";
+import { readPlan } from "../../src/foundry/week-plan-store.ts";
+import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+
+const M = "immersive-bastions";
+
+/** dnd5e's order dialog: answers with `next`, or is closed when null. */
+class FakeDialog {
+  static next: object | null = null;
+  static failure: Error | null = null;
+  static opened = 0;
+  _prepareFooterContext(context: object): Promise<object> {
+    return Promise.resolve(context);
+  }
+  static create(_activity: unknown, config: object): Promise<object> {
+    FakeDialog.opened += 1;
+    if (FakeDialog.failure) return Promise.reject(FakeDialog.failure);
+    // dnd5e rejects with nothing when the dialog is closed.
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+    if (!FakeDialog.next) return Promise.reject();
+    return Promise.resolve({ ...config, ...FakeDialog.next });
+  }
+}
+
+function activity(id: string, order: string) {
+  return {
+    id,
+    type: "order",
+    order,
+    metadata: { usage: { dialog: FakeDialog } },
+  };
+}
+
+async function setup(settings: Partial<ModuleSettings> = {}, canManage = true) {
+  FakeDialog.next = {
+    costs: { days: 7, gold: 15 },
+    craft: { item: "Item.sword" },
+  };
+  FakeDialog.failure = null;
+  FakeDialog.opened = 0;
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world, "smithy");
+  // Set after creation: the fake clones system data, and can't clone a class.
+  facility.system.activities = new Map([
+    ["craftOrder000000", activity("craftOrder000000", "craft")],
+    ["maintain00000000", activity("maintain00000000", "maintain")],
+    [
+      "notAnOrder000000",
+      { ...activity("notAnOrder000000", "craft"), type: "utility" },
+    ],
+  ]);
+  const bastion = await ensureStorage(world, character);
+  world.documents.set("Item.sword", {
+    name: "Longsword",
+    type: "weapon",
+    system: {},
+  });
+  const deps: QueueDeps = {
+    port: world.port,
+    serial: createSerializer(),
+    canManage: () => canManage,
+    settings: () => ({ ...DEFAULT_SETTINGS, enforceCaps: false, ...settings }),
+    categoryOf: () => undefined,
+  };
+  const room = facility as unknown as FacilityItem;
+  return { world, character, facility: room, bastion, deps };
+}
+
+describe("queueableActivities", () => {
+  it("lists the room's orders that can be queued", async () => {
+    const { facility } = await setup();
+
+    expect(queueableActivities(facility)).toEqual([
+      { activityId: "craftOrder000000", order: "craft" },
+    ]);
+  });
+
+  it("lists nothing for a room without activities", () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world);
+
+    expect(queueableActivities(facility as unknown as FacilityItem)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("queueOrder", () => {
+  it("saves the dialog's choice in the room's plan, without issuing it", async () => {
+    // Arrange
+    const { character, facility, bastion, deps } = await setup();
+
+    // Act
+    const outcome = await queueOrder(
+      character,
+      facility,
+      "craftOrder000000",
+      deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("queued");
+    const queue = readPlan(bastion).plan[facility.id]?.queue;
+    expect(queue).toEqual([
+      {
+        id: expect.any(String) as string,
+        activityId: "craftOrder000000",
+        order: "craft",
+        config: { costs: { days: 7, gold: 15 }, craft: { item: "Item.sword" } },
+        label: `DND5E.FACILITY.Orders.craft.inf: Longsword`,
+      },
+    ]);
+    expect(facility.system.progress.max).toBeNull();
+  });
+
+  it("does nothing when the dialog is closed", async () => {
+    // Arrange
+    const { character, facility, bastion, deps } = await setup();
+    FakeDialog.next = null;
+
+    // Act
+    const outcome = await queueOrder(
+      character,
+      facility,
+      "craftOrder000000",
+      deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("cancelled");
+    expect(readPlan(bastion).plan).toEqual({});
+  });
+
+  it("lets a real failure through", async () => {
+    const { character, facility, deps } = await setup();
+    FakeDialog.failure = new Error("Cannot activate");
+
+    await expect(
+      queueOrder(character, facility, "craftOrder000000", deps),
+    ).rejects.toThrow("Cannot activate");
+  });
+
+  it("refuses a choice that doesn't check out", async () => {
+    const { character, facility, deps } = await setup();
+    FakeDialog.next = { costs: { days: 7, gold: -3 } };
+
+    expect(
+      await queueOrder(character, facility, "craftOrder000000", deps),
+    ).toBe("invalid");
+  });
+
+  it("checks the crafting limits before saving", async () => {
+    // Arrange: limits on, and an item they can't read
+    const { character, facility, bastion, deps, world } = await setup({
+      enforceCaps: true,
+    });
+    FakeDialog.next = {
+      costs: { days: 7, gold: 15 },
+      craft: { item: "Item.gone" },
+    };
+
+    // Act
+    const outcome = await queueOrder(
+      character,
+      facility,
+      "craftOrder000000",
+      deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("refused");
+    expect(world.notices.at(-1)?.message).toBe(`${M}.caps.unreadable`);
+    expect(readPlan(bastion).plan).toEqual({});
+  });
+
+  it.each([
+    ["maintain00000000", "a Maintain"],
+    ["notAnOrder000000", "an activity that isn't an order"],
+    ["missing000000000", "a missing activity"],
+  ])("refuses %s (%s) without opening the dialog", async (id) => {
+    const { character, facility, deps } = await setup();
+
+    expect(await queueOrder(character, facility, id, deps)).toBe(
+      "not-an-order",
+    );
+    expect(FakeDialog.opened).toBe(0);
+  });
+
+  it("refuses a full queue before opening the dialog", async () => {
+    // Arrange
+    const { character, facility, bastion, deps } = await setup();
+    const entry = {
+      activityId: "craftOrder000000",
+      order: "research",
+      config: { costs: { days: 7, gold: 0 } },
+      label: "Research",
+    };
+    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+      queue: Array.from({ length: MAX_QUEUE }, (_, i) => ({
+        ...entry,
+        id: `q${String(i)}`,
+      })),
+      repeat: [],
+    });
+
+    // Act
+    const outcome = await queueOrder(
+      character,
+      facility,
+      "craftOrder000000",
+      deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("full");
+    expect(FakeDialog.opened).toBe(0);
+  });
+
+  it("refuses someone who isn't an owner or a GM", async () => {
+    const { character, facility, deps } = await setup({}, false);
+
+    expect(
+      await queueOrder(character, facility, "craftOrder000000", deps),
+    ).toBe("forbidden");
+  });
+
+  it("says when the bastion isn't set up", async () => {
+    // Arrange
+    const { world, deps } = await setup();
+    const fresh = characterWithFacility(world);
+
+    // Act
+    const outcome = await queueOrder(
+      fresh.character,
+      fresh.facility as unknown as FacilityItem,
+      "craftOrder000000",
+      deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("no-bastion");
+  });
+});
+
+describe("orderLabel", () => {
+  const port = fakeWorld().port;
+  const costs = { days: 7, gold: 0 };
+
+  it("names a harvest's item and how many", () => {
+    const label = orderLabel(
+      "harvest",
+      { costs, craft: { item: "Item.gone", quantity: 3 } },
+      port,
+    );
+
+    expect(label).toBe(
+      `DND5E.FACILITY.Orders.harvest.inf: ${M}.console.unknownItem × 3`,
+    );
+  });
+
+  it("says whether a trade buys or sells", () => {
+    expect(orderLabel("trade", { costs, trade: { sell: true } }, port)).toBe(
+      `DND5E.FACILITY.Orders.trade.inf: ${M}.plan.sell`,
+    );
+    expect(orderLabel("trade", { costs, trade: {} }, port)).toBe(
+      `DND5E.FACILITY.Orders.trade.inf: ${M}.plan.buy`,
+    );
+  });
+
+  it("uses the order's name for the rest, cut to a readable length", () => {
+    const long = { ...port, localize: () => "x".repeat(300) };
+
+    expect(orderLabel("research", { costs }, port)).toBe(
+      "DND5E.FACILITY.Orders.research.inf",
+    );
+    expect(orderLabel("research", { costs }, long)).toHaveLength(120);
+  });
+});
+
+describe("queueOrder's dialog labels", () => {
+  it("opens dnd5e's dialog with nothing chosen and no consumption", async () => {
+    // Arrange
+    const { character, facility, deps } = await setup();
+    const create = vi.spyOn(FakeDialog, "create");
+
+    // Act
+    await queueOrder(character, facility, "craftOrder000000", deps);
+
+    // Assert
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "craftOrder000000" }),
+      { consume: false },
+    );
+    create.mockRestore();
+  });
+});

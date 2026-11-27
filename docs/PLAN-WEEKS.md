@@ -98,6 +98,20 @@ When the work is done, the current facts move into docs/PLAN.md (8.1, 8.2, 17) a
   "repeat every week" (decision 4). The tab shows the cost of the one-off
   orders and the cost of one repeat.
 - Owners and the GM can edit a plan.
+- **Done.** As built:
+  - The dialog is opened on its own (`create` on dnd5e's order dialog
+    class, relabelled "Queue order"), not through `activity.use()`:
+    `use()` refuses an order while the same order runs or the room is
+    shut down (`canUse`), which is exactly when queueing matters. No hook,
+    payment or chat card is involved; the crafting limits are checked on
+    the result. Replay in step 4 stays `activity.use(config, { configure:
+false })` once the room is free.
+  - The queue lives in a "Week plan" section under dnd5e's facilities,
+    one row per room with a "Queue" button per order; dnd5e's tiles have
+    no room for a list.
+  - Stored per room as `{ queue: [...], repeat: [one or none] }`: Foundry
+    merges objects on update but replaces arrays, so nothing stale
+    survives an edit.
 
 ### Step 4: play through weeks
 

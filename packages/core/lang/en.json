@@ -279,6 +279,35 @@
         "owed": "The results wait for {gold} gp.",
         "locked": "Finished work waits for payment, so it takes no new orders."
       }
+    },
+    "plan": {
+      "title": "Week plan",
+      "intro": "Orders saved for playing through several weeks at once. Each room takes its queued orders one after another, and its repeating order whenever none is left. Nothing here is issued or paid until then.",
+      "totals": "Queued orders: {oneOffs}, {oneOffGp} gp in all. Repeating orders: {repeats}, {repeatGp} gp each week.",
+      "dropped": "{count} saved order(s) couldn't be read and were left out.",
+      "empty": "Nothing queued.",
+      "queue": "Queue: {order}",
+      "entry": "{label}: {days} day(s), {gold} gp",
+      "everyWeek": "Every week:",
+      "sell": "selling",
+      "buy": "buying",
+      "dialogButton": "Queue order",
+      "dialogSubtitle": "Queue order: {order}",
+      "action": {
+        "up": "Move up",
+        "down": "Move down",
+        "repeat": "Repeat every week",
+        "unrepeat": "Stop repeating",
+        "remove": "Remove"
+      },
+      "outcome": {
+        "queued": "Order queued in the week plan.",
+        "forbidden": "Only the owner or a GM can change the week plan.",
+        "no-bastion": "This character's bastion isn't set up yet. A GM needs to be online once; then try again.",
+        "not-an-order": "That isn't an order a room can queue.",
+        "full": "This room's queue is full. Remove an order first.",
+        "invalid": "The order's details couldn't be saved. Try again."
+      }
     }
   }
 }

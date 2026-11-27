@@ -217,13 +217,11 @@ function listenForDocuments(env: StartEnv): void {
   });
 }
 
-/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
-export function startModule(env: StartEnv): void {
-  const payment = paymentDeps(env);
-  const turns = turnDeps(env);
-  const completion: CompletionDeps = {
+function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
+  const settings = () => readSettings(env.settings);
+  return {
     port: env.port,
-    settings: payment.settings,
+    settings,
     onError: env.onError,
     serial: deliveryQueue,
     onTurn: (actor) => closeBastionTurn(actor, turns),
@@ -232,7 +230,7 @@ export function startModule(env: StartEnv): void {
       if (
         character &&
         facility.system.type.subtype === "barrack" &&
-        payment.settings().autoStaff
+        settings().autoStaff
       )
         await recruitDefenders(character, facility, env.port);
     },
@@ -242,13 +240,22 @@ export function startModule(env: StartEnv): void {
       );
     },
   };
+}
+
+/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
+export function startModule(env: StartEnv): void {
+  const payment = paymentDeps(env);
+  const turns = turnDeps(env);
+  const categoryOf = categoryLookup(env);
+  const completion = completionDeps(env, turns);
   installCompletions(env.bastion, env.hooks, completion);
-  installOrderHooks(env.hooks, { ...payment, categoryOf: categoryLookup(env) });
+  installOrderHooks(env.hooks, { ...payment, categoryOf });
   installTurnEngine(env.hooks, turns);
   installSheetControls(env.hooks, {
     ...turns,
     isGM: env.isGM,
     canManage: payment.canManage,
+    categoryOf,
   });
   installRegionBinding(env.hooks, {
     port: env.port,

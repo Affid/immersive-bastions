@@ -1,5 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
+import type { MagicCategory } from "../domain/caps.ts";
 import { EMPTY_COINS } from "../domain/money.ts";
+import { planCosts, roomOf } from "../domain/week-plan.ts";
 import type { Presence, TurnMode } from "../domain/turn-mode.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { depositBlocked } from "./deposit.ts";
@@ -10,7 +12,10 @@ import {
 } from "./deposit-panel.ts";
 import type { HookBus } from "./completions.ts";
 import { readTurnRecord } from "./flags.ts";
+import type { CategoryItem } from "./categories.ts";
 import { escapeHtml } from "./html.ts";
+import { planPanelHtml, wirePlan, type PlanPanelState } from "./plan-panel.ts";
+import { queueableActivities } from "./queue-order.ts";
 import {
   maintain,
   presenceOf,
@@ -18,7 +23,8 @@ import {
   setWalled,
   type TurnDeps,
 } from "./turn-engine.ts";
-import type { ActorDocument } from "./types.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { readPlan } from "./week-plan-store.ts";
 
 export interface PanelState {
   readonly mode: TurnMode;
@@ -65,7 +71,10 @@ export function turnPanelHtml(state: PanelState, l: Localize): string {
   ].join("");
 }
 
-export type SheetDeps = TurnDeps;
+export type SheetDeps = TurnDeps & {
+  /** The crafting limits' item categories, for queued craft orders. */
+  readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
+};
 
 interface SheetApp {
   readonly actor?: ActorDocument;
@@ -143,8 +152,54 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
         depositPanelHtml(depositState(character, bastion, deps), l),
       );
       wireDeposit(panel, app, character, deps);
+      addPlan(tab, app, character, bastion, deps);
     },
   );
+}
+
+/** The week plan, under dnd5e's facilities: their tiles leave no room. */
+function addPlan(
+  tab: Element,
+  app: SheetApp,
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: SheetDeps,
+): void {
+  tab.querySelector(".immersive-bastions-plan")?.remove();
+  const html = planPanelHtml(planState(character, bastion, deps), (k, d) =>
+    deps.port.localize(k, d),
+  );
+  if (!html) return;
+  const contents = tab.querySelector("section.contents");
+  if (contents) contents.insertAdjacentHTML("afterend", html);
+  else tab.insertAdjacentHTML("beforeend", html);
+  const section = tab.querySelector(".immersive-bastions-plan");
+  if (section) wirePlan(section, app, character, deps);
+}
+
+function planState(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: SheetDeps,
+): PlanPanelState {
+  const { plan, dropped } = readPlan(bastion);
+  const rooms = (character.items.filter(isFacility) as FacilityItem[]).flatMap(
+    (facility) => {
+      const orders = queueableActivities(facility);
+      if (orders.length === 0) return [];
+      const room = roomOf(plan, facility.id);
+      return [{ id: facility.id, name: facility.name, orders, room }];
+    },
+  );
+  return {
+    rooms,
+    costs: planCosts(
+      plan,
+      rooms.map((r) => r.id),
+    ),
+    dropped,
+    canManage: deps.canManage(character),
+  };
 }
 
 function panelState(

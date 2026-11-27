@@ -68,7 +68,7 @@ function facilityOf(activity: OrderActivity): FacilityItem | undefined {
   return isFacility(real) ? real : undefined;
 }
 
-function describeFinding(finding: CapsFinding, deps: OrderDeps): string {
+function describeFinding(finding: CapsFinding, deps: CapsDeps): string {
   const data: Record<string, string> = Object.fromEntries(
     Object.entries(finding)
       .filter(([key]) => key !== "code")
@@ -80,16 +80,20 @@ function describeFinding(finding: CapsFinding, deps: OrderDeps): string {
   return deps.port.localize(`${MODULE_ID}.caps.${finding.code}`, data);
 }
 
-/** Refuses a craft order the DMG doesn't allow; true when it may go on. */
-function passesCaps(
+export type CapsDeps = Pick<OrderDeps, "port" | "settings" | "categoryOf">;
+
+/**
+ * Refuses a craft order the DMG doesn't allow, with a notice saying why;
+ * true when it may go on. Also checks orders queued for later.
+ */
+export function capsAllow(
   facility: FacilityItem,
-  usage: OrderUsage,
-  activity: OrderActivity,
-  deps: OrderDeps,
+  order: string | undefined,
+  craftItem: string | null | undefined,
+  deps: CapsDeps,
 ): boolean {
-  const uuid = usage.craft?.item;
-  if (activity.order !== "craft" || !uuid || !deps.settings().enforceCaps)
-    return true;
+  const uuid = craftItem;
+  if (order !== "craft" || !uuid || !deps.settings().enforceCaps) return true;
   const candidate = candidateFrom(
     deps.port.fromUuidSync(uuid),
     deps.categoryOf,
@@ -195,7 +199,8 @@ function consumptionListener(
     const character = facility?.parent;
     if (!facility || !character || !activity.order) return undefined;
     issues.delete(facility.uuid);
-    if (!passesCaps(facility, usage, activity, deps)) return false;
+    if (!capsAllow(facility, activity.order, usage.craft?.item, deps))
+      return false;
     const bastion = findBastionActor(character, deps.port);
     const costGp = Math.max(0, Math.floor(usage.costs?.gold ?? 0));
     const decision = decideOnIssue({

@@ -6,6 +6,7 @@ import { deliver } from "./delivery.ts";
 import { readLedger, readLockedBatch, readPendingDeliveries } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
+import { forgetRoom } from "./week-plan-store.ts";
 
 const containerOf = (item: ItemDocument): unknown =>
   (item.system as { container?: unknown }).container;
@@ -121,6 +122,7 @@ export async function onFacilityDeleted(
   if (bastion) {
     await settleLeftovers(character, facility, bastion, port);
     await emptyRoom(bastion, facility, port);
+    await forgetRoom(bastion, facility.id);
   }
   for (const actor of hirelingsToRelease(character, facility, port))
     await actor.delete?.();

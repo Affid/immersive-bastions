@@ -24,6 +24,7 @@ Bastion Events table and its magic item tables.
 | Staff             | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                               |
 | Rooms on the map  | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                        |
 | Turn Console      | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                       |
+| Week plan         | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once.                                            |
 
 ## How to use it
 
@@ -39,7 +40,11 @@ Bastion Events table and its magic item tables.
    purse and a Deposit form move coins from the character into the purse.
 4. To show rooms on a map: open a region's configuration, and on its
    Appearance tab pick the facility under "Bastion room".
-5. Before a turn, the GM opens the Bastion Turn Console from the button
+5. Below the facilities, the week plan lists each room that takes orders.
+   "Queue" opens dnd5e's order dialog and saves the choice instead of
+   issuing it; arrows reorder the queue, and one order per room can
+   repeat every week.
+6. Before a turn, the GM opens the Bastion Turn Console from the button
    under dnd5e's turn button (or in its place when that button is off).
    Each character's row opens to its rooms. The window follows changes as
    they happen; its "Advance the bastion turn" button runs dnd5e's own
