@@ -11,6 +11,7 @@ import {
   liveRun,
   liveStartEnv,
 } from "./foundry/live-env.ts";
+import { liveGmChannel } from "./foundry/live-gm.ts";
 import { createRosterUi } from "./foundry/roster-ui.ts";
 import { registerSettings } from "./foundry/settings.ts";
 import {
@@ -20,14 +21,13 @@ import {
   startEarly,
   startModule,
   turnDeps,
+  type StartEnv,
 } from "./foundry/start.ts";
 import { installModule } from "./install.ts";
 import { logError } from "./log.ts";
 
-Hooks.once("init", () => {
-  registerSettings(game.settings);
-  extendCompendiumIndex();
-  const env = liveStartEnv(logError);
+/** The windows: the run, the roster and the Turn Console. */
+function createUi(env: StartEnv) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
@@ -40,6 +40,16 @@ Hooks.once("init", () => {
   const turnConsole = createConsole(
     consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
   );
+  return { rosterUi, openRoster, turnConsole };
+}
+
+Hooks.once("init", () => {
+  registerSettings(game.settings);
+  extendCompendiumIndex();
+  const gm = liveGmChannel(logError);
+  const env = liveStartEnv(logError, gm.ask);
+  gm.install({}, () => env.port.isActiveGM());
+  const { rosterUi, openRoster, turnConsole } = createUi(env);
   startEarly(env);
   installModule({
     game,
@@ -53,14 +63,19 @@ Hooks.once("init", () => {
       openRoster,
     })),
     onReady: () => {
-      startModule(env, {
-        openRoster,
-        confirm: liveConfirm,
-        browseActor: liveBrowseActor,
-        ask: liveAsk,
-      });
-      turnConsole.install();
-      rosterUi.install();
+      try {
+        startModule(env, {
+          openRoster,
+          confirm: liveConfirm,
+          browseActor: liveBrowseActor,
+          ask: liveAsk,
+        });
+        turnConsole.install();
+        rosterUi.install();
+      } finally {
+        // Requests that waited for the start run now, or fail on their own.
+        gm.markStarted();
+      }
     },
   });
 });

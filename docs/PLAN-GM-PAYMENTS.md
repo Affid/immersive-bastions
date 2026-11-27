@@ -230,10 +230,11 @@ Recommended: (a). Nothing changes under a table's feet mid-order.
   - It runs one request at a time per bastion (the existing `serial.ts`).
   - It answers `{ ok: true, ... }` or `{ ok: false, code }`; the caller
     shows the localized message. Throwing is kept for bugs.
-  - **Duplicate GM tabs:** each tab takes a browser lock (Web Locks API)
-    and keeps handled request ids in the browser's local storage for ten
-    minutes, so a second tab answers with the first tab's result instead
-    of paying again. Two browsers logged in as the same GM aren't covered.
+  - **Duplicate GM tabs:** the browser's Web Locks pick one leading tab
+    per GM user; the others answer late, after the leader, whose answer
+    Foundry takes. (Built this way instead of handled ids in local
+    storage, which Chrome syncs between tabs only eventually.) Web Locks
+    need https or localhost; without them every tab answers, as before.
 - Who may ask what:
 
 | Action                                                         | Who                                                                   |
@@ -428,7 +429,8 @@ status, and asking before fast-forwarding `main`.
 - Harvest: dnd5e lets the user pick any item and quantity. Limits for it
   belong with M6 (outcomes and full caps).
 - "Send" into storage for players.
-- Two browsers logged in as the same GM can still both run a request.
+- Two browsers logged in as the same GM, or two tabs on a table served
+  over plain http (no Web Locks), can still both run a request.
   The module's other active-GM work (deliveries, upkeep) has the same limit
   with two tabs today; this step guards only requests.
 - An Assistant GM as the active GM may lack `SETTINGS_MODIFY`, so the

@@ -42,6 +42,7 @@ function env(world = fakeWorld()) {
     canUserManage: () => true,
     gmOnline: () => true,
     recipients: () => [],
+    askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {

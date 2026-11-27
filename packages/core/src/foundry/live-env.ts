@@ -91,7 +91,10 @@ async function dmgTables(g: LiveGlobals): Promise<readonly TableData[]> {
 }
 
 /** The start environment over the running Foundry and dnd5e. */
-export function liveStartEnv(onError: (error: unknown) => void): StartEnv {
+export function liveStartEnv(
+  onError: (error: unknown) => void,
+  askGm: StartEnv["askGm"],
+): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   return {
     port: livePort(),
@@ -117,6 +120,7 @@ export function liveStartEnv(onError: (error: unknown) => void): StartEnv {
     recipients: (actor) =>
       g.game.users.filter((u) => ownsOrIsGM(u, actor)).map((u) => u.id),
     pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,
+    askGm,
     onError,
   };
 }

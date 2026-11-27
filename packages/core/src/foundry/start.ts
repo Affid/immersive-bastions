@@ -33,6 +33,7 @@ import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
+import type { GmAnswer } from "./gm-request.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
@@ -82,6 +83,8 @@ export interface StartEnv {
   readonly gmOnline: () => boolean;
   /** The character's owners and the GMs, for whispers. */
   readonly recipients: (character: ActorDocument) => readonly string[];
+  /** Asks the active GM's client to run an action (gm-request.ts). */
+  readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
   readonly onError: (error: unknown) => void;
 }
 
