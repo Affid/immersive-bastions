@@ -69,6 +69,7 @@ interface LiveGlobals {
   game: {
     settings: SettingsStore & WritableSettings;
     users: {
+      readonly activeGM?: LiveUser | null;
       get(id: string): LiveUser | undefined;
       filter(test: (u: LiveUser) => boolean): LiveUser[];
     };
@@ -110,6 +111,7 @@ export function liveStartEnv(onError: (error: unknown) => void): StartEnv {
     gmState: settingsGmState(g.game.settings),
     canUserManage: (userId, actor) =>
       ownsOrIsGM(g.game.users.get(userId), actor),
+    gmOnline: () => g.game.users.activeGM != null,
     recipients: (actor) =>
       g.game.users.filter((u) => ownsOrIsGM(u, actor)).map((u) => u.id),
     pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,

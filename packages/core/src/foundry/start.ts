@@ -1,7 +1,9 @@
 import type { MagicCategory } from "../domain/caps.ts";
+import { PRESENT } from "../domain/turn-mode.ts";
 import {
   ensureBastionActor,
   ensureRoomContainer,
+  findBastionActor,
   hasFacilities,
   syncOwnership,
 } from "./bastion-actor.ts";
@@ -34,9 +36,11 @@ import type { GmStateStore } from "./gm-state.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { recruitDefenders, staffFacility } from "./staff.ts";
 import { installSheetControls } from "./sheet-controls.ts";
+import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
+  presenceOf,
   sweepPendingEvents,
   type TurnDeps,
 } from "./turn-engine.ts";
@@ -70,6 +74,8 @@ export interface StartEnv {
   /** What only the GM decides about each bastion (a world setting). */
   readonly gmState: GmStateStore;
   readonly canUserManage: (userId: string, character: ActorDocument) => boolean;
+  /** Whether an active GM is connected. */
+  readonly gmOnline: () => boolean;
   /** The character's owners and the GMs, for whispers. */
   readonly recipients: (character: ActorDocument) => readonly string[];
   readonly onError: (error: unknown) => void;
@@ -112,6 +118,21 @@ export function turnDeps(env: StartEnv): TurnDeps {
     canManage: (character) => env.isGM() || env.isOwner(character),
     canUserManage: env.canUserManage,
     recipients: env.recipients,
+  };
+}
+
+/** The roster's dependencies: who may move staff, and where owners are. */
+export function rosterDeps(env: StartEnv): RosterDeps {
+  return {
+    port: env.port,
+    isGM: env.isGM,
+    canManage: (character) => env.isGM() || env.isOwner(character),
+    presence: (character) => {
+      const bastion = findBastionActor(character, env.port);
+      return bastion ? presenceOf(bastion, { gm: env.gmState }) : PRESENT;
+    },
+    gmOnline: env.gmOnline,
+    userOwns: (actor, userId) => env.canUserManage(userId, actor),
   };
 }
 
@@ -236,6 +257,12 @@ function listenForDocuments(env: StartEnv): void {
       if (!port.isActiveGM()) return;
       syncOwnership(actor, port).catch(onError);
       syncStaffOwnership(actor, port.staffOf(actor)).catch(onError);
+    },
+  );
+  hooks.on(
+    "updateActor",
+    (actor: ActorDocument, changes: object, _o: unknown, userId: string) => {
+      onStaffDeparted(actor, changes, userId, rosterDeps(env)).catch(onError);
     },
   );
   hooks.on("deleteItem", (item: ItemDocument) => {

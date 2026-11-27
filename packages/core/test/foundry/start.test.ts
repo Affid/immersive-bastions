@@ -40,6 +40,7 @@ function env(world = fakeWorld()) {
     pixi: () => undefined,
     gmState: memoryGmState(),
     canUserManage: () => true,
+    gmOnline: () => true,
     recipients: () => [],
     onError: vi.fn(),
   };
@@ -123,6 +124,39 @@ describe("startModule", () => {
     expect(storage?.items.find((i) => i.type === "container")?.name).toBe(
       "Smithy",
     );
+  });
+
+  it("deletes a hireling its owner dismissed, on the GM's client", async () => {
+    // Arrange: a hireling with no room left, marked departed by its owner
+    const ctx = env();
+    startModule(ctx.start);
+    const { character } = characterWithFacility(ctx.world);
+    ctx.world.documents.set(character.uuid, character);
+    const hireling = new FakeActor({
+      name: "Alden",
+      type: "npc",
+      flags: {
+        "immersive-bastions": {
+          ownerUuid: character.uuid,
+          role: "hireling",
+          status: "departed",
+        },
+      },
+    });
+    ctx.world.actors.push(hireling);
+
+    // Act
+    ctx.call(
+      "updateActor",
+      hireling,
+      { flags: { "immersive-bastions": { status: "departed" } } },
+      {},
+      "player1",
+    );
+    await flush();
+
+    // Assert
+    expect(hireling.deleted).toBe(true);
   });
 });
 

@@ -1,0 +1,305 @@
+import { MODULE_ID } from "../constants.ts";
+import {
+  planMove,
+  unassigned,
+  withoutEntry,
+  type MoveRefusal,
+  type MoveTarget,
+  type RoomSlots,
+  type SlotEntry,
+} from "../domain/roster.ts";
+import {
+  absentRefusal,
+  type OrderRefusal,
+  type Presence,
+} from "../domain/turn-mode.ts";
+import { flag, FLAG } from "./flags.ts";
+import type { FoundryPort } from "./port.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+
+/**
+ * The roster (docs/PLAN.md, 8.4): who works in which room of one
+ * character's bastion, and moving, swapping and dismissing them. The
+ * native slot arrays stay the only record of who is where.
+ */
+
+export type StaffRole =
+  "hireling" | "defender" | "lieutenant" | "creature" | "army";
+
+const ROLES: ReadonlySet<string> = new Set([
+  "hireling",
+  "defender",
+  "lieutenant",
+  "creature",
+  "army",
+]);
+/** Roles whose actor goes once dismissed; the shared defender actor stays. */
+const RETIRING: ReadonlySet<string> = new Set([
+  "hireling",
+  "lieutenant",
+  "creature",
+  "army",
+]);
+
+export interface RosterPerson {
+  readonly uuid: string;
+  readonly name: string;
+  readonly img: string | null;
+  readonly role: StaffRole | "other";
+  readonly status: "departed" | "dead" | null;
+  /** One of the module's staff actors for this character. */
+  readonly own: boolean;
+}
+
+export interface RosterData {
+  readonly rooms: readonly RoomSlots[];
+  readonly people: ReadonlyMap<string, RosterPerson>;
+  /** The module's staff found in no room (lost, dismissed, left over). */
+  readonly unplaced: readonly string[];
+}
+
+export interface RosterDeps {
+  readonly port: FoundryPort;
+  readonly isGM: () => boolean;
+  /** The character's owner or a GM. */
+  readonly canManage: (character: ActorDocument) => boolean;
+  /** Where the character is, as the turn engine sees it. */
+  readonly presence: (character: ActorDocument) => Presence;
+  /** Whether an active GM is connected to delete dismissed actors. */
+  readonly gmOnline: () => boolean;
+  /** Whether that user owns the actor (or is a GM). */
+  readonly userOwns: (actor: ActorDocument, userId: string) => boolean;
+}
+
+export type StaffRefusal = "forbidden" | Exclude<OrderRefusal, "maintain">;
+export type MoveOutcome = "moved" | MoveRefusal | StaffRefusal;
+export type DismissOutcome = "dismissed" | "gone" | "no-gm" | StaffRefusal;
+
+export interface DismissTarget {
+  readonly roomId: string;
+  readonly prop: "hirelings" | "defenders";
+  readonly index: number;
+  readonly uuid: string;
+}
+
+const T = `${MODULE_ID}.roster`;
+
+function roomOf(facility: FacilityItem): RoomSlots {
+  const { hirelings, defenders, type } = facility.system;
+  return {
+    id: facility.id,
+    name: facility.name,
+    subtype: type.subtype,
+    hirelings: [...(hirelings?.value ?? [])],
+    hirelingMax: hirelings?.max ?? 0,
+    defenders: [...(defenders?.value ?? [])],
+    defenderMax: defenders?.max ?? 0,
+  };
+}
+
+/** The character's rooms that house staff, or have some anyway. */
+export function roomsOf(character: ActorDocument): readonly RoomSlots[] {
+  return (character.items.filter(isFacility) as FacilityItem[])
+    .map(roomOf)
+    .filter(
+      (r) =>
+        r.hirelingMax > 0 ||
+        r.defenderMax > 0 ||
+        r.hirelings.length > 0 ||
+        r.defenders.length > 0,
+    );
+}
+
+const roleOf = (actor: ActorDocument): string => {
+  const role = flag(actor, FLAG.role);
+  return typeof role === "string" && ROLES.has(role) ? role : "other";
+};
+
+const isOwnStaff = (actor: ActorDocument, character: ActorDocument): boolean =>
+  flag(actor, FLAG.owner) === character.uuid && roleOf(actor) !== "other";
+
+function statusOf(actor: ActorDocument): RosterPerson["status"] {
+  const status = flag(actor, FLAG.status);
+  return status === "departed" || status === "dead" ? status : null;
+}
+
+function person(
+  uuid: string,
+  character: ActorDocument,
+  port: FoundryPort,
+): RosterPerson {
+  const actor = port.fromUuidSync(uuid) as ActorDocument | undefined;
+  if (!actor || typeof actor.name !== "string")
+    return {
+      uuid,
+      name: port.localize(`${T}.unknown`),
+      img: null,
+      role: "other",
+      status: null,
+      own: false,
+    };
+  const own = isOwnStaff(actor, character);
+  return {
+    uuid,
+    name: actor.name,
+    img: typeof actor.img === "string" ? actor.img : null,
+    role: own ? (roleOf(actor) as StaffRole) : "other",
+    status: own ? statusOf(actor) : null,
+    own,
+  };
+}
+
+/** Everyone in the character's bastion, room by room. */
+export function readRoster(
+  character: ActorDocument,
+  deps: Pick<RosterDeps, "port">,
+): RosterData {
+  const rooms = roomsOf(character);
+  const staff = deps.port
+    .staffOf(character)
+    .filter((a) => isOwnStaff(a, character));
+  const uuids = new Set([
+    ...rooms.flatMap((r) => [...r.hirelings, ...r.defenders]),
+    ...staff.map((a) => a.uuid),
+  ]);
+  // The shared defender and the army are kept by flags, not by slots.
+  const loose = staff
+    .filter((a) => RETIRING.has(roleOf(a)) && roleOf(a) !== "army")
+    .map((a) => a.uuid);
+  return {
+    rooms,
+    people: new Map(
+      [...uuids].map((uuid) => [uuid, person(uuid, character, deps.port)]),
+    ),
+    unplaced: unassigned(loose, rooms),
+  };
+}
+
+/** Why this user can't move or dismiss the character's staff now. */
+export function staffRefusal(
+  character: ActorDocument,
+  deps: RosterDeps,
+): StaffRefusal | undefined {
+  if (deps.isGM()) return undefined;
+  if (!deps.canManage(character)) return "forbidden";
+  return absentRefusal(deps.presence(character));
+}
+
+/** Moves or swaps a hireling, checked against the rooms as they are now. */
+export async function moveStaff(
+  character: ActorDocument,
+  from: SlotEntry,
+  to: MoveTarget,
+  deps: RosterDeps,
+): Promise<MoveOutcome> {
+  const refused = staffRefusal(character, deps);
+  if (refused) return refused;
+  const plan = planMove(roomsOf(character), from, to);
+  if (!plan.ok) return plan.reason;
+  // Both rooms in one update, so nobody is ever in two rooms or none.
+  await character.updateEmbeddedDocuments(
+    "Item",
+    plan.changes.map((c) => ({
+      _id: c.roomId,
+      "system.hirelings.value": [...c.hirelings],
+    })),
+  );
+  return "moved";
+}
+
+const placements = (uuid: string, rooms: readonly RoomSlots[]): number =>
+  rooms
+    .flatMap((r) => [...r.hirelings, ...r.defenders])
+    .filter((u) => u === uuid).length;
+
+/** The module's own staff actor of this character that may be let go. */
+function retiring(
+  uuid: string,
+  character: ActorDocument,
+  port: FoundryPort,
+): ActorDocument | undefined {
+  const actor = port.fromUuidSync(uuid) as ActorDocument | undefined;
+  return actor && isOwnStaff(actor, character) && RETIRING.has(roleOf(actor))
+    ? actor
+    : undefined;
+}
+
+/** A GM deletes the actor; a player marks it for the active GM to delete. */
+async function retire(actor: ActorDocument, deps: RosterDeps): Promise<void> {
+  if (deps.isGM()) await actor.delete?.();
+  else await actor.setFlag(MODULE_ID, FLAG.status, "departed");
+}
+
+/**
+ * Takes one entry out of a room's slots, by index, so duplicates and
+ * other rooms are never touched. The module's own actor goes too once it
+ * has no room left; anyone else's actor only leaves the slot.
+ */
+export async function dismissEntry(
+  character: ActorDocument,
+  target: DismissTarget,
+  deps: RosterDeps,
+): Promise<DismissOutcome> {
+  const refused = staffRefusal(character, deps);
+  if (refused) return refused;
+  const rooms = roomsOf(character);
+  const room = rooms.find((r) => r.id === target.roomId);
+  const next = room
+    ? withoutEntry(room[target.prop], target.index, target.uuid)
+    : undefined;
+  if (!room || !next) return "gone";
+  const actor = retiring(target.uuid, character, deps.port);
+  const goes = actor !== undefined && placements(target.uuid, rooms) === 1;
+  if (goes && !deps.isGM() && !deps.gmOnline()) return "no-gm";
+  await character.updateEmbeddedDocuments("Item", [
+    { _id: room.id, [`system.${target.prop}.value`]: [...next] },
+  ]);
+  if (goes) await retire(actor, deps);
+  return "dismissed";
+}
+
+/** Lets go of one of the module's staff that has no room. */
+export async function dismissUnplaced(
+  character: ActorDocument,
+  uuid: string,
+  deps: RosterDeps,
+): Promise<DismissOutcome> {
+  const refused = staffRefusal(character, deps);
+  if (refused) return refused;
+  const actor = retiring(uuid, character, deps.port);
+  if (!actor || placements(uuid, roomsOf(character)) > 0) return "gone";
+  if (!deps.isGM() && !deps.gmOnline()) return "no-gm";
+  await retire(actor, deps);
+  return "dismissed";
+}
+
+const departedIn = (changes: object): boolean => {
+  const flags = (changes as { flags?: Record<string, unknown> }).flags;
+  const mine = flags?.[MODULE_ID] as Record<string, unknown> | undefined;
+  return mine?.[FLAG.status] === "departed";
+};
+
+/**
+ * On the active GM's client: deletes a staff actor its owner dismissed.
+ * Only the module's staff of a character the dismissing user owns, and
+ * only once no room holds it, so a forged flag can't remove anyone else.
+ */
+export async function onStaffDeparted(
+  actor: ActorDocument,
+  changes: object,
+  userId: string,
+  deps: RosterDeps,
+): Promise<void> {
+  if (!deps.port.isActiveGM() || !departedIn(changes)) return;
+  if (actor.type !== "npc" || statusOf(actor) !== "departed") return;
+  if (!RETIRING.has(roleOf(actor))) return;
+  const ownerUuid = flag(actor, FLAG.owner);
+  const character =
+    typeof ownerUuid === "string"
+      ? (deps.port.fromUuidSync(ownerUuid) as ActorDocument | undefined)
+      : undefined;
+  if (character?.type !== "character" || !deps.userOwns(character, userId))
+    return;
+  if (placements(actor.uuid, roomsOf(character)) > 0) return;
+  await actor.delete?.();
+}

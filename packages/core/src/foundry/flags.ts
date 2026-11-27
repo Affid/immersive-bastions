@@ -42,8 +42,14 @@ export const FLAG = {
   guests: "guests",
   /** On a bastion actor: the shared actor its defenders refer to. */
   defenderActor: "defenderActor",
-  /** On a staff actor: "hireling" or "defender". */
+  /** On a staff actor: "hireling", "defender", "lieutenant", "creature" or "army". */
   role: "role",
+  /** On a staff actor: "departed" (dismissed) or "dead". */
+  status: "status",
+  /** On a Menagerie or War Room: what its recruit order brings in. */
+  recruit: "recruit",
+  /** On a War Room: its army, `{ actorId, guards, horses }`. */
+  army: "army",
   /** On a bastion actor: the hirelings left for neglect. */
   abandoned: "abandoned",
   /** On a scene region: the uuid of the facility it is the room of. */

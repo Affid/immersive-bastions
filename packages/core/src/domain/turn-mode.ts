@@ -38,12 +38,21 @@ export type OrderRefusal = "maintain" | "away" | "out-of-commission";
 
 const cutOff = (p: Presence): boolean => p.away && !p.canCommunicate;
 
+/** Why an owner can't direct their hirelings now, if they can't. */
+export function absentRefusal(
+  presence: Presence,
+): Exclude<OrderRefusal, "maintain"> | undefined {
+  if (presence.outOfCommission) return "out-of-commission";
+  if (cutOff(presence)) return "away";
+  return undefined;
+}
+
 export function orderRefusal(
   record: TurnRecord,
   presence: Presence,
 ): OrderRefusal | undefined {
-  if (presence.outOfCommission) return "out-of-commission";
-  if (cutOff(presence)) return "away";
+  const absent = absentRefusal(presence);
+  if (absent) return absent;
   if (record.mode === "maintain") return "maintain";
   return undefined;
 }

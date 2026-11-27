@@ -377,6 +377,9 @@
         "quiet": "Nothing new.",
         "total": "Paid in all: {gold} gp."
       }
+    },
+    "roster": {
+      "unknown": "Unknown"
     }
   }
 }
