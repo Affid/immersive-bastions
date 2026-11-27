@@ -135,6 +135,20 @@ describe("checkCraftCaps for spell scrolls", () => {
     ).toEqual([{ code: "scroll-list", allowed: ["cleric", "wizard"] }]);
   });
 
+  it("skips the list check when the spell's lists aren't known", () => {
+    const unknownLists: CraftCandidate = {
+      name: "Spell Scroll",
+      isMagic: true,
+      rarity: "common",
+      castsSpells: false,
+      scroll: { level: 1 },
+    };
+
+    expect(
+      checkCraftCaps(unknownLists, { facility: "scriptorium", ownerLevel: 9 }),
+    ).toEqual([]);
+  });
+
   it("refuses magic items other than scrolls", () => {
     expect(
       checkCraftCaps(plusOne, { facility: "scriptorium", ownerLevel: 9 }),

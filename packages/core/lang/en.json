@@ -1,3 +1,68 @@
 {
-  "immersive-bastions": {}
+  "immersive-bastions": {
+    "settings": {
+      "paymentTiming": {
+        "name": "When order costs are paid",
+        "hint": "The 2024 DMG doesn't say when an order's cost is paid. On issue: the order waits until it's paid. On completion: items wait in the room until they're paid; other orders still pay on issue. GM decides: every cost waits for the GM.",
+        "choices": {
+          "issue": "When the order is issued",
+          "completion": "When the order completes",
+          "gm": "The GM decides each time"
+        }
+      },
+      "deliveryTarget": {
+        "name": "Where finished work goes",
+        "hint": "Bastion storage: each room's results go into its own container on the bastion's storage actor, gold into the bastion's purse. Owner: straight into the character's inventory. Chat: dnd5e's own chat card, as without this module.",
+        "choices": {
+          "bastion": "Bastion storage",
+          "owner": "The owner's inventory",
+          "chat": "Chat card only"
+        }
+      },
+      "enforceCaps": {
+        "name": "Crafting limits",
+        "hint": "Refuse craft orders the 2024 DMG doesn't allow: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists."
+      }
+    },
+    "bastion": {
+      "actorName": "{name}'s Bastion",
+      "generalStorage": "General storage"
+    },
+    "delivery": {
+      "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"
+    },
+    "orders": {
+      "noBastion": "This character's bastion isn't set up yet: a GM needs to be online once. The order goes ahead without the module tracking its cost.",
+      "awaitingPayment": "{facility} waits for {gold} gp before it starts.",
+      "veto": {
+        "awaiting-payment": "{facility} waits for its last order to be paid.",
+        "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first."
+      }
+    },
+    "caps": {
+      "owner-level": "Hirelings craft magic items only for an owner of level {required} or higher.",
+      "rarity": "Hirelings craft only {allowed} magic items.",
+      "category": "This facility crafts only {required}.",
+      "category-unknown": "This item isn't known as one of the {required}. The GM can switch off the crafting limits, or add it to the categories.",
+      "owner-crafts": "This item lets its user cast spells: the owner must craft it themselves, with the hireling assisting, and have the spells prepared every day.",
+      "scroll-level": "The Scriptorium scribes spells of level {allowed} or lower.",
+      "scroll-list": "The Scriptorium scribes only spells on these lists: {allowed}.",
+      "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls."
+    },
+    "cards": {
+      "locked": {
+        "text": "{facility} finished its work: {count} item(s) wait for payment of {gold} gp."
+      },
+      "buttons": {
+        "pay": "Pay {gold} gp",
+        "forfeit": "Forfeit",
+        "waive": "Waive"
+      },
+      "outcome": {
+        "settled": "Done.",
+        "short": "Not enough money: the owner and the bastion's purse together fall short.",
+        "missing": "This was already settled."
+      }
+    }
+  }
 }

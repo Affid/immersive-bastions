@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_SETTINGS,
+  readCategoryOverrides,
+  readSettings,
+  registerSettings,
+} from "../../src/foundry/settings.ts";
+
+function store(values: Record<string, unknown> = {}) {
+  return {
+    register: vi.fn(),
+    get: vi.fn((_ns: string, key: string) => values[key]),
+  };
+}
+
+describe("registerSettings", () => {
+  it("registers the world settings under the module's namespace", () => {
+    const s = store();
+
+    registerSettings(s);
+
+    const keys = s.register.mock.calls.map(
+      ([ns, key]) => `${String(ns)}.${String(key)}`,
+    );
+    expect(keys).toEqual([
+      "immersive-bastions.paymentTiming",
+      "immersive-bastions.deliveryTarget",
+      "immersive-bastions.categoryOverrides",
+      "immersive-bastions.enforceCaps",
+    ]);
+    expect(s.register.mock.calls[0]?.[2]).toMatchObject({
+      scope: "world",
+      config: true,
+      default: "issue",
+    });
+  });
+});
+
+describe("readSettings", () => {
+  it("reads stored values", () => {
+    expect(
+      readSettings(
+        store({
+          paymentTiming: "completion",
+          deliveryTarget: "owner",
+          enforceCaps: false,
+        }),
+      ),
+    ).toEqual({
+      paymentTiming: "completion",
+      deliveryTarget: "owner",
+      enforceCaps: false,
+    });
+  });
+
+  it("falls back to the defaults for unknown values", () => {
+    expect(
+      readSettings(
+        store({
+          paymentTiming: "never",
+          deliveryTarget: 3,
+          enforceCaps: "yes",
+        }),
+      ),
+    ).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("readCategoryOverrides", () => {
+  it("keeps entries with a known category", () => {
+    expect(
+      readCategoryOverrides(
+        store({ categoryOverrides: { rope: "implements", odd: "weapons" } }),
+      ),
+    ).toEqual({ rope: "implements" });
+  });
+
+  it("is empty when nothing is stored", () => {
+    expect(readCategoryOverrides(store())).toEqual({});
+  });
+});

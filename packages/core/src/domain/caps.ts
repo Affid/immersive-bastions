@@ -14,10 +14,13 @@ export interface CraftCandidate {
   readonly castsSpells: boolean;
   /** Resolved by the caller from the DMG tables, the GM's list or a guess. */
   readonly category?: MagicCategory;
-  /** For a spell scroll: the spell's level and the class lists it is on. */
+  /**
+   * For a spell scroll: the spell's level and the class lists it is on,
+   * when they can be found (undefined skips the list check).
+   */
   readonly scroll?: {
     readonly level: number;
-    readonly lists: readonly string[];
+    readonly lists?: readonly string[];
   };
 }
 
@@ -76,7 +79,8 @@ function scrollFindings(item: CraftCandidate): readonly CapsFinding[] {
   const findings: CapsFinding[] = [];
   if (item.scroll.level > SCROLL_MAX_LEVEL)
     findings.push({ code: "scroll-level", allowed: SCROLL_MAX_LEVEL });
-  if (!item.scroll.lists.some((list) => SCROLL_LISTS.includes(list)))
+  const { lists } = item.scroll;
+  if (lists && !lists.some((list) => SCROLL_LISTS.includes(list)))
     findings.push({ code: "scroll-list", allowed: SCROLL_LISTS });
   return findings;
 }

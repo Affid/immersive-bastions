@@ -1,0 +1,56 @@
+import type { FoundryPort } from "./port.ts";
+import type { ActorDocument } from "./types.ts";
+
+/** Foundry's globals, as far as the live port reads them. */
+interface FoundryGlobals {
+  game: {
+    time: { worldTime: number };
+    actors: {
+      get(id: string): unknown;
+      filter(test: (a: { type: string }) => boolean): unknown[];
+    };
+    i18n: {
+      localize(key: string): string;
+      format(key: string, data: Record<string, string>): string;
+    };
+    user: { id: string; isActiveGM: boolean };
+  };
+  fromUuid(uuid: string): Promise<unknown>;
+  fromUuidSync(uuid: string, options?: object): unknown;
+  ui: {
+    notifications: Record<"info" | "warn" | "error", (message: string) => void>;
+  };
+  foundry: { utils: { randomID(): string } };
+  Actor: { implementation: { create(data: object): Promise<unknown> } };
+  ChatMessage: { implementation: { create(data: object): Promise<unknown> } };
+}
+
+/** The port over the running Foundry. */
+export function livePort(): FoundryPort {
+  const g = globalThis as unknown as FoundryGlobals;
+  return {
+    worldTime: () => g.game.time.worldTime,
+    fromUuid: (uuid) => g.fromUuid(uuid),
+    fromUuidSync: (uuid) => {
+      try {
+        return g.fromUuidSync(uuid, { strict: false });
+      } catch {
+        return undefined;
+      }
+    },
+    getActor: (id) => g.game.actors.get(id) as ActorDocument | undefined,
+    characters: () =>
+      g.game.actors.filter((a) => a.type === "character") as ActorDocument[],
+    createActor: async (data) =>
+      (await g.Actor.implementation.create(data)) as ActorDocument,
+    createChatMessage: (data) => g.ChatMessage.implementation.create(data),
+    notify: (level, message) => {
+      g.ui.notifications[level](message);
+    },
+    localize: (key, data) =>
+      data ? g.game.i18n.format(key, { ...data }) : g.game.i18n.localize(key),
+    isActiveGM: () => g.game.user.isActiveGM,
+    userId: () => g.game.user.id,
+    randomId: () => g.foundry.utils.randomID(),
+  };
+}

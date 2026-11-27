@@ -1,0 +1,250 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  installOrderHooks,
+  type MessageConfig,
+  type OrderActivity,
+  type OrderDeps,
+  type OrderUsage,
+} from "../../src/foundry/orders.ts";
+import {
+  DEFAULT_SETTINGS,
+  type ModuleSettings,
+} from "../../src/foundry/settings.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  FakeItem,
+  fakeWorld,
+} from "../fakes.ts";
+import type { FakeActor } from "../fakes.ts";
+
+const M = "immersive-bastions";
+type Listener = (...args: never[]) => unknown;
+
+function hookBus() {
+  const listeners = new Map<string, Listener>();
+  return {
+    on(hook: string, fn: Listener): number {
+      listeners.set(hook, fn);
+      return 1;
+    },
+    call(hook: string, ...args: unknown[]): unknown {
+      return (
+        listeners.get(hook) as ((...a: unknown[]) => unknown) | undefined
+      )?.(...args);
+    },
+  };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function setup(settings: Partial<ModuleSettings> = {}, gp = 0) {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world);
+  await character.update({ "system.currency.gp": gp });
+  const bastion = await ensureStorage(world, character);
+  const hooks = hookBus();
+  const deps: OrderDeps = {
+    port: world.port,
+    settings: () => ({ ...DEFAULT_SETTINGS, ...settings }),
+    messages: () => [],
+    categoryOf: () => "armaments",
+    onError: vi.fn(),
+  };
+  installOrderHooks(hooks, deps);
+  const activity: OrderActivity = {
+    type: "order",
+    order: "craft",
+    item: facility,
+  };
+  return { world, character, facility, bastion, hooks, activity, deps };
+}
+
+/** Runs an order through the three hooks as dnd5e's use() does. */
+async function issue(
+  ctx: Awaited<ReturnType<typeof setup>>,
+  usage: OrderUsage,
+): Promise<{ allowed: boolean; message: MessageConfig }> {
+  const message: MessageConfig = { data: {} };
+  if (ctx.hooks.call("dnd5e.preUseActivity", ctx.activity) === false)
+    return { allowed: false, message };
+  if (
+    ctx.hooks.call(
+      "dnd5e.preActivityConsumption",
+      ctx.activity,
+      usage,
+      message,
+    ) === false
+  )
+    return { allowed: false, message };
+  ctx.hooks.call("dnd5e.postUseActivity", ctx.activity, usage, {});
+  await flush();
+  return { allowed: true, message };
+}
+
+const ledgerOf = (bastion: FakeActor) =>
+  Object.values(
+    (bastion.getFlag(M, "ledger") ?? {}) as Record<
+      string,
+      { status: string; amountGp: number }
+    >,
+  );
+
+describe("issuing an order with a cost", () => {
+  it("pays at once when the owner can afford it", async () => {
+    // Arrange
+    const ctx = await setup({}, 50);
+
+    // Act
+    const { allowed, message } = await issue(ctx, { costs: { gold: 20 } });
+
+    // Assert
+    expect(allowed).toBe(true);
+    const stamped = message.data.flags?.[M] as { ledgerId?: unknown };
+    expect(typeof stamped.ledgerId).toBe("string");
+    expect(ctx.character.system.currency).toMatchObject({ gp: 30 });
+    expect(ledgerOf(ctx.bastion)).toEqual([
+      expect.objectContaining({ status: "paid", amountGp: 20 }),
+    ]);
+    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+  });
+
+  it("waits for payment and freezes the room when the owner can't", async () => {
+    const ctx = await setup({}, 5);
+
+    await issue(ctx, { costs: { gold: 20 } });
+
+    expect(ctx.character.system.currency).toMatchObject({ gp: 5 });
+    expect(ledgerOf(ctx.bastion)).toEqual([
+      expect.objectContaining({ status: "awaiting" }),
+    ]);
+    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBe(true);
+  });
+
+  it("records a cost to be paid on completion without taking money", async () => {
+    const ctx = await setup({ paymentTiming: "completion" }, 50);
+
+    await issue(ctx, { costs: { gold: 20 } });
+
+    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+    expect(ledgerOf(ctx.bastion)).toEqual([
+      expect.objectContaining({ status: "locked" }),
+    ]);
+    expect(ctx.facility.getFlag(M, "awaitingPayment")).toBeUndefined();
+  });
+
+  it("does nothing for a free order", async () => {
+    const ctx = await setup({}, 0);
+
+    const { message } = await issue(ctx, { costs: { gold: 0 } });
+
+    expect(message.data.flags).toBeUndefined();
+    expect(ledgerOf(ctx.bastion)).toEqual([]);
+  });
+
+  it("warns and leaves dnd5e's own flow when the bastion isn't set up", async () => {
+    // Arrange: the GM never came online to create the bastion actor
+    const ctx = await setup({}, 50);
+    await ctx.character.unsetFlag(M, "bastionActor");
+
+    // Act
+    await issue(ctx, { costs: { gold: 20 } });
+
+    // Assert
+    expect(ctx.world.notices).toContainEqual({
+      level: "warn",
+      message: "immersive-bastions.orders.noBastion",
+    });
+    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+  });
+});
+
+describe("a room that can't take orders", () => {
+  it.each([
+    ["awaitingPayment", true],
+    ["lockedBatch", { items: [], ledgerId: "e", completedAt: 1 }],
+  ])("refuses a new order while %s", async (key, value) => {
+    const ctx = await setup({}, 50);
+    await ctx.facility.setFlag(M, key, value);
+
+    const { allowed } = await issue(ctx, { costs: { gold: 20 } });
+
+    expect(allowed).toBe(false);
+    expect(ctx.world.notices[0]?.level).toBe("warn");
+  });
+});
+
+describe("the crafting limits", () => {
+  function withItem(
+    ctx: Awaited<ReturnType<typeof setup>>,
+    system: object,
+  ): string {
+    const item = new FakeItem({ name: "Thing", type: "weapon", system });
+    ctx.world.documents.set("Item.thing", item);
+    return "Item.thing";
+  }
+
+  it("refuse a Rare item", async () => {
+    const ctx = await setup({}, 5000);
+    const uuid = withItem(ctx, { rarity: "rare", properties: ["mgc"] });
+
+    const { allowed } = await issue(ctx, {
+      costs: { gold: 2000 },
+      craft: { item: uuid },
+    });
+
+    expect(allowed).toBe(false);
+    expect(
+      ctx.world.notices.some(
+        (n) => n.level === "warn" && n.message.includes("caps.rarity"),
+      ),
+    ).toBe(true);
+  });
+
+  it("allow an Uncommon armament", async () => {
+    const ctx = await setup({}, 500);
+    const uuid = withItem(ctx, { rarity: "uncommon", properties: ["mgc"] });
+
+    const { allowed } = await issue(ctx, {
+      costs: { gold: 200 },
+      craft: { item: uuid },
+    });
+
+    expect(allowed).toBe(true);
+  });
+
+  it("are skipped when the GM switched them off", async () => {
+    const ctx = await setup({ enforceCaps: false }, 5000);
+    const uuid = withItem(ctx, { rarity: "legendary", properties: ["mgc"] });
+
+    const { allowed } = await issue(ctx, {
+      costs: { gold: 0 },
+      craft: { item: uuid },
+    });
+
+    expect(allowed).toBe(true);
+  });
+
+  it("let an order through when the item can't be read", async () => {
+    const ctx = await setup({}, 50);
+
+    const { allowed } = await issue(ctx, {
+      costs: { gold: 0 },
+      craft: { item: "Item.unloaded" },
+    });
+
+    expect(allowed).toBe(true);
+  });
+});
+
+describe("other activities", () => {
+  it("are left alone", async () => {
+    const ctx = await setup({}, 50);
+    const attack = { type: "attack", item: ctx.facility };
+
+    expect(ctx.hooks.call("dnd5e.preUseActivity", attack)).toBeUndefined();
+    expect(
+      ctx.hooks.call("dnd5e.preActivityConsumption", attack, {}, { data: {} }),
+    ).toBeUndefined();
+  });
+});

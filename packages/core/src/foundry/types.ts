@@ -1,0 +1,80 @@
+/**
+ * Narrow shapes of the Foundry and dnd5e documents the module touches.
+ * Kept to what the code reads and writes; shapes follow Foundry v14 and
+ * dnd5e 6.1. Values from documents are checked where they cross in.
+ */
+import type { Coins } from "../domain/money.ts";
+
+export interface FlagDocument {
+  readonly id: string;
+  readonly uuid: string;
+  readonly name: string;
+  getFlag(scope: string, key: string): unknown;
+  setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
+  unsetFlag(scope: string, key: string): Promise<unknown>;
+  update(data: object, options?: object): Promise<unknown>;
+}
+
+export interface FacilitySystem {
+  readonly type: { readonly value: string; readonly subtype: string };
+  readonly progress: {
+    readonly value: number;
+    readonly max: number | null;
+    readonly order: string;
+    readonly paid: boolean;
+  };
+  readonly craft: { readonly item: string | null; readonly quantity: number };
+  readonly disabled: boolean;
+}
+
+export interface ItemDocument extends FlagDocument {
+  readonly type: string;
+  readonly parent: ActorDocument | null;
+  readonly system: unknown;
+  toObject(): Record<string, unknown>;
+}
+
+export interface FacilityItem extends ItemDocument {
+  readonly type: "facility";
+  readonly system: FacilitySystem;
+}
+
+export interface ItemCollection {
+  get(id: string): ItemDocument | undefined;
+  filter(test: (item: ItemDocument) => boolean): ItemDocument[];
+  find(test: (item: ItemDocument) => boolean): ItemDocument | undefined;
+}
+
+export interface ActorDocument extends FlagDocument {
+  readonly type: string;
+  readonly ownership: Readonly<Record<string, number>>;
+  readonly folder: { readonly id: string } | null;
+  readonly items: ItemCollection;
+  readonly system: {
+    readonly currency?: Coins;
+    readonly details?: { readonly level?: number };
+  };
+  createEmbeddedDocuments(
+    type: "Item",
+    data: readonly object[],
+    options?: object,
+  ): Promise<ItemDocument[]>;
+  updateEmbeddedDocuments(
+    type: "Item",
+    updates: readonly object[],
+    options?: object,
+  ): Promise<unknown>;
+}
+
+export interface ChatMessageDocument extends FlagDocument {
+  readonly type: string;
+  readonly system: unknown;
+  readonly speaker: { readonly actor?: string | null };
+  updateSource(changes: object): unknown;
+}
+
+export function isFacility(
+  item: ItemDocument | undefined,
+): item is FacilityItem {
+  return item?.type === "facility";
+}

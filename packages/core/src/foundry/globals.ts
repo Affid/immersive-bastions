@@ -12,6 +12,10 @@ export interface FoundryModule {
 
 export interface FoundryGame {
   readonly modules: { get(id: string): FoundryModule | undefined };
+  readonly settings: {
+    register(namespace: string, key: string, data: object): void;
+    get(namespace: string, key: string): unknown;
+  };
 }
 
 /** A hook listener; Foundry passes whatever the hook was called with. */

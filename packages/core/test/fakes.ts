@@ -1,0 +1,283 @@
+/**
+ * Small fakes of Foundry documents for the adapters' unit tests. They
+ * keep flags and system data the way Foundry does (dot paths in
+ * updates), but nothing else.
+ */
+import { vi } from "vitest";
+import type { Coins } from "../src/domain/money.ts";
+import { ensureBastionActor } from "../src/foundry/bastion-actor.ts";
+import type { FoundryPort } from "../src/foundry/port.ts";
+import type {
+  ActorDocument,
+  ItemCollection,
+  ItemDocument,
+} from "../src/foundry/types.ts";
+
+type Data = Record<string, unknown>;
+
+let nextId = 0;
+export const fakeId = (): string => `id${String(++nextId)}`;
+
+function setPath(target: Data, path: string, value: unknown): void {
+  const keys = path.split(".");
+  const last = keys.pop() ?? "";
+  let node = target;
+  for (const key of keys) {
+    if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
+    node = node[key] as Data;
+  }
+  if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
+  else node[last] = value;
+}
+
+function applyUpdate(target: Data, changes: Data, prefix = ""): void {
+  for (const [key, value] of Object.entries(changes)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      !key.includes(".")
+    )
+      applyUpdate(target, value as Data, path);
+    else setPath(target, path, value);
+  }
+}
+
+class FakeDocument {
+  readonly id: string;
+  name: string;
+  flags: Data;
+  system: Data;
+  readonly updates: Data[] = [];
+
+  constructor(data: Data) {
+    this.id = (data._id as string | undefined) ?? fakeId();
+    this.name = (data.name as string | undefined) ?? "Unnamed";
+    this.flags = structuredClone((data.flags as Data | undefined) ?? {});
+    this.system = structuredClone((data.system as Data | undefined) ?? {});
+  }
+
+  getFlag(scope: string, key: string): unknown {
+    let node: unknown = this.flags[scope];
+    for (const part of key.split(".")) {
+      if (typeof node !== "object" || node === null) return undefined;
+      node = (node as Data)[part];
+    }
+    return node;
+  }
+
+  setFlag(scope: string, key: string, value: unknown): Promise<this> {
+    setPath(this.flags, `${scope}.${key}`, structuredClone(value));
+    return Promise.resolve(this);
+  }
+
+  unsetFlag(scope: string, key: string): Promise<this> {
+    setPath(this.flags, `${scope}.-=${key}`, undefined);
+    return Promise.resolve(this);
+  }
+
+  update(changes: Data): Promise<this> {
+    this.updates.push(changes);
+    const { system, flags, ...rest } = changes;
+    applyUpdate(this as unknown as Data, rest);
+    if (system) applyUpdate(this.system, system as Data);
+    if (flags) applyUpdate(this.flags, flags as Data);
+    return Promise.resolve(this);
+  }
+}
+
+export class FakeItem extends FakeDocument implements ItemDocument {
+  readonly type: string;
+  parent: FakeActor | null = null;
+
+  constructor(data: Data) {
+    super(data);
+    this.type = (data.type as string | undefined) ?? "loot";
+  }
+
+  get uuid(): string {
+    return this.parent
+      ? `${this.parent.uuid}.Item.${this.id}`
+      : `Item.${this.id}`;
+  }
+
+  toObject(): Data {
+    return structuredClone({
+      _id: this.id,
+      name: this.name,
+      type: this.type,
+      system: this.system,
+      flags: this.flags,
+    });
+  }
+}
+
+class FakeItems implements ItemCollection {
+  readonly all: FakeItem[] = [];
+  get(id: string): FakeItem | undefined {
+    return this.all.find((i) => i.id === id);
+  }
+  filter(test: (item: ItemDocument) => boolean): FakeItem[] {
+    return this.all.filter(test);
+  }
+  find(test: (item: ItemDocument) => boolean): FakeItem | undefined {
+    return this.all.find(test);
+  }
+}
+
+export class FakeActor extends FakeDocument implements ActorDocument {
+  readonly type: string;
+  readonly ownership: Record<string, number>;
+  readonly folder: { id: string } | null;
+  readonly items = new FakeItems();
+  declare system: Data & {
+    currency?: Coins;
+    details?: { level?: number };
+  };
+
+  constructor(data: Data) {
+    super(data);
+    this.type = (data.type as string | undefined) ?? "character";
+    this.ownership = (data.ownership as Record<string, number> | undefined) ?? {
+      default: 0,
+    };
+    this.folder = (data.folder as { id: string } | undefined) ?? null;
+  }
+
+  get uuid(): string {
+    return `Actor.${this.id}`;
+  }
+
+  addItem(data: Data): FakeItem {
+    const item = new FakeItem(data);
+    item.parent = this;
+    this.items.all.push(item);
+    return item;
+  }
+
+  createEmbeddedDocuments(
+    _type: "Item",
+    data: readonly object[],
+  ): Promise<FakeItem[]> {
+    return Promise.resolve(data.map((d) => this.addItem(d as Data)));
+  }
+
+  updateEmbeddedDocuments(
+    _type: "Item",
+    updates: readonly object[],
+  ): Promise<unknown> {
+    return Promise.all(
+      updates.map(async (u) => {
+        const { _id, ...rest } = u as Data;
+        await this.items.get(_id as string)?.update(rest);
+      }),
+    );
+  }
+}
+
+export interface FakeWorld {
+  readonly port: FoundryPort;
+  readonly actors: FakeActor[];
+  readonly documents: Map<string, unknown>;
+  readonly notices: { level: string; message: string }[];
+  readonly messages: object[];
+  time: number;
+  gm: boolean;
+}
+
+/** A port over in-memory actors and documents, as a GM's client by default. */
+export function fakeWorld(): FakeWorld {
+  const world: FakeWorld = {
+    actors: [],
+    documents: new Map(),
+    notices: [],
+    messages: [],
+    time: 1000,
+    gm: true,
+    port: undefined as unknown as FoundryPort,
+  };
+  const port: FoundryPort = {
+    worldTime: () => world.time,
+    fromUuid: (uuid) => Promise.resolve(world.documents.get(uuid) ?? null),
+    fromUuidSync: (uuid) => world.documents.get(uuid),
+    getActor: (id) => world.actors.find((a) => a.id === id),
+    characters: () => world.actors.filter((a) => a.type === "character"),
+    createActor: (data) => {
+      const actor = new FakeActor(data as Data);
+      world.actors.push(actor);
+      return Promise.resolve(actor);
+    },
+    createChatMessage: (data) => {
+      world.messages.push(data);
+      return Promise.resolve(data);
+    },
+    notify: (level, message) => world.notices.push({ level, message }),
+    localize: (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key),
+    isActiveGM: () => world.gm,
+    userId: () => "user1",
+    randomId: vi.fn(fakeId),
+  };
+  return Object.assign(world, { port });
+}
+
+/** A character in the world, with a facility of the given subtype. */
+export function characterWithFacility(
+  world: FakeWorld,
+  subtype = "smithy",
+  facilitySystem: Data = {},
+): { character: FakeActor; facility: FakeItem } {
+  const character = new FakeActor({
+    name: "Hero",
+    type: "character",
+    ownership: { default: 0, player1: 3 },
+    system: {
+      currency: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+      details: { level: 9 },
+    },
+  });
+  world.actors.push(character);
+  const facility = character.addItem({
+    name: "Smithy",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype },
+      progress: { value: 0, max: null, order: "", paid: false },
+      craft: { item: null, quantity: 1 },
+      disabled: false,
+      ...facilitySystem,
+    },
+  });
+  return { character, facility };
+}
+
+/** The character's bastion actor among the fake world's actors. */
+export function storageOf(
+  world: FakeWorld,
+  character: FakeActor,
+): FakeActor | undefined {
+  return world.actors.find(
+    (a) => a.getFlag("immersive-bastions", "ownerUuid") === character.uuid,
+  );
+}
+
+/** Creates the character's bastion actor and returns the fake. */
+export async function ensureStorage(
+  world: FakeWorld,
+  character: FakeActor,
+): Promise<FakeActor> {
+  await ensureBastionActor(character, world.port);
+  const storage = storageOf(world, character);
+  if (!storage) throw new Error("No bastion actor");
+  return storage;
+}
+
+/** The character's bastion actor, which the test expects to exist. */
+export function requireStorage(
+  world: FakeWorld,
+  character: FakeActor,
+): FakeActor {
+  const storage = storageOf(world, character);
+  if (!storage) throw new Error("No bastion actor");
+  return storage;
+}

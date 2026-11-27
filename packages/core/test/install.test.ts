@@ -31,7 +31,10 @@ function fakeGame(modules: Record<string, { version: string }>) {
       { id, version: data.version },
     ]),
   );
-  return { modules: { get: (id: string) => mods.get(id) } };
+  return {
+    modules: { get: (id: string) => mods.get(id) },
+    settings: { register: vi.fn(), get: vi.fn() },
+  };
 }
 
 describe("installModule at init", () => {
