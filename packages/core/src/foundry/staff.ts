@@ -7,10 +7,16 @@ import {
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { createSerializer } from "./serial.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 const T = `${MODULE_ID}.staff`;
 const NAME_PICKS = 1000;
+/** No room has more hireling slots than this; more is a mistake or a forgery. */
+const MAX_SLOTS = 12;
+
+/** One staffing at a time per facility, so two never hire for the same slots. */
+const staffQueue = createSerializer();
 
 function staffData(
   character: ActorDocument,
@@ -31,30 +37,34 @@ function staffData(
  * owned like the character; the native slots record them. Returns how
  * many were hired. Only the active GM may create actors.
  */
-export async function staffFacility(
+export function staffFacility(
   character: ActorDocument,
   facility: FacilityItem,
   port: FoundryPort,
 ): Promise<number> {
-  if (facility.system.type.value !== "special") return 0;
-  const value = facility.system.hirelings?.value ?? [];
-  const missing = missingHirelings(
-    value.length,
-    facility.system.hirelings?.max ?? null,
-  );
-  if (missing === 0) return 0;
-  const hired: string[] = [];
-  for (let i = 0; i < missing; i++) {
-    const name = port.localize(`${T}.hirelingName`, {
-      name: hirelingName(port.randomIndex(NAME_PICKS)),
-      facility: facility.name,
-    });
-    hired.push(
-      (await port.createActor(staffData(character, name, "hireling"))).uuid,
+  if (facility.system.type.value !== "special") return Promise.resolve(0);
+  return staffQueue(facility.uuid, async () => {
+    const max = Math.min(facility.system.hirelings?.max ?? 0, MAX_SLOTS);
+    const missing = missingHirelings(
+      facility.system.hirelings?.value.length ?? 0,
+      max,
     );
-  }
-  await facility.update({ "system.hirelings.value": [...value, ...hired] });
-  return missing;
+    for (let i = 0; i < missing; i++) {
+      const name = port.localize(`${T}.hirelingName`, {
+        name: hirelingName(port.randomIndex(NAME_PICKS)),
+        facility: facility.name,
+      });
+      const actor = await port.createActor(
+        staffData(character, name, "hireling"),
+      );
+      // Recorded at once, so an interruption leaves no unrecorded actor.
+      const value = facility.system.hirelings?.value ?? [];
+      await facility.update({
+        "system.hirelings.value": [...value, actor.uuid],
+      });
+    }
+    return missing;
+  });
 }
 
 /** The one actor a bastion's defenders all refer to, created once. */

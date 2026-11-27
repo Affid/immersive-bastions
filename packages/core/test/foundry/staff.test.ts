@@ -36,6 +36,39 @@ describe("staffFacility", () => {
     });
   });
 
+  it("hires once when two calls overlap, and caps forged slot counts", async () => {
+    // Arrange: startup and the new-facility hook staff at once
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      hirelings: { value: [], max: 2 },
+    });
+    const forged = characterWithFacility(world, "pub", {
+      hirelings: { value: [], max: 5000 },
+    });
+
+    // Act
+    await Promise.all([
+      staffFacility(character, facility as unknown as FacilityItem, world.port),
+      staffFacility(character, facility as unknown as FacilityItem, world.port),
+    ]);
+    await staffFacility(
+      forged.character,
+      forged.facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(facility.system.hirelings).toMatchObject({
+      value: expect.any(Array) as unknown,
+    });
+    expect(
+      (facility.system.hirelings as { value: unknown[] }).value,
+    ).toHaveLength(2);
+    expect(
+      (forged.facility.system.hirelings as { value: unknown[] }).value,
+    ).toHaveLength(12);
+  });
+
   it("hires nobody for a full room or a basic facility", async () => {
     const world = fakeWorld();
     const full = characterWithFacility(world, "smithy", {

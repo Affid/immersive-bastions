@@ -181,7 +181,19 @@ async function commitPending(
       waived,
     );
   }
-  if (pending.order === "recruit") await deps.onRecruit?.(facility);
+  if (pending.order === "recruit") {
+    // Only the active GM creates staff; the record waits for it otherwise.
+    if (!deps.port.isActiveGM()) return;
+    if (pending.delivered === 0) {
+      // Marked first, so a resumed record never recruits twice.
+      await facility.setFlag(
+        MODULE_ID,
+        `${PENDING}.${pending.key}.delivered`,
+        1,
+      );
+      await deps.onRecruit?.(facility);
+    }
+  }
   await facility.unsetFlag(MODULE_ID, `${PENDING}.${pending.key}`);
 }
 
