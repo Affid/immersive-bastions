@@ -1,12 +1,17 @@
 import { MODULE_ID } from "../constants.ts";
 import type { ItemResult } from "../domain/completion.ts";
-import { ensureBastionActor, ensureRoomContainer } from "./bastion-actor.ts";
+import {
+  ensureBastionActor,
+  ensureGeneralContainer,
+  ensureRoomContainer,
+} from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 
 export interface Delivery {
-  readonly target: "bastion" | "owner";
+  /** "general": the bastion's general storage, for a room that is gone. */
+  readonly target: "bastion" | "owner" | "general";
   readonly items: readonly ItemResult[];
   readonly gold: number;
 }
@@ -25,7 +30,10 @@ async function destinationFor(
 ): Promise<Destination> {
   if (target === "owner") return { actor: character };
   const bastion = await ensureBastionActor(character, port);
-  const container = await ensureRoomContainer(bastion, facility);
+  const container =
+    target === "general"
+      ? await ensureGeneralContainer(bastion, port)
+      : await ensureRoomContainer(bastion, facility);
   return { actor: bastion, containerId: container.id };
 }
 

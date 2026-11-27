@@ -1,5 +1,9 @@
 import { ensureGeneralContainer, findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
+import { MODULE_ID } from "../constants.ts";
+import { isOpen, transition } from "../domain/ledger.ts";
+import { deliver } from "./delivery.ts";
+import { readLedger, readLockedBatch, readPendingDeliveries } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 
@@ -50,9 +54,63 @@ function hirelingsToRelease(
 }
 
 /**
+ * What the deleted facility still held in its flags: finished results not
+ * yet delivered go to general storage; locked results are delivered if
+ * paid and forfeited if not; an order waiting for payment is refunded,
+ * since no money was taken. The GM hears what happened.
+ */
+async function settleLeftovers(
+  character: ActorDocument,
+  facility: FacilityItem,
+  bastion: ActorDocument,
+  port: FoundryPort,
+): Promise<void> {
+  for (const pending of readPendingDeliveries(facility))
+    if (pending.confirmed)
+      await deliver(
+        {
+          target: "general",
+          items: pending.items.slice(pending.delivered),
+          gold: pending.gold,
+        },
+        character,
+        facility,
+        port,
+      );
+  const ledger = readLedger(bastion);
+  const batch = readLockedBatch(facility);
+  const owed = batch ? ledger[batch.ledgerId] : undefined;
+  if (batch && owed && !isOpen(owed))
+    await deliver(
+      { target: "general", items: batch.items, gold: 0 },
+      character,
+      facility,
+      port,
+    );
+  for (const entry of Object.values(ledger).filter(
+    (e) => e.facilityId === facility.id && isOpen(e),
+  )) {
+    const closed = transition(
+      entry,
+      entry.status === "locked" ? "forfeited" : "refunded",
+      port.worldTime(),
+    );
+    await bastion.setFlag(MODULE_ID, `ledger.${entry.id}`, closed);
+    port.notify(
+      "warn",
+      port.localize(`${MODULE_ID}.repair.closed`, {
+        facility: facility.name,
+        status: closed.status,
+      }),
+    );
+  }
+}
+
+/**
  * A facility was removed (level-up swap, given up): its goods are kept in
- * general storage, never deleted, and the hirelings the module hired for
- * it are released. Runs on the active GM's client.
+ * general storage, never deleted, results it still held are settled, and
+ * the hirelings the module hired for it are released. Runs on the active
+ * GM's client, in the same queue as the character's deliveries.
  */
 export async function onFacilityDeleted(
   character: ActorDocument,
@@ -60,7 +118,10 @@ export async function onFacilityDeleted(
   port: FoundryPort,
 ): Promise<void> {
   const bastion = findBastionActor(character, port);
-  if (bastion) await emptyRoom(bastion, facility, port);
+  if (bastion) {
+    await settleLeftovers(character, facility, bastion, port);
+    await emptyRoom(bastion, facility, port);
+  }
   for (const actor of hirelingsToRelease(character, facility, port))
     await actor.delete?.();
 }

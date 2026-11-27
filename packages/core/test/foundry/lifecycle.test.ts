@@ -9,7 +9,13 @@ import {
 } from "../../src/foundry/lifecycle.ts";
 import { staffFacility } from "../../src/foundry/staff.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import { createEntry, transition } from "../../src/domain/ledger.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  FakeItem,
+  fakeWorld,
+} from "../fakes.ts";
 
 const M = "immersive-bastions";
 
@@ -98,6 +104,119 @@ describe("onFacilityDeleted", () => {
         (a) => a.getFlag(M, "role") === "hireling" && !a.deleted,
       ),
     ).toHaveLength(1);
+  });
+});
+
+describe("results a removed facility still held", () => {
+  it("are delivered to general storage, and open ledger entries closed", async () => {
+    // Arrange: an undelivered result, a frozen order and unpaid locked results
+    const { world, character, facility, bastion } = await setup();
+    world.documents.set(
+      "Item.sword",
+      new FakeItem({ name: "Longsword", type: "weapon" }),
+    );
+    await facility.setFlag(M, "pendingDeliveries", {
+      k: {
+        order: "craft",
+        items: [{ uuid: "Item.sword", quantity: 2 }],
+        gold: 30,
+        completedAt: 1,
+        before: { value: 0, max: 7, order: "craft" },
+        confirmed: true,
+        delivered: 0,
+      },
+    });
+    const entry = (id: string, status: "awaiting" | "locked") =>
+      createEntry({
+        id,
+        facilityId: facility.id,
+        source: "order",
+        order: "craft",
+        amountGp: 50,
+        status,
+        createdAt: 1,
+      });
+    await bastion.setFlag(M, "ledger", {
+      a: entry("a", "awaiting"),
+      l: entry("l", "locked"),
+    });
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    const general = await ensureGeneralContainer(bastion, world.port);
+    expect(
+      bastion.items.find((i) => i.name === "Longsword")?.system,
+    ).toMatchObject({ quantity: 2, container: general.id });
+    expect(bastion.system.currency).toMatchObject({ gp: 30 });
+    expect(bastion.getFlag(M, "ledger.a")).toMatchObject({
+      status: "refunded",
+    });
+    expect(bastion.getFlag(M, "ledger.l")).toMatchObject({
+      status: "forfeited",
+    });
+    expect(world.notices.filter((n) => n.level === "warn")).toHaveLength(2);
+  });
+});
+
+describe("paid locked results of a removed facility", () => {
+  it("are delivered to general storage; unconfirmed results are not", async () => {
+    // Arrange: paid locked results, and a result whose turn was never saved
+    const { world, character, facility, bastion } = await setup();
+    world.documents.set(
+      "Item.ring",
+      new FakeItem({ name: "Ring", type: "equipment" }),
+    );
+    world.documents.set(
+      "Item.cap",
+      new FakeItem({ name: "Cap", type: "equipment" }),
+    );
+    const paid = transition(
+      createEntry({
+        id: "p",
+        facilityId: facility.id,
+        source: "order",
+        order: "craft",
+        amountGp: 50,
+        status: "locked",
+        createdAt: 1,
+      }),
+      "paid",
+      2,
+    );
+    await bastion.setFlag(M, "ledger", { p: paid });
+    await facility.setFlag(M, "lockedBatch", {
+      items: [{ uuid: "Item.ring", quantity: 1 }],
+      ledgerId: "p",
+      completedAt: 1,
+    });
+    await facility.setFlag(M, "pendingDeliveries", {
+      u: {
+        order: "craft",
+        items: [{ uuid: "Item.cap", quantity: 1 }],
+        gold: 0,
+        completedAt: 1,
+        before: { value: 0, max: 7, order: "craft" },
+        confirmed: false,
+        delivered: 0,
+      },
+    });
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(bastion.items.find((i) => i.name === "Ring")).toBeDefined();
+    expect(bastion.items.find((i) => i.name === "Cap")).toBeUndefined();
   });
 });
 

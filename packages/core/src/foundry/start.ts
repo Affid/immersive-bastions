@@ -83,6 +83,9 @@ function paymentDeps(env: StartEnv): PaymentDeps {
   };
 }
 
+/** One queue per character for deliveries and facility removal. */
+const deliveryQueue: Serializer = createSerializer();
+
 /** One queue per bastion for its turn work, shared by every caller. */
 const turnQueue: Serializer = createSerializer();
 
@@ -190,7 +193,10 @@ function listenForDocuments(env: StartEnv): void {
       !port.isActiveGM()
     )
       return;
-    onFacilityDeleted(character, item, port).catch(onError);
+    // Same queue as this character's deliveries, so they can't overlap.
+    deliveryQueue(character.uuid, () =>
+      onFacilityDeleted(character, item, port),
+    ).catch(onError);
   });
 }
 
@@ -202,7 +208,7 @@ export function startModule(env: StartEnv): void {
     port: env.port,
     settings: payment.settings,
     onError: env.onError,
-    serial: createSerializer(),
+    serial: deliveryQueue,
     onTurn: (actor) => closeBastionTurn(actor, turns),
     onRecruit: async (facility) => {
       const character = facility.parent;

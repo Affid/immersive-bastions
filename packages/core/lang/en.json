@@ -100,7 +100,8 @@
       }
     },
     "repair": {
-      "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the room was released."
+      "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the room was released.",
+      "closed": "{facility} was removed with an open ledger entry; it is now {status}."
     },
     "turns": {
       "refused": {
