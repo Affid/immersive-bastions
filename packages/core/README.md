@@ -11,21 +11,25 @@ Bastion Events table and its magic item tables.
 
 ## What it does
 
-| Area               | What happens                                                                                                                                                                                                                                                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage            | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion.                                                                                                                                                                                                        |
-| Finished work      | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                                                                                  |
-| Costs              | An order's cost goes into a ledger. It is paid at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited.                                                         |
-| Paying while away  | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion tab.                                                                                                                                                                |
-| Crafting limits    | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                                                                           |
-| Turns              | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                      |
-| Events             | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                                                                          |
-| Neglect            | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                       |
-| Staff              | Special facilities get hireling actors up to their slots, named and owned like the character. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                                                                                       |
-| Rooms on the map   | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                |
-| Turn Console       | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                               |
-| Week plan          | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once.                                                                                                    |
-| Play through weeks | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. |
+| Area               | What happens                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage            | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion.                                                                                                                                                                                                             |
+| Finished work      | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                                                                                       |
+| Costs              | An order's cost goes into a ledger. It is paid at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited.                                                              |
+| Paying while away  | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion tab.                                                                                                                                                                     |
+| Crafting limits    | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                                                                                |
+| Turns              | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                           |
+| Events             | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                                                                               |
+| Neglect            | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                            |
+| Staff              | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                                                    |
+| Roster             | Everyone in a character's bastion, room by room, in one window: move or swap hirelings between rooms (a list, or drag and drop), never over a room's slots, and dismiss staff. It replaces dnd5e's combined defender list, which can remove the wrong defender.                                                                    |
+| Menagerie          | Its recruit order opens dnd5e's Compendium Browser on creatures of challenge rating 3 or less, Large or smaller, from every source it shows. The price follows the challenge rating; the creature joins when the order completes, as a defender. Space goes by size: four Large, and four Small or Medium share one Large's space. |
+| War Room           | Its recruit order adds a lieutenant (a copy of the Warrior Veteran, up to ten) or musters soldiers, on foot or mounted, into one army actor with a headcount. Each lieutenant takes a die off an attack.                                                                                                                           |
+| Upkeep             | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                  |
+| Rooms on the map   | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                     |
+| Turn Console       | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                                    |
+| Week plan          | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once.                                                                                                         |
+| Play through weeks | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks.      |
 
 ## How to use it
 
@@ -58,17 +62,28 @@ Bastion Events table and its magic item tables.
    run asks: try again after a deposit, issue it waiting for payment, skip
    it this week, remove it from the plan, or stop. Weeks played stay
    played, and each character's summary card covers them.
-8. When the GM moves the clock a turn or more outside a run, the module
-   offers to play the missed weeks: the run window opens with them filled
-   in. In manual mode they play as usual without moving the clock again;
-   in calendar mode, where dnd5e moved the rooms along already, they play
-   only the turns' ends (Maintain, events, neglect). Close the window to
-   skip them.
+8. The Staff button on the Bastion tab (or under a character in the Turn
+   Console) opens the roster. Each hireling has a "Move to" list: rooms
+   with a free slot, then swaps with the people of full rooms. Dragging a
+   row onto a room does the same. Lieutenants stay in the War Room.
+   Dismissing asks first; a player's dismissal needs a GM online, whose
+   client deletes the actor. The GM can also change an army's headcount.
+9. Recruiting in a Menagerie opens dnd5e's Compendium Browser; pick a
+   creature, then confirm its price. Recruiting in a War Room asks for a
+   lieutenant or soldiers, and how many. These two recruit orders can't be
+   queued in the week plan yet.
+10. When the GM moves the clock a turn or more outside a run, the module
+    offers to play the missed weeks: the run window opens with them filled
+    in. In manual mode they play as usual without moving the clock again;
+    in calendar mode, where dnd5e moved the rooms along already, they play
+    only the turns' ends (Maintain, events, neglect). Close the window to
+    skip them.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
-`rollEvent(characterUuid)` (GM), `rooms(sceneUuid)` and `console()` (GM,
-opens the Turn Console).
+`rollEvent(characterUuid)` (GM), `rooms(sceneUuid)`, `console()` (GM,
+opens the Turn Console) and `roster(characterUuid)` (owner or GM, opens
+the roster).
 
 ## Settings
 
@@ -91,8 +106,15 @@ opens the Turn Console).
   a player with developer tools. What only the GM decides (the turn count,
   events rolled, out of commission, walls) is kept where players can't
   write it.
-- Not yet: room state presets, a roster to move staff between rooms, other recruit orders (Menagerie, War Room), and the events that
-  need the owner's choice (extraordinary opportunity, request for aid).
+- Moving and dismissing staff also run on the acting user's client. A
+  player's dismissal only marks the actor; the GM's client deletes it,
+  and only the module's own staff of a character that player owns.
+- "Play through weeks" doesn't show upkeep in its preview, and Menagerie
+  and War Room recruits can't be queued.
+- Not yet: room state presets, the slot table on enlarge, Teleportation
+  Circle and Guildhall recruits, creatures that opt out of defending, and
+  the events that need the owner's choice (extraordinary opportunity,
+  request for aid).
 
 ## Inside this package
 
