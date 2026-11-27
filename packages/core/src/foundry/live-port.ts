@@ -9,6 +9,7 @@ interface FoundryGlobals {
     actors: {
       get(id: string): unknown;
       filter(test: (a: { type: string }) => boolean): unknown[];
+      fromCompendium(document: unknown): Record<string, unknown>;
     };
     i18n: {
       localize(key: string): string;
@@ -22,7 +23,12 @@ interface FoundryGlobals {
   ui: {
     notifications: Record<"info" | "warn" | "error", (message: string) => void>;
   };
-  foundry: { utils: { randomID(): string } };
+  foundry: {
+    utils: {
+      randomID(): string;
+      mergeObject(original: object, other: object, options?: object): object;
+    };
+  };
   Actor: { implementation: { create(data: object): Promise<unknown> } };
   Roll: new (formula: string) => {
     evaluate(options?: object): Promise<{
@@ -61,6 +67,19 @@ async function roll(
 
 const DEFAULT_TURN_DAYS = 7;
 
+async function importActor(
+  g: FoundryGlobals,
+  uuid: string,
+  data: object,
+): Promise<ActorDocument | undefined> {
+  const source = (await g.fromUuid(uuid)) as { documentName?: unknown } | null;
+  if (source?.documentName !== "Actor") return undefined;
+  // Foundry's own preparation: no id, folder or ownership of the source.
+  const base = g.game.actors.fromCompendium(source);
+  const merged = g.foundry.utils.mergeObject(base, data, { inplace: false });
+  return (await g.Actor.implementation.create(merged)) as ActorDocument;
+}
+
 function turnDays(g: FoundryGlobals): number {
   const config = g.game.settings.get("dnd5e", "bastionConfiguration") as
     { duration?: unknown } | undefined;
@@ -88,6 +107,7 @@ export function livePort(): FoundryPort {
       g.game.actors.filter((a) => a.type === "character") as ActorDocument[],
     createActor: async (data) =>
       (await g.Actor.implementation.create(data)) as ActorDocument,
+    importActor: (uuid, data) => importActor(g, uuid, data),
     createChatMessage: (data) => g.ChatMessage.implementation.create(data),
     // Messages carry names users chose; Foundry escapes only the values
     // it formats itself, and these come formatted already.

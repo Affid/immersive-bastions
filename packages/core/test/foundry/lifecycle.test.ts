@@ -13,6 +13,7 @@ import { createEntry, transition } from "../../src/domain/ledger.ts";
 import {
   characterWithFacility,
   ensureStorage,
+  FakeActor,
   FakeItem,
   fakeWorld,
 } from "../fakes.ts";
@@ -102,6 +103,36 @@ describe("onFacilityDeleted", () => {
     );
     expect(hirelings).toHaveLength(2);
     expect(hirelings.every((a) => a.deleted)).toBe(true);
+  });
+
+  it("releases a Menagerie's creatures, but not the shared defender", async () => {
+    // Arrange: a Menagerie with a creature and a shared defender entry
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "menagerie");
+    const actor = (role: string) => {
+      const a = new FakeActor({
+        name: role,
+        type: "npc",
+        flags: { [M]: { ownerUuid: character.uuid, role } },
+      });
+      world.actors.push(a);
+      world.documents.set(a.uuid, a);
+      return a;
+    };
+    const bear = actor("creature");
+    const defender = actor("defender");
+    facility.system.defenders = { value: [bear.uuid, defender.uuid], max: 16 };
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(bear.deleted).toBe(true);
+    expect(defender.deleted).toBe(false);
   });
 
   it("keeps a hireling another room also uses", async () => {

@@ -237,6 +237,19 @@ export function fakeWorld(): FakeWorld {
       world.actors.push(actor);
       return Promise.resolve(actor);
     },
+    importActor: (uuid, data) => {
+      const source = world.documents.get(uuid) as FakeActor | undefined;
+      if (!(source instanceof FakeActor)) return Promise.resolve(undefined);
+      const actor = new FakeActor({
+        name: source.name,
+        type: source.type,
+        system: source.system,
+        ...(data as Data),
+      });
+      world.actors.push(actor);
+      world.documents.set(actor.uuid, actor);
+      return Promise.resolve(actor);
+    },
     createChatMessage: (data) => {
       world.messages.push(data);
       return Promise.resolve(data);

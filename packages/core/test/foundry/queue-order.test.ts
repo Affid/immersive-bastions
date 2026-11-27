@@ -88,6 +88,28 @@ describe("queueableActivities", () => {
     ]);
   });
 
+  it("leaves out recruits whose choice is made when issued", () => {
+    // Arrange: a Menagerie and a Barrack, each with a recruit order
+    const world = fakeWorld();
+    const recruit = { id: "recruit", type: "order", order: "recruit" };
+    const activities = {
+      get: () => recruit,
+      values: () => [recruit],
+    };
+    const menagerie = characterWithFacility(world, "menagerie").facility;
+    const barrack = characterWithFacility(world, "barrack").facility;
+    menagerie.system.activities = activities;
+    barrack.system.activities = activities;
+
+    // Act and assert
+    expect(queueableActivities(menagerie as unknown as FacilityItem)).toEqual(
+      [],
+    );
+    expect(queueableActivities(barrack as unknown as FacilityItem)).toEqual([
+      { activityId: "recruit", order: "recruit" },
+    ]);
+  });
+
   it("lists nothing for a room without activities", () => {
     const world = fakeWorld();
     const { facility } = characterWithFacility(world);

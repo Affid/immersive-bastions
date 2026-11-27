@@ -62,7 +62,8 @@ interface Issue {
 
 const T = `${MODULE_ID}.orders`;
 
-function facilityOf(activity: OrderActivity): FacilityItem | undefined {
+/** The real facility behind an order activity's item clone. */
+export function facilityOf(activity: OrderActivity): FacilityItem | undefined {
   if (activity.type !== "order") return undefined;
   const real = activity.item.parent?.items.get(activity.item.id);
   return isFacility(real) ? real : undefined;

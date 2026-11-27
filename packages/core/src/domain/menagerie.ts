@@ -32,6 +32,17 @@ export function creaturePrice(cr: unknown): number | undefined {
   return PRICES.find(([upTo]) => cr <= upTo)?.[1];
 }
 
+const FRACTIONS: Readonly<Record<string, string>> = {
+  "0.125": "1/8",
+  "0.25": "1/4",
+  "0.5": "1/2",
+};
+
+/** A challenge rating as players read it: 1/8, 1/4, 1/2, 1, 2... */
+export function crLabel(cr: number): string {
+  return FRACTIONS[String(cr)] ?? String(cr);
+}
+
 /** The space a creature takes, in quarters; none for Huge and up. */
 export function creatureSpace(size: unknown): number | undefined {
   if (size === "lg") return LARGE;

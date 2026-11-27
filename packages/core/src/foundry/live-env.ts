@@ -209,3 +209,21 @@ export async function liveConfirm(
   });
   return answer === true;
 }
+
+interface BrowserGlobals {
+  dnd5e?: {
+    applications?: {
+      CompendiumBrowser?: {
+        selectOne(options: object): Promise<string | null>;
+      };
+    };
+  };
+}
+
+/** dnd5e's Compendium Browser in selection mode: one uuid, or null. */
+export async function liveBrowseActor(options: object): Promise<string | null> {
+  const browser = (globalThis as BrowserGlobals).dnd5e?.applications
+    ?.CompendiumBrowser;
+  if (!browser) return null;
+  return browser.selectOne(options);
+}

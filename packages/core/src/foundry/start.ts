@@ -34,7 +34,10 @@ import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
-import { recruitDefenders, staffFacility } from "./staff.ts";
+import { widenMenagerie } from "./creatures.ts";
+import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
+import { recruitDone } from "./recruits.ts";
+import { staffFacility } from "./staff.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import {
@@ -204,6 +207,7 @@ async function onFacilityCreated(
   if (!isFacility(item) || character?.type !== "character") return;
   const bastion = await ensureBastionActor(character, env.port);
   await ensureRoomContainer(bastion, item);
+  await widenMenagerie(item);
   if (readSettings(env.settings).autoStaff)
     await staffFacility(character, item, env.port);
 }
@@ -227,6 +231,9 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
   await sweepPendingEvents(characters, turnDeps(env));
+  for (const character of characters)
+    for (const item of character.items.filter(isFacility))
+      await widenMenagerie(item as FacilityItem);
   await staffAll(characters, env);
 }
 
@@ -290,15 +297,11 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
     onError: env.onError,
     serial: deliveryQueue,
     onTurn: (actor) => closeBastionTurn(actor, turns),
-    onRecruit: async (facility) => {
-      const character = facility.parent;
-      if (
-        character &&
-        facility.system.type.subtype === "barrack" &&
-        settings().autoStaff
-      )
-        await recruitDefenders(character, facility, env.port);
-    },
+    onRecruit: (facility) =>
+      recruitDone(facility, {
+        port: env.port,
+        autoStaff: () => settings().autoStaff,
+      }),
     onLocked: async (facility, batch, entry) => {
       await env.port.createChatMessage(
         lockedCardData(facility, batch, entry, env),
@@ -310,6 +313,10 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
 /** Windows the sheet can open, made before Foundry is ready. */
 export interface StartUi {
   readonly openRoster?: (characterUuid: string) => unknown;
+  /** Foundry's yes/no dialog. */
+  readonly confirm?: PickDeps["confirm"];
+  /** dnd5e's Compendium Browser in selection mode. */
+  readonly browseActor?: PickDeps["browseActor"];
 }
 
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
@@ -320,6 +327,14 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
   const completion = completionDeps(env, turns);
   installCompletions(env.bastion, env.hooks, completion);
   installOrderHooks(env.hooks, { ...payment, categoryOf });
+  // After the order vetoes: a refused order never reaches the picker.
+  if (ui.confirm && ui.browseActor)
+    installRecruitPicker(env.hooks, {
+      port: env.port,
+      onError: env.onError,
+      confirm: ui.confirm,
+      browseActor: ui.browseActor,
+    });
   installTurnEngine(env.hooks, turns);
   installSheetControls(env.hooks, {
     ...turns,

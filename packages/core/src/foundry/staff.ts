@@ -7,6 +7,7 @@ import {
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import type { StaffRole } from "./roster.ts";
 import { createSerializer } from "./serial.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -18,10 +19,11 @@ const MAX_SLOTS = 12;
 /** One staffing at a time per facility, so two never hire for the same slots. */
 const staffQueue = createSerializer();
 
-function staffData(
+/** A new staff actor's data: named, owned and filed like the character. */
+export function staffData(
   character: ActorDocument,
   name: string,
-  role: "hireling" | "defender",
+  role: StaffRole,
 ): object {
   return {
     name,

@@ -425,6 +425,26 @@
         "title": "Dismiss",
         "text": "Dismiss {name}? They leave the bastion for good."
       }
+    },
+    "menagerie": {
+      "noChoice": "{facility} finished recruiting, but no creature was chosen when the order was issued. Nothing joined.",
+      "badChoice": "{facility} finished recruiting, but the chosen creature can't be found or doesn't fit the Menagerie's rules. Nothing joined.",
+      "noSpace": "{facility} finished recruiting, but the Menagerie is full now. The creature waits in the roster, without a room.",
+      "size": {
+        "tiny": "Tiny",
+        "sm": "Small",
+        "med": "Medium",
+        "lg": "Large"
+      },
+      "refusal": {
+        "space": "The Menagerie has no space left.",
+        "cr": "The Menagerie takes creatures of challenge rating 3 or less.",
+        "size": "The Menagerie takes creatures of size Large or smaller."
+      },
+      "confirm": {
+        "title": "Recruit a creature",
+        "text": "{name}: {size}, challenge rating {cr}, for {gold} gp. Afterwards the Menagerie has space for {large} Large or {small} Small or Medium creatures."
+      }
     }
   }
 }

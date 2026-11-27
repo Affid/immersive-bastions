@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { rollBastionEvent } from "../../src/foundry/bastion-events.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  FakeActor,
+  fakeWorld,
+} from "../fakes.ts";
 
 const M = "immersive-bastions";
 
@@ -133,6 +138,30 @@ describe("rollBastionEvent", () => {
 
     expect(facility.system.defenders).toMatchObject({ value: ["Actor.d2"] });
     expect(card(world).content).toContain("events.attack.deaths");
+  });
+
+  it("marks a Menagerie creature killed in an attack dead and keeps its actor", async () => {
+    // Arrange: the first defender is one of the module's creatures
+    const { world, character, facility, deps } = await setup();
+    const bear = new FakeActor({
+      name: "Brown Bear",
+      type: "npc",
+      flags: { [M]: { ownerUuid: character.uuid, role: "creature" } },
+    });
+    world.documents.set(bear.uuid, bear);
+    (facility.system.defenders as { value: string[] }).value = [
+      bear.uuid,
+      "Actor.d2",
+    ];
+    world.rolls.push([52], [1, 4, 4, 5, 6, 2]);
+
+    // Act
+    await rollBastionEvent(character, deps);
+
+    // Assert
+    expect(facility.system.defenders).toMatchObject({ value: ["Actor.d2"] });
+    expect(bear.getFlag(M, "status")).toBe("dead");
+    expect(bear.deleted).toBe(false);
   });
 
   it("shuts a facility down when the attack leaves no defenders", async () => {

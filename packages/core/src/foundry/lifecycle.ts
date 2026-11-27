@@ -32,24 +32,38 @@ async function emptyRoom(
   await room.delete?.();
 }
 
-/** Hirelings the module hired for this room and no other room uses. */
-function hirelingsToRelease(
+/** Staff kinds that go with their room; the shared defender actor stays. */
+const RELEASED_ROLES: ReadonlySet<unknown> = new Set([
+  "hireling",
+  "lieutenant",
+  "creature",
+]);
+
+const placedIn = (facility: FacilityItem): readonly string[] => [
+  ...(facility.system.hirelings?.value ?? []),
+  ...(facility.system.defenders?.value ?? []),
+];
+
+/** The module's staff of this room that no other room uses. */
+function staffToRelease(
   character: ActorDocument,
   facility: FacilityItem,
   port: FoundryPort,
 ): ActorDocument[] {
   const elsewhere = new Set(
-    character.items
-      .filter((i) => i.type === "facility" && i.id !== facility.id)
-      .flatMap((i) => (i as FacilityItem).system.hirelings?.value ?? []),
+    (
+      character.items.filter(
+        (i) => i.type === "facility" && i.id !== facility.id,
+      ) as FacilityItem[]
+    ).flatMap(placedIn),
   );
-  return (facility.system.hirelings?.value ?? [])
+  return [...new Set(placedIn(facility))]
     .filter((uuid) => !elsewhere.has(uuid))
     .map((uuid) => port.fromUuidSync(uuid) as ActorDocument | undefined)
     .filter(
       (actor): actor is ActorDocument =>
         actor !== undefined &&
-        flag(actor, FLAG.role) === "hireling" &&
+        RELEASED_ROLES.has(flag(actor, FLAG.role)) &&
         flag(actor, FLAG.owner) === character.uuid,
     );
 }
@@ -110,7 +124,7 @@ async function settleLeftovers(
 /**
  * A facility was removed (level-up swap, given up): its goods are kept in
  * general storage, never deleted, results it still held are settled, and
- * the hirelings the module hired for it are released. Runs on the active
+ * the staff the module brought in for it are released. Runs on the active
  * GM's client, in the same queue as the character's deliveries.
  */
 export async function onFacilityDeleted(
@@ -124,7 +138,7 @@ export async function onFacilityDeleted(
     await emptyRoom(bastion, facility, port);
     await forgetRoom(bastion, facility.id);
   }
-  for (const actor of hirelingsToRelease(character, facility, port))
+  for (const actor of staffToRelease(character, facility, port))
     await actor.delete?.();
 }
 

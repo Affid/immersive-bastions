@@ -5,7 +5,7 @@ import {
   type AttackDefences,
   type AttackOutcome,
 } from "../domain/events.ts";
-import { FLAG, readGuests } from "./flags.ts";
+import { flag, FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
@@ -68,6 +68,28 @@ function pickVictims(
   );
 }
 
+/**
+ * The module's own creatures among the dead are kept, marked dead, so the
+ * roster can show them until they're dismissed.
+ */
+async function markDead(
+  dead: readonly DefenderSlot[],
+  port: FoundryPort,
+): Promise<void> {
+  for (const { facility, index } of dead) {
+    const uuid = (facility.system.defenders?.value ?? [])[index];
+    const actor = uuid
+      ? (port.fromUuidSync(uuid) as ActorDocument | undefined)
+      : undefined;
+    if (
+      actor &&
+      flag(actor, FLAG.role) === "creature" &&
+      flag(actor, FLAG.owner) === facility.parent?.uuid
+    )
+      await actor.setFlag(MODULE_ID, FLAG.status, "dead");
+  }
+}
+
 /** Removes `deaths` defenders picked at random: from rooms, then mercenaries. */
 async function removeDefenders(
   slots: readonly DefenderSlot[],
@@ -81,6 +103,7 @@ async function removeDefenders(
     deaths,
     port,
   );
+  await markDead(dead, port);
   const facilities = [...new Set(dead.map((d) => d.facility))];
   for (const facility of facilities) {
     const gone = new Set(

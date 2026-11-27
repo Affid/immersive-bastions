@@ -11,6 +11,8 @@ import {
   roomOf,
   type QueuedOrder,
 } from "../domain/week-plan.ts";
+import { MENAGERIE } from "../domain/menagerie.ts";
+import { WAR_ROOM } from "../domain/war-room.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { capsAllow, type CapsDeps } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
@@ -57,14 +59,19 @@ const queueable = (
 ): a is ActivityLike & { order: string } =>
   a?.type === "order" && typeof a.order === "string" && isQueueable(a.order);
 
+/** Rooms whose recruit is chosen when issued, which a queue can't hold yet. */
+const PICKED_RECRUITS: ReadonlySet<string> = new Set([MENAGERIE, WAR_ROOM]);
+
 /** The room's orders that can be queued, each by its activity. */
 export function queueableActivities(
   facility: FacilityItem,
 ): readonly { readonly activityId: string; readonly order: string }[] {
   const activities = activitiesOf(facility);
   if (!activities) return [];
+  const picked = PICKED_RECRUITS.has(facility.system.type.subtype);
   return [...activities.values()]
     .filter(queueable)
+    .filter((a) => !(picked && a.order === "recruit"))
     .map((a) => ({ activityId: a.id, order: a.order }));
 }
 

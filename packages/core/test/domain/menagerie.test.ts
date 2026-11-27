@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkCreature,
   creaturePrice,
+  crLabel,
   creatureSpace,
   MENAGERIE_SPACE,
   spaceLeft,
@@ -25,6 +26,14 @@ describe("creaturePrice", () => {
     expect(creaturePrice(Number.NaN)).toBeUndefined();
     expect(creaturePrice("1")).toBeUndefined();
     expect(creaturePrice(null)).toBeUndefined();
+  });
+});
+
+describe("crLabel", () => {
+  it("writes fractions the way players read them", () => {
+    expect(crLabel(0.125)).toBe("1/8");
+    expect(crLabel(0.5)).toBe("1/2");
+    expect(crLabel(3)).toBe("3");
   });
 });
 

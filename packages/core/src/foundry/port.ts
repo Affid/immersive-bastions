@@ -16,6 +16,14 @@ export interface FoundryPort {
   /** The module's staff actors (hirelings, defenders) of a character. */
   staffOf(character: ActorDocument): readonly ActorDocument[];
   createActor(data: object): Promise<ActorDocument>;
+  /**
+   * A world copy of a compendium actor, with `data` laid over it; none
+   * when the source isn't an actor.
+   */
+  importActor(
+    sourceUuid: string,
+    data: object,
+  ): Promise<ActorDocument | undefined>;
   createChatMessage(data: object): Promise<unknown>;
   notify(level: "info" | "warn" | "error", message: string): void;
   localize(key: string, data?: Readonly<Record<string, string>>): string;
