@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import {
+  matchesRecord,
+  MAX_RECORDS,
+  readOrderRecord,
+  readOrderRecords,
+  recordFor,
+  type OrderRecord,
+} from "../../src/domain/order-record.ts";
+import { isRunning, type RoomOrder } from "../../src/domain/room-order.ts";
+
+const SWORD = "Compendium.dnd5e.items.Item.sword";
+
+function room(changes: Partial<RoomOrder> = {}): RoomOrder {
+  return {
+    order: "craft",
+    days: 10,
+    craftItem: SWORD,
+    quantity: 1,
+    buildingSize: null,
+    size: "roomy",
+    special: true,
+    trade: null,
+    ...changes,
+  };
+}
+
+function record(changes: Partial<OrderRecord> = {}): OrderRecord {
+  return {
+    ...recordFor(room(), {
+      entryId: "entry1",
+      costGp: 50,
+      recruit: null,
+      issuedAt: 1000,
+      by: "user1",
+    }),
+    ...changes,
+  };
+}
+
+describe("isRunning", () => {
+  it("is true while the room has an order with days to go", () => {
+    expect(isRunning(room())).toBe(true);
+  });
+
+  it("is false for an idle room or an order without days", () => {
+    expect(isRunning(room({ order: "" }))).toBe(false);
+    expect(isRunning(room({ days: 0 }))).toBe(false);
+  });
+});
+
+describe("recordFor", () => {
+  it("keeps what the room runs and what the GM decided", () => {
+    expect(record()).toEqual({
+      entryId: "entry1",
+      order: "craft",
+      craftItem: SWORD,
+      quantity: 1,
+      buildingSize: null,
+      trade: null,
+      days: 10,
+      costGp: 50,
+      recruit: null,
+      issuedAt: 1000,
+      by: "user1",
+    });
+  });
+});
+
+describe("matchesRecord", () => {
+  it("matches the room it was made from", () => {
+    expect(matchesRecord(record(), room())).toBe(true);
+  });
+
+  it("fails when the order changed", () => {
+    expect(matchesRecord(record(), room({ order: "harvest" }))).toBe(false);
+  });
+
+  it("fails when a craft's item or quantity changed", () => {
+    expect(matchesRecord(record(), room({ craftItem: "Item.other" }))).toBe(
+      false,
+    );
+    expect(matchesRecord(record(), room({ quantity: 5 }))).toBe(false);
+  });
+
+  it("fails when the days were cut, not when they grew", () => {
+    expect(matchesRecord(record(), room({ days: 3 }))).toBe(false);
+    expect(matchesRecord(record(), room({ days: 30 }))).toBe(true);
+  });
+
+  it("ignores the craft item for orders that don't craft", () => {
+    const research = room({ order: "research" });
+    const kept = record({ order: "research" });
+    expect(matchesRecord(kept, { ...research, craftItem: "Item.x" })).toBe(
+      true,
+    );
+  });
+
+  it("compares a build's size only for builds", () => {
+    const build = room({ order: "build", buildingSize: "roomy" });
+    const kept = recordFor(build, {
+      entryId: null,
+      costGp: 1000,
+      recruit: null,
+      issuedAt: 0,
+      by: "u",
+    });
+    expect(matchesRecord(kept, build)).toBe(true);
+    expect(matchesRecord(kept, { ...build, buildingSize: "cramped" })).toBe(
+      false,
+    );
+  });
+
+  it("compares a trade's pending deal, creatures in any order", () => {
+    const deal = {
+      operation: "buy" as const,
+      value: 40,
+      creatures: ["Actor.a", "Actor.b"],
+      stocked: false,
+    };
+    const trading = room({ order: "trade", trade: deal });
+    const kept = recordFor(trading, {
+      entryId: "e",
+      costGp: 40,
+      recruit: null,
+      issuedAt: 0,
+      by: "u",
+    });
+    const swapped = { ...deal, creatures: ["Actor.b", "Actor.a"] };
+    expect(matchesRecord(kept, { ...trading, trade: swapped })).toBe(true);
+    const dearer = { ...deal, value: 4000 };
+    expect(matchesRecord(kept, { ...trading, trade: dearer })).toBe(false);
+    const more = { ...deal, creatures: ["Actor.a", "Actor.b", "Actor.c"] };
+    expect(matchesRecord(kept, { ...trading, trade: more })).toBe(false);
+    expect(matchesRecord(kept, { ...trading, trade: null })).toBe(false);
+  });
+});
+
+describe("readOrderRecord", () => {
+  it("reads back a record it wrote", () => {
+    expect(readOrderRecord(record())).toEqual(record());
+  });
+
+  it("reads a recruit choice and a trade", () => {
+    const kept = record({
+      order: "recruit",
+      recruit: {
+        kind: "creature",
+        sourceUuid: "Compendium.dnd5e.monsters.Actor.wolf",
+        name: "Wolf",
+        size: "med",
+        cr: 0.25,
+      },
+      trade: { operation: "sell", value: 3, creatures: [], stocked: false },
+    });
+    expect(readOrderRecord(kept)).toEqual(kept);
+  });
+
+  it.each([
+    ["no object", null],
+    ["a list", []],
+    ["a bad entry id", { ...record(), entryId: "a b" }],
+    ["a bad order", { ...record(), order: "Craft!" }],
+    ["a bad item", { ...record(), craftItem: "javascript:x" }],
+    ["a negative cost", { ...record(), costGp: -1 }],
+    ["a huge cost", { ...record(), costGp: 1e12 }],
+    ["fractional days", { ...record(), days: 1.5 }],
+    ["a bad quantity", { ...record(), quantity: 0 }],
+    ["a bad size", { ...record(), buildingSize: "HUGE" }],
+    ["a bad time", { ...record(), issuedAt: Number.NaN }],
+    ["a bad user", { ...record(), by: "" }],
+    ["a bad recruit", { ...record(), recruit: { kind: "dragon" } }],
+    ["a bad trade", { ...record(), trade: { operation: "steal" } }],
+    [
+      "too many creatures",
+      {
+        ...record(),
+        trade: {
+          operation: "buy",
+          value: 1,
+          creatures: Array.from({ length: 21 }, (_, i) => `Actor.c${i}`),
+          stocked: false,
+        },
+      },
+    ],
+  ])("refuses %s", (_label, raw) => {
+    expect(readOrderRecord(raw)).toBeUndefined();
+  });
+});
+
+describe("readOrderRecords", () => {
+  it("keeps good records by facility id and drops broken ones", () => {
+    const raw = { fac1: record(), fac2: { order: 3 }, "bad id": record() };
+    expect(readOrderRecords(raw)).toEqual({ fac1: record() });
+  });
+
+  it("reads nothing from something that isn't an object", () => {
+    expect(readOrderRecords("x")).toEqual({});
+    expect(readOrderRecords(undefined)).toEqual({});
+  });
+
+  it("reads at most a bounded number of rooms", () => {
+    const raw = Object.fromEntries(
+      Array.from({ length: MAX_RECORDS + 5 }, (_, i) => [`f${i}`, record()]),
+    );
+    expect(Object.keys(readOrderRecords(raw))).toHaveLength(MAX_RECORDS);
+  });
+});

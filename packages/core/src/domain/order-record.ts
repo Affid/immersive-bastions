@@ -1,0 +1,166 @@
+/**
+ * What the GM's client recorded when it accepted an order: what the room
+ * ran, the cost it charged, and a recruit's choice. Kept on the bastion
+ * actor, which only the GM writes, and compared with the room before each
+ * advance. Read with limits like every flag.
+ */
+import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
+import {
+  MAKES_ITEMS,
+  sameTrade,
+  type RoomOrder,
+  type TradeState,
+} from "./room-order.ts";
+
+export interface OrderRecord {
+  /** The ledger entry the cost went into; null for a free order. */
+  readonly entryId: string | null;
+  readonly order: string;
+  readonly craftItem: string | null;
+  readonly quantity: number;
+  readonly buildingSize: string | null;
+  readonly trade: TradeState | null;
+  /** The room's days once the rules were applied. */
+  readonly days: number;
+  readonly costGp: number;
+  readonly recruit: RecruitChoice | null;
+  /** World time when it was recorded. */
+  readonly issuedAt: number;
+  /** The user who issued it. */
+  readonly by: string;
+}
+
+export interface RecordExtra {
+  readonly entryId: string | null;
+  readonly costGp: number;
+  readonly recruit: RecruitChoice | null;
+  readonly issuedAt: number;
+  readonly by: string;
+}
+
+export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
+  return {
+    entryId: extra.entryId,
+    order: room.order,
+    craftItem: room.craftItem,
+    quantity: room.quantity,
+    buildingSize: room.buildingSize,
+    trade: room.trade,
+    days: room.days,
+    costGp: extra.costGp,
+    recruit: extra.recruit,
+    issuedAt: extra.issuedAt,
+    by: extra.by,
+  };
+}
+
+/** Whether the room still runs what was recorded; more days are fine. */
+export function matchesRecord(record: OrderRecord, room: RoomOrder): boolean {
+  if (record.order !== room.order || room.days < record.days) return false;
+  if (MAKES_ITEMS.has(room.order))
+    return (
+      record.craftItem === room.craftItem && record.quantity === room.quantity
+    );
+  if (room.order === "build") return record.buildingSize === room.buildingSize;
+  if (room.order === "trade") return sameTrade(record.trade, room.trade);
+  return true;
+}
+
+/** Far above any real record; more is a forged flag. */
+export const MAX_RECORDS = 64;
+const MAX_DAYS = 3650;
+const MAX_GOLD = 10_000_000;
+const MAX_QUANTITY = 10_000;
+const MAX_CREATURES = 20;
+const ID = /^[A-Za-z0-9]{1,64}$/;
+const ORDER = /^[a-z]{1,20}$/;
+const SIZE = /^[a-z]{1,20}$/;
+const UUID = /^(Compendium|Item|Actor)\.[A-Za-z0-9._-]{1,200}$/;
+
+type Raw = Readonly<Record<string, unknown>>;
+
+const isRecord = (value: unknown): value is Raw =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const wholeIn = (value: unknown, min: number, max: number): value is number =>
+  Number.isSafeInteger(value) &&
+  (value as number) >= min &&
+  (value as number) <= max;
+
+const nullOr = (value: unknown, test: (v: unknown) => boolean): boolean =>
+  value === null || test(value);
+
+const isUuid = (v: unknown): v is string =>
+  typeof v === "string" && UUID.test(v);
+const isSize = (v: unknown): v is string =>
+  typeof v === "string" && SIZE.test(v);
+const isId = (v: unknown): v is string => typeof v === "string" && ID.test(v);
+
+function readTrade(raw: unknown): TradeState | null | undefined {
+  if (raw === null) return null;
+  if (!isRecord(raw)) return undefined;
+  const { operation, value, creatures, stocked } = raw;
+  if (operation !== "buy" && operation !== "sell" && operation !== null)
+    return undefined;
+  if (value !== null && !wholeIn(value, 0, MAX_GOLD)) return undefined;
+  if (typeof stocked !== "boolean" || !Array.isArray(creatures))
+    return undefined;
+  const list: unknown[] = creatures;
+  if (list.length > MAX_CREATURES || !list.every(isUuid)) return undefined;
+  return { operation, value, creatures: list, stocked };
+}
+
+function readRecruit(raw: unknown): RecruitChoice | null | undefined {
+  return raw === null ? null : readRecruitChoice(raw);
+}
+
+function scalarsOk(raw: Raw): boolean {
+  return (
+    nullOr(raw.entryId, isId) &&
+    typeof raw.order === "string" &&
+    ORDER.test(raw.order) &&
+    nullOr(raw.craftItem, isUuid) &&
+    wholeIn(raw.quantity, 1, MAX_QUANTITY) &&
+    nullOr(raw.buildingSize, isSize) &&
+    wholeIn(raw.days, 0, MAX_DAYS) &&
+    wholeIn(raw.costGp, 0, MAX_GOLD) &&
+    typeof raw.issuedAt === "number" &&
+    Number.isFinite(raw.issuedAt) &&
+    isId(raw.by)
+  );
+}
+
+export function readOrderRecord(raw: unknown): OrderRecord | undefined {
+  if (!isRecord(raw) || !scalarsOk(raw)) return undefined;
+  const trade = readTrade(raw.trade);
+  const recruit = readRecruit(raw.recruit);
+  if (trade === undefined || recruit === undefined) return undefined;
+  return {
+    entryId: raw.entryId as string | null,
+    order: raw.order as string,
+    craftItem: raw.craftItem as string | null,
+    quantity: raw.quantity as number,
+    buildingSize: raw.buildingSize as string | null,
+    trade,
+    days: raw.days as number,
+    costGp: raw.costGp as number,
+    recruit,
+    issuedAt: raw.issuedAt as number,
+    by: raw.by as string,
+  };
+}
+
+/** The bastion's order records by facility id; broken ones are dropped. */
+export function readOrderRecords(
+  raw: unknown,
+): Readonly<Record<string, OrderRecord>> {
+  if (!isRecord(raw)) return {};
+  const entries = Object.entries(raw)
+    .filter(([id]) => ID.test(id))
+    .slice(0, MAX_RECORDS)
+    .flatMap(([id, value]) => {
+      const record = readOrderRecord(value);
+      return record ? [[id, record] as const] : [];
+    });
+  return Object.fromEntries(entries);
+}

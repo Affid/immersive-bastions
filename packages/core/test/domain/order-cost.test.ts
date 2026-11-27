@@ -1,0 +1,234 @@
+import { describe, expect, it } from "vitest";
+import {
+  correctionsFor,
+  enlargeCost,
+  ruleCost,
+  type CostFacts,
+  type FacilitySize,
+} from "../../src/domain/order-cost.ts";
+import type { RoomOrder, TradeState } from "../../src/domain/room-order.ts";
+
+const SIZES: readonly FacilitySize[] = [
+  { key: "cramped", days: 20, gold: 500 },
+  { key: "roomy", days: 45, gold: 1000 },
+  { key: "vast", days: 125, gold: 3000 },
+];
+
+const FACTS: CostFacts = { turnDays: 7, sizes: SIZES };
+
+function room(changes: Partial<RoomOrder> = {}): RoomOrder {
+  return {
+    order: "craft",
+    days: 10,
+    craftItem: "Compendium.dnd5e.items.Item.sword",
+    quantity: 1,
+    buildingSize: null,
+    size: "roomy",
+    special: true,
+    trade: null,
+    ...changes,
+  };
+}
+
+function trade(changes: Partial<TradeState> = {}): TradeState {
+  return {
+    operation: "buy",
+    value: null,
+    creatures: [],
+    stocked: false,
+    ...changes,
+  };
+}
+
+describe("ruleCost", () => {
+  it("prices a craft from dnd5e's craft cost, rounded down", () => {
+    const facts = { ...FACTS, craft: { gold: 207.5, days: 12 } };
+    expect(ruleCost(room(), facts)).toEqual({
+      kind: "priced",
+      gold: 207,
+      days: 12,
+    });
+  });
+
+  it("can't price a craft whose item couldn't be read", () => {
+    expect(ruleCost(room(), FACTS)).toEqual({ kind: "unpriced", days: 7 });
+  });
+
+  it("makes a harvest free, for one turn", () => {
+    expect(ruleCost(room({ order: "harvest" }), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+  });
+
+  it("prices a build from the size table", () => {
+    const build = room({ order: "build", buildingSize: "vast" });
+    expect(ruleCost(build, FACTS)).toEqual({
+      kind: "priced",
+      gold: 3000,
+      days: 125,
+    });
+  });
+
+  it("can't price a build of an unknown size", () => {
+    const build = room({ order: "build", buildingSize: "huge" });
+    expect(ruleCost(build, FACTS).kind).toBe("unpriced");
+  });
+
+  it("prices an enlarge from the size it grew from", () => {
+    const enlarge = room({ order: "enlarge", size: "roomy", special: false });
+    expect(ruleCost(enlarge, FACTS)).toEqual({
+      kind: "priced",
+      gold: 2000,
+      days: 80,
+    });
+  });
+
+  it("makes recruits free unless a creature has a price", () => {
+    expect(ruleCost(room({ order: "recruit" }), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+    const priced = { ...FACTS, recruitGp: 250, orderDays: 7 };
+    expect(ruleCost(room({ order: "recruit" }), priced)).toEqual({
+      kind: "priced",
+      gold: 250,
+      days: 7,
+    });
+  });
+
+  it("uses dnd5e's own duration for other orders", () => {
+    const facts = { ...FACTS, orderDays: 21 };
+    expect(ruleCost(room({ order: "change" }), facts)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 21,
+    });
+    expect(ruleCost(room({ order: "research" }), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+  });
+});
+
+describe("ruleCost for trade", () => {
+  const trading = (t: TradeState | null): RoomOrder =>
+    room({ order: "trade", trade: t });
+
+  it("charges the goods bought", () => {
+    expect(ruleCost(trading(trade({ value: 300 })), FACTS)).toEqual({
+      kind: "priced",
+      gold: 300,
+      days: 7,
+    });
+  });
+
+  it("charges livestock bought at its worth", () => {
+    const buy = trading(trade({ value: 1, creatures: ["Actor.a"] }));
+    expect(ruleCost(buy, { ...FACTS, livestockGp: 75 })).toEqual({
+      kind: "priced",
+      gold: 75,
+      days: 7,
+    });
+  });
+
+  it("can't price livestock whose worth couldn't be read", () => {
+    const buy = trading(trade({ value: 1, creatures: ["Actor.a"] }));
+    expect(ruleCost(buy, FACTS).kind).toBe("unpriced");
+  });
+
+  it("charges nothing for a sale", () => {
+    const sell = trading(trade({ operation: "sell", value: 900 }));
+    expect(ruleCost(sell, FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+  });
+
+  it("leaves Fully Stock to the GM, since dnd5e has no rule for it", () => {
+    const stock = trading(trade({ stocked: true }));
+    expect(ruleCost(stock, FACTS)).toEqual({ kind: "unpriced", days: 7 });
+  });
+
+  it("charges nothing when nothing is pending", () => {
+    expect(ruleCost(trading(null), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+    const idle = trading(trade({ operation: null }));
+    expect(ruleCost(idle, FACTS).kind).toBe("priced");
+  });
+});
+
+describe("enlargeCost", () => {
+  it("prices a basic room from its size to the next", () => {
+    expect(enlargeCost(SIZES, "cramped", false)).toEqual({
+      gold: 500,
+      days: 25,
+    });
+  });
+
+  it("prices a special room, already grown, from the size before", () => {
+    expect(enlargeCost(SIZES, "vast", true)).toEqual({ gold: 2000, days: 0 });
+  });
+
+  it("has no price past the largest or below the smallest size", () => {
+    expect(enlargeCost(SIZES, "vast", false)).toBeUndefined();
+    expect(enlargeCost(SIZES, "cramped", true)).toBeUndefined();
+    expect(enlargeCost(SIZES, "huge", false)).toBeUndefined();
+  });
+});
+
+describe("correctionsFor", () => {
+  it("raises days that are shorter than the rules'", () => {
+    const rule = { kind: "priced", gold: 50, days: 12 } as const;
+    expect(correctionsFor(room({ days: 1 }), rule, FACTS)).toEqual({
+      days: 12,
+    });
+  });
+
+  it("leaves longer days alone", () => {
+    const rule = { kind: "priced", gold: 50, days: 12 } as const;
+    expect(correctionsFor(room({ days: 20 }), rule, FACTS)).toEqual({});
+  });
+
+  it("lowers a livestock sale price to the creatures' worth", () => {
+    const sale = room({
+      order: "trade",
+      days: 7,
+      trade: trade({ operation: "sell", value: 5000, creatures: ["Actor.a"] }),
+    });
+    const rule = { kind: "priced", gold: 0, days: 7 } as const;
+    expect(correctionsFor(sale, rule, { ...FACTS, livestockGp: 40 })).toEqual({
+      salePrice: 40,
+    });
+    expect(correctionsFor(sale, rule, FACTS)).toEqual({ salePrice: 0 });
+  });
+
+  it("keeps a sale price at or under the worth", () => {
+    const sale = room({
+      order: "trade",
+      days: 7,
+      trade: trade({ operation: "sell", value: 30, creatures: ["Actor.a"] }),
+    });
+    const rule = { kind: "priced", gold: 0, days: 7 } as const;
+    expect(correctionsFor(sale, rule, { ...FACTS, livestockGp: 40 })).toEqual(
+      {},
+    );
+  });
+
+  it("leaves a goods sale to dnd5e, which caps it by the stock", () => {
+    const sale = room({
+      order: "trade",
+      days: 7,
+      trade: trade({ operation: "sell", value: 5000 }),
+    });
+    const rule = { kind: "priced", gold: 0, days: 7 } as const;
+    expect(correctionsFor(sale, rule, FACTS)).toEqual({});
+  });
+});
