@@ -179,6 +179,13 @@ false })` once the room is free.
     again.
   - **Calendar mode:** native progress has already moved, so the weeks play
     only events, Maintain and neglect.
+- **Done.** As built: the active GM's client listens to `updateWorldTime`;
+  a change of at least one turn (dnd5e's turn length), outside a run, with
+  bastions on and at least one bastion, opens the run window with
+  floor(days / turn length) weeks, at most 60, and a note that the time
+  has passed. The run then gets `timePassed`: manual mode keeps the clock
+  still; calendar mode issues no orders and only ends each turn. The run's
+  own clock moves happen during the run and are ignored.
 
 ### Not in this round
 

@@ -58,6 +58,12 @@ Bastion Events table and its magic item tables.
    run asks: try again after a deposit, issue it waiting for payment, skip
    it this week, remove it from the plan, or stop. Weeks played stay
    played, and each character's summary card covers them.
+8. When the GM moves the clock a turn or more outside a run, the module
+   offers to play the missed weeks: the run window opens with them filled
+   in. In manual mode they play as usual without moving the clock again;
+   in calendar mode, where dnd5e moved the rooms along already, they play
+   only the turns' ends (Maintain, events, neglect). Close the window to
+   skip them.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,

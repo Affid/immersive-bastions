@@ -214,16 +214,56 @@ test("an order nobody can pay for stops the run and asks", async () => {
   expect(left).toEqual({ queued: 1, awaiting: false });
 });
 
+test("a 21-day jump of the clock offers 3 weeks, played without moving it again", async () => {
+  // Arrange
+  const before = await evaluate<{ turn: number }>(
+    gm.page,
+    `${STATE}
+    // Coins back and nothing queued: these weeks only Maintain.
+    await hero.update({ "system.currency.gp": 500 });
+    await storage.unsetFlag("${M}", "weekPlan");
+    return { turn: storage.getFlag("${M}", "turn")?.index ?? 0 };`,
+    ctx,
+  );
+
+  // Act: the GM moves the clock outside a run
+  await evaluate(gm.page, `await game.time.advance(21 * 86400);`);
+  const window = gm.page.locator(RUN);
+  await expect(window).toContainText(
+    "The clock moved 21 day(s) outside a run.",
+    {
+      timeout: 15_000,
+    },
+  );
+  const after = await evaluate<{ time: number }>(
+    gm.page,
+    `return { time: game.time.worldTime };`,
+  );
+  await expect(window.locator("[name='weeks']")).toHaveValue("3");
+  await window.locator("[data-ib-run='play']").click();
+
+  // Assert
+  await expect(window).toContainText("Done: 3 week(s) played", {
+    timeout: 60_000,
+  });
+  const played = await evaluate<{ turn: number; time: number }>(
+    gm.page,
+    `${STATE} return { turn: storage.getFlag("${M}", "turn")?.index ?? 0, time: game.time.worldTime };`,
+    ctx,
+  );
+  expect(played).toEqual({ turn: before.turn + 3, time: after.time });
+  expect(gm.errors).toEqual([]);
+});
+
 test("a 2-week run in calendar mode moves the clock and delivers", async () => {
-  // Arrange: calendar mode on, coins back, the order still queued
+  // Arrange: calendar mode on, and the sword queued again
   const before = await evaluate<{
     time: number;
     turn: number;
     calendar: unknown;
   }>(
     gm.page,
-    `${STATE}
-    await hero.update({ "system.currency.gp": 500 });
+    `${queueSword(10)}
     for (const i of storage.items.filter((i) => i.name === "E2E Run Sword")) await i.delete();
     const calendar = game.settings.get("dnd5e", "calendarConfig");
     const plain = calendar.toObject?.() ?? calendar;

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createConsole, type ConsoleEnv } from "../../src/foundry/console.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
-import { fakeWorld } from "../fakes.ts";
+import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -144,5 +144,87 @@ describe("the Turn Console", () => {
 
     // Assert
     expect(render).toHaveBeenCalled();
+  });
+});
+
+describe("a clock jump made elsewhere", () => {
+  const DAY = 86_400;
+
+  /** A GM page with one bastion, and a runner that may be playing. */
+  async function jumpSetup(
+    options: {
+      delta?: number;
+      running?: boolean;
+      activeGM?: boolean;
+      enabled?: boolean;
+    } = {},
+  ) {
+    const ctx = setup({ gm: true, enabled: options.enabled ?? true });
+    const world = fakeWorld();
+    world.gm = options.activeGM ?? true;
+    const { character } = characterWithFacility(world);
+    await ensureStorage(world, character);
+    const renders: string[] = [];
+    class RunApplication extends FakeApplication {
+      // Declared, not a field: a field would hide the window's own method.
+      declare _renderHTML?: () => Promise<unknown>;
+      override async render(): Promise<this> {
+        const html = await this._renderHTML?.();
+        renders.push(typeof html === "string" ? html : "");
+        return this;
+      }
+    }
+    const env: ConsoleEnv = {
+      ...ctx.env,
+      ui: { ...ctx.env.ui, applicationBase: () => RunApplication },
+      run: {
+        port: world.port,
+        settings: () => DEFAULT_SETTINGS,
+        gm: memoryGmState(),
+        runner: {
+          run: vi.fn(),
+          isRunning: () => options.running ?? false,
+          install: vi.fn(),
+        },
+        calendar: () => false,
+        ask: vi.fn(),
+        onError: vi.fn(),
+      },
+    };
+    createConsole(env).install();
+    return { ...ctx, renders };
+  }
+
+  it("offers to play the missed weeks, already filled in", async () => {
+    // Arrange
+    const { call, renders } = await jumpSetup();
+
+    // Act
+    call("updateWorldTime", 1_000_000, 21 * DAY, {}, "gm");
+    await Promise.resolve();
+
+    // Assert
+    expect(renders).toHaveLength(1);
+    expect(renders[0]).toContain(`value="3"`);
+    expect(renders[0]).toContain(
+      `run.jump.passed {"days":"21"}`.replaceAll('"', "&quot;"),
+    );
+  });
+
+  it.each([
+    ["shorter than a turn", { delta: 6 * DAY }],
+    ["made by a run", { delta: 21 * DAY, running: true }],
+    [
+      "seen by another client than the active GM's",
+      { delta: 21 * DAY, activeGM: false },
+    ],
+    ["with bastions switched off", { delta: 21 * DAY, enabled: false }],
+  ])("offers nothing for a change %s", async (_name, options) => {
+    const { call, renders } = await jumpSetup(options);
+
+    call("updateWorldTime", 1_000_000, options.delta, {}, "gm");
+    await Promise.resolve();
+
+    expect(renders).toEqual([]);
   });
 });

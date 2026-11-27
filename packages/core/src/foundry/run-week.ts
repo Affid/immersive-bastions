@@ -33,6 +33,11 @@ export interface WeekDeps extends IssueDeps {
 export interface WeekContext {
   readonly owners: readonly RunOwner[];
   readonly moveClock: boolean;
+  /**
+   * The clock moved already, outside a run (decision 13): the clock stays,
+   * and in calendar mode, where the rooms moved with it, no orders go out.
+   */
+  readonly timePassed: boolean;
   /** The Bastion Events rolled since the last call, by character uuid. */
   readonly takeEvents: () => ReadonlyMap<string, readonly string[]>;
 }
@@ -114,12 +119,15 @@ async function advanceWeek(ctx: WeekContext, deps: WeekDeps): Promise<void> {
   const days = deps.port.turnDays();
   const characters = ctx.owners.map((o) => o.character);
   const calendar = deps.calendar();
-  if (calendar) {
+  // After a clock jump the days are behind us: only the turn's end is left.
+  const moveTime = !ctx.timePassed;
+  if (moveTime && calendar) {
     const passed = deps.timePassage();
     await deps.advanceClock(days * SECONDS_PER_DAY);
     await passed;
     await deps.waitUntil(() => deliveriesDone(characters), "deliveries");
-  } else if (ctx.moveClock) await deps.advanceClock(days * SECONDS_PER_DAY);
+  } else if (moveTime && ctx.moveClock)
+    await deps.advanceClock(days * SECONDS_PER_DAY);
   const options: AdvanceOptions = {
     duration: calendar ? 0 : days,
     summary: false,
@@ -163,7 +171,8 @@ export async function playWeek(
     ctx.owners.map((o) => [o.character.uuid, ledgerIds(o.character, deps)]),
   );
   let issues: ReadonlyMap<string, OwnerIssue> = new Map();
-  for (const owner of ctx.owners) {
+  const issuing = !(ctx.timePassed && deps.calendar());
+  for (const owner of issuing ? ctx.owners : []) {
     const issue = await issueOwner(owner, week, deps);
     issues = new Map([...issues, [owner.character.uuid, issue]]);
     if (issue.stop) return unplayed(week, ctx, issues);

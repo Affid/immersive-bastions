@@ -43,6 +43,8 @@ export interface RunRequest {
   readonly weeks: unknown;
   /** Manual mode: also move the game clock (decision 7). */
   readonly moveClock: boolean;
+  /** The clock moved already, outside a run: play the missed weeks. */
+  readonly timePassed?: boolean;
   readonly owners: readonly {
     readonly characterUuid: string;
     readonly availability: Availability;
@@ -186,6 +188,7 @@ async function playRun(
     const ctx: WeekContext = {
       owners,
       moveClock: request.moveClock,
+      timePassed: request.timePassed === true,
       takeEvents: () => takeEvents(session),
     };
     const weekDeps: WeekDeps = {

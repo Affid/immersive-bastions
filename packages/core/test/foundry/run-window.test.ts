@@ -161,6 +161,7 @@ describe("the run window", () => {
     expect(calls[0]?.request).toEqual({
       weeks: 4,
       moveClock: true,
+      timePassed: false,
       owners: [{ characterUuid: character.uuid, availability: "away" }],
     });
   });
@@ -205,6 +206,28 @@ describe("the run window", () => {
     // Assert
     expect(deps.onError).toHaveBeenCalledWith(error);
     expect(app().content.innerHTML).toContain(`data-ib-run="play"`);
+  });
+});
+
+describe("the run window after a clock jump", () => {
+  it("opens with the missed weeks, and plays them as time already passed", async () => {
+    // Arrange
+    const { app, el, calls, deps } = await setup();
+    const runWindow = createRunWindow(FakeApplication, deps);
+
+    // Act
+    runWindow.open({ weeks: 3, days: 21 });
+    await flush();
+    el("[data-ib-run='play']").fire("click");
+    await flush();
+
+    // Assert
+    expect(calls.at(-1)?.request).toMatchObject({
+      weeks: 3,
+      moveClock: false,
+      timePassed: true,
+    });
+    expect(app().content.innerHTML).not.toContain("moveClock");
   });
 });
 

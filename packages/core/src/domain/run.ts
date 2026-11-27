@@ -144,3 +144,15 @@ export function previewOwner(
       : [],
   };
 }
+
+const SECONDS_PER_DAY = 86_400;
+
+/**
+ * Whole turns a clock change made elsewhere skipped (decision 13): each
+ * can be played afterwards. Nothing for a change shorter than a turn or
+ * backwards; never more than a run may play.
+ */
+export function missedWeeks(deltaSeconds: number, turnDays: number): number {
+  const weeks = Math.floor(deltaSeconds / (turnDays * SECONDS_PER_DAY));
+  return Math.min(MAX_WEEKS, Math.max(0, weeks));
+}

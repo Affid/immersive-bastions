@@ -55,8 +55,15 @@ export interface RunWindowDeps extends PreviewDeps {
   readonly onError: (error: unknown) => void;
 }
 
+/** After a clock jump made elsewhere: the missed weeks, and the days passed. */
+export interface Jump {
+  readonly weeks: number;
+  readonly days: number;
+}
+
 export interface RunWindow {
-  open(): void;
+  /** Opens the setup; after a clock jump, filled in to play the missed weeks. */
+  open(jump?: Jump): void;
 }
 
 interface Field {
@@ -91,6 +98,7 @@ interface State {
   readonly chosen: ReadonlyMap<string, Availability>;
   readonly phase: Phase;
   readonly stopping: boolean;
+  readonly jump: Jump | undefined;
 }
 
 const START: State = {
@@ -99,6 +107,7 @@ const START: State = {
   chosen: new Map(),
   phase: { kind: "setup" },
   stopping: false,
+  jump: undefined,
 };
 
 const windowOptions = {
@@ -151,6 +160,7 @@ function setupView(store: Store, deps: RunWindowDeps): RunSetupView {
       ...o,
       preview: ownerPreview(o.character, o.availability, weeks, deps),
     })),
+    ...(state.jump ? { jump: { days: state.jump.days } } : {}),
   };
 }
 
@@ -168,7 +178,9 @@ function play(store: Store, deps: RunWindowDeps): void {
   if (weeks === undefined) return;
   const request = {
     weeks,
-    moveClock: state.moveClock,
+    // After a jump the clock has moved already (decision 13).
+    moveClock: state.jump ? false : state.moveClock,
+    timePassed: state.jump !== undefined,
     owners: owners(store, deps).map((o) => ({
       characterUuid: o.uuid,
       availability: o.availability,
@@ -258,10 +270,17 @@ export function createRunWindow(
   }
 
   return {
-    open: () => {
+    open: (jump) => {
       // A new run starts from the Bastion tab's presence; a playing one stays.
       if (store.get().phase.kind !== "running")
-        store.set({ ...START, moveClock: store.get().moveClock }, false);
+        store.set(
+          {
+            ...START,
+            moveClock: store.get().moveClock,
+            ...(jump ? { weeks: String(jump.weeks), jump } : {}),
+          },
+          false,
+        );
       app ??= new ImmersiveBastionsRun();
       const shown = app;
       shown

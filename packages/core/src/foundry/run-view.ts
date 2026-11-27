@@ -29,6 +29,8 @@ export interface RunSetupView {
   readonly calendar: boolean;
   readonly turnDays: number;
   readonly owners: readonly RunOwnerView[];
+  /** Opened after a clock jump made elsewhere: these days passed already. */
+  readonly jump?: { readonly days: number };
 }
 
 const T = `${MODULE_ID}.run`;
@@ -41,6 +43,10 @@ const LIST = "margin: 0.25em 0 0.25em 1.25em; padding: 0";
 const text = (s: string): string => escapeHtml(s);
 
 function clockField(view: RunSetupView, l: Localize): string {
+  if (view.jump) {
+    const how = l(`${T}.jump.${view.calendar ? "calendar" : "manual"}`);
+    return `<span class="hint">${text(`${l(`${T}.jump.passed`, { days: String(view.jump.days) })} ${how}`)}</span>`;
+  }
   if (view.calendar)
     return `<span class="hint">${text(l(`${T}.calendar`, { days: String(view.turnDays) }))}</span>`;
   const checked = view.moveClock ? " checked" : "";
@@ -80,12 +86,21 @@ function previewHtml(p: OwnerPreview, l: Localize): string {
   return `${orders ? `<ul style="${LIST}">${orders}</ul>` : ""}${lines.map((s) => `<p>${text(s)}</p>`).join("")}`;
 }
 
-function ownerHtml(owner: RunOwnerView, l: Localize): string {
+function ownerHtml(
+  owner: RunOwnerView,
+  view: RunSetupView,
+  l: Localize,
+): string {
+  // After a jump in calendar mode the rooms moved already: no orders go out.
+  const preview =
+    view.jump && view.calendar
+      ? `<p class="hint">${text(l(`${T}.preview.noOrders`))}</p>`
+      : previewHtml(owner.preview, l);
   return [
     `<fieldset>`,
     `<legend>${text(owner.name)}</legend>`,
     `<div style="${ROW}">${availabilitySelect(owner, l)}</div>`,
-    previewHtml(owner.preview, l),
+    preview,
     `</fieldset>`,
   ].join("");
 }
@@ -96,7 +111,7 @@ export function runSetupHtml(view: RunSetupView, l: Localize): string {
   const playable = weeks !== undefined && view.owners.length > 0;
   const owners =
     view.owners.length > 0
-      ? view.owners.map((o) => ownerHtml(o, l)).join("")
+      ? view.owners.map((o) => ownerHtml(o, view, l)).join("")
       : `<p>${text(l(`${MODULE_ID}.console.empty`))}</p>`;
   return [
     `<div class="immersive-bastions-run" style="${COLUMN}">`,

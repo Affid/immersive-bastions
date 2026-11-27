@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { missedWeeks } from "../domain/run.ts";
 import type { HookBus } from "./completions.ts";
 import { placeConsoleButton, type ButtonDocument } from "./console-button.ts";
 import {
@@ -7,8 +8,10 @@ import {
   type ConsoleDeps,
   type ConsoleWindow,
 } from "./console-window.ts";
+import { runOwners } from "./run-preview.ts";
 import {
   createRunWindow,
+  type Jump,
   type RunWindow,
   type RunWindowDeps,
 } from "./run-window.ts";
@@ -37,6 +40,8 @@ export interface TurnConsole {
   install(): void;
 }
 
+const SECONDS_PER_DAY = 86_400;
+
 /** Changes that can alter a forecast. */
 const REFRESH_HOOKS: readonly string[] = [
   "createActor",
@@ -48,29 +53,65 @@ const REFRESH_HOOKS: readonly string[] = [
   "updateSetting",
 ];
 
+/**
+ * One clock change of a turn or more, made outside a run on the active
+ * GM's client, offers to play the turns it skipped (decision 13).
+ */
+function missedJump(
+  delta: number,
+  ui: ConsoleUi,
+  run: RunWindowDeps,
+): Jump | undefined {
+  if (!run.port.isActiveGM() || run.runner.isRunning()) return undefined;
+  const weeks = missedWeeks(delta, run.port.turnDays());
+  if (weeks < 1 || !ui.bastionsEnabled() || runOwners(run).length === 0)
+    return undefined;
+  return { weeks, days: Math.floor(delta / SECONDS_PER_DAY) };
+}
+
+/** Keeps the button, the console and clock jumps in step with Foundry. */
+function listen(
+  env: ConsoleEnv,
+  on: {
+    readonly place: () => void;
+    readonly refresh: () => void;
+    readonly jump: (jump: Jump) => void;
+  },
+): void {
+  for (const hook of REFRESH_HOOKS) env.hooks.on(hook, on.refresh);
+  const { run } = env;
+  if (run)
+    env.hooks.on("updateWorldTime", (_worldTime: number, delta: number) => {
+      const jump = missedJump(delta, env.ui, run);
+      if (jump) on.jump(jump);
+    });
+  env.hooks.on("updateSetting", (setting: { key?: string }) => {
+    // Once dnd5e has added, moved or removed its own button.
+    if (setting.key?.startsWith("dnd5e.")) setTimeout(on.place, 0);
+  });
+}
+
 /** The GM's Turn Console: one window, created when first opened. */
 export function createConsole(env: ConsoleEnv): TurnConsole {
   let window: ConsoleWindow | undefined;
-
   let runWindow: RunWindow | undefined;
 
-  const openRun = (base: ApplicationBase, run: RunWindowDeps): void => {
-    if (!env.isGM()) return;
-    runWindow ??= createRunWindow(base, run);
-    runWindow.open();
+  const openRun = (jump?: Jump): void => {
+    const base = env.ui.applicationBase();
+    if (!env.isGM() || !base || !env.run) return;
+    runWindow ??= createRunWindow(base, env.run);
+    runWindow.open(jump);
   };
 
   const open = (): boolean => {
-    if (!env.isGM()) return false;
     const base = env.ui.applicationBase();
-    if (!base) return false;
-    const { run } = env;
+    if (!env.isGM() || !base) return false;
     window ??= createConsoleWindow(base, {
       ...env.deps,
-      ...(run
+      ...(env.run
         ? {
             openRun: () => {
-              openRun(base, run);
+              openRun();
             },
           }
         : {}),
@@ -93,11 +134,10 @@ export function createConsole(env: ConsoleEnv): TurnConsole {
     open,
     install: () => {
       place();
-      for (const hook of REFRESH_HOOKS)
-        env.hooks.on(hook, () => window?.refresh());
-      env.hooks.on("updateSetting", (setting: { key?: string }) => {
-        // Once dnd5e has added, moved or removed its own button.
-        if (setting.key?.startsWith("dnd5e.")) setTimeout(place, 0);
+      listen(env, {
+        place,
+        refresh: () => window?.refresh(),
+        jump: openRun,
       });
     },
   };

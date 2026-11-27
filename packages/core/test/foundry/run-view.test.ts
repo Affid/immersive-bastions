@@ -136,6 +136,26 @@ describe("runSetupHtml", () => {
   });
 });
 
+describe("runSetupHtml after a clock jump", () => {
+  it("says the time has passed, and offers no clock in manual mode", () => {
+    const html = runSetupHtml(view({ jump: { days: 21 } }), l);
+
+    expect(html).toContain(`${T}.jump.passed[days=21]`);
+    expect(html).toContain(`${T}.jump.manual`);
+    expect(html).not.toContain(`name="moveClock"`);
+    expect(html).toContain(`${T}.preview.order`);
+  });
+
+  it("says only the turns' ends are played in calendar mode, with no orders", () => {
+    const html = runSetupHtml(view({ calendar: true, jump: { days: 21 } }), l);
+
+    expect(html).toContain(`${T}.jump.calendar`);
+    expect(html).not.toContain(`${T}.calendar[`);
+    expect(html).toContain(`${T}.preview.noOrders`);
+    expect(html).not.toContain(`${T}.preview.order`);
+  });
+});
+
 describe("runningHtml", () => {
   it("shows the week being played, and a stop button", () => {
     const html = runningHtml(2, 5, false, l);

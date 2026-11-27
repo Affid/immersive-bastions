@@ -94,6 +94,7 @@ async function setup(calendar = false) {
   const ctx: WeekContext = {
     owners: [{ character, availability: "present" }],
     moveClock: false,
+    timePassed: false,
     takeEvents: () => new Map([[character.uuid, events.splice(0)]]),
   };
   const queue = (queued: QueuedOrder[]) =>
@@ -153,6 +154,40 @@ describe("playWeek", () => {
       "record",
       "deliveries done",
     ]);
+  });
+
+  it("after a clock jump in manual mode, plays full weeks without moving the clock", async () => {
+    // Arrange
+    const { deps, ctx, steps, queue } = await setup();
+    await queue([order("a")]);
+
+    // Act
+    await playWeek(1, { ...ctx, moveClock: true, timePassed: true }, deps);
+
+    // Assert
+    expect(steps).toEqual([
+      "issue",
+      `advance {"duration":7,"summary":false,"runWeek":true}`,
+      "record",
+      "deliveries done",
+    ]);
+  });
+
+  it("after a clock jump in calendar mode, only ends the turn: no orders, no clock", async () => {
+    // Arrange: dnd5e moved the rooms along with the clock already
+    const { deps, ctx, steps, queue } = await setup(true);
+    await queue([order("a")]);
+
+    // Act
+    const { records } = await playWeek(1, { ...ctx, timePassed: true }, deps);
+
+    // Assert
+    expect(steps).toEqual([
+      `advance {"duration":0,"summary":false,"runWeek":true}`,
+      "record",
+      "deliveries done",
+    ]);
+    expect([...records.values()][0]?.issued).toEqual([]);
   });
 
   it("records what went out, what completes, what was paid, and the event", async () => {

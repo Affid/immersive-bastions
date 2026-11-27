@@ -4,6 +4,7 @@ import {
   choicesFor,
   givesOrders,
   MAX_WEEKS,
+  missedWeeks,
   presenceFor,
   previewOwner,
   readWeeks,
@@ -210,5 +211,24 @@ describe("previewOwner", () => {
       ["Smithy", 1],
       ["Library", 2],
     ]);
+  });
+});
+
+describe("missedWeeks", () => {
+  const DAY = 86_400;
+
+  it.each([
+    [21 * DAY, 3],
+    [20 * DAY, 2],
+    [7 * DAY, 1],
+    [6 * DAY, 0],
+    [-30 * DAY, 0],
+    [1000 * DAY, 60],
+  ])("a clock change of %i seconds misses %i week(s)", (delta, weeks) => {
+    expect(missedWeeks(delta, 7)).toBe(weeks);
+  });
+
+  it("counts in turns of dnd5e's length", () => {
+    expect(missedWeeks(30 * DAY, 10)).toBe(3);
   });
 });
