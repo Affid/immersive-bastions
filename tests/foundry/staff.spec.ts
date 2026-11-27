@@ -50,10 +50,13 @@ test("a new Smithy gets its hirelings, and a Barrack's recruit order its defende
   }>(
     gm.page,
     `const hero = await Actor.create({ name: "E2E Staff Hero", type: "character" });
-     const [smithy, barrack] = await hero.createEmbeddedDocuments("Item", [
+     // Foundry may return created items in any order: found by name below.
+     await hero.createEmbeddedDocuments("Item", [
        { name: "E2E Staff Smithy", type: "facility", system: { type: { value: "special", subtype: "smithy" }, order: "craft", building: { built: true }, hirelings: { max: 2 } } },
        { name: "E2E Staff Barrack", type: "facility", system: { type: { value: "special", subtype: "barrack" }, order: "recruit", building: { built: true }, hirelings: { max: 1 }, defenders: { max: 12 } } },
      ]);
+     const smithy = hero.items.getName("E2E Staff Smithy");
+     const barrack = hero.items.getName("E2E Staff Barrack");
      return { heroId: hero.id, smithyId: smithy.id, barrackId: barrack.id };`,
   );
 
