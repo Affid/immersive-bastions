@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEntry } from "../../src/domain/ledger.ts";
 import {
+  cardButtons,
   installChatCards,
   lockedCardData,
   type ChatDeps,
@@ -96,5 +97,62 @@ describe("cards of changed ledger entries", () => {
     update({ flags: { other: { ledger: { e1: {} } } } });
 
     expect(deps.rerender).not.toHaveBeenCalled();
+  });
+});
+
+describe("cardButtons", () => {
+  const upkeep = createEntry({
+    id: "u1",
+    facilityId: "f",
+    source: "upkeep",
+    amountGp: 120,
+    status: "awaiting",
+    createdAt: 1,
+  });
+
+  function deps(gm: boolean): ChatDeps {
+    const world = fakeWorld();
+    return {
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      messages: () => [],
+      onError: vi.fn(),
+      isGM: () => gm,
+      canManage: () => true,
+      rerender: vi.fn(),
+    };
+  }
+
+  it("offers the GM to pay, keep the army (waive) or disband it on an upkeep card", () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+
+    const actions = cardButtons(upkeep, character, "upkeep", deps(true)).map(
+      (b) => b.action,
+    );
+
+    expect(actions).toEqual(["pay", "waive", "disband"]);
+  });
+
+  it("offers the owner only to pay", () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+
+    const actions = cardButtons(upkeep, character, "upkeep", deps(false)).map(
+      (b) => b.action,
+    );
+
+    expect(actions).toEqual(["pay"]);
+  });
+
+  it("offers no disband on other cards", () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+
+    const actions = cardButtons(entry, character, "awaiting", deps(true)).map(
+      (b) => b.action,
+    );
+
+    expect(actions).toEqual(["pay", "waive"]);
   });
 });

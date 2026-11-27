@@ -205,6 +205,8 @@ export interface FakeWorld {
   /** Real time in ms, for telling repeated calls apart. */
   clock: number;
   gm: boolean;
+  /** dnd5e's calendar is on. */
+  calendar: boolean;
 }
 
 /** A port over in-memory actors and documents, as a GM's client by default. */
@@ -218,6 +220,7 @@ export function fakeWorld(): FakeWorld {
     time: 1000,
     clock: 0,
     gm: true,
+    calendar: false,
     port: undefined as unknown as FoundryPort,
   };
   const port: FoundryPort = {
@@ -270,6 +273,7 @@ export function fakeWorld(): FakeWorld {
     randomIndex: () => 0,
     now: () => world.clock,
     turnDays: () => 7,
+    calendarOn: () => world.calendar,
   };
   return Object.assign(world, { port });
 }

@@ -91,7 +91,8 @@
       "buttons": {
         "pay": "Pay {gold} gp",
         "forfeit": "Forfeit",
-        "waive": "Waive"
+        "waive": "Waive",
+        "disband": "Disband the army"
       },
       "outcome": {
         "settled": "Done.",
@@ -103,6 +104,9 @@
       },
       "awaiting": {
         "text": "{facility} waits for payment of {gold} gp before it starts its order."
+      },
+      "upkeep": {
+        "text": "The army of {facility} went hungry: its food is {gold} gp short. By the rules an unfed army disbands. Pay, keep it anyway (waive the rest), or disband it."
       }
     },
     "repair": {

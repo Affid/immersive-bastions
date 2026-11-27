@@ -11,6 +11,7 @@ import {
   type LedgerEntry,
 } from "../domain/ledger.ts";
 import {
+  advanceDays,
   isRepeat,
   isTurnBoundary,
   nextTurn,
@@ -85,6 +86,8 @@ export interface CompletionDeps {
   readonly serial: Serializer;
   /** A new bastion turn began for this character (active GM only). */
   readonly onTurn?: (actor: ActorDocument) => Promise<void>;
+  /** Days passed for this character's bastion (active GM only), e.g. upkeep. */
+  readonly onAdvance?: (actor: ActorDocument, days: number) => Promise<void>;
   /** A recruit order finished (it has no items or gold to deliver). */
   readonly onRecruit?: (facility: FacilityItem) => Promise<void>;
   /** Results were locked until their cost is paid. */
@@ -308,13 +311,34 @@ function wrapAdvanceTurn(
   });
 }
 
+/** Hands the days on once per advance; a repeat from another module isn't. */
+async function passDays(
+  actor: ActorDocument,
+  options: AdvanceOptions | undefined,
+  last: Map<string, LastBoundary>,
+  deps: CompletionDeps,
+): Promise<void> {
+  const { port } = deps;
+  const days = advanceDays(options ?? {}, port.turnDays(), port.calendarOn());
+  if (!deps.onAdvance || days === 0) return;
+  const worldTime = port.worldTime();
+  const at = port.now();
+  if (!options?.runWeek && isRepeat(last.get(actor.uuid), worldTime, at))
+    return;
+  last.set(actor.uuid, { worldTime, at });
+  await deps.onAdvance(actor, days);
+}
+
 function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
   const last = new Map<string, LastBoundary>();
+  const lastDays = new Map<string, LastBoundary>();
   wrapMethod(
     bastion,
     "advanceAllFacilities",
     async (original, actor, options) => {
       const result = await original(actor, options);
+      if (deps.port.isActiveGM())
+        await passDays(actor, options, lastDays, deps).catch(deps.onError);
       if (
         !deps.port.isActiveGM() ||
         !isTurnBoundary(options ?? {}, deps.port.turnDays())

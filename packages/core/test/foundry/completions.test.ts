@@ -91,6 +91,13 @@ function setup(result: TurnResult, settings: Partial<ModuleSettings> = {}) {
   };
 }
 
+/** dnd5e's bastion wrapped again, with other deps, in the same world. */
+function setupWith(deps: CompletionDeps, world: ReturnType<typeof fakeWorld>) {
+  const bastion = fakeBastion(CRAFTED);
+  installCompletions(bastion, hookBus(), { ...deps, port: world.port });
+  return bastion;
+}
+
 const CRAFTED: TurnResult = {
   order: "craft",
   items: [{ uuid: "Compendium.x.Item.sword", quantity: 2 }],
@@ -383,6 +390,61 @@ describe("a bastion turn", () => {
     await bastion.advanceAllFacilities(character);
 
     expect(storage.getFlag(M, "turn")).toBeUndefined();
+  });
+});
+
+describe("an advance's days", () => {
+  it("are handed on for each advance on the active GM's client", async () => {
+    // Arrange
+    const { world, character, bastion, deps } = setup(CRAFTED);
+    const onAdvance = vi.fn(() => Promise.resolve());
+    const advanced = setupWith({ ...deps, onAdvance }, world);
+
+    // Act: a manual turn, a calendar day, and a turn's end with no days
+    await advanced.advanceAllFacilities(character);
+    world.time += 86_400;
+    await advanced.advanceAllFacilities(character, {
+      duration: 1,
+      turn: false,
+    });
+    world.time += 1;
+    await advanced.advanceAllFacilities(character, { duration: 0 });
+
+    // Assert
+    expect(onAdvance.mock.calls).toEqual([
+      [character, 7],
+      [character, 1],
+    ]);
+    expect(bastion).toBeDefined();
+  });
+
+  it("are not handed on twice for one advance, nor on a player's client", async () => {
+    // Arrange
+    const { world, character, deps } = setup(CRAFTED);
+    const onAdvance = vi.fn(() => Promise.resolve());
+    const advanced = setupWith({ ...deps, onAdvance }, world);
+
+    // Act: another module repeats the advance at once; then a player's client
+    await advanced.advanceAllFacilities(character, { duration: 7 });
+    world.clock += 100;
+    await advanced.advanceAllFacilities(character, { duration: 7 });
+    world.gm = false;
+    world.time += 100;
+    await advanced.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(onAdvance).toHaveBeenCalledTimes(1);
+  });
+
+  it("are counted from the calendar when the call doesn't say", async () => {
+    const { world, character, deps } = setup(CRAFTED);
+    const onAdvance = vi.fn(() => Promise.resolve());
+    world.calendar = true;
+    const advanced = setupWith({ ...deps, onAdvance }, world);
+
+    await advanced.advanceAllFacilities(character);
+
+    expect(onAdvance).not.toHaveBeenCalled();
   });
 });
 

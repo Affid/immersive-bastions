@@ -123,5 +123,10 @@ export function livePort(): FoundryPort {
     randomIndex: (count) => Math.floor(g.CONFIG.Dice.randomUniform() * count),
     now: () => Date.now(),
     turnDays: () => turnDays(g),
+    calendarOn: () => {
+      const config = g.game.settings.get("dnd5e", "calendarConfig") as
+        { enabled?: unknown } | undefined;
+      return config?.enabled === true;
+    },
   };
 }

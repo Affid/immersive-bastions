@@ -199,3 +199,63 @@ test("a War Room starts with two lieutenants and musters soldiers into one army"
   expect(player.errors).toEqual([]);
   expect(gm.errors).toEqual([]);
 });
+
+test("the army's food comes from the purse, and the GM disbands it when it runs short", async () => {
+  // Arrange: 150 guards eat 150 gp a day; the purse holds 200
+  const ids = await evaluate<{ bastionId: string; armyId: string }>(
+    gm.page,
+    `const hero = game.actors.get(arg.heroId);
+     const bastion = game.actors.get(hero.getFlag("${M}", "bastionActor"));
+     await bastion.update({ "system.currency.gp": 200 });
+     await hero.update({ "system.currency.gp": 0 });
+     const army = hero.items.get(arg.warRoomId).getFlag("${M}", "army");
+     return { bastionId: bastion.id, armyId: army.actorId };`,
+    ctx,
+  );
+  const upkeep = `
+    const bastion = game.actors.get(arg.bastionId);
+    const entries = Object.values(bastion.getFlag("${M}", "ledger") ?? {}).filter((e) => e.source === "upkeep");
+  `;
+  // Not a turn's end: a real Bastion Event could shut a room. The clock
+  // moves first: an advance at the same moment as the last is a repeat.
+  const day = `await game.time.advance(3600);
+    await dnd5e.bastion.advanceAllFacilities(game.actors.get(arg.heroId), { duration: 1, turn: false, summary: false });`;
+
+  // Act: one day passes
+  await evaluate(gm.page, day, ctx);
+
+  // Assert: paid from the purse
+  await waitFor(
+    gm.page,
+    `${upkeep} return bastion.system.currency.gp === 50
+       && entries.length === 1 && entries[0].amountGp === 150 && entries[0].status === "paid";`,
+    { ...ctx, ...ids },
+  );
+
+  // Act: another day, with 50 gp left: 100 gp short
+  await evaluate(gm.page, day, ctx);
+  await waitFor(
+    gm.page,
+    `${upkeep} return entries.some((e) => e.amountGp === 100 && e.status === "awaiting");`,
+    { ...ctx, ...ids },
+  );
+  const clicked = await evaluate<boolean>(
+    gm.page,
+    `const card = game.messages.contents.findLast((m) => m.getFlag("${M}", "card") === "upkeep");
+     const button = document.querySelector(\`#chat [data-message-id="\${card?.id}"] [data-ib-action="disband"]\`);
+     button?.click();
+     return !!button;`,
+  );
+
+  // Assert: the army is gone, what it was owed waived
+  expect(clicked).toBe(true);
+  await waitFor(
+    gm.page,
+    `${upkeep}
+     const facility = game.actors.get(arg.heroId).items.get(arg.warRoomId);
+     return !facility.getFlag("${M}", "army") && !game.actors.get(arg.armyId)
+       && entries.some((e) => e.amountGp === 100 && e.status === "waived");`,
+    { ...ctx, ...ids },
+  );
+  expect(gm.errors).toEqual([]);
+});

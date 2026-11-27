@@ -36,6 +36,19 @@ export function isTurnBoundary(call: AdvanceCall, turnDays: number): boolean {
   return duration === undefined || duration === 0 || duration >= turnDays;
 }
 
+/**
+ * The days an advance moves bastions along: what the call says, else what
+ * dnd5e uses then (none with its calendar on, a turn without it).
+ */
+export function advanceDays(
+  call: AdvanceCall,
+  turnDays: number,
+  calendar: boolean,
+): number {
+  const days = call.duration ?? (calendar ? 0 : turnDays);
+  return Number.isFinite(days) && days > 0 ? Math.floor(days) : 0;
+}
+
 export interface LastBoundary {
   readonly worldTime: number;
   /** Real time in milliseconds. */

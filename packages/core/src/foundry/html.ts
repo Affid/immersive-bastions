@@ -12,7 +12,7 @@ export function escapeHtml(text: string): string {
 }
 
 export interface CardButton {
-  readonly action: "pay" | "forfeit" | "waive";
+  readonly action: "pay" | "forfeit" | "waive" | "disband";
   readonly label: string;
   readonly icon: string;
 }

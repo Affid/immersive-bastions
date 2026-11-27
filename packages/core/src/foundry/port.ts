@@ -41,4 +41,6 @@ export interface FoundryPort {
   now(): number;
   /** dnd5e's configured length of a bastion turn, in days. */
   turnDays(): number;
+  /** Whether dnd5e's calendar moves bastions day by day. */
+  calendarOn(): boolean;
 }

@@ -18,6 +18,7 @@ import {
   type ChatMessageDocument,
   type FacilityItem,
 } from "./types.ts";
+import { disbandUnfed } from "./upkeep.ts";
 
 export interface ChatDeps extends PaymentDeps {
   /** Draws a chat message again, so its buttons follow the ledger. */
@@ -28,8 +29,11 @@ const T = `${MODULE_ID}.cards`;
 
 /** The module's own cards: results locked, or an order waiting for money. */
 type CardKind = "locked" | "awaiting";
-/** Cards that may carry pay buttons; events carry them for a bribe. */
-const CARD_KINDS: readonly string[] = ["locked", "awaiting", "event"];
+/**
+ * Cards that may carry pay buttons; events carry them for a bribe, and
+ * upkeep cards for an army that went unfed.
+ */
+const CARD_KINDS: readonly string[] = ["locked", "awaiting", "event", "upkeep"];
 
 function cardData(
   kind: CardKind,
@@ -93,20 +97,21 @@ function openEntry(
 function canForfeit(
   character: ActorDocument,
   entry: LedgerEntry,
-  onLockedCard: boolean,
+  kind: string,
 ): boolean {
   const facility = character.items.get(entry.facilityId);
   return (
-    onLockedCard &&
+    kind === "locked" &&
     isFacility(facility) &&
     readLockedBatch(facility)?.ledgerId === entry.id
   );
 }
 
-function buttonsFor(
+/** What the card's entry offers this user, by the card's kind. */
+export function cardButtons(
   entry: LedgerEntry,
   character: ActorDocument,
-  onLockedCard: boolean,
+  kind: string,
   deps: ChatDeps,
 ): CardButton[] {
   if (!deps.canManage(character)) return [];
@@ -115,7 +120,7 @@ function buttonsFor(
   const buttons: CardButton[] = [
     { action: "pay", label: label("pay"), icon: "fa-coins" },
   ];
-  if (canForfeit(character, entry, onLockedCard))
+  if (canForfeit(character, entry, kind))
     buttons.push({
       action: "forfeit",
       label: label("forfeit"),
@@ -127,6 +132,12 @@ function buttonsFor(
       label: label("waive"),
       icon: "fa-hand-holding-heart",
     });
+  if (deps.isGM() && kind === "upkeep")
+    buttons.push({
+      action: "disband",
+      label: label("disband"),
+      icon: "fa-flag",
+    });
   return buttons;
 }
 
@@ -135,7 +146,12 @@ const ACTIONS: Readonly<
     CardButton["action"],
     (c: ActorDocument, id: string, d: PaymentDeps) => Promise<SettleOutcome>
   >
-> = { pay: payEntry, forfeit: forfeitEntry, waive: waiveEntry };
+> = {
+  pay: payEntry,
+  forfeit: forfeitEntry,
+  waive: waiveEntry,
+  disband: disbandUnfed,
+};
 
 function wire(
   html: HTMLElement,
@@ -171,7 +187,7 @@ function addButtons(
   container: Element | null,
   character: ActorDocument | undefined,
   entryId: string,
-  onLockedCard: boolean,
+  kind: string,
   deps: ChatDeps,
 ): void {
   if (!container || !character) return;
@@ -179,7 +195,7 @@ function addButtons(
   if (!entry) return;
   container.insertAdjacentHTML(
     "beforeend",
-    buttonsHtml(buttonsFor(entry, character, onLockedCard, deps)),
+    buttonsHtml(cardButtons(entry, character, kind, deps)),
   );
   wire(container as HTMLElement, character, entryId, deps);
 }
@@ -231,7 +247,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
         html.querySelector(".immersive-bastions-card"),
         characterOf(message, deps),
         entryId,
-        kind === "locked",
+        kind,
         deps,
       );
     },
@@ -249,7 +265,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
         html.querySelector(".order-card") ?? html,
         characterOf(message, deps),
         entryId,
-        false,
+        "order",
         deps,
       );
     },

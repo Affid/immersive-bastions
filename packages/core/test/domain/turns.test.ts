@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  advanceDays,
   isRepeat,
   isTurnBoundary,
   nextTurn,
@@ -23,6 +24,24 @@ describe("isTurnBoundary", () => {
     [{ turn: false, duration: 7 }, false],
   ])("reads %o as a turn: %s", (call, expected) => {
     expect(isTurnBoundary(call, 7)).toBe(expected);
+  });
+});
+
+describe("advanceDays", () => {
+  it("counts the days the call says", () => {
+    expect(advanceDays({ duration: 1 }, 7, true)).toBe(1);
+    expect(advanceDays({ duration: 7 }, 7, false)).toBe(7);
+  });
+
+  it("follows dnd5e when the call says nothing: a turn, or none with the calendar", () => {
+    expect(advanceDays({}, 7, false)).toBe(7);
+    expect(advanceDays({}, 7, true)).toBe(0);
+  });
+
+  it("never counts less than nothing, or part of a day", () => {
+    expect(advanceDays({ duration: -2 }, 7, false)).toBe(0);
+    expect(advanceDays({ duration: 2.5 }, 7, false)).toBe(2);
+    expect(advanceDays({ duration: Number.NaN }, 7, false)).toBe(0);
   });
 });
 

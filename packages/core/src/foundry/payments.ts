@@ -181,12 +181,10 @@ async function takePayment(
   bastion: ActorDocument,
   entry: LedgerEntry,
   deps: PaymentDeps,
+  purses = pursesFor(character, bastion, deps.settings().awayPaysFromPurse),
 ): Promise<SettleOutcome> {
   const { awayPaysFromPurse } = deps.settings();
-  const plan = deductFromPurses(
-    pursesFor(character, bastion, awayPaysFromPurse),
-    entry.amountGp * COPPER_PER_GOLD,
-  );
+  const plan = deductFromPurses(purses, entry.amountGp * COPPER_PER_GOLD);
   if (!plan)
     return ownCoinsAllowed(bastion, awayPaysFromPurse) ? "short" : "short-away";
   const settled = transition(
@@ -227,6 +225,33 @@ export function payEntry(
     const open = openEntry(character, entryId, deps);
     if (!open) return Promise.resolve("missing");
     return takePayment(character, open.bastion, open.entry, deps);
+  });
+}
+
+/**
+ * Where upkeep is paid from: the bastion's purse first, since bastion
+ * income feeds the troops, then the owner's coins (purse only while away).
+ */
+export function upkeepPurses(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: Pick<PaymentDeps, "settings">,
+): readonly Purse[] {
+  const { awayPaysFromPurse } = deps.settings();
+  return [...pursesFor(character, bastion, awayPaysFromPurse)].reverse();
+}
+
+/** Pays an upkeep entry, purse first; the active GM's own work. */
+export function payUpkeep(
+  character: ActorDocument,
+  entryId: string,
+  deps: PaymentDeps,
+): Promise<SettleOutcome> {
+  return guarded(entryId, () => {
+    const open = openEntry(character, entryId, deps);
+    if (!open) return Promise.resolve("missing");
+    const purses = upkeepPurses(character, open.bastion, deps);
+    return takePayment(character, open.bastion, open.entry, deps, purses);
   });
 }
 

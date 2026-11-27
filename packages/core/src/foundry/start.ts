@@ -38,6 +38,7 @@ import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
+import { chargeUpkeep } from "./upkeep.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import {
@@ -297,6 +298,11 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
     onError: env.onError,
     serial: deliveryQueue,
     onTurn: (actor) => closeBastionTurn(actor, turns),
+    onAdvance: (actor, days) =>
+      chargeUpkeep(actor, days, {
+        ...paymentDeps(env),
+        recipients: env.recipients,
+      }),
     onRecruit: (facility) =>
       recruitDone(facility, {
         port: env.port,
