@@ -27,6 +27,7 @@ async function setup(options: { calendar?: boolean } = {}) {
     settings: () => DEFAULT_SETTINGS,
     onError: vi.fn(),
     rollEvent: vi.fn(() => Promise.resolve()),
+    askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
     gm: memoryGmState(),
     serial: createSerializer(),
     isGM: () => true,

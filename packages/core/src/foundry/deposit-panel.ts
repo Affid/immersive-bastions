@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Coins, Denomination } from "../domain/money.ts";
-import { deposit } from "./deposit.ts";
+import { tellOutcome } from "./chat.ts";
+import { DEPOSIT_ACTION } from "./gm-settle.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -84,12 +85,10 @@ export function wireDeposit(
       ]),
     );
     button.disabled = true;
-    deposit(character, request, deps)
-      .then((outcome) => {
-        deps.port.notify(
-          outcome === "deposited" ? "info" : "warn",
-          deps.port.localize(`${T}.outcome.${outcome}`),
-        );
+    deps
+      .askGm(DEPOSIT_ACTION, { characterUuid: character.uuid, coins: request })
+      .then((answer) => {
+        tellOutcome(answer, `${T}.outcome`, deps.port);
         app.render();
       })
       .catch((error: unknown) => {

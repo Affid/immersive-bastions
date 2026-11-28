@@ -13,6 +13,7 @@ import type { GmStateStore } from "./gm-state.ts";
 import { flag, FLAG, readPresence, readTurnRecord } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { OrderActivity } from "./orders.ts";
+import type { GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Serializer } from "./serial.ts";
 import type { ModuleSettings } from "./settings.ts";
@@ -34,6 +35,8 @@ export interface TurnDeps {
   readonly canUserManage: (userId: string, character: ActorDocument) => boolean;
   /** The character's owners and the GMs, for whispers. */
   readonly recipients: (character: ActorDocument) => readonly string[];
+  /** Asks the active GM's client to run an action (gm-request.ts). */
+  readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
 }
 
 const T = `${MODULE_ID}.turns`;

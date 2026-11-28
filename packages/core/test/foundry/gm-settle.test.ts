@@ -1,0 +1,206 @@
+import { describe, expect, it, vi } from "vitest";
+import { createEntry, type LedgerStatus } from "../../src/domain/ledger.ts";
+import { tellOutcome } from "../../src/foundry/chat.ts";
+import { readLedger } from "../../src/foundry/flags.ts";
+import type { Caller } from "../../src/foundry/gm-handlers.ts";
+import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
+import {
+  depositAction,
+  settleAction,
+  type SettleDeps,
+} from "../../src/foundry/gm-settle.ts";
+import { setLocked } from "../../src/foundry/room-store.ts";
+import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
+import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+
+const M = "immersive-bastions";
+const PLAYER: Caller = { id: "player1", isGM: false };
+const STRANGER: Caller = { id: "player2", isGM: false };
+const GM: Caller = { id: "gm1", isGM: true };
+
+async function setup(status: LedgerStatus = "awaiting", gp = 500) {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world);
+  world.documents.set(character.uuid, character);
+  await character.update({ "system.currency.gp": gp });
+  const bastion = await ensureStorage(world, character);
+  const entry = createEntry({
+    id: "e1",
+    facilityId: facility.id,
+    source: "order",
+    order: "craft",
+    amountGp: 200,
+    status,
+    createdAt: 1,
+  });
+  await bastion.setFlag(M, "ledger.e1", entry);
+  const deps: SettleDeps = {
+    port: world.port,
+    settings: () => DEFAULT_SETTINGS,
+    messages: () => [],
+    isGM: () => true,
+    canManage: () => true,
+    onError: vi.fn(),
+    userOwns: (userId, actor) => actor.ownership[userId] === 3,
+  };
+  return { world, character, facility, bastion, deps };
+}
+
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
+async function settle(
+  ctx: Ctx,
+  how: string,
+  caller: Caller = PLAYER,
+  extra: object = {},
+): Promise<GmAnswer> {
+  const raw = {
+    characterUuid: ctx.character.uuid,
+    entryId: "e1",
+    how,
+    ...extra,
+  };
+  const prepared = settleAction(ctx.deps)(raw, caller);
+  return "run" in prepared ? prepared.run() : prepared;
+}
+
+describe("settleAction", () => {
+  it("pays the owner's entry on the GM's client", async () => {
+    const ctx = await setup();
+    expect(await settle(ctx, "pay")).toEqual({ ok: true, value: "settled" });
+    expect(readLedger(ctx.bastion).e1?.status).toBe("paid");
+    expect(ctx.character.system.currency).toMatchObject({ gp: 300 });
+  });
+
+  it("answers why an entry couldn't be paid", async () => {
+    const ctx = await setup("awaiting", 0);
+    expect(await settle(ctx, "pay")).toEqual({ ok: true, value: "short" });
+  });
+
+  it("forfeits locked results for the owner", async () => {
+    const ctx = await setup("locked");
+    await setLocked(ctx.bastion, ctx.facility.id, {
+      items: [],
+      ledgerId: "e1",
+      completedAt: 1,
+    });
+    expect(await settle(ctx, "forfeit")).toEqual({
+      ok: true,
+      value: "settled",
+    });
+    expect(readLedger(ctx.bastion).e1?.status).toBe("forfeited");
+  });
+
+  it("lets only a GM waive or disband", async () => {
+    const ctx = await setup();
+    expect(await settle(ctx, "waive")).toEqual(refused("forbidden"));
+    expect(await settle(ctx, "disband")).toEqual(refused("forbidden"));
+    expect(await settle(ctx, "waive", GM)).toEqual({
+      ok: true,
+      value: "settled",
+    });
+  });
+
+  it("refuses a player who doesn't own the character", async () => {
+    const ctx = await setup();
+    expect(await settle(ctx, "pay", STRANGER)).toEqual(refused("forbidden"));
+    expect(readLedger(ctx.bastion).e1?.status).toBe("awaiting");
+  });
+
+  it.each([
+    ["an unknown way", { how: "steal" }],
+    ["an inherited name", { how: "toString" }],
+    ["a bad entry id", { entryId: "a.b" }],
+    ["a bad character", { characterUuid: "Scene.x" }],
+  ])("refuses %s as malformed", async (_label, extra) => {
+    const ctx = await setup();
+    expect(await settle(ctx, "pay", PLAYER, extra)).toEqual(
+      refused("malformed"),
+    );
+  });
+
+  it("refuses a missing character or bastion", async () => {
+    const ctx = await setup();
+    expect(
+      await settle(ctx, "pay", PLAYER, { characterUuid: "Actor.gone" }),
+    ).toEqual(refused("missing"));
+    await ctx.character.setFlag(M, "bastionActor", "gone");
+    expect(await settle(ctx, "pay")).toEqual(refused("no-bastion"));
+  });
+});
+
+describe("depositAction", () => {
+  async function give(
+    ctx: Ctx,
+    coins: unknown,
+    caller: Caller = PLAYER,
+  ): Promise<GmAnswer> {
+    const raw = { characterUuid: ctx.character.uuid, coins };
+    const prepared = depositAction(ctx.deps)(raw, caller);
+    return "run" in prepared ? prepared.run() : prepared;
+  }
+
+  it("moves the coins on the GM's client", async () => {
+    const ctx = await setup();
+    expect(await give(ctx, { gp: "50", sp: 0 })).toEqual({
+      ok: true,
+      value: "deposited",
+    });
+    expect(ctx.character.system.currency).toMatchObject({ gp: 450 });
+    expect(ctx.bastion.system.currency).toMatchObject({ gp: 50 });
+  });
+
+  it("refuses an owner who is away, but not the GM", async () => {
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "presence", {
+      away: true,
+      canCommunicate: false,
+    });
+    expect(await give(ctx, { gp: 5 })).toEqual({ ok: true, value: "away" });
+    expect(await give(ctx, { gp: 5 }, GM)).toEqual({
+      ok: true,
+      value: "deposited",
+    });
+  });
+
+  it.each([null, [], { gp: {} }, { gold: 5 }, { gp: "1".repeat(20) }])(
+    "refuses the counts %j",
+    async (coins) => {
+      const ctx = await setup();
+      expect(await give(ctx, coins)).toEqual(refused("malformed"));
+    },
+  );
+
+  it("refuses someone else's character", async () => {
+    const ctx = await setup();
+    expect(await give(ctx, { gp: 5 }, STRANGER)).toEqual(refused("forbidden"));
+  });
+});
+
+describe("tellOutcome", () => {
+  const port = () => fakeWorld();
+
+  it("tells a done outcome as news and returns true", () => {
+    const world = port();
+    expect(tellOutcome({ ok: true, value: "settled" }, "k", world.port)).toBe(
+      true,
+    );
+    expect(world.notices).toEqual([{ level: "info", message: "k.settled" }]);
+  });
+
+  it("warns about other outcomes and refusals", () => {
+    const world = port();
+    expect(tellOutcome({ ok: true, value: "short" }, "k", world.port)).toBe(
+      false,
+    );
+    expect(tellOutcome(refused("no-gm"), "k", world.port)).toBe(false);
+    expect(world.notices.map((n) => n.level)).toEqual(["warn", "warn"]);
+    expect(world.notices[1]?.message).toContain("gm.refused.no-gm");
+  });
+
+  it("ignores an odd answer", () => {
+    const world = port();
+    expect(tellOutcome({ ok: true, value: 3 }, "k", world.port)).toBe(false);
+    expect(world.notices).toEqual([]);
+  });
+});

@@ -76,6 +76,7 @@ async function setup(
     settings: () => ({ ...DEFAULT_SETTINGS, ...options.settings }),
     onError: vi.fn(),
     rollEvent: vi.fn(() => Promise.resolve()),
+    askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
     gm: memoryGmState(),
     serial: createSerializer(),
     isGM: () => true,

@@ -70,6 +70,7 @@ describe("cards of changed ledger entries", () => {
       isGM: () => true,
       canManage: () => true,
       rerender: vi.fn(),
+      askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
     };
     installChatCards({ on: (hook, fn) => (listeners.set(hook, fn), 1) }, deps);
     const update = (changes: unknown) => {
@@ -120,6 +121,7 @@ describe("cardButtons", () => {
       isGM: () => gm,
       canManage: () => true,
       rerender: vi.fn(),
+      askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
     };
   }
 

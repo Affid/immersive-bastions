@@ -35,6 +35,12 @@ import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { recordAction, RECORD_ACTION } from "./gm-record.ts";
+import {
+  depositAction,
+  DEPOSIT_ACTION,
+  settleAction,
+  SETTLE_ACTION,
+} from "./gm-settle.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { CostLookups } from "./order-facts.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
@@ -130,6 +136,7 @@ export function turnDeps(env: StartEnv): TurnDeps {
     canManage: (character) => env.isGM() || env.isOwner(character),
     canUserManage: env.canUserManage,
     recipients: env.recipients,
+    askGm: env.askGm,
   };
 }
 
@@ -205,7 +212,11 @@ export function consoleEnv(
  * happens before `ready`; called at `init`.
  */
 export function startEarly(env: StartEnv): void {
-  installChatCards(env.hooks, { ...paymentDeps(env), rerender: env.rerender });
+  installChatCards(env.hooks, {
+    ...paymentDeps(env),
+    rerender: env.rerender,
+    askGm: env.askGm,
+  });
 }
 
 async function onFacilityCreated(
@@ -344,6 +355,7 @@ let startedCategories:
  * `init`; requests wait for the module to start before they run.
  */
 export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
+  const settle = { ...paymentDeps(env), userOwns: env.canUserManage };
   return {
     [RECORD_ACTION]: recordAction({
       ...paymentDeps(env),
@@ -352,6 +364,8 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       userOwns: env.canUserManage,
       message: (id) => env.messages().find((m) => m.id === id),
     }),
+    [SETTLE_ACTION]: settleAction(settle),
+    [DEPOSIT_ACTION]: depositAction(settle),
   };
 }
 

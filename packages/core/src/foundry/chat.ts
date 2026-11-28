@@ -6,24 +6,22 @@ import type { HookBus } from "./completions.ts";
 import { flag, FLAG, readLedger } from "./flags.ts";
 import { lockedOf } from "./room-store.ts";
 import { buttonsHtml, escapeHtml, type CardButton } from "./html.ts";
-import {
-  forfeitEntry,
-  payEntry,
-  waiveEntry,
-  type PaymentDeps,
-  type SettleOutcome,
-} from "./payments.ts";
+import { refusalText } from "./gm-refusal.ts";
+import type { GmAnswer } from "./gm-request.ts";
+import { SETTLE_ACTION } from "./gm-settle.ts";
+import type { PaymentDeps } from "./payments.ts";
 import {
   isFacility,
   type ActorDocument,
   type ChatMessageDocument,
   type FacilityItem,
 } from "./types.ts";
-import { disbandUnfed } from "./upkeep.ts";
 
 export interface ChatDeps extends PaymentDeps {
   /** Draws a chat message again, so its buttons follow the ledger. */
   readonly rerender: (message: ChatMessageDocument) => void;
+  /** Asks the active GM's client to run an action (gm-request.ts). */
+  readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
 }
 
 const T = `${MODULE_ID}.cards`;
@@ -144,17 +142,24 @@ export function cardButtons(
   return buttons;
 }
 
-const ACTIONS: Readonly<
-  Record<
-    CardButton["action"],
-    (c: ActorDocument, id: string, d: PaymentDeps) => Promise<SettleOutcome>
-  >
-> = {
-  pay: payEntry,
-  forfeit: forfeitEntry,
-  waive: waiveEntry,
-  disband: disbandUnfed,
-};
+const OUTCOME = /^[a-z][a-z-]{0,39}$/;
+
+/** The GM's answer as the player reads it; true when it was settled. */
+export function tellOutcome(
+  answer: GmAnswer,
+  key: string,
+  port: PaymentDeps["port"],
+): boolean {
+  if (!answer.ok) {
+    port.notify("warn", refusalText(answer.code, port));
+    return false;
+  }
+  const outcome = typeof answer.value === "string" ? answer.value : "";
+  if (!OUTCOME.test(outcome)) return false;
+  const done = outcome === "settled" || outcome === "deposited";
+  port.notify(done ? "info" : "warn", port.localize(`${key}.${outcome}`));
+  return done;
+}
 
 function wire(
   html: HTMLElement,
@@ -168,13 +173,11 @@ function wire(
     button.addEventListener("click", () => {
       const action = button.dataset.ibAction as CardButton["action"];
       button.disabled = true;
-      ACTIONS[action](character, entryId, deps)
-        .then((outcome) => {
-          deps.port.notify(
-            outcome === "settled" ? "info" : "warn",
-            deps.port.localize(`${T}.outcome.${outcome}`),
-          );
-          if (outcome === "settled")
+      const payload = { characterUuid: character.uuid, entryId, how: action };
+      deps
+        .askGm(SETTLE_ACTION, payload)
+        .then((answer) => {
+          if (tellOutcome(answer, `${T}.outcome`, deps.port))
             html.querySelector(".immersive-bastions-buttons")?.remove();
           else button.disabled = false;
         })
