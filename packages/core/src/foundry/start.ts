@@ -39,6 +39,7 @@ import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { GmAction } from "./gm-handlers.ts";
+import type { LoadServices } from "./gm-services-load.ts";
 import { recordAction, RECORD_ACTION } from "./gm-record.ts";
 import {
   depositAction,
@@ -65,6 +66,7 @@ import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
+import { installSlotWatch } from "./slot-watch.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
@@ -114,6 +116,8 @@ export interface StartEnv {
   readonly gmIds: () => readonly string[];
   /** Scenes, batches and the canvas selection, for room presets. */
   readonly presetSource: PresetSource;
+  /** GM-only work, from a chunk only a GM's client loads. */
+  readonly services: LoadServices;
   readonly onError: (error: unknown) => void;
 }
 
@@ -347,6 +351,7 @@ function listenForDocuments(env: StartEnv): void {
       onFacilityDeleted(character, item, port),
     ).catch(onError);
   });
+  installSlotWatch(env);
 }
 
 function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
@@ -465,11 +470,12 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   };
 }
 
-/** Orders and taking goods, which players' clients ask the GM's for. */
+/** Orders and taking goods (players ask the GM's client), then the picker. */
 function installRequests(
   env: StartEnv,
   payment: PaymentDeps,
   categoryOf: (item: CategoryItem) => MagicCategory | undefined,
+  ui: StartUi,
 ): void {
   installOrderHooks(env.hooks, {
     ...payment,
@@ -484,17 +490,6 @@ function installRequests(
     tell: (answer, key) => tellOutcome(answer, key, env.port),
     onError: env.onError,
   });
-}
-
-/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
-export function startModule(env: StartEnv, ui: StartUi = {}): void {
-  const payment = paymentDeps(env);
-  const turns = turnDeps(env);
-  const categoryOf = categoryLookup(env);
-  startedCategories = categoryOf;
-  const completion = completionDeps(env, turns);
-  installCompletions(env.bastion, env.hooks, completion);
-  installRequests(env, payment, categoryOf);
   // After the order vetoes: a refused order never reaches the picker.
   if (ui.confirm && ui.browseActor)
     installRecruitPicker(env.hooks, {
@@ -504,6 +499,19 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
       browseActor: ui.browseActor,
       ...(ui.ask ? { ask: ui.ask } : {}),
     });
+}
+
+/** Wires the module into dnd5e's bastion; called once Foundry is ready. */
+export function startModule(env: StartEnv, ui: StartUi = {}): void {
+  // Ready before the active GM needs it; players never fetch it.
+  if (env.isGM()) env.services().catch(env.onError);
+  const payment = paymentDeps(env);
+  const turns = turnDeps(env);
+  const categoryOf = categoryLookup(env);
+  startedCategories = categoryOf;
+  const completion = completionDeps(env, turns);
+  installCompletions(env.bastion, env.hooks, completion);
+  installRequests(env, payment, categoryOf, ui);
   installTurnEngine(env.hooks, turns);
   installSheetControls(env.hooks, {
     ...turns,

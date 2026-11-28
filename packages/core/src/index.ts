@@ -13,6 +13,7 @@ import {
   liveStartEnv,
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
+import { servicesLoader } from "./foundry/gm-services-load.ts";
 import { loadFailure } from "./foundry/lazy-load.ts";
 import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
@@ -140,7 +141,10 @@ Hooks.once("init", () => {
   registerSettings(game.settings);
   extendCompendiumIndex();
   const gm = liveGmChannel(logError);
-  const env = liveStartEnv(logError, gm.ask);
+  const services = servicesLoader(
+    async () => (await import("./foundry/gm-services.ts")).gmServices,
+  );
+  const env = liveStartEnv(logError, gm.ask, services);
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
   const ui = createUi(env);
   startEarly(env);

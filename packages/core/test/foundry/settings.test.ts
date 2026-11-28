@@ -28,6 +28,7 @@ describe("registerSettings", () => {
       "immersive-bastions.overlayVisibility",
       "immersive-bastions.bastionState",
       "immersive-bastions.categoryOverrides",
+      "immersive-bastions.slotTable",
       "immersive-bastions.enforceCaps",
       "immersive-bastions.autoStaff",
       "immersive-bastions.autoMaintain",
@@ -41,6 +42,22 @@ describe("registerSettings", () => {
       scope: "world",
       config: true,
       default: "issue",
+    });
+  });
+
+  it("keeps the slot table out of the settings list", () => {
+    const s = store();
+
+    registerSettings(s);
+
+    const slotTable = s.register.mock.calls.find(
+      ([, key]) => key === "slotTable",
+    );
+    expect(slotTable?.[2]).toEqual({
+      scope: "world",
+      config: false,
+      type: Object,
+      default: {},
     });
   });
 });

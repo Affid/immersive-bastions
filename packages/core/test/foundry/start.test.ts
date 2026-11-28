@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { gmServices } from "../../src/foundry/gm-services.ts";
+import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
   characterQueue,
@@ -56,6 +58,7 @@ function env(world = fakeWorld()) {
       orderDays: () => undefined,
     },
     gmIds: () => ["gm1"],
+    services: vi.fn<LoadServices>(() => Promise.resolve(gmServices)),
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {
@@ -222,6 +225,66 @@ describe("startModule", () => {
 
     // Assert
     expect(hireling.deleted).toBe(true);
+  });
+});
+
+describe("startModule and the GM's services", () => {
+  it("loads them in the background once on a GM's client", async () => {
+    const { start } = env();
+
+    startModule(start);
+    await flush();
+
+    expect(start.services).toHaveBeenCalledTimes(1);
+  });
+
+  it("never loads them on a player's client", async () => {
+    // Arrange
+    const ctx = env();
+    ctx.world.gm = false;
+    const player: StartEnv = { ...ctx.start, isGM: () => false };
+
+    // Act
+    startModule(player);
+    await flush();
+
+    // Assert
+    expect(player.services).not.toHaveBeenCalled();
+  });
+
+  it("only logs a failed load", async () => {
+    // Arrange
+    const error = new Error("offline");
+    const ctx = env();
+    const failing: StartEnv = {
+      ...ctx.start,
+      services: vi.fn<LoadServices>(() => Promise.reject(error)),
+    };
+
+    // Act
+    startModule(failing);
+    await flush();
+
+    // Assert
+    expect(failing.onError).toHaveBeenCalledWith(error);
+  });
+
+  it("raises a facility's slots when it is enlarged", async () => {
+    // Arrange: a Pub after startup, enlarged to Vast
+    const ctx = env();
+    startModule(ctx.start);
+    await flush();
+    const { facility } = characterWithFacility(ctx.world, "pub", {
+      size: "vast",
+      hirelings: { value: [], max: 1 },
+    });
+
+    // Act
+    ctx.call("updateItem", facility, { system: { size: "vast" } }, {}, "u1");
+    await flush();
+
+    // Assert
+    expect(facility.system.hirelings).toMatchObject({ max: 4 });
   });
 });
 

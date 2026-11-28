@@ -1,16 +1,19 @@
 // Windows that load on demand, end to end: a page loads no window chunk
-// until a window opens, a player never loads the GM's windows, a chunk is
-// fetched once, and a chunk that fails to load is reported and tried again
-// on the next open. Everything a test creates is named "E2E Lazy" and
-// deleted afterwards.
+// until a window opens, a player never loads the GM's windows or the GM's
+// services, a chunk is fetched once, and a chunk that fails to load is
+// reported and tried again on the next open. Everything a test creates is
+// named "E2E Lazy" and deleted afterwards.
 import { expect, test, type Page } from "@playwright/test";
 import { joinWorld, type Visitor } from "./world.ts";
 
 const M = "immersive-bastions";
 const CONSOLE = `#${M}-console`;
-/** A window's chunk: `<name>-<hash>.js` next to the module's entry. */
+/**
+ * A window's chunk, or the GM's services (which a GM's page loads at
+ * startup): `<name>-<hash>.js` next to the module's entry.
+ */
 const CHUNK =
-  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window)-[\w-]{8}\.js$/;
+  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|gm-services)-[\w-]{8}\.js$/;
 const CONSOLE_CHUNK = `**/modules/${M}/console-window-*.js`;
 
 interface Ctx {
@@ -40,7 +43,7 @@ const CLEAN = `
 `;
 
 interface Fetched {
-  /** The windows' chunks, by name, in order. */
+  /** The chunks, by name, in order. */
   readonly chunks: string[];
   /** Each address the module's entry was fetched from. */
   readonly entries: string[];

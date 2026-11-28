@@ -87,18 +87,14 @@ export function registerSettings(store: SettingsStore): void {
       choices: choices(key),
       default: DEFAULT_SETTINGS[key],
     });
-  store.register(MODULE_ID, "bastionState", {
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-  });
-  store.register(MODULE_ID, "categoryOverrides", {
-    scope: "world",
-    config: false,
-    type: Object,
-    default: {},
-  });
+  // Kept out of the settings list; the slot table has a window of its own.
+  for (const key of ["bastionState", "categoryOverrides", "slotTable"])
+    store.register(MODULE_ID, key, {
+      scope: "world",
+      config: false,
+      type: Object,
+      default: {},
+    });
   for (const key of BOOLEAN_SETTINGS)
     store.register(MODULE_ID, key, {
       name: `${T}.${key}.name`,

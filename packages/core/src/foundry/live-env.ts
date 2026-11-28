@@ -92,10 +92,16 @@ async function dmgTables(g: LiveGlobals): Promise<readonly TableData[]> {
   return tables.map((t) => ({ name: t.name, results: t.results.contents }));
 }
 
-/** The start environment over the running Foundry and dnd5e. */
+/**
+ * The start environment over the running Foundry and dnd5e. The GM's
+ * services come in from `index.ts`, the only file that may `import()`
+ * their chunk; passed in rather than spread on, so `bastion` stays a
+ * getter.
+ */
 export function liveStartEnv(
   onError: (error: unknown) => void,
   askGm: StartEnv["askGm"],
+  services: StartEnv["services"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   const port = livePort();
@@ -127,6 +133,7 @@ export function liveStartEnv(
     costLookups: liveCostLookups(port),
     gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
     presetSource: livePresetSource(),
+    services,
     onError,
   };
 }
