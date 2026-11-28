@@ -387,3 +387,11 @@ updated, and the owner asked before `main` is fast-forwarded.
   GM can waive the entry.
 - **Vehicles, trophies, captured beasts, walls and stolen objects** stay
   with the GM.
+
+## 8. Progress
+
+| Step | What landed                                                                                                                                                                                                                                                               | Entry bytes |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1    | This plan, eight choices answered                                                                                                                                                                                                                                         | 250,423     |
+| 2    | Rules, test first: `domain/slot-table.ts`, `visit.ts`, `guild.ts`, the `guild` recruit kind, `defendsInAttack`; a War Room records only lieutenants or soldiers                                                                                                           | 250,816     |
+| 3    | The `gm-services` chunk (3.3 kB), loaded by GMs' clients at startup with one retry (`gm-services-load.ts`); the `slotTable` setting, read only in GM chunks (`slot-table-setting.ts`); slots raised on enlarge and new hirelings hired (`slot-watch.ts`, `slot-apply.ts`) | 252,027     |
