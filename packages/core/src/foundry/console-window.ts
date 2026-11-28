@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { consoleHtml, type ConsoleView } from "./console-view.ts";
 import { consoleRows, type ForecastDeps } from "./forecast-read.ts";
-import { throttle } from "./throttle.ts";
+import { REFRESH_MS, throttle } from "./throttle.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -49,8 +49,6 @@ export interface ConsoleWindow {
   /** Draws an open console again, at most once a second. */
   refresh(): void;
 }
-
-export const REFRESH_MS = 1000;
 
 const windowOptions = {
   id: `${MODULE_ID}-console`,

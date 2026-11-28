@@ -4,7 +4,6 @@ import {
   doneHtml,
   runningHtml,
   runSetupHtml,
-  stopHtml,
   type RunSetupView,
 } from "../../src/foundry/run-view.ts";
 
@@ -191,27 +190,6 @@ describe("doneHtml", () => {
 
     expect(html).toContain(
       `${T}.result.failed[weeks=2,error=&lt;b&gt;broken&lt;/b&gt;]`,
-    );
-  });
-});
-
-describe("stopHtml", () => {
-  it("explains what stopped the run", () => {
-    const html = stopHtml(
-      {
-        reason: "unaffordable",
-        week: 3,
-        character: "Aria",
-        room: "Smithy",
-        label: "Craft: <x>",
-        costGp: 50,
-        choices: [],
-      },
-      l,
-    );
-
-    expect(html).toContain(
-      `${T}.stop.unaffordable[week=3,name=Aria,room=Smithy,label=Craft: &lt;x&gt;,gold=50]`,
     );
   });
 });

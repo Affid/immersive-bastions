@@ -5,16 +5,15 @@ import {
   type Availability,
   type StopChoice,
 } from "../domain/run.ts";
-import { REFRESH_MS, type ApplicationBase } from "./console-window.ts";
+import type { ApplicationBase } from "./console-window.ts";
 import type { RunResult, Runner } from "./run-control.ts";
 import type { StopInfo } from "./run-issue.ts";
-import { throttle } from "./throttle.ts";
+import { REFRESH_MS, throttle } from "./throttle.ts";
 import { ownerPreview, runOwners, type PreviewDeps } from "./run-preview.ts";
 import {
   doneHtml,
   runningHtml,
   runSetupHtml,
-  stopHtml,
   type RunSetupView,
 } from "./run-view.ts";
 
@@ -22,32 +21,6 @@ type Localize = (
   key: string,
   data?: Readonly<Record<string, string>>,
 ) => string;
-
-/** Foundry's DialogV2 as a question: the action picked, or null when closed. */
-export type Choose = (
-  title: string,
-  content: string,
-  buttons: readonly { readonly action: string; readonly label: string }[],
-) => Promise<string | null>;
-
-/** Asks the GM at a stop; closing the dialog stops the run. */
-export function askWith(
-  choose: Choose,
-  l: Localize,
-): (stop: StopInfo) => Promise<StopChoice> {
-  return async (stop) => {
-    const buttons = stop.choices.map((c) => ({
-      action: c,
-      label: l(`${MODULE_ID}.run.choice.${c}`),
-    }));
-    const picked = await choose(
-      l(`${MODULE_ID}.run.stop.title`),
-      stopHtml(stop, l),
-      buttons,
-    );
-    return stop.choices.find((c) => c === picked) ?? "stop";
-  };
-}
 
 export interface RunWindowDeps extends PreviewDeps {
   readonly runner: Runner;

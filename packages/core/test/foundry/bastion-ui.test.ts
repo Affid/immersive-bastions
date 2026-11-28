@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { createBastionUi } from "../../src/foundry/bastion-ui.ts";
-import type { TabPart } from "../../src/foundry/bastion-window.ts";
+import {
+  createBastionWindows,
+  type TabPart,
+} from "../../src/foundry/bastion-window.ts";
 import type { ApplicationBase } from "../../src/foundry/console-window.ts";
 import { characterWithFacility, fakeWorld } from "../fakes.ts";
 
@@ -45,7 +48,7 @@ function setup(canManage = true) {
     },
     applicationBase: () => FakeApplication as unknown as ApplicationBase,
     deps: { port: world.port, onError: vi.fn(), canManage: () => canManage },
-    parts: [part],
+    windows: (base, deps) => createBastionWindows(base, deps, [part]),
   });
   ui.install();
   const fire = (hook: string) => {

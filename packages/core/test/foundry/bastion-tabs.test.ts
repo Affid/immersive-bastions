@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { BastionTab } from "../../src/foundry/bastion-tab-names.ts";
 import {
-  isBastionTab,
   nextTab,
   panelHtml,
   tabsHtml,
   wireTabs,
-  type BastionTab,
 } from "../../src/foundry/bastion-tabs.ts";
 
 const T = "immersive-bastions.bastion";
@@ -28,13 +27,6 @@ describe("nextTab", () => {
 
   it("ignores other keys", () => {
     expect(nextTab(TABS, "rooms", "Enter")).toBeUndefined();
-  });
-});
-
-describe("isBastionTab", () => {
-  it("knows the four tabs and nothing else", () => {
-    for (const tab of TABS) expect(isBastionTab(tab)).toBe(true);
-    expect(isBastionTab("history")).toBe(false);
   });
 });
 

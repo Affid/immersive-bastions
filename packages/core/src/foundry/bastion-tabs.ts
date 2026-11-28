@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { isBastionTab, type BastionTab } from "./bastion-tab-names.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
@@ -10,15 +11,7 @@ import { escapeHtml } from "./html.ts";
  * others are hidden, so switching needs no redraw.
  */
 
-export const BASTION_TABS = ["overview", "rooms", "staff", "ledger"] as const;
-
-export type BastionTab = (typeof BASTION_TABS)[number];
-
 const T = `${MODULE_ID}.bastion.tabs`;
-
-export function isBastionTab(value: unknown): value is BastionTab {
-  return BASTION_TABS.some((t) => t === value);
-}
 
 /** The tab a key moves to, wrapping round; undefined for other keys. */
 export function nextTab(

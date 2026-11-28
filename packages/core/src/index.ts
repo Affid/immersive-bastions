@@ -13,11 +13,8 @@ import {
   liveStartEnv,
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
-import { overviewPart } from "./foundry/bastion-overview.ts";
-import { ledgerPart } from "./foundry/bastion-ledger.ts";
-import { roomsPart } from "./foundry/bastion-rooms.ts";
-import { staffPart } from "./foundry/roster-panel.ts";
 import { createBastionUi } from "./foundry/bastion-ui.ts";
+import { bastionWindows } from "./foundry/bastion-window-chunk.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
@@ -59,7 +56,7 @@ function createBastionWindowUi(
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
     deps: bastionWindowDeps(env, liveConfirm, openPresets),
-    parts: [overviewPart, roomsPart, staffPart, ledgerPart],
+    windows: bastionWindows,
   });
 }
 

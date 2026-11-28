@@ -1,3 +1,6 @@
+/** Open windows redraw at most once a second. */
+export const REFRESH_MS = 1000;
+
 /**
  * Calls `fn` at once, then at most once every `ms` milliseconds: calls
  * made while waiting are folded into one at the end of the wait.

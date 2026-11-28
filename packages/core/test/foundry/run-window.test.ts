@@ -8,7 +8,6 @@ import type {
   Runner,
 } from "../../src/foundry/run-control.ts";
 import {
-  askWith,
   createRunWindow,
   type RunWindowDeps,
 } from "../../src/foundry/run-window.ts";
@@ -290,55 +289,5 @@ describe("the run window, again", () => {
     // Assert
     expect(app().content.innerHTML).toContain("Renamed");
     vi.useRealTimers();
-  });
-});
-
-describe("askWith", () => {
-  it("offers the stop's choices and returns the one picked", async () => {
-    // Arrange
-    const choose = vi.fn(() => Promise.resolve("skip"));
-    const ask = askWith(choose, (k) => k);
-
-    // Act
-    const choice = await ask({
-      reason: "refused",
-      week: 1,
-      character: "Aria",
-      room: "Smithy",
-      label: "Craft",
-      costGp: 0,
-      choices: ["retry", "skip", "stop"],
-    });
-
-    // Assert
-    expect(choice).toBe("skip");
-    expect(choose).toHaveBeenCalledWith(
-      "immersive-bastions.run.stop.title",
-      expect.stringContaining("run.stop.refused"),
-      [
-        { action: "retry", label: "immersive-bastions.run.choice.retry" },
-        { action: "skip", label: "immersive-bastions.run.choice.skip" },
-        { action: "stop", label: "immersive-bastions.run.choice.stop" },
-      ],
-    );
-  });
-
-  it("stops the run when the dialog is closed", async () => {
-    const ask = askWith(
-      () => Promise.resolve(null),
-      (k) => k,
-    );
-
-    const choice = await ask({
-      reason: "refused",
-      week: 1,
-      character: "",
-      room: "",
-      label: "",
-      costGp: 0,
-      choices: ["retry", "stop"],
-    });
-
-    expect(choice).toBe("stop");
   });
 });

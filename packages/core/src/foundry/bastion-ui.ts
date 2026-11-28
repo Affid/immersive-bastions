@@ -1,10 +1,5 @@
-import { isBastionTab } from "./bastion-tabs.ts";
-import {
-  createBastionWindows,
-  type BastionWindowBase,
-  type BastionWindows,
-  type TabPart,
-} from "./bastion-window.ts";
+import { isBastionTab } from "./bastion-tab-names.ts";
+import type { BastionWindowBase, BastionWindows } from "./bastion-window.ts";
 import type { HookBus } from "./completions.ts";
 import { REFRESH_HOOKS } from "./console.ts";
 import type { ApplicationBase } from "./console-window.ts";
@@ -25,7 +20,8 @@ export interface BastionUiEnv<D extends BastionUiDeps> {
   /** Foundry's window class, once Foundry has loaded it. */
   readonly applicationBase: () => ApplicationBase | undefined;
   readonly deps: D;
-  readonly parts: readonly TabPart<D>[];
+  /** Makes the windows, with their tabs, once Foundry's class is there. */
+  readonly windows: (base: ApplicationBase, deps: D) => BastionWindows;
 }
 
 export interface BastionUi {
@@ -51,7 +47,7 @@ export function createBastionUi<D extends BastionUiDeps>(
       if (found?.type !== "character" || !base) return false;
       const character = found as ActorDocument;
       if (!env.deps.canManage(character)) return false;
-      windows ??= createBastionWindows(base, env.deps, env.parts);
+      windows ??= env.windows(base, env.deps);
       windows.open(character, isBastionTab(tab) ? tab : undefined);
       return true;
     },

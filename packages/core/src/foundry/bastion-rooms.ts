@@ -4,7 +4,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
 import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
-import { outcomeText } from "./console-view.ts";
+import { outcomeText } from "./outcome-text.ts";
 import { flag, FLAG } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";

@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { BastionForecast } from "../domain/forecast.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { AdvanceOptions } from "./completions.ts";
-import { outcomeText } from "./console-view.ts";
+import { outcomeText } from "./outcome-text.ts";
 import { readLedger } from "./flags.ts";
 import { roomHold } from "./room-store.ts";
 import { readForecast } from "./forecast-read.ts";

@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 import type {
   BastionForecast,
   RoomForecast,
-  RoomOutcome,
 } from "../../src/domain/forecast.ts";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
 import {
   consoleHtml,
-  outcomeText,
   type ConsoleView,
 } from "../../src/foundry/console-view.ts";
 import type { ConsoleRow } from "../../src/foundry/forecast-read.ts";
@@ -51,53 +49,6 @@ const view = (patch: Partial<ConsoleView> = {}): ConsoleView => ({
   days: 7,
   open: new Set(),
   ...patch,
-});
-
-describe("outcomeText", () => {
-  const cases: [RoomOutcome, string][] = [
-    [
-      { kind: "awaiting", order: "craft" },
-      `${T}.outcome.awaiting[order=DND5E.FACILITY.Orders.craft.inf]`,
-    ],
-    [{ kind: "repair", paused: "" }, `${T}.outcome.repair`],
-    [
-      { kind: "repair", paused: "trade" },
-      `${T}.outcome.repairPaused[order=DND5E.FACILITY.Orders.trade.inf]`,
-    ],
-    [{ kind: "idle", maintain: true }, `${T}.outcome.idleMaintain`],
-    [{ kind: "idle", maintain: false }, `${T}.outcome.idle`],
-    [
-      { kind: "progress", order: "research", daysLeft: 3 },
-      `${T}.outcome.progress[order=DND5E.FACILITY.Orders.research.inf,days=3]`,
-    ],
-    [
-      { kind: "complete", order: "enlarge", items: [], gold: 0, owedGp: 0 },
-      `${T}.outcome.complete[order=DND5E.FACILITY.Orders.enlarge.inf]`,
-    ],
-  ];
-
-  it.each(cases)("describes %o", (outcome, text) => {
-    expect(outcomeText(outcome, l)).toBe(text);
-  });
-
-  it("lists what a finished order hands over, and what it waits for", () => {
-    // Arrange
-    const outcome: RoomOutcome = {
-      kind: "complete",
-      order: "craft",
-      items: [{ name: "Longsword", quantity: 2 }],
-      gold: 15,
-      owedGp: 40,
-    };
-
-    // Act
-    const text = outcomeText(outcome, l);
-
-    // Assert
-    expect(text).toBe(
-      `${T}.outcome.completeWith[order=DND5E.FACILITY.Orders.craft.inf,result=${T}.item[quantity=2,name=Longsword], 15 ${M}.coins.gp] ${T}.outcome.owed[gold=40]`,
-    );
-  });
 });
 
 describe("consoleHtml", () => {

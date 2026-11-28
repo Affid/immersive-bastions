@@ -1,10 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import {
-  panelHtml,
-  tabsHtml,
-  wireTabs,
-  type BastionTab,
-} from "./bastion-tabs.ts";
+import type { BastionTab } from "./bastion-tab-names.ts";
+import { panelHtml, tabsHtml, wireTabs } from "./bastion-tabs.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import {
   focusedKey,
@@ -13,7 +9,7 @@ import {
   typedValues,
 } from "./focus-keep.ts";
 import type { FoundryPort } from "./port.ts";
-import { throttle } from "./throttle.ts";
+import { REFRESH_MS, throttle } from "./throttle.ts";
 import type { Redraws } from "./turn-panel.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -82,7 +78,6 @@ type BastionApp = ApplicationLike & {
 };
 
 const T = `${MODULE_ID}.bastion`;
-const REFRESH_MS = 1000;
 const OPEN_TAB = '[data-ib-tab][aria-selected="true"]';
 
 const windowOptions = {

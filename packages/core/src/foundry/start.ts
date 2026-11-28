@@ -17,7 +17,7 @@ import { installChatCards, lockedCardData, tellOutcome } from "./chat.ts";
 import { installTake, takeAction, TAKE_ACTION } from "./storage-take.ts";
 import type { ConsoleEnv, ConsoleUi } from "./console.ts";
 import type { LiveRun, Runner, RunnerDeps } from "./run-control.ts";
-import { askWith } from "./run-window.ts";
+import { askWith } from "./run-ask.ts";
 import {
   installCompletions,
   resumeDeliveries,

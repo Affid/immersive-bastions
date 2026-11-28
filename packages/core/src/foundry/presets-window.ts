@@ -24,7 +24,7 @@ import {
 } from "./preset-docs.ts";
 import { presetsHtml, stateLabel, type PresetsView } from "./presets-view.ts";
 import { facilityOfRegion, facilityPresetState } from "./rooms.ts";
-import { throttle } from "./throttle.ts";
+import { REFRESH_MS, throttle } from "./throttle.ts";
 
 /**
  * The GM's room presets window (docs/PLAN.md 8.8), one per
@@ -69,7 +69,6 @@ interface ApplicationLike {
 }
 
 const T = `${MODULE_ID}.presets`;
-const REFRESH_MS = 1000;
 
 type Action = "capture" | "show" | "clear" | "forget";
 

@@ -1,11 +1,8 @@
 import { MODULE_ID } from "../constants.ts";
-import type {
-  BastionForecast,
-  RoomForecast,
-  RoomOutcome,
-} from "../domain/forecast.ts";
+import type { BastionForecast, RoomForecast } from "../domain/forecast.ts";
 import type { Presence } from "../domain/turn-mode.ts";
 import type { ConsoleRow } from "./forecast-read.ts";
+import { outcomeText } from "./outcome-text.ts";
 import { escapeHtml } from "./html.ts";
 
 type Localize = (
@@ -33,56 +30,6 @@ const T = `${MODULE_ID}.console`;
 const COLUMN = "display: flex; flex-direction: column; gap: 0.5em";
 const FACTS = "margin: 0.25em 0 0.5em 1.25em; padding: 0";
 const CELL = "text-align: left; vertical-align: top; padding: 0.15em 0.5em";
-
-const orderName = (order: string, l: Localize): string =>
-  l(`DND5E.FACILITY.Orders.${order}.inf`);
-
-function completeText(
-  outcome: Extract<RoomOutcome, { kind: "complete" }>,
-  l: Localize,
-): string {
-  const order = orderName(outcome.order, l);
-  const results = [
-    ...outcome.items.map((i) =>
-      l(`${T}.item`, { quantity: String(i.quantity), name: i.name }),
-    ),
-    ...(outcome.gold > 0
-      ? [`${String(outcome.gold)} ${l(`${MODULE_ID}.coins.gp`)}`]
-      : []),
-  ];
-  const done =
-    results.length > 0
-      ? l(`${T}.outcome.completeWith`, { order, result: results.join(", ") })
-      : l(`${T}.outcome.complete`, { order });
-  return outcome.owedGp > 0
-    ? `${done} ${l(`${T}.outcome.owed`, { gold: String(outcome.owedGp) })}`
-    : done;
-}
-
-/** What the next turn does to a room, in words. */
-export function outcomeText(outcome: RoomOutcome, l: Localize): string {
-  switch (outcome.kind) {
-    case "awaiting":
-      return l(`${T}.outcome.awaiting`, {
-        order: orderName(outcome.order, l),
-      });
-    case "repair":
-      return outcome.paused
-        ? l(`${T}.outcome.repairPaused`, {
-            order: orderName(outcome.paused, l),
-          })
-        : l(`${T}.outcome.repair`);
-    case "idle":
-      return l(`${T}.outcome.${outcome.maintain ? "idleMaintain" : "idle"}`);
-    case "progress":
-      return l(`${T}.outcome.progress`, {
-        order: orderName(outcome.order, l),
-        days: String(outcome.daysLeft),
-      });
-    case "complete":
-      return completeText(outcome, l);
-  }
-}
 
 function presenceKey(p: Presence): string {
   if (p.outOfCommission) return "outOfCommission";

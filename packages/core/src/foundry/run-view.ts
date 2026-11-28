@@ -8,7 +8,6 @@ import {
 } from "../domain/run.ts";
 import { escapeHtml } from "./html.ts";
 import type { RunResult } from "./run-control.ts";
-import type { StopInfo } from "./run-issue.ts";
 
 type Localize = (
   key: string,
@@ -166,17 +165,4 @@ export function doneHtml(result: RunResult, l: Localize): string {
     `<div><button type="button" data-ib-run="back"><i class="fa-solid fa-arrow-left" inert></i> ${text(l(`${T}.back`))}</button></div>`,
     `</div>`,
   ].join("");
-}
-
-/** The stop dialog's text: which order stopped the run, and why. */
-export function stopHtml(stop: StopInfo, l: Localize): string {
-  return `<p>${text(
-    l(`${T}.stop.${stop.reason}`, {
-      week: String(stop.week),
-      name: stop.character,
-      room: stop.room,
-      label: stop.label,
-      gold: String(stop.costGp),
-    }),
-  )}</p>`;
 }
