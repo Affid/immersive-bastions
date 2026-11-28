@@ -75,6 +75,33 @@ describe("roomsPart", () => {
     expect(html).toContain('data-ib-room-presets="Scene.s.Region.r"');
   });
 
+  it("shows a visiting caster on its room's card", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+    character.addItem({
+      _id: "circleRoom000001",
+      name: "Circle",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "teleportationCircle" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+    await bastion.setFlag("immersive-bastions", "visits", {
+      circleRoom000001: { daysLeft: 7 },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.bastion.rooms.visit");
+    expect(html).toContain("&quot;days&quot;:&quot;7&quot;");
+    expect(html.match(/bastion\.rooms\.visit/g)).toHaveLength(1);
+  });
+
   it("opens the room's storage", async () => {
     // Arrange
     const { character, bastion, facility, deps } = await setup();

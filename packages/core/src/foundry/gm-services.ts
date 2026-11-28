@@ -1,3 +1,4 @@
+import { circleDone, endVisits, passVisits } from "./circle.ts";
 import { applySlots } from "./slot-apply.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
@@ -24,6 +25,12 @@ export const gmServices = Object.freeze({
       table: readSlotTableSetting(deps.settings),
       autoStaff: deps.autoStaff,
     }),
+  /** A Teleportation Circle's recruit: the roll, a visit, its card. */
+  circleDone,
+  /** Visits lose an advance's days; those that end get a card. */
+  passVisits,
+  /** An attack ends every visit. */
+  endVisits,
 });
 
 export type GmServices = typeof gmServices;

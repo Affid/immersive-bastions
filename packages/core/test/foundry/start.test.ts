@@ -7,13 +7,16 @@ import {
   consoleEnv,
   startEarly,
   startModule,
+  turnDeps,
   type StartEnv,
 } from "../../src/foundry/start.ts";
 import {
   characterWithFacility,
+  ensureStorage,
   fakeWorld,
   FakeActor,
   storageOf,
+  type FakeWorld,
 } from "../fakes.ts";
 
 type Listener = (...args: never[]) => unknown;
@@ -225,6 +228,69 @@ describe("startModule", () => {
 
     // Assert
     expect(hireling.deleted).toBe(true);
+  });
+});
+
+/** A character with a Teleportation Circle whose caster has 10 days left. */
+async function visited(world: FakeWorld) {
+  const { character } = characterWithFacility(world, "smithy", {
+    defenders: { value: ["Actor.d1"], max: 12 },
+  });
+  character.addItem({
+    _id: "circleRoom000001",
+    name: "Circle",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "teleportationCircle" },
+      progress: { value: 0, max: null, order: "", paid: false },
+      craft: { item: null, quantity: 1 },
+      disabled: false,
+    },
+  });
+  const bastion = await ensureStorage(world, character);
+  await bastion.setFlag("immersive-bastions", "visits", {
+    circleRoom000001: { daysLeft: 10 },
+  });
+  return { character, bastion };
+}
+
+describe("startModule and the circle's visits", () => {
+  it("takes an advance's days off a visit before the rooms move", async () => {
+    // Arrange
+    const ctx = env();
+    const { character, bastion } = await visited(ctx.world);
+    const original = ctx.bastion.advanceAllFacilities;
+    let atAdvance: unknown;
+    original.mockImplementation(() => {
+      atAdvance = structuredClone(
+        bastion.getFlag("immersive-bastions", "visits"),
+      );
+      return Promise.resolve({});
+    });
+    startModule(ctx.start);
+    await flush();
+
+    // Act
+    await ctx.start.bastion.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(atAdvance).toEqual({ circleRoom000001: { daysLeft: 3 } });
+  });
+
+  it("ends the visits when the bastion is attacked", async () => {
+    // Arrange: the d100 says attack; six dice, none a 1
+    const ctx = env();
+    const { character, bastion } = await visited(ctx.world);
+    ctx.world.rolls.push([52], [2, 3, 4, 5, 6, 6]);
+
+    // Act
+    await turnDeps(ctx.start).rollEvent(character);
+
+    // Assert
+    expect(bastion.getFlag("immersive-bastions", "visits")).toBeUndefined();
+    expect(JSON.stringify(ctx.world.messages)).toContain(
+      "immersive-bastions.circle.attacked",
+    );
   });
 });
 

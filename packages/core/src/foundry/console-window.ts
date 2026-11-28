@@ -1,6 +1,16 @@
 import { MODULE_ID } from "../constants.ts";
-import { consoleHtml, type ConsoleView } from "./console-view.ts";
-import { consoleRows, type ForecastDeps } from "./forecast-read.ts";
+import { findBastionActor } from "./bastion-actor.ts";
+import {
+  consoleHtml,
+  type ConsoleView,
+  type ConsoleViewRow,
+} from "./console-view.ts";
+import {
+  consoleRows,
+  type ConsoleRow,
+  type ForecastDeps,
+} from "./forecast-read.ts";
+import { roomVisits } from "./room-visits.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
@@ -93,10 +103,18 @@ function wire(
     });
 }
 
+/** A row with the casters visiting the character's bastion. */
+function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
+  const character = deps.port.characters().find((c) => c.uuid === row.uuid);
+  if (!character) return row;
+  const bastion = findBastionActor(character, deps.port);
+  return { ...row, visits: roomVisits(character, bastion) };
+}
+
 /** What the console shows now, and which windows its buttons open. */
 function viewOf(deps: ConsoleDeps, open: ReadonlySet<string>): ConsoleView {
   return {
-    rows: consoleRows(deps),
+    rows: consoleRows(deps).map((row) => withVisits(row, deps)),
     days: deps.port.turnDays(),
     open,
     run: deps.openRun !== undefined,

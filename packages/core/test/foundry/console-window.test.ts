@@ -110,6 +110,35 @@ describe("the Turn Console window", () => {
     expect(app().element?.style.maxHeight).toBe("calc(100vh - 32px)");
   });
 
+  it("shows the casters visiting each bastion", async () => {
+    // Arrange
+    const { world, character, console, app } = await setup();
+    character.addItem({
+      _id: "circleRoom000001",
+      name: "Circle",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "teleportationCircle" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+    const bastion = world.actors.find((a) => a.type === "group");
+    await bastion?.setFlag("immersive-bastions", "visits", {
+      circleRoom000001: { daysLeft: 7 },
+    });
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    expect(app().content.innerHTML).toContain(
+      "immersive-bastions.console.visit",
+    );
+  });
+
   it("opens the same window again and brings it to the front", async () => {
     // Arrange
     const { console, app } = await setup();

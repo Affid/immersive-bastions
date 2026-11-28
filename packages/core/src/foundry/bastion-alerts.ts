@@ -1,11 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
 import type { BastionForecast } from "../domain/forecast.ts";
 import { escapeHtml } from "./html.ts";
+import type { RoomVisit } from "./room-visits.ts";
 
 /**
  * What needs the owner's or the GM's attention, on the Bastion window's
  * Overview tab: unpaid costs, finished work waiting for payment, results
- * still being delivered, neglect. Read from the Turn Console's forecast.
+ * still being delivered, neglect, read from the Turn Console's forecast;
+ * and visiting casters.
  */
 
 export interface Alert {
@@ -42,6 +44,14 @@ export function alertsOf(
       data: { count: String(forecast.idleTurns) },
     });
   return alerts;
+}
+
+/** A line per caster visiting through a Teleportation Circle. */
+export function visitAlerts(visits: readonly RoomVisit[]): readonly Alert[] {
+  return visits.map((visit) => ({
+    key: "visit",
+    data: { room: visit.room, days: String(visit.daysLeft) },
+  }));
 }
 
 export function alertsHtml(alerts: readonly Alert[], l: Localize): string {

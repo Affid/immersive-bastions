@@ -9,6 +9,7 @@ import {
   type TurnRecord,
 } from "../domain/turn-mode.ts";
 import { START_TURN, type TurnState } from "../domain/turns.ts";
+import { readVisits, type Visits } from "../domain/visit-read.ts";
 import type { FlagDocument } from "./types.ts";
 
 /** Bumped when stored data changes shape; migrations key off it. */
@@ -50,6 +51,8 @@ export const FLAG = {
   guests: "guests",
   /** On a bastion actor: the shared actor its defenders refer to. */
   defenderActor: "defenderActor",
+  /** On a bastion actor: the Teleportation Circle's visiting casters, by room. */
+  visits: "visits",
   /** On a staff actor: "hireling", "defender", "lieutenant", "creature" or "army". */
   role: "role",
   /** On a staff actor: "departed" (dismissed) or "dead". */
@@ -284,4 +287,9 @@ export function readGuests(doc: FlagDocument): Guests {
     ? Math.min(MAX_MERCENARIES, Math.max(0, stored.mercenaries as number))
     : 0;
   return { mercenaries, monster: stored.monster === true };
+}
+
+/** The casters visiting a bastion, by room, checked. */
+export function readBastionVisits(doc: FlagDocument): Visits {
+  return readVisits(flag(doc, FLAG.visits));
 }

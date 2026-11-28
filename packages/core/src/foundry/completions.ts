@@ -87,6 +87,9 @@ export interface HookBus {
   on(hook: string, fn: (...args: never[]) => unknown): number;
 }
 
+/** Days passing for a character's bastion (active GM only). */
+type OnDays = (actor: ActorDocument, days: number) => Promise<void>;
+
 export interface CompletionDeps {
   readonly port: FoundryPort;
   /** Only a GM's client completes orders. */
@@ -99,8 +102,10 @@ export interface CompletionDeps {
   readonly serial: Serializer;
   /** A new bastion turn began for this character (active GM only). */
   readonly onTurn?: (actor: ActorDocument) => Promise<void>;
-  /** Days passed for this character's bastion (active GM only), e.g. upkeep. */
-  readonly onAdvance?: (actor: ActorDocument, days: number) => Promise<void>;
+  /** Days passed for this character's bastion, e.g. upkeep. */
+  readonly onAdvance?: OnDays;
+  /** Days are about to pass: visits count them first. */
+  readonly beforeAdvance?: OnDays;
   /** A recruit order finished (it has no items or gold to deliver). */
   readonly onRecruit?: (facility: FacilityItem) => Promise<void>;
   /** Results were locked until their cost is paid. */
@@ -364,27 +369,36 @@ function wrapAdvanceTurn(
   });
 }
 
-/** Hands the days on once per advance; a repeat from another module isn't. */
+/**
+ * Hands the days on once per advance, on the active GM's client; a repeat
+ * from another module isn't. A failure is reported, not thrown.
+ */
 async function passDays(
   actor: ActorDocument,
   options: AdvanceOptions | undefined,
   last: Map<string, LastBoundary>,
   deps: CompletionDeps,
+  onDays: OnDays | undefined,
 ): Promise<void> {
   const { port } = deps;
-  const days = advanceDays(options ?? {}, port.turnDays(), port.calendarOn());
-  if (!deps.onAdvance || days === 0) return;
-  const worldTime = port.worldTime();
-  const at = port.now();
-  if (!options?.runWeek && isRepeat(last.get(actor.uuid), worldTime, at))
-    return;
-  last.set(actor.uuid, { worldTime, at });
-  await deps.onAdvance(actor, days);
+  try {
+    const days = advanceDays(options ?? {}, port.turnDays(), port.calendarOn());
+    if (!onDays || days === 0 || !port.isActiveGM()) return;
+    const worldTime = port.worldTime();
+    const at = port.now();
+    if (!options?.runWeek && isRepeat(last.get(actor.uuid), worldTime, at))
+      return;
+    last.set(actor.uuid, { worldTime, at });
+    await onDays(actor, days);
+  } catch (error: unknown) {
+    deps.onError(error);
+  }
 }
 
 function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
   const last = new Map<string, LastBoundary>();
-  const lastDays = new Map<string, LastBoundary>();
+  const daysBefore = new Map<string, LastBoundary>();
+  const daysAfter = new Map<string, LastBoundary>();
   wrapMethod(
     bastion,
     "advanceAllFacilities",
@@ -392,9 +406,10 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
       // Before any room moves, on any GM's advance: a room the check
       // holds makes no progress.
       if (deps.isGM()) await deps.audit?.(actor).catch(deps.onError);
+      // Counted first, so a visit that begins in this advance keeps its days.
+      await passDays(actor, options, daysBefore, deps, deps.beforeAdvance);
       const result = await original(actor, options);
-      if (deps.port.isActiveGM())
-        await passDays(actor, options, lastDays, deps).catch(deps.onError);
+      await passDays(actor, options, daysAfter, deps, deps.onAdvance);
       if (
         !deps.port.isActiveGM() ||
         !isTurnBoundary(options ?? {}, deps.port.turnDays())

@@ -64,6 +64,7 @@ import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
+import { visitsAttacked, visitsBeforeAdvance } from "./visit-watch.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
@@ -160,6 +161,7 @@ export function turnDeps(env: StartEnv): TurnDeps {
         port: env.port,
         settings,
         walled: (bastion) => env.gmState.get(bastion.id).walled,
+        onAttack: visitsAttacked(env),
         onError: env.onError,
       }),
     gm: env.gmState,
@@ -371,9 +373,10 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
           recipients: env.recipients,
         }),
       ),
+    beforeAdvance: visitsBeforeAdvance(env, characterQueue),
     onRecruit: (facility) =>
       recruitDone(facility, {
-        port: env.port,
+        ...env,
         autoStaff: () => settings().autoStaff,
       }),
     onLocked: async (facility, batch, entry) => {

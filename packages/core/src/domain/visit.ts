@@ -1,53 +1,30 @@
 /**
  * The Teleportation Circle's visiting caster (docs/PLAN.md, 8.6): the
  * roll that brings one, the days the visit lasts, the spells the caster
- * may cast for the owner and what their components cost. Visits live on
- * the bastion actor, which owners can write, so they are read with limits.
+ * may cast for the owner and what their components cost. Reading stored
+ * visits is in `visit-read.ts`, which the entry loads.
  */
+import type { Visits } from "./visit-read.ts";
 
-export const TELEPORTATION_CIRCLE = "teleportationCircle";
-export const VISIT_DAYS = 14;
+export {
+  MAX_VISITS,
+  readVisits,
+  TELEPORTATION_CIRCLE,
+  VISIT_DAYS,
+  type Visit,
+  type Visits,
+} from "./visit-read.ts";
+
 /** The item's own die: even, a caster comes. */
 export const CIRCLE_ROLL = "1d2";
-export const MAX_VISITS = 16;
 const LOW_CAP = 4;
 const HIGH_CAP = 8;
 const HIGH_CAP_LEVEL = 17;
 /** No component costs more than this, whatever its text says. */
 export const MAX_COMPONENT_GP = 1_000_000;
 
-export interface Visit {
-  readonly daysLeft: number;
-}
-
-/** By facility id. */
-export type Visits = Readonly<Record<string, Visit>>;
-
-/** Foundry's random ids: sixteen letters and digits. */
-const FACILITY_ID = /^[A-Za-z0-9]{16}$/;
-
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isDaysLeft = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isInteger(value) &&
-  value >= 1 &&
-  value <= VISIT_DAYS;
-
-/** Stored visits, checked; anything malformed is dropped. */
-export function readVisits(raw: unknown): Visits {
-  if (!isRecord(raw)) return {};
-  const visits = Object.entries(raw)
-    .flatMap(([id, value]) => {
-      const daysLeft = isRecord(value) ? value.daysLeft : undefined;
-      return FACILITY_ID.test(id) && isDaysLeft(daysLeft)
-        ? [[id, { daysLeft }] as const]
-        : [];
-    })
-    .slice(0, MAX_VISITS);
-  return Object.fromEntries(visits);
-}
 
 export interface PassedVisits {
   readonly kept: Visits;

@@ -86,7 +86,8 @@
         "locked": "{count} room(s) hold finished work until it's paid for.",
         "undelivered": "{count} room(s) have results still being delivered.",
         "neglect": "{count} turn(s) in a row without orders: the hirelings may leave.",
-        "abandoned": "The hirelings have abandoned this bastion."
+        "abandoned": "The hirelings have abandoned this bastion.",
+        "visit": "{room}: a caster visits, {days} day(s) left."
       },
       "rooms": {
         "none": "This character has no facilities yet.",
@@ -96,7 +97,8 @@
         "storage": "Storage",
         "presets": "Presets ({scene})",
         "storageOf": "Storage of {room}",
-        "orderIn": "{order} in {room}"
+        "orderIn": "{order} in {room}",
+        "visit": "{room}: a caster visits, {days} day(s) left"
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -445,7 +447,8 @@
         "owed": "The results wait for {gold} gp.",
         "locked": "Finished work waits for payment, so it takes no new orders."
       },
-      "run": "Play through weeks"
+      "run": "Play through weeks",
+      "visit": "{room}: a caster visits, {days} day(s) left."
     },
     "plan": {
       "title": "Week plan",
@@ -634,6 +637,13 @@
         "noChoice": "{facility} finished recruiting, but nothing was chosen when the order was issued. Nobody joined.",
         "nothing": "{facility} has nothing left to recruit: ten lieutenants and an army."
       }
+    },
+    "circle": {
+      "came": "{room}: the recruit roll was {roll}. A friendly spellcaster came through the circle and stays {days} days.",
+      "offer": "They will cast one Wizard spell of level {level} or lower for {owner}, who pays for any costly components. While at the bastion, the owner asks from the Rooms tab of the Bastion window.",
+      "none": "{room}: the recruit roll was {roll}. Nobody answered this time.",
+      "left": "The spellcaster visiting {room} has left.",
+      "attacked": "The spellcaster visiting {room} left because of the attack."
     },
     "recruit": {
       "noOrder": "The recruit order of {facility} can't be found; nothing was issued."

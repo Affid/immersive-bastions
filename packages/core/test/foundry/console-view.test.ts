@@ -94,6 +94,21 @@ describe("consoleHtml", () => {
     expect(html).toContain(`<details data-ib-row="Actor.aria" open>`);
   });
 
+  it("lists each caster visiting the character's bastion with its row's facts", () => {
+    // Arrange
+    const visiting = {
+      ...row(),
+      visits: [{ id: "c1", room: "Circle <b>", daysLeft: 7 }],
+    };
+
+    // Act
+    const html = consoleHtml(view({ rows: [visiting, row()] }), l);
+
+    // Assert
+    expect(html).toContain(`<li>${T}.visit[room=Circle &lt;b&gt;,days=7]</li>`);
+    expect(html.match(/console\.visit\[/g)).toHaveLength(1);
+  });
+
   it("escapes names chosen by players", () => {
     // Arrange
     const room: RoomForecast = {

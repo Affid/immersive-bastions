@@ -82,6 +82,24 @@ describe("roomsHtml", () => {
     expect(html).not.toContain("data-ib-room-storage");
   });
 
+  it("shows a visiting caster's days left on its room's card only", () => {
+    const circle: RoomCard = {
+      ...forge,
+      id: "c1",
+      name: "Circle",
+      visitDays: 7,
+    };
+
+    const html = roomsHtml(
+      [circle, forge],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).toContain(esc(`${T}.visit{"room":"Circle","days":"7"}`));
+    expect(html.match(/bastion\.rooms\.visit/g)).toHaveLength(1);
+  });
+
   it("labels each button with its room for screen readers", () => {
     const html = roomsHtml([forge], { canManage: true, isGM: true }, l);
 

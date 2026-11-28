@@ -297,6 +297,10 @@ describe("paid locked results of a removed facility", () => {
         },
       },
     });
+    await bastion.setFlag(M, "visits", {
+      [facility.id]: { daysLeft: 7 },
+      otherRoom0000001: { daysLeft: 3 },
+    });
 
     // Act
     await onFacilityDeleted(
@@ -310,6 +314,9 @@ describe("paid locked results of a removed facility", () => {
     expect(bastion.items.find((i) => i.name === "Cap")).toBeUndefined();
     expect(lockedOf(bastion, facility.id)).toBeUndefined();
     expect(pendingOf(bastion, facility.id)).toEqual([]);
+    expect(bastion.getFlag(M, "visits")).toEqual({
+      otherRoom0000001: { daysLeft: 3 },
+    });
   });
 });
 

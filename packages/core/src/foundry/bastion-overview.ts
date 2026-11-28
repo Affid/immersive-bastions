@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { alertsHtml, alertsOf } from "./bastion-alerts.ts";
+import { alertsHtml, alertsOf, visitAlerts } from "./bastion-alerts.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { TabPart } from "./bastion-window.ts";
 import {
@@ -9,6 +9,7 @@ import {
 } from "./deposit-panel.ts";
 import { readForecast } from "./forecast-read.ts";
 import { escapeHtml } from "./html.ts";
+import { roomVisits } from "./room-visits.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
 
@@ -26,7 +27,13 @@ export const overviewPart: TabPart<TurnDeps> = {
     return [
       turnPanelHtml(panelState(character, bastion, deps), l),
       depositPanelHtml(depositState(character, bastion, deps), l),
-      alertsHtml(alertsOf(readForecast(character, deps)), l),
+      alertsHtml(
+        [
+          ...alertsOf(readForecast(character, deps)),
+          ...visitAlerts(roomVisits(character, bastion)),
+        ],
+        l,
+      ),
     ].join("");
   },
   wire: (panel, app, character, deps) => {

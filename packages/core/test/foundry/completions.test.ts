@@ -534,6 +534,157 @@ describe("an advance's days", () => {
   });
 });
 
+describe("the days before an advance", () => {
+  /** dnd5e's bastion, wrapped, noting the order of the audit, the hand-off and the advance. */
+  function ordered(world: FakeWorld, isGM = () => true) {
+    const calls: string[] = [];
+    const bastion = {
+      advanceTurn: vi.fn((_f: FacilityItem, _o?: AdvanceOptions) =>
+        Promise.resolve({}),
+      ),
+      advanceAllFacilities: vi.fn((_a: unknown, _o?: AdvanceOptions) => {
+        calls.push("advance");
+        return Promise.resolve({});
+      }),
+    };
+    installCompletions(bastion, hookBus(), {
+      port: world.port,
+      isGM,
+      audit: () => {
+        calls.push("audit");
+        return Promise.resolve();
+      },
+      beforeAdvance: (_actor, days) => {
+        calls.push(`before ${String(days)}`);
+        return Promise.resolve();
+      },
+      onAdvance: (_actor, days) => {
+        calls.push(`after ${String(days)}`);
+        return Promise.resolve();
+      },
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+    });
+    return { bastion, calls };
+  }
+
+  it("are handed on after the check and before any room moves", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = ordered(world);
+
+    // Act
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(calls).toEqual(["audit", "before 7", "advance", "after 7"]);
+  });
+
+  it("are handed on once per advance; a repeat isn't, a run's week is", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = ordered(world);
+
+    // Act: an advance, another module's repeat, two run weeks at once
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+    world.clock += 100;
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+    world.clock += 100;
+    await bastion.advanceAllFacilities(character, {
+      duration: 7,
+      runWeek: true,
+    });
+    world.clock += 10;
+    await bastion.advanceAllFacilities(character, {
+      duration: 7,
+      runWeek: true,
+    });
+
+    // Assert
+    expect(calls.filter((c) => c.startsWith("before"))).toEqual([
+      "before 7",
+      "before 7",
+      "before 7",
+    ]);
+  });
+
+  it("are not handed on for no days, nor by a player or another GM", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    let gm = true;
+    const { bastion, calls } = ordered(world, () => gm);
+
+    // Act: no days; then a GM who isn't the active one; then a player
+    await bastion.advanceAllFacilities(character, { duration: 0 });
+    world.gm = false;
+    world.time += 100;
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+    gm = false;
+    world.time += 100;
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(calls.filter((c) => c.startsWith("before"))).toEqual([]);
+    expect(calls.filter((c) => c === "advance")).toHaveLength(3);
+  });
+
+  it("are handed on even when the check fails", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const beforeAdvance = vi.fn(() => Promise.resolve());
+    const onError = vi.fn();
+    const bastion = fakeBastion(CRAFTED);
+    installCompletions(bastion, hookBus(), {
+      port: world.port,
+      isGM: () => true,
+      audit: () => Promise.reject(new Error("check failed")),
+      beforeAdvance,
+      settings: () => DEFAULT_SETTINGS,
+      onError,
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+    });
+
+    // Act
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(beforeAdvance).toHaveBeenCalledWith(character, 7);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("let the advance go on when the hand-off fails", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const onError = vi.fn();
+    const bastion = fakeBastion(CRAFTED);
+    const original = bastion.advanceAllFacilities;
+    installCompletions(bastion, hookBus(), {
+      port: world.port,
+      isGM: () => true,
+      beforeAdvance: () => Promise.reject(new Error("no chunk")),
+      settings: () => DEFAULT_SETTINGS,
+      onError,
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+    });
+
+    // Act
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+
+    // Assert
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the turn's chat card", () => {
   const card = () => ({
     type: "bastionTurn",

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { BastionForecast } from "../../src/domain/forecast.ts";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
-import { alertsHtml, alertsOf } from "../../src/foundry/bastion-alerts.ts";
+import {
+  alertsHtml,
+  alertsOf,
+  visitAlerts,
+} from "../../src/foundry/bastion-alerts.ts";
 
 const T = "immersive-bastions.bastion.alerts";
 
@@ -48,6 +52,21 @@ describe("alertsOf", () => {
     expect(alertsOf({ ...calm, abandoned: true, neglect: "abandon" })).toEqual([
       { key: "abandoned", data: {} },
     ]);
+  });
+});
+
+describe("visitAlerts", () => {
+  it("gives a line per visiting caster, by room, with the days left", () => {
+    expect(
+      visitAlerts([
+        { id: "a", room: "Circle", daysLeft: 7 },
+        { id: "b", room: "Far Circle", daysLeft: 1 },
+      ]),
+    ).toEqual([
+      { key: "visit", data: { room: "Circle", days: "7" } },
+      { key: "visit", data: { room: "Far Circle", days: "1" } },
+    ]);
+    expect(visitAlerts([])).toEqual([]);
   });
 });
 

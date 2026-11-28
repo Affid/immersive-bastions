@@ -5,7 +5,7 @@ import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
 import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
 import { outcomeText } from "./outcome-text.ts";
-import { flag, FLAG } from "./flags.ts";
+import { flag, FLAG, readBastionVisits } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
 import { orderActivities } from "./queue-order.ts";
@@ -64,10 +64,13 @@ function readCards(
   l: Localize,
 ): readonly RoomCard[] {
   const forecast = readForecast(character, deps);
+  const bastion = findBastionActor(character, deps.port);
+  const visits = bastion ? readBastionVisits(bastion) : {};
   return facilitiesOf(character).map((facility) => {
     const state = facilityRoomState(facility, deps.port);
     const { progress, hirelings, defenders } = facility.system;
     const room = forecast?.rooms.find((r) => r.id === facility.id);
+    const visit = visits[facility.id];
     return {
       id: facility.id,
       name: facility.name,
@@ -86,6 +89,7 @@ function readCards(
       orders: orderActivities(facility),
       regions: deps.boundRegions(facility.uuid),
       storage: containerOf(character, facility, deps) !== undefined,
+      ...(visit ? { visitDays: visit.daysLeft } : {}),
     };
   });
 }

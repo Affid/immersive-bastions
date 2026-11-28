@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { recruitDone } from "../../src/foundry/recruits.ts";
+import { describe, expect, it, vi } from "vitest";
+import { gmServices } from "../../src/foundry/gm-services.ts";
+import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
+import { recruitDone, type RecruitDeps } from "../../src/foundry/recruits.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
   chooseRecruit,
@@ -7,7 +9,16 @@ import {
   ensureStorage,
   FakeActor,
   fakeWorld,
+  type FakeWorld,
 } from "../fakes.ts";
+
+/** What completion gives `recruitDone`, with the GM's chunk at hand. */
+const recruitDeps = (world: FakeWorld, autoStaff: boolean): RecruitDeps => ({
+  port: world.port,
+  autoStaff: () => autoStaff,
+  services: vi.fn<LoadServices>(() => Promise.resolve(gmServices)),
+  recipients: () => ["gm1", "player1"],
+});
 
 const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
 
@@ -21,10 +32,10 @@ describe("recruitDone", () => {
     await ensureStorage(world, character);
 
     // Act
-    await recruitDone(facility as unknown as FacilityItem, {
-      port: world.port,
-      autoStaff: () => true,
-    });
+    await recruitDone(
+      facility as unknown as FacilityItem,
+      recruitDeps(world, true),
+    );
 
     // Assert
     expect(
@@ -39,10 +50,10 @@ describe("recruitDone", () => {
     });
     await ensureStorage(world, character);
 
-    await recruitDone(facility as unknown as FacilityItem, {
-      port: world.port,
-      autoStaff: () => false,
-    });
+    await recruitDone(
+      facility as unknown as FacilityItem,
+      recruitDeps(world, false),
+    );
 
     expect(facility.system.defenders).toEqual({ value: [], max: 12 });
   });
@@ -70,10 +81,10 @@ describe("recruitDone", () => {
     });
 
     // Act
-    await recruitDone(facility as unknown as FacilityItem, {
-      port: world.port,
-      autoStaff: () => false,
-    });
+    await recruitDone(
+      facility as unknown as FacilityItem,
+      recruitDeps(world, false),
+    );
 
     // Assert
     expect(
@@ -88,10 +99,10 @@ describe("recruitDone", () => {
     });
     await chooseRecruit(world, facility, { kind: "lieutenant" });
 
-    await recruitDone(facility as unknown as FacilityItem, {
-      port: world.port,
-      autoStaff: () => false,
-    });
+    await recruitDone(
+      facility as unknown as FacilityItem,
+      recruitDeps(world, false),
+    );
 
     expect(
       (facility.system.hirelings as { value: unknown[] }).value,
@@ -103,11 +114,45 @@ describe("recruitDone", () => {
     const { facility } = characterWithFacility(world, "menagerie");
     facility.parent = null;
 
-    await recruitDone(facility as unknown as FacilityItem, {
-      port: world.port,
-      autoStaff: () => true,
-    });
+    await recruitDone(
+      facility as unknown as FacilityItem,
+      recruitDeps(world, true),
+    );
 
     expect(world.notices).toEqual([]);
+  });
+
+  it("rolls for a Teleportation Circle's caster in the GM's chunk", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(
+      world,
+      "teleportationCircle",
+    );
+    await ensureStorage(world, character);
+    world.rolls.push([2]);
+    const deps = recruitDeps(world, false);
+
+    // Act
+    await recruitDone(facility as unknown as FacilityItem, deps);
+
+    // Assert
+    expect(deps.services).toHaveBeenCalledTimes(1);
+    expect(world.messages).toEqual([
+      expect.objectContaining({ whisper: ["gm1", "player1"] }),
+    ]);
+    expect(JSON.stringify(world.messages)).toContain(
+      "immersive-bastions.circle.came",
+    );
+  });
+
+  it("loads nothing for the other rooms", async () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "smithy");
+    const deps = recruitDeps(world, true);
+
+    await recruitDone(facility as unknown as FacilityItem, deps);
+
+    expect(deps.services).not.toHaveBeenCalled();
   });
 });

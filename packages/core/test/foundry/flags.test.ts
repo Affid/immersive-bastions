@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  FLAG,
   MAX_ITEM_RESULTS,
   MAX_PENDING_RECORDS,
+  readBastionVisits,
   readItemResults,
   readPendingValues,
 } from "../../src/foundry/flags.ts";
+import { FakeActor } from "../fakes.ts";
 
 const SWORD = "Compendium.dnd5e.items.Item.sword";
 
@@ -36,5 +39,30 @@ describe("readPendingValues", () => {
     expect(MAX_PENDING_RECORDS).toBe(20);
     expect(read).toHaveLength(20);
     expect(read[0]).toMatchObject({ key: "k0", gold: 0 });
+  });
+});
+
+describe("readBastionVisits", () => {
+  it("reads a bastion's visits by room, checked", () => {
+    // Arrange
+    const bastion = new FakeActor({
+      type: "group",
+      flags: {
+        "immersive-bastions": {
+          visits: {
+            circleRoom000001: { daysLeft: 7 },
+            bad: { daysLeft: 3 },
+          },
+        },
+      },
+    });
+
+    // Act
+    const visits = readBastionVisits(bastion);
+
+    // Assert
+    expect(FLAG.visits).toBe("visits");
+    expect(visits).toEqual({ circleRoom000001: { daysLeft: 7 } });
+    expect(readBastionVisits(new FakeActor({ type: "group" }))).toEqual({});
   });
 });

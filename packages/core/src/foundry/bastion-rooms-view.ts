@@ -6,8 +6,9 @@ import { statusMark } from "./map-overlay.ts";
 /**
  * The Rooms tab's cards (docs/PLAN.md 8.9), built in code: each
  * room's state in words with its symbol, a progress bar, what the next
- * turn does, its staff, and buttons for its storage, its orders and, for
- * the GM, its presets on each scene. Every name is escaped.
+ * turn does, a visiting caster, its staff, and buttons for its storage,
+ * its orders and, for the GM, its presets on each scene. Every name is
+ * escaped.
  */
 
 type Localize = (
@@ -40,6 +41,8 @@ export interface RoomCard {
   }[];
   /** Whether the room has its container in the bastion's storage. */
   readonly storage: boolean;
+  /** A visiting caster's days left (Teleportation Circle); absent without one. */
+  readonly visitDays?: number;
 }
 
 export interface RoomsAccess {
@@ -83,6 +86,15 @@ function staffText(room: RoomCard, l: Localize): string {
   return parts.length > 0
     ? `<p class="ib-muted">${escapeHtml(parts.join("; "))}</p>`
     : "";
+}
+
+function visitHtml(room: RoomCard, l: Localize): string {
+  if (room.visitDays === undefined) return "";
+  const text = l(`${T}.visit`, {
+    room: room.name,
+    days: String(room.visitDays),
+  });
+  return `<p>${escapeHtml(text)}</p>`;
 }
 
 /** A card's button: its text, and a label naming the room for screen readers. */
@@ -137,6 +149,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     `<p>${escapeHtml(stateText(room, l))}</p>`,
     progressHtml(room, l),
     `<p>${escapeHtml(room.outcome)}</p>`,
+    visitHtml(room, l),
     staffText(room, l),
     buttonsHtml(room, access, l),
     `</li>`,

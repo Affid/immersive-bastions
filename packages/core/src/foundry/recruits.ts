@@ -1,22 +1,28 @@
 import { MENAGERIE } from "../domain/menagerie.ts";
+import { TELEPORTATION_CIRCLE } from "../domain/visit-read.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import { recruitCreature } from "./creatures.ts";
+import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
 import { recruitDefenders } from "./staff.ts";
 import { recruitTroops } from "./troops.ts";
-import type { FacilityItem } from "./types.ts";
+import type { ActorDocument, FacilityItem } from "./types.ts";
 
 export interface RecruitDeps {
   readonly port: FoundryPort;
   /** The auto-staffing setting, which covers the Barrack's free defenders. */
   readonly autoStaff: () => boolean;
+  /** GM-only work: the Teleportation Circle's roll and visit. */
+  readonly services: LoadServices;
+  /** The character's owners and the GMs, for the circle's card. */
+  readonly recipients: (character: ActorDocument) => readonly string[];
 }
 
 /**
  * A finished recruit order (docs/PLAN.md, 8.4), on the active GM's client:
  * a Barrack's defenders, a Menagerie's creature, a War Room's lieutenant
- * or soldiers. dnd5e itself does
- * nothing for any recruit.
+ * or soldiers, a Teleportation Circle's roll for a caster (8.6, in the
+ * GM's chunk). dnd5e itself does nothing for any recruit.
  */
 export async function recruitDone(
   facility: FacilityItem,
@@ -31,4 +37,6 @@ export async function recruitDone(
     await recruitCreature(character, facility, deps.port);
   else if (subtype === WAR_ROOM)
     await recruitTroops(character, facility, deps.port);
+  else if (subtype === TELEPORTATION_CIRCLE)
+    await (await deps.services()).circleDone(facility, deps);
 }

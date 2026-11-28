@@ -4,6 +4,9 @@ import type { GmServices } from "../../src/foundry/gm-services.ts";
 
 const services: GmServices = Object.freeze({
   applySlots: vi.fn(() => Promise.resolve()),
+  circleDone: vi.fn(() => Promise.resolve()),
+  passVisits: vi.fn(() => Promise.resolve()),
+  endVisits: vi.fn(() => Promise.resolve()),
 });
 
 describe("servicesLoader", () => {

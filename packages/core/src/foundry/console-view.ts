@@ -4,14 +4,20 @@ import type { Presence } from "../domain/turn-mode.ts";
 import type { ConsoleRow } from "./forecast-read.ts";
 import { outcomeText } from "./outcome-text.ts";
 import { escapeHtml } from "./html.ts";
+import type { RoomVisit } from "./room-visits.ts";
 
 type Localize = (
   key: string,
   data?: Readonly<Record<string, string>>,
 ) => string;
 
+/** A character's row, with the casters visiting its bastion. */
+export interface ConsoleViewRow extends ConsoleRow {
+  readonly visits?: readonly RoomVisit[];
+}
+
 export interface ConsoleView {
-  readonly rows: readonly ConsoleRow[];
+  readonly rows: readonly ConsoleViewRow[];
   /** The length of a bastion turn. */
   readonly days: number;
   /** The rows the GM has open, by character uuid. */
@@ -118,8 +124,13 @@ function rowButtons(row: ConsoleRow, which: RowButtons, l: Localize): string {
     : "";
 }
 
+const visitLines = (row: ConsoleViewRow, l: Localize): string[] =>
+  (row.visits ?? []).map((v) =>
+    l(`${T}.visit`, { room: v.room, days: String(v.daysLeft) }),
+  );
+
 function rowHtml(
-  row: ConsoleRow,
+  row: ConsoleViewRow,
   open: boolean,
   which: RowButtons,
   l: Localize,
@@ -133,7 +144,7 @@ function rowHtml(
       ? [l(`${T}.presence.${presenceKey(f.presence)}`)]
       : []),
   ].join(", ");
-  const lines = facts(f, l)
+  const lines = [...facts(f, l), ...visitLines(row, l)]
     .map((line) => `<li>${escapeHtml(line)}</li>`)
     .join("");
   return [

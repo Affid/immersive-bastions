@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { rollBastionEvent } from "../../src/foundry/bastion-events.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
@@ -155,6 +155,25 @@ describe("rollBastionEvent", () => {
 
     expect(facility.system.defenders).toMatchObject({ value: ["Actor.d2"] });
     expect(card(world).content).toContain("events.attack.deaths");
+  });
+
+  it("ends the visits after an attack's card, and only after an attack", async () => {
+    // Arrange
+    const { world, character, bastion, deps } = await setup();
+    const cardsAtAttack: number[] = [];
+    const onAttack = vi.fn((_c: unknown, _b: unknown) => {
+      cardsAtAttack.push(world.messages.length);
+      return Promise.resolve();
+    });
+    world.rolls.push([52], [4, 4, 4, 5, 6, 2], [10]);
+
+    // Act: an attack, then all is well
+    await rollBastionEvent(character, { ...deps, onAttack });
+    await rollBastionEvent(character, { ...deps, onAttack });
+
+    // Assert
+    expect(onAttack.mock.calls).toEqual([[character, bastion]]);
+    expect(cardsAtAttack).toEqual([1]);
   });
 
   it("marks a Menagerie creature killed in an attack dead and keeps its actor", async () => {

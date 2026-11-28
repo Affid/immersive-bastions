@@ -20,6 +20,11 @@ export interface EventDeps {
   readonly settings: () => ModuleSettings;
   /** Whether the GM marked the bastion completely walled. */
   readonly walled?: (bastion: ActorDocument) => boolean;
+  /** After an attack's card: visiting casters leave (docs/PLAN.md 8.6). */
+  readonly onAttack?: (
+    character: ActorDocument,
+    bastion: ActorDocument,
+  ) => Promise<void>;
   readonly onError?: (error: unknown) => void;
 }
 
@@ -262,5 +267,6 @@ export async function rollBastionEvent(
   await deps.port.createChatMessage(
     eventCardData(character, kind, applied, deps),
   );
+  if (kind === "attack") await deps.onAttack?.(character, bastion);
   return kind;
 }
