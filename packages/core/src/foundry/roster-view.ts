@@ -132,9 +132,12 @@ function hirelingRow(
   return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
 }
 
-/** A toggle, pressed while the creature defends; its label names it. */
+/**
+ * A toggle, pressed while the creature defends: its label names the
+ * creature and stays the same, `aria-pressed` carries the state.
+ */
 function defendButton(key: string, p: RosterPerson, l: Localize): string {
-  const text = l(`${T}.defend.${p.defends ? "on" : "off"}`, { name: p.name });
+  const text = l(`${T}.defend.label`, { name: p.name });
   const dim = p.defends ? "" : ` style="opacity: 0.4"`;
   return `<button type="button" data-ib-defend="${escapeHtml(key)}" aria-pressed="${String(p.defends)}" aria-label="${escapeHtml(text)}" title="${escapeHtml(l(`${T}.defend.toggle`))}" style="${BUTTON}"><i class="fa-solid fa-shield-halved" inert${dim}></i></button>`;
 }

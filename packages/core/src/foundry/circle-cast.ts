@@ -7,11 +7,12 @@ import {
   TELEPORTATION_CIRCLE,
   type CircleRefusal,
 } from "../domain/visit.ts";
-import { cardData, type CircleDeps } from "./circle.ts";
+import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
+import type { PackAccess } from "./live-packs.ts";
 import type { SpellList, WizardList } from "./live-spells.ts";
 import { applyPayment, ownCoinsAllowed, upkeepPurses } from "./payments.ts";
 import type { ModuleSettings } from "./settings.ts";
@@ -28,11 +29,19 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 export interface CastDeps extends CircleDeps {
   readonly settings: () => ModuleSettings;
   readonly wizardList: WizardList;
+  /** What the asker may do in a compendium pack. */
+  readonly packAccess: PackAccess;
 }
 
 /** What the asking client is told when the request was understood. */
 export type CastOutcome =
-  "cast" | "no-visit" | "away" | "short" | "short-away" | CircleRefusal;
+  | "cast"
+  | "no-visit"
+  | "away"
+  | "short"
+  | "short-away"
+  | "source"
+  | CircleRefusal;
 
 interface CastRequest {
   readonly facilityId: string;
@@ -43,6 +52,8 @@ interface Spell {
   readonly uuid: string;
   readonly name: string;
   readonly type: string;
+  readonly pack?: unknown;
+  readonly parent?: unknown;
   readonly system: {
     readonly level?: unknown;
     readonly identifier?: unknown;
@@ -90,13 +101,25 @@ function visitRefusal(
   return !caller.isGM && readPresence(bastion).away ? "away" : undefined;
 }
 
+/**
+ * The spell asked for: an Item of type spell straight in a compendium
+ * pack (none in the world or inside an actor) that the asker sees but
+ * can't change, so its level and components are as the GM let them be.
+ * A GM, who owns every pack, may ask from any.
+ */
 async function readSpell(
   uuid: string,
+  caller: Caller,
   deps: CastDeps,
-): Promise<Spell | undefined> {
+): Promise<Spell | "not-spell" | "source"> {
+  if (!uuid.startsWith("Compendium.")) return "source";
   const doc = (await deps.port.fromUuid(uuid)) as
     (Spell & { readonly documentName?: unknown }) | null;
-  return doc?.documentName === "Item" && doc.type === "spell" ? doc : undefined;
+  if (doc?.documentName !== "Item" || doc.type !== "spell") return "not-spell";
+  if (typeof doc.pack !== "string" || doc.parent) return "source";
+  return caller.isGM || deps.packAccess(doc.pack, caller.id) === "see"
+    ? doc
+    : "source";
 }
 
 /** On the list by uuid, or by identifier as the browser's filter matches. */
@@ -157,9 +180,9 @@ async function payAndEnd(
   return undefined;
 }
 
-/** A content link Foundry draws; brackets would break its syntax. */
+/** A content link Foundry draws; the name can carry no syntax of its own. */
 const link = (spell: Spell): string =>
-  `@UUID[${spell.uuid}]{${spell.name.replace(/[[\]{}]/g, "")}}`;
+  `@UUID[${spell.uuid}]{${plainName(spell.name)}}`;
 
 function castLines(
   owned: Owned,
@@ -173,10 +196,10 @@ function castLines(
     deps.port.localize(key, data);
   return [
     l(`${T}.cast`, {
-      room: facility.name,
+      room: plainName(facility.name),
       spell: link(spell),
       level: String(spell.system.level),
-      owner: owned.character.name,
+      owner: plainName(owned.character.name),
     }),
     costGp > 0 ? l(`${T}.paid`, { gold: String(costGp) }) : l(`${T}.free`),
     ...(onList === undefined ? [l(`${T}.noList`)] : []),
@@ -220,7 +243,7 @@ export async function castCircleSpell(
   if (!facility) return refused("missing");
   const blocked = visitRefusal(owned.bastion, facility.id, caller);
   if (blocked) return said(blocked);
-  const spell = await readSpell(request.spellUuid, deps);
-  if (!spell) return said("not-spell");
+  const spell = await readSpell(request.spellUuid, caller, deps);
+  if (typeof spell === "string") return said(spell);
   return castChecked(owned, facility, spell, deps);
 }

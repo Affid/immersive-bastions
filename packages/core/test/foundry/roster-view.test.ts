@@ -300,18 +300,19 @@ describe("the shield on a Menagerie creature", () => {
     new RegExp(`<button[^>]*data-ib-defend="${key}"[^>]*>`).exec(html)?.[0] ??
     "";
 
-  it("is a toggle naming the creature, pressed while it defends", () => {
+  it("is a toggle with a fixed label naming the creature, pressed while it defends", () => {
     const html = rosterHtml({ data: shieldData, refusal: undefined }, l);
 
     const wolf = shield(html, "menagerie:defenders:0");
     const bear = shield(html, "menagerie:defenders:1");
+    const LABEL = "immersive-bastions.roster.defend.label";
     expect(wolf).toContain('aria-pressed="false"');
     expect(wolf).toContain(
-      `aria-label="${shown("immersive-bastions.roster.defend.off", { name: 'Dire "Wolf"' })}"`,
+      `aria-label="${shown(LABEL, { name: 'Dire "Wolf"' })}"`,
     );
     expect(bear).toContain('aria-pressed="true"');
     expect(bear).toContain(
-      `aria-label="${shown("immersive-bastions.roster.defend.on", { name: "Brown Bear" })}"`,
+      `aria-label="${shown(LABEL, { name: "Brown Bear" })}"`,
     );
     expect(html).toContain("fa-shield-halved");
   });

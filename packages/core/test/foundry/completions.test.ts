@@ -7,6 +7,7 @@ import {
   type CompletionDeps,
   type TurnResult,
 } from "../../src/foundry/completions.ts";
+import { readyForRecruit } from "../../src/foundry/recruits.ts";
 import { lockedOf, pendingOf } from "../../src/foundry/room-store.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import {
@@ -314,6 +315,77 @@ describe("resumeDeliveries", () => {
     // Assert
     expect(swordsIn(storage)[0]?.system.quantity).toBe(1);
     expect(pendingIn(world, fake)).toEqual([]);
+  });
+});
+
+describe("a finished recruit that needs the GM's chunk", () => {
+  /** A Teleportation Circle's recruit, finished and saved before a restart. */
+  async function recruited(services: () => Promise<unknown>) {
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(
+      world,
+      "teleportationCircle",
+    );
+    const storage = await ensureStorage(world, character);
+    await storage.setFlag(M, "deliveries", {
+      [facility.id]: {
+        done: {
+          order: "recruit",
+          items: [],
+          gold: 0,
+          completedAt: 5,
+          before: { value: 0, max: null, order: "" },
+          confirmed: true,
+          delivered: 0,
+        },
+      },
+    });
+    const onRecruit = vi.fn(() => Promise.resolve());
+    const deps: CompletionDeps = {
+      port: world.port,
+      isGM: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+      readyForRecruit: (f) => readyForRecruit(f, services),
+      onRecruit,
+    };
+    return { world, character, facility, storage, deps, onRecruit };
+  }
+
+  it("stays pending and unmarked when the chunk fails to load", async () => {
+    // Arrange
+    const failure = new Error("chunk failed");
+    const ctx = await recruited(() => Promise.reject(failure));
+
+    // Act
+    await resumeDeliveries([ctx.character], ctx.deps);
+
+    // Assert
+    expect(ctx.onRecruit).not.toHaveBeenCalled();
+    expect(ctx.deps.onError).toHaveBeenCalledWith(failure);
+    expect(pendingIn(ctx.world, ctx.facility)).toEqual([
+      expect.objectContaining({ key: "done", delivered: 0 }),
+    ]);
+  });
+
+  it("completes once when a later load succeeds", async () => {
+    // Arrange
+    const services = vi
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error("chunk failed"))
+      .mockResolvedValue({});
+    const ctx = await recruited(services);
+    await resumeDeliveries([ctx.character], ctx.deps);
+
+    // Act
+    await resumeDeliveries([ctx.character], ctx.deps);
+    await resumeDeliveries([ctx.character], ctx.deps);
+
+    // Assert
+    expect(ctx.onRecruit).toHaveBeenCalledTimes(1);
+    expect(pendingIn(ctx.world, ctx.facility)).toEqual([]);
   });
 });
 

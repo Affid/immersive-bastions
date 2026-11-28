@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
@@ -297,15 +297,26 @@ describe("startModule and the circle's visits", () => {
 });
 
 describe("gmActions and the circle's caster", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("casts a spell for the owner on the GM's client, through its services", async () => {
-    // Arrange: a cantrip without costly components, in a world without dnd5e's lists
+    // Arrange: a cantrip without costly components, in a world without
+    // dnd5e's lists, from a pack the player sees but doesn't own
     const ctx = env();
     const { character, bastion } = await visited(ctx.world);
     ctx.world.documents.set(character.uuid, character);
     const spell = new FakeItem({
       name: "Light",
       type: "spell",
+      pack: "dnd5e.spells",
       system: { level: 0, materials: { value: "a firefly" } },
+    });
+    const sees = (_user: unknown, level: string) => level !== "OWNER";
+    vi.stubGlobal("game", {
+      packs: { get: () => ({ testUserPermission: sees }) },
+      users: { get: (id: string) => ({ id }) },
     });
     ctx.world.documents.set(spell.uuid, spell);
     const raw = {
@@ -328,6 +339,79 @@ describe("gmActions and the circle's caster", () => {
     expect(JSON.stringify(ctx.world.messages)).toContain(
       "immersive-bastions.circle.noList",
     );
+  });
+});
+
+describe("startModule and a recruit that needs the GM's chunk", () => {
+  /** A Teleportation Circle's recruit, finished before the restart. */
+  async function recruited(world: FakeWorld) {
+    const { character, facility } = characterWithFacility(
+      world,
+      "teleportationCircle",
+    );
+    const bastion = await ensureStorage(world, character);
+    await bastion.setFlag("immersive-bastions", "deliveries", {
+      [facility.id]: {
+        done: {
+          order: "recruit",
+          items: [],
+          gold: 0,
+          completedAt: 5,
+          before: { value: 0, max: null, order: "" },
+          confirmed: true,
+          delivered: 0,
+        },
+      },
+    });
+    return { facility, bastion };
+  }
+
+  it("keeps the record when the chunk can't load, to try at the next start", async () => {
+    // Arrange
+    const ctx = env();
+    const { facility, bastion } = await recruited(ctx.world);
+    const failure = new Error("chunk failed");
+    vi.mocked(ctx.start.services).mockRejectedValue(failure);
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+
+    // Assert
+    expect(ctx.start.onError).toHaveBeenCalledWith(failure);
+    const records = bastion.getFlag(
+      "immersive-bastions",
+      "deliveries",
+    ) as Record<string, Record<string, { delivered: number }>>;
+    expect(records[facility.id]?.done?.delivered).toBe(0);
+  });
+
+  it("hands the recruit only what it needs", async () => {
+    // Arrange
+    const ctx = env();
+    const { facility } = await recruited(ctx.world);
+    const circleDone = vi.fn(() => Promise.resolve());
+    vi.mocked(ctx.start.services).mockResolvedValue({
+      ...gmServices,
+      circleDone,
+    });
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+
+    // Assert
+    expect(circleDone).toHaveBeenCalledTimes(1);
+    const [[room, deps]] = circleDone.mock.calls as unknown as [
+      [unknown, object],
+    ];
+    expect(room).toBe(facility);
+    expect(Object.keys(deps).sort()).toEqual([
+      "autoStaff",
+      "port",
+      "recipients",
+      "services",
+    ]);
   });
 });
 

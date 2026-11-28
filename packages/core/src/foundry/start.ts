@@ -62,7 +62,7 @@ import { auditBastion, holdAction, type AuditDeps } from "./order-audit.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
-import { recruitDone } from "./recruits.ts";
+import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
 import {
@@ -380,10 +380,13 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
         }),
       ),
     beforeAdvance: visitsBeforeAdvance(env, characterQueue),
+    readyForRecruit: (facility) => readyForRecruit(facility, env.services),
     onRecruit: (facility) =>
       recruitDone(facility, {
-        ...env,
+        port: env.port,
         autoStaff: () => settings().autoStaff,
+        services: env.services,
+        recipients: env.recipients,
       }),
     onLocked: async (facility, batch, entry) => {
       await env.port.createChatMessage(

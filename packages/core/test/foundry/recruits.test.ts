@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
-import { recruitDone, type RecruitDeps } from "../../src/foundry/recruits.ts";
+import {
+  readyForRecruit,
+  recruitDone,
+  type RecruitDeps,
+} from "../../src/foundry/recruits.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
   chooseRecruit,
@@ -173,5 +177,35 @@ describe("recruitDone", () => {
     await recruitDone(facility as unknown as FacilityItem, deps);
 
     expect(deps.services).not.toHaveBeenCalled();
+  });
+});
+
+describe("readyForRecruit", () => {
+  it("loads the GM's chunk for a Teleportation Circle or a Guildhall only", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const services = vi.fn(() => Promise.resolve({}));
+    const rooms = ["teleportationCircle", "guildhall", "smithy", "menagerie"];
+
+    // Act
+    for (const subtype of rooms) {
+      const { facility } = characterWithFacility(world, subtype);
+      await readyForRecruit(facility as unknown as FacilityItem, services);
+    }
+
+    // Assert
+    expect(services).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails when the chunk fails to load", async () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "guildhall");
+    const failure = new Error("chunk failed");
+
+    await expect(
+      readyForRecruit(facility as unknown as FacilityItem, () =>
+        Promise.reject(failure),
+      ),
+    ).rejects.toBe(failure);
   });
 });

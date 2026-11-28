@@ -182,14 +182,17 @@ async function chooseGuild(
   );
   const guild = readGuild(select?.value);
   if (!guild) return;
+  const unset = (): boolean => !readGuild(flag(facility, FLAG.guild));
   if (!deps.isGM()) {
-    if (readGuild(flag(facility, FLAG.guild))) return;
+    if (!unset()) return;
     const l: Localize = (key, data) => deps.port.localize(key, data);
     const text = l(`${T}.guildConfirm`, {
       guild: l(`${MODULE_ID}.guild.name.${guild}`),
       room: facility.name,
     });
     if (!(await deps.confirm(l(`${T}.guildTitle`), text))) return;
+    // Chosen elsewhere while the dialog was open: that guild stands.
+    if (!unset()) return;
   }
   await facility.setFlag(MODULE_ID, FLAG.guild, guild);
   await app.render();

@@ -94,15 +94,19 @@ export class FakeItem extends FakeDocument implements ItemDocument {
   readonly documentName = "Item";
   readonly type: string;
   parent: FakeActor | null = null;
+  /** The compendium pack it is in (`dnd5e.spells`), or null. */
+  readonly pack: string | null;
 
   constructor(data: Data) {
     super(data);
     this.type = (data.type as string | undefined) ?? "loot";
+    this.pack = (data.pack as string | undefined) ?? null;
   }
 
   get uuid(): string {
-    return this.parent
-      ? `${this.parent.uuid}.Item.${this.id}`
+    if (this.parent) return `${this.parent.uuid}.Item.${this.id}`;
+    return this.pack
+      ? `Compendium.${this.pack}.Item.${this.id}`
       : `Item.${this.id}`;
   }
 

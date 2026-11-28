@@ -19,6 +19,24 @@ export interface RecruitDeps {
   readonly recipients: (character: ActorDocument) => readonly string[];
 }
 
+/** Recruits whose result comes from the GM's chunk. */
+const IN_GM_CHUNK: ReadonlySet<string> = new Set([
+  TELEPORTATION_CIRCLE,
+  GUILDHALL,
+]);
+
+/**
+ * Loads the GM's chunk before a recruit that needs it is marked done, so
+ * a failed load leaves the order to be tried again; other rooms load
+ * nothing.
+ */
+export async function readyForRecruit(
+  facility: FacilityItem,
+  services: () => Promise<unknown>,
+): Promise<void> {
+  if (IN_GM_CHUNK.has(facility.system.type.subtype)) await services();
+}
+
 /**
  * A finished recruit order (docs/PLAN.md, 8.4), on the active GM's client:
  * a Barrack's defenders, a Menagerie's creature, a War Room's lieutenant

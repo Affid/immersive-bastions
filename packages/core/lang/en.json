@@ -351,7 +351,7 @@
     },
     "slotTable": {
       "title": "Slot table",
-      "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the room's count.",
+      "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the room's count, so a table left all empty changes no slots. \"Reset to the rules\" brings back the rules' numbers.",
       "facility": "Facility",
       "heads": {
         "roomy": {
@@ -609,8 +609,7 @@
       "guards": "Guards",
       "disband": "Disband",
       "defend": {
-        "on": "{name} defends the bastion",
-        "off": "{name} doesn't defend the bastion",
+        "label": "{name} defends the bastion",
         "note": "doesn't defend",
         "toggle": "Turn defending on or off"
       }
@@ -675,6 +674,7 @@
         "no-visit": "No caster visits that room now.",
         "away": "The owner must be at the bastion to ask for a spell.",
         "not-spell": "That isn't a spell.",
+        "source": "The caster casts only spells from a compendium you can see but not change.",
         "level": "The caster doesn't cast spells of that level for this owner.",
         "list": "That spell isn't on the Wizard spell list.",
         "short": "Not enough money for the components: the bastion's purse and the owner's coins together fall short.",

@@ -167,3 +167,28 @@ describe("guildDone", () => {
     expect(world.messages).toEqual([]);
   });
 });
+
+describe("guildDone: names in the card", () => {
+  it("puts no enricher syntax from the room's name in it", async () => {
+    // Arrange: one Guildhall with a guild recorded, one without
+    const named = await setup();
+    const unnamed = await setup();
+    for (const { facility } of [named, unnamed])
+      facility.name = "Hall [[/r 1d20]] @Embed[Actor.x]{y}";
+    await recorded(named.world, named.facility, "thieves");
+
+    // Act
+    await named.done();
+    await unnamed.done();
+
+    // Assert
+    for (const { world } of [named, unnamed]) {
+      const [card] = cards(world);
+      expect(card?.content).not.toMatch(/\[\[|@Embed/);
+      expect(card?.content).toContain("Hall /r 1d20 EmbedActor.xy");
+      expect(card?.speaker.alias).toBe("Hall /r 1d20 EmbedActor.xy");
+    }
+    expect(cards(named.world)[0]?.content).toContain(`${T}.gm.thieves`);
+    expect(cards(unnamed.world)[0]?.content).toContain(`${T}.unknown`);
+  });
+});

@@ -6,6 +6,7 @@ import {
 import { readLedger } from "../../src/foundry/flags.ts";
 import type { Caller } from "../../src/foundry/gm-handlers.ts";
 import { refused } from "../../src/foundry/gm-request.ts";
+import type { PackReach } from "../../src/foundry/live-packs.ts";
 import type { SpellList } from "../../src/foundry/live-spells.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
@@ -39,7 +40,11 @@ interface Options {
   readonly listed?: boolean | null;
   readonly materials?: object;
   readonly spellLevel?: number;
+  /** What the asker may do in the spell's pack; they see it by default. */
+  readonly reach?: PackReach;
 }
+
+const PACK = "dnd5e.spells";
 
 const circleSystem = {
   type: { value: "special", subtype: "teleportationCircle" },
@@ -48,8 +53,9 @@ const circleSystem = {
   disabled: false,
 };
 
-function spellOf(options: Options): FakeItem {
-  return new FakeItem({
+/** The spell's data, as in a compendium pack. */
+function spellData(options: Options) {
+  return {
     name: "Fire {ball} <i>",
     type: "spell",
     system: {
@@ -61,7 +67,11 @@ function spellOf(options: Options): FakeItem {
         cost: 0,
       },
     },
-  });
+  };
+}
+
+function spellOf(options: Options): FakeItem {
+  return new FakeItem({ ...spellData(options), pack: PACK });
 }
 
 async function setup(options: Options = {}) {
@@ -99,6 +109,7 @@ async function setup(options: Options = {}) {
     wizardList: vi.fn(() =>
       Promise.resolve(options.listed === null ? undefined : list),
     ),
+    packAccess: vi.fn(() => options.reach ?? "see"),
   };
   return { world, character, facility, bastion, spell, list, has, deps };
 }
@@ -171,19 +182,85 @@ describe("castCircleSpell: refusals", () => {
   });
 
   it("refuses what isn't a spell", async () => {
-    // Arrange: a missing document, a weapon, and an actor posing as a spell
+    // Arrange: a missing entry, a weapon, and an actor posing as a spell
     const ctx = await setup();
-    const weapon = new FakeItem({ name: "Sword", type: "weapon" });
+    const weapon = new FakeItem({ name: "Sword", type: "weapon", pack: PACK });
     ctx.world.documents.set(weapon.uuid, weapon);
     const actor = { documentName: "Actor", type: "spell", system: {} };
-    ctx.world.documents.set("Actor.posing", actor);
+    const posing = "Compendium.dnd5e.monsters.Actor.posing";
+    ctx.world.documents.set(posing, actor);
+    const missing = `Compendium.${PACK}.Item.nope`;
 
     // Act and Assert
-    for (const spellUuid of ["Item.nope", weapon.uuid, "Actor.posing"])
+    for (const spellUuid of [missing, weapon.uuid, posing])
       await expect(cast(ctx, { spellUuid })).resolves.toEqual(
         said("not-spell"),
       );
     expect(ctx.deps.wizardList).not.toHaveBeenCalled();
+  });
+
+  it("refuses a spell embedded on the asker's character", async () => {
+    const ctx = await setup({ purse: 500 });
+    const own = ctx.character.addItem(spellData({ spellLevel: 9 }));
+    ctx.world.documents.set(own.uuid, own);
+
+    await expect(cast(ctx, { spellUuid: own.uuid })).resolves.toEqual(
+      said("source"),
+    );
+    expect(visitsOf(ctx.bastion)).toHaveProperty(CIRCLE);
+    expect(ctx.world.messages).toHaveLength(0);
+  });
+
+  it("refuses a spell inside a compendium actor", async () => {
+    // Arrange: a pack's actor carries a spell of its own
+    const ctx = await setup({ purse: 500 });
+    const inside = new FakeItem({ ...spellData({}), pack: "world.heroes" });
+    inside.parent = ctx.character;
+    const uuid = "Compendium.world.heroes.Actor.hero1.Item.spell1";
+    ctx.world.documents.set(uuid, inside);
+
+    // Act and Assert
+    await expect(cast(ctx, { spellUuid: uuid })).resolves.toEqual(
+      said("source"),
+    );
+  });
+
+  it("refuses a world item, even behind a compendium uuid", async () => {
+    // Arrange
+    const ctx = await setup({ purse: 500 });
+    const loose = new FakeItem(spellData({}));
+    ctx.world.documents.set(loose.uuid, loose);
+    const forged = `Compendium.${PACK}.Item.forged`;
+    ctx.world.documents.set(forged, loose);
+
+    // Act and Assert
+    for (const spellUuid of [loose.uuid, forged])
+      await expect(cast(ctx, { spellUuid })).resolves.toEqual(said("source"));
+    expect(ctx.deps.wizardList).not.toHaveBeenCalled();
+  });
+
+  it("refuses a spell from a pack the asker owns or can't see", async () => {
+    const owns = await setup({ reach: "own", purse: 500 });
+    const blind = await setup({ reach: "none", purse: 500 });
+
+    await expect(cast(owns)).resolves.toEqual(said("source"));
+    await expect(cast(blind)).resolves.toEqual(said("source"));
+    expect(owns.deps.packAccess).toHaveBeenCalledWith(PACK, PLAYER.id);
+    expect(visitsOf(owns.bastion)).toHaveProperty(CIRCLE);
+  });
+
+  it("takes a spell from a pack the asker sees but can't change", async () => {
+    const ctx = await setup({ reach: "see", purse: 500 });
+
+    await expect(cast(ctx)).resolves.toEqual(said("cast"));
+    expect(ctx.deps.packAccess).toHaveBeenCalledWith(PACK, PLAYER.id);
+  });
+
+  it("lets a GM ask from any pack, though a GM owns them all", async () => {
+    const ctx = await setup({ reach: "own", purse: 500 });
+
+    await expect(cast(ctx, {}, GM)).resolves.toEqual(said("cast"));
+    expect(ctx.deps.packAccess).not.toHaveBeenCalled();
   });
 
   it("refuses a spell above the owner's level cap", async () => {
@@ -316,5 +393,30 @@ describe("castCircleSpell: paying and casting", () => {
 
     expect(ctx.has).not.toHaveBeenCalled();
     expect(cards(ctx)[0]?.content).toContain(`${T}.noList`);
+  });
+});
+
+describe("castCircleSpell: names in the card", () => {
+  it("puts no enricher syntax from users' names in it, but keeps the spell's link", async () => {
+    // Arrange
+    const ctx = await setup({ purse: 500 });
+    ctx.character.name = "Hero [[/r 1d20]]";
+    await ctx.character.items
+      .get(CIRCLE)
+      ?.update({ name: "Circle @Embed[Actor.x]{y}" });
+    ctx.spell.name = "@UUID[Actor.a]{Boss} Bolt";
+
+    // Act
+    await cast(ctx);
+
+    // Assert
+    const [card] = cards(ctx);
+    const content = card?.content ?? "";
+    expect(content).toContain(`@UUID[${ctx.spell.uuid}]{UUIDActor.aBoss Bolt}`);
+    expect(content.split("@")).toHaveLength(2);
+    expect(content).not.toContain("[[");
+    expect(content).toContain("Hero /r 1d20");
+    expect(content).toContain("Circle EmbedActor.xy");
+    expect(card?.speaker.alias).toBe("Circle EmbedActor.xy");
   });
 });

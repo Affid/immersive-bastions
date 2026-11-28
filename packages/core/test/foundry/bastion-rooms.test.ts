@@ -356,6 +356,27 @@ describe("the Guildhall's guild on its card", () => {
     expect(hall.getFlag("immersive-bastions", "guild")).toBeUndefined();
   });
 
+  it("keeps a guild chosen elsewhere while the owner's dialog was open", async () => {
+    // Arrange: another client saves a guild before the owner says yes
+    const { character, deps } = await setup();
+    const hall = await guildhall(character);
+    vi.mocked(deps.confirm).mockImplementationOnce(async () => {
+      await hall.setFlag("immersive-bastions", "guild", "masons");
+      return true;
+    });
+    const p = panel("bakers");
+    const app = { render: vi.fn() };
+    roomsPart.wire(p as unknown as Element, app, character, deps);
+
+    // Act
+    p.click({ ibRoomGuild: HALL });
+    await flush();
+
+    // Assert
+    expect(hall.getFlag("immersive-bastions", "guild")).toBe("masons");
+    expect(deps.onError).not.toHaveBeenCalled();
+  });
+
   it("lets the GM change a guild without asking, but not the owner", async () => {
     // Arrange
     const gm = await setup(true);

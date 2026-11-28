@@ -3,6 +3,7 @@ import {
   circleDone,
   endVisits,
   passVisits,
+  plainName,
   type CircleDeps,
 } from "../../src/foundry/circle.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
@@ -257,5 +258,99 @@ describe("endVisits", () => {
 
     expect(bastion.updates.length).toBe(before);
     expect(world.messages).toEqual([]);
+  });
+});
+
+describe("names in the circle's cards", () => {
+  const TRICK = "Circle [[/r 1d20]] @Embed[Actor.x]{y}";
+  const PLAIN = "Circle /r 1d20 EmbedActor.xy";
+
+  it("strips the characters Foundry's enrichers read", () => {
+    expect(plainName(TRICK)).toBe(PLAIN);
+    expect(plainName("@UUID[Actor.a]{Boss}")).toBe("UUIDActor.aBoss");
+    expect(plainName("Circle <b>")).toBe("Circle <b>");
+  });
+
+  it("puts no enricher syntax from the room's or the owner's name in a card", async () => {
+    // Arrange
+    const { world, character, circle, deps } = setup();
+    character.name = "Hero @UUID[Actor.a]{Boss}";
+    (circle as unknown as { name: string }).name = TRICK;
+    const bastion = await ensureStorage(world, character);
+    world.rolls.push([2]);
+
+    // Act: the caster comes, then leaves
+    await circleDone(circle, deps);
+    await passVisits(character, bastion, 14, deps);
+
+    // Assert
+    const text = JSON.stringify(world.messages);
+    expect(text).not.toMatch(/\[\[|@UUID|@Embed/);
+    expect(text).toContain(PLAIN);
+    expect(text).toContain("Hero UUIDActor.aBoss");
+    expect(cards(world).map((card) => card.speaker.alias)).toEqual([
+      PLAIN,
+      PLAIN,
+    ]);
+  });
+});
+
+describe("days passing and an attack at once", () => {
+  /**
+   * As Foundry does: a write changes the bastion only once the server
+   * answers, and the server applies writes in the order they were sent.
+   * Returns the server's answer, held until called.
+   */
+  function slowServer(bastion: FakeActor): () => void {
+    let answer = (): void => undefined;
+    let line: Promise<unknown> = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const send =
+      <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
+      (...args: A): Promise<R> => {
+        const sent = line.then(() => write(...args));
+        line = sent;
+        return sent;
+      };
+    bastion.update = send(bastion.update.bind(bastion));
+    bastion.unsetFlag = send(bastion.unsetFlag.bind(bastion));
+    return answer;
+  }
+
+  it("never brings back a visit an attack is ending", async () => {
+    // Arrange
+    const { world, character, deps } = setup();
+    const bastion = await ensureStorage(world, character);
+    await bastion.setFlag(M, "visits", { [CIRCLE]: { daysLeft: 14 } });
+    const answer = slowServer(bastion);
+
+    // Act: the attack's removal is still on its way when days pass
+    const attack = endVisits(character, bastion, deps);
+    const days = passVisits(character, bastion, 7, deps);
+    answer();
+    await Promise.all([attack, days]);
+
+    // Assert
+    expect(visitsOf(bastion)).toBeUndefined();
+    expect(cards(world)).toHaveLength(1);
+  });
+
+  it("still ends a visit when the attack comes while days pass", async () => {
+    // Arrange
+    const { world, character, deps } = setup();
+    const bastion = await ensureStorage(world, character);
+    await bastion.setFlag(M, "visits", { [CIRCLE]: { daysLeft: 14 } });
+    const answer = slowServer(bastion);
+
+    // Act
+    const days = passVisits(character, bastion, 7, deps);
+    const attack = endVisits(character, bastion, deps);
+    answer();
+    await Promise.all([attack, days]);
+
+    // Assert
+    expect(visitsOf(bastion)).toBeUndefined();
+    expect(JSON.stringify(world.messages)).toContain(`${T}.attacked`);
   });
 });

@@ -108,6 +108,8 @@ export interface CompletionDeps {
   readonly beforeAdvance?: OnDays;
   /** A recruit order finished (it has no items or gold to deliver). */
   readonly onRecruit?: (facility: FacilityItem) => Promise<void>;
+  /** What a recruit needs loaded first; if it fails, the record waits. */
+  readonly readyForRecruit?: (facility: FacilityItem) => Promise<void>;
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -162,6 +164,31 @@ function owedOnCompletion(
   );
 }
 
+/**
+ * Recruits once, on the active GM's client; false while the record must
+ * wait (another client, or what the recruit needs failed to load, which
+ * is reported and tried again at the next start).
+ */
+async function recruitOnce(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+  pending: PendingDelivery,
+  deps: CompletionDeps,
+): Promise<boolean> {
+  if (!deps.port.isActiveGM()) return false;
+  if (pending.delivered !== 0) return true;
+  try {
+    await deps.readyForRecruit?.(facility);
+  } catch (error: unknown) {
+    deps.onError(error);
+    return false;
+  }
+  // Marked first, so a resumed record never recruits twice.
+  await setPendingField(bastion, facility.id, pending.key, "delivered", 1);
+  await deps.onRecruit?.(facility);
+  return true;
+}
+
 /** Delivers or locks one pending record, then forgets it. */
 async function commitPending(
   facility: FacilityItem,
@@ -200,15 +227,12 @@ async function commitPending(
     const waived = transition(owed, "waived", deps.port.worldTime());
     await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${waived.id}`, waived);
   }
-  if (pending.order === "recruit") {
-    // Only the active GM creates staff; the record waits for it otherwise.
-    if (!deps.port.isActiveGM()) return;
-    if (pending.delivered === 0) {
-      // Marked first, so a resumed record never recruits twice.
-      await setPendingField(bastion, facility.id, pending.key, "delivered", 1);
-      await deps.onRecruit?.(facility);
-    }
-  }
+  // Only the active GM creates staff; the record waits for it otherwise.
+  if (
+    pending.order === "recruit" &&
+    !(await recruitOnce(facility, bastion, pending, deps))
+  )
+    return;
   // The order is done: its record has nothing more to compare.
   if (orderRecordOf(bastion, facility.id)?.order === pending.order)
     await clearOrderRecord(bastion, facility.id);

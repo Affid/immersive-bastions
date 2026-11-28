@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { Guild } from "../domain/guild.ts";
 import { guildResult, type GuildResult } from "../domain/guild-result.ts";
 import { ensureRoomContainer, findBastionActor } from "./bastion-actor.ts";
-import { cardData, type CircleDeps } from "./circle.ts";
+import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { addGold } from "./delivery.ts";
 import { recruitOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
@@ -52,7 +52,7 @@ async function deliverResult(
   deps: CircleDeps,
 ): Promise<string> {
   const result = guildResult(guild);
-  const room = facility.name;
+  const room = plainName(facility.name);
   const l = (key: string, data: Readonly<Record<string, string>>): string =>
     deps.port.localize(`${T}.${key}`, { room, ...data });
   if (result.kind === "gold") {
@@ -85,7 +85,9 @@ export async function guildDone(
   const line =
     bastion && choice?.kind === "guild"
       ? await deliverResult(choice.guild, facility, bastion, deps)
-      : deps.port.localize(`${T}.unknown`, { room: facility.name });
+      : deps.port.localize(`${T}.unknown`, {
+          room: plainName(facility.name),
+        });
   await deps.port.createChatMessage(
     cardData(character, facility.name, [line], deps, "guild"),
   );

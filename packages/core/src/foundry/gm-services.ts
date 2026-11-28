@@ -4,6 +4,7 @@ import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { guildDone } from "./guild-done.ts";
+import { livePackAccess } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import type { FoundryPort } from "./port.ts";
@@ -44,11 +45,12 @@ export const gmServices = Object.freeze({
     owned: Owned,
     raw: unknown,
     caller: Caller,
-    deps: Omit<CastDeps, "wizardList">,
+    deps: Omit<CastDeps, "wizardList" | "packAccess">,
   ): Promise<GmAnswer> =>
     castCircleSpell(owned, raw, caller, {
       ...deps,
       wizardList: liveWizardList,
+      packAccess: livePackAccess,
     }),
 });
 
