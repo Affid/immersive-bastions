@@ -52,6 +52,8 @@ export interface RosterPerson {
   readonly status: "departed" | "dead" | null;
   /** One of the module's staff actors for this character. */
   readonly own: boolean;
+  /** False for the module's creature whose owner keeps it out of attacks. */
+  readonly defends: boolean;
 }
 
 /** A War Room's army, as the roster shows it. */
@@ -151,6 +153,7 @@ function person(
       role: "other",
       status: null,
       own: false,
+      defends: true,
     };
   const own = isOwnStaff(actor, character);
   return {
@@ -160,6 +163,7 @@ function person(
     role: own ? (roleOf(actor) as StaffRole) : "other",
     status: own ? statusOf(actor) : null,
     own,
+    defends: !own || flag(actor, FLAG.defends) !== false,
   };
 }
 

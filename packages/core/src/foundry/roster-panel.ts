@@ -17,13 +17,14 @@ import {
   type RosterData,
   type RosterDeps,
 } from "./roster.ts";
+import { setDefending } from "./roster-defend.ts";
 import { rosterHtml } from "./roster-view.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
  * The roster (docs/PLAN.md, 8.4), the Bastion window's Staff tab: "Move
- * to" lists, drag and drop, and Dismiss with a confirmation. Built in
- * code, like the Turn Console.
+ * to" lists, drag and drop, Dismiss with a confirmation, and a Menagerie
+ * creature's shield. Built in code, like the Turn Console.
  */
 
 export interface RosterWindowDeps extends RosterDeps {
@@ -142,6 +143,22 @@ async function dismiss(
   report(await dismissEntry(drawn.character, target, deps), "dismissed", deps);
 }
 
+/** Turns a creature's defending the other way from what was drawn. */
+async function toggleDefend(
+  drawn: Drawn,
+  key: string | undefined,
+  deps: RosterWindowDeps,
+): Promise<void> {
+  const target = dismissTarget(drawn, key);
+  if (!target) return;
+  const defends = drawn.data.people.get(target.uuid)?.defends !== false;
+  report(
+    await setDefending(drawn.character, target, !defends, deps),
+    "set",
+    deps,
+  );
+}
+
 async function letGo(
   drawn: Drawn,
   key: string | undefined,
@@ -171,6 +188,10 @@ function wireLists(
   for (const button of content.querySelectorAll("[data-ib-unplaced]"))
     button.addEventListener("click", () => {
       letGo(drawn, button.dataset.ibUnplaced, deps).catch(deps.onError);
+    });
+  for (const button of content.querySelectorAll("[data-ib-defend]"))
+    button.addEventListener("click", () => {
+      toggleDefend(drawn, button.dataset.ibDefend, deps).catch(deps.onError);
     });
   wireArmy(content, drawn, deps);
 }

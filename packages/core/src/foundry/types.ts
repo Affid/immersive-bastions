@@ -102,3 +102,11 @@ export function isFacility(
 ): item is FacilityItem {
   return item?.type === "facility";
 }
+
+/** A loaded actor; a compendium index entry has no flags to read. */
+export function loadedActor(doc: unknown): ActorDocument | undefined {
+  const actor = doc as Partial<ActorDocument> | null | undefined;
+  return typeof actor?.getFlag === "function"
+    ? (actor as ActorDocument)
+    : undefined;
+}

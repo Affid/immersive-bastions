@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { MENAGERIE } from "../domain/menagerie.ts";
 import {
   moveTargets,
   ROOM_LIMIT,
@@ -15,7 +16,8 @@ import type {
 
 /**
  * The roster window's content, built in code: one section per room, each
- * person with a "Move to" list and a Dismiss button. Every name and
+ * person with a "Move to" list and a Dismiss button, each Menagerie
+ * creature with a shield that says whether it defends. Every name and
  * image path is escaped; no player text goes into a tooltip.
  */
 
@@ -43,6 +45,7 @@ const LIST =
 const ROW = "display: flex; align-items: center; gap: 0.5em";
 const PORTRAIT = "width: 28px; height: 28px; border: none; object-fit: cover";
 const GROW = "flex: 1";
+const BUTTON = "flex: 0 0 auto; width: auto";
 
 const unknown = (uuid: string, l: Localize): RosterPerson => ({
   uuid,
@@ -51,6 +54,7 @@ const unknown = (uuid: string, l: Localize): RosterPerson => ({
   role: "other",
   status: null,
   own: false,
+  defends: true,
 });
 
 const who = (data: RosterData, uuid: string, l: Localize): RosterPerson =>
@@ -62,10 +66,11 @@ function portrait(p: RosterPerson): string {
     : `<i class="fa-solid fa-user" inert style="width: 28px; text-align: center"></i>`;
 }
 
-function label(p: RosterPerson, l: Localize, extra = ""): string {
+function label(p: RosterPerson, l: Localize, extra = "", note = ""): string {
   const role = l(`${T}.role.${p.role}`);
   const status = p.status ? `, ${l(`${T}.status.${p.status}`)}` : "";
-  return `<span style="${GROW}"><strong>${escapeHtml(extra || p.name)}</strong> <span class="hint">${escapeHtml(role + status)}</span></span>`;
+  const more = note ? `, ${note}` : "";
+  return `<span style="${GROW}"><strong>${escapeHtml(extra || p.name)}</strong> <span class="hint">${escapeHtml(role + status + more)}</span></span>`;
 }
 
 function targetOption(
@@ -104,7 +109,7 @@ function moveList(
 }
 
 const dismissButton = (key: string, text: string): string =>
-  `<button type="button" data-ib-dismiss="${escapeHtml(key)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(text)}</button>`;
+  `<button type="button" data-ib-dismiss="${escapeHtml(key)}" style="${BUTTON}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(text)}</button>`;
 
 function hirelingRow(
   room: RoomSlots,
@@ -127,13 +132,30 @@ function hirelingRow(
   return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
 }
 
+/** A toggle, pressed while the creature defends; its label names it. */
+function defendButton(key: string, p: RosterPerson, l: Localize): string {
+  const text = l(`${T}.defend.${p.defends ? "on" : "off"}`, { name: p.name });
+  const dim = p.defends ? "" : ` style="opacity: 0.4"`;
+  return `<button type="button" data-ib-defend="${escapeHtml(key)}" aria-pressed="${String(p.defends)}" aria-label="${escapeHtml(text)}" title="${escapeHtml(l(`${T}.defend.toggle`))}" style="${BUTTON}"><i class="fa-solid fa-shield-halved" inert${dim}></i></button>`;
+}
+
+interface DefenderRowParts {
+  readonly key: string;
+  readonly text: string;
+  readonly button: string;
+  /** A Menagerie creature: the shield, or only its note when read-only. */
+  readonly pet?: "edit" | "read" | undefined;
+}
+
 function defenderRow(
   p: RosterPerson,
-  row: { readonly key: string; readonly text: string; readonly button: string },
+  row: DefenderRowParts,
   l: Localize,
 ): string {
   const button = row.button ? dismissButton(row.key, row.button) : "";
-  return `<li style="${ROW}">${portrait(p)}${label(p, l, row.text)}${button}</li>`;
+  const note = row.pet && !p.defends ? l(`${T}.defend.note`) : "";
+  const shield = row.pet === "edit" ? defendButton(row.key, p, l) : "";
+  return `<li style="${ROW}">${portrait(p)}${label(p, l, row.text, note)}${shield}${button}</li>`;
 }
 
 /** The shared defender once with its count; anyone else one by one. */
@@ -159,12 +181,15 @@ function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
       l,
     );
   });
+  const pets = room.subtype === MENAGERIE;
+  const petMode = edit ? "edit" : "read";
   const singles = shown.flatMap((uuid, i) => {
     if (grouped(uuid)) return [];
     const p = who(view.data, uuid, l);
     const key = `${room.id}:defenders:${String(i)}`;
     const button = edit ? l(`${T}.dismiss`) : "";
-    return [defenderRow(p, { key, text: p.name, button }, l)];
+    const pet = pets && p.role === "creature" ? petMode : undefined;
+    return [defenderRow(p, { key, text: p.name, button, pet }, l)];
   });
   return [...groups, ...singles].join("");
 }
@@ -209,7 +234,7 @@ function armyRow(army: RosterArmy, view: RosterView, l: Localize): string {
     : "";
   const disband =
     view.refusal === undefined
-      ? `<button type="button" data-ib-disband="${escapeHtml(army.roomId)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-flag" inert></i> ${escapeHtml(l(`${T}.disband`))}</button>`
+      ? `<button type="button" data-ib-disband="${escapeHtml(army.roomId)}" style="${BUTTON}"><i class="fa-solid fa-flag" inert></i> ${escapeHtml(l(`${T}.disband`))}</button>`
       : "";
   return `<li style="${ROW}"><i class="fa-solid fa-people-group" inert style="width: 28px; text-align: center"></i><span style="${GROW}">${escapeHtml(text)}</span>${guards}${disband}</li>`;
 }
@@ -241,7 +266,7 @@ function unplacedSection(view: RosterView, l: Localize): string {
     .map((uuid, i) => {
       const p = who(view.data, uuid, l);
       const button = edit
-        ? `<button type="button" data-ib-unplaced="${String(i)}" style="flex: 0 0 auto; width: auto"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
+        ? `<button type="button" data-ib-unplaced="${String(i)}" style="${BUTTON}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
         : "";
       return `<li style="${ROW}">${portrait(p)}${label(p, l)}${button}</li>`;
     })

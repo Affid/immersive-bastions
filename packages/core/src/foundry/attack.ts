@@ -5,10 +5,16 @@ import {
   type AttackDefences,
   type AttackOutcome,
 } from "../domain/events.ts";
+import { defendsInAttack } from "../domain/menagerie.ts";
 import { flag, FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import { lieutenantCount } from "./troops.ts";
-import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import {
+  isFacility,
+  loadedActor,
+  type ActorDocument,
+  type FacilityItem,
+} from "./types.ts";
 
 const T = `${MODULE_ID}.events.attack`;
 
@@ -24,15 +30,39 @@ interface DefenderSlot {
   readonly index: number;
 }
 
-function defenderSlots(facilities: readonly FacilityItem[]): DefenderSlot[] {
-  // As dnd5e counts them: only facilities that house defenders.
+/** Whether the actor in a slot answers an attack; unknown actors do. */
+function defends(
+  facility: FacilityItem,
+  uuid: string,
+  port: FoundryPort,
+): boolean {
+  const actor = loadedActor(port.fromUuidSync(uuid));
+  const character = facility.parent?.uuid;
+  if (!actor || !character) return true;
+  const traits = {
+    role: flag(actor, FLAG.role),
+    ownerUuid: flag(actor, FLAG.owner),
+    defends: flag(actor, FLAG.defends),
+  };
+  return defendsInAttack(traits, character, facility.system.type.subtype);
+}
+
+/**
+ * Who answers an attack, one entry per slot: only facilities that house
+ * defenders, less the Menagerie creatures whose owner keeps them out.
+ * dnd5e's own count takes every slot; this one is both the count and the
+ * pool of victims, so whoever counts can die and nobody else.
+ */
+function defenderSlots(
+  facilities: readonly FacilityItem[],
+  port: FoundryPort,
+): DefenderSlot[] {
   return facilities
     .filter((facility) => (facility.system.defenders?.max ?? 0) > 0)
     .flatMap((facility) =>
-      (facility.system.defenders?.value ?? []).map((_uuid, index) => ({
-        facility,
-        index,
-      })),
+      (facility.system.defenders?.value ?? []).flatMap((uuid, index) =>
+        defends(facility, uuid, port) ? [{ facility, index }] : [],
+      ),
     );
 }
 
@@ -79,9 +109,7 @@ function deadCreatures(
 ): ActorDocument[] {
   return dead.flatMap(({ facility, index }) => {
     const uuid = (facility.system.defenders?.value ?? [])[index];
-    const actor = uuid
-      ? (port.fromUuidSync(uuid) as ActorDocument | undefined)
-      : undefined;
+    const actor = uuid ? loadedActor(port.fromUuidSync(uuid)) : undefined;
     const creature =
       actor !== undefined &&
       flag(actor, FLAG.role) === "creature" &&
@@ -169,7 +197,7 @@ async function applyLosses(
   port: FoundryPort,
 ): Promise<readonly string[]> {
   const guests = readGuests(scene.bastion);
-  const slots = defenderSlots(scene.facilities);
+  const slots = defenderSlots(scene.facilities, port);
   const mercenaries = await removeDefenders(
     slots,
     guests.mercenaries,
@@ -216,7 +244,7 @@ export async function applyAttack(
     guestMonster: guests.monster,
   };
   const { rolls, line } = await rollAttack(defences, port);
-  const defenders = defenderSlots(facilities).length + guests.mercenaries;
+  const defenders = defenderSlots(facilities, port).length + guests.mercenaries;
   const outcome = resolveAttack(defences, rolls, defenders);
   if (outcome.guestMonsterLeaves) {
     await bastion.setFlag(MODULE_ID, FLAG.guests, {

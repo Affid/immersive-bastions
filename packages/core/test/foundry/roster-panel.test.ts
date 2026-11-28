@@ -122,6 +122,28 @@ function setup(confirm = true) {
   return { world, character, smithy: facility, garden, a, c, deps };
 }
 
+const AWAY = { away: true, canCommunicate: false, outOfCommission: false };
+
+/** A Menagerie with one of the character's creatures, and its shield's key. */
+function menagerieWithWolf(s: ReturnType<typeof setup>) {
+  const wolf = new FakeActor({
+    name: "Wolf",
+    type: "npc",
+    flags: { [M]: { ownerUuid: s.character.uuid, role: "creature" } },
+  });
+  s.world.actors.push(wolf);
+  s.world.documents.set(wolf.uuid, wolf);
+  const menagerie = s.character.addItem({
+    name: "Menagerie",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "menagerie" },
+      defenders: { value: [wolf.uuid], max: 16 },
+    },
+  });
+  return { wolf, key: `${menagerie.id}:defenders:0` };
+}
+
 const hirelings = (item: { system: Record<string, unknown> }): unknown =>
   (item.system.hirelings as { value: unknown }).value;
 
@@ -326,6 +348,53 @@ describe("staffPart", () => {
 
     expect(over.defaultPrevented).toBe(false);
     expect(hirelings(s.garden)).toEqual([s.c.uuid]);
+  });
+
+  it("turns a Menagerie creature's defending off and on with its shield", async () => {
+    // Arrange
+    const s = setup();
+    const { wolf, key } = menagerieWithWolf(s);
+    const app = await opened(s);
+
+    // Act: off, then on again once the tab is drawn anew
+    app.content.control("defend", key).fire("click");
+    await flush();
+    const off = wolf.getFlag(M, "defends");
+    await app.render();
+    app.content.control("defend", key).fire("click");
+    await flush();
+
+    // Assert
+    expect(off).toBe(false);
+    expect(wolf.getFlag(M, "defends")).toBeUndefined();
+    expect(s.deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it("warns when the shield is refused, and ignores a key naming no slot", async () => {
+    // Arrange: drawn while the owner is home
+    const base = setup();
+    let away = false;
+    const s = {
+      ...base,
+      deps: { ...base.deps, presence: () => (away ? AWAY : PRESENT) },
+    };
+    const { wolf, key } = menagerieWithWolf(s);
+    const app = await opened(s);
+    const button = app.content.control("defend", key);
+
+    // Act: refused once the owner is away; then a broken key
+    away = true;
+    button.fire("click");
+    await flush();
+    button.dataset.ibDefend = "nowhere:defenders:0";
+    button.fire("click");
+    await flush();
+
+    // Assert
+    expect(s.world.notices).toEqual([
+      { level: "warn", message: "immersive-bastions.roster.outcome.away" },
+    ]);
+    expect(wolf.getFlag(M, "defends")).toBeUndefined();
   });
 
   it("disbands the army after confirmation", async () => {

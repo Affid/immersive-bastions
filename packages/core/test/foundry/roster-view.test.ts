@@ -26,7 +26,16 @@ const person = (
   over: Partial<RosterPerson> = {},
 ): [string, RosterPerson] => [
   uuid,
-  { uuid, name, img: null, role: "hireling", status: null, own: true, ...over },
+  {
+    uuid,
+    name,
+    img: null,
+    role: "hireling",
+    status: null,
+    own: true,
+    defends: true,
+    ...over,
+  },
 ];
 
 function data(over: Partial<RosterData> = {}): RosterData {
@@ -256,5 +265,68 @@ describe("the army row", () => {
     const html = rosterHtml({ data: armyData, refusal: "forbidden" }, l);
 
     expect(html).not.toContain("data-ib-disband");
+  });
+});
+
+describe("the shield on a Menagerie creature", () => {
+  const rooms = [
+    room({
+      id: "menagerie",
+      name: "Menagerie",
+      subtype: "menagerie",
+      hirelingMax: 0,
+      defenders: ["WOLF", "BEAR"],
+      defenderMax: 16,
+    }),
+    room({
+      id: "barrack",
+      name: "Barrack",
+      subtype: "barrack",
+      hirelingMax: 0,
+      defenders: ["BOAR"],
+      defenderMax: 12,
+    }),
+  ];
+  const people = new Map([
+    person("WOLF", 'Dire "Wolf"', { role: "creature", defends: false }),
+    person("BEAR", "Brown Bear", { role: "creature" }),
+    person("BOAR", "Boar", { role: "creature", defends: false }),
+  ]);
+  const shieldData = data({ rooms, people });
+  const NOTE = "immersive-bastions.roster.defend.note";
+
+  /** The opening tag of the shield button for a slot, or "". */
+  const shield = (html: string, key: string): string =>
+    new RegExp(`<button[^>]*data-ib-defend="${key}"[^>]*>`).exec(html)?.[0] ??
+    "";
+
+  it("is a toggle naming the creature, pressed while it defends", () => {
+    const html = rosterHtml({ data: shieldData, refusal: undefined }, l);
+
+    const wolf = shield(html, "menagerie:defenders:0");
+    const bear = shield(html, "menagerie:defenders:1");
+    expect(wolf).toContain('aria-pressed="false"');
+    expect(wolf).toContain(
+      `aria-label="${shown("immersive-bastions.roster.defend.off", { name: 'Dire "Wolf"' })}"`,
+    );
+    expect(bear).toContain('aria-pressed="true"');
+    expect(bear).toContain(
+      `aria-label="${shown("immersive-bastions.roster.defend.on", { name: "Brown Bear" })}"`,
+    );
+    expect(html).toContain("fa-shield-halved");
+  });
+
+  it("notes a creature that doesn't defend, only in a Menagerie", () => {
+    const html = rosterHtml({ data: shieldData, refusal: undefined }, l);
+
+    expect(html.split(NOTE).length - 1).toBe(1);
+    expect(html).not.toContain('data-ib-defend="barrack');
+  });
+
+  it("is left out for a user who can't change staff, but the note stays", () => {
+    const html = rosterHtml({ data: shieldData, refusal: "away" }, l);
+
+    expect(html).not.toContain("data-ib-defend");
+    expect(html).toContain(NOTE);
   });
 });

@@ -57,6 +57,8 @@ export const FLAG = {
   role: "role",
   /** On a staff actor: "departed" (dismissed) or "dead". */
   status: "status",
+  /** On a Menagerie creature: false when its owner keeps it out of attacks. */
+  defends: "defends",
   /** On a Menagerie or War Room: what its recruit order brings in. */
   recruit: "recruit",
   /** On a Guildhall: its guild, one of `GUILDS`; owners write it. */

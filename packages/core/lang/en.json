@@ -607,7 +607,13 @@
       },
       "army": "{name}: {guards} guards and {horses} horses, {gold} gp a day",
       "guards": "Guards",
-      "disband": "Disband"
+      "disband": "Disband",
+      "defend": {
+        "on": "{name} defends the bastion",
+        "off": "{name} doesn't defend the bastion",
+        "note": "doesn't defend",
+        "toggle": "Turn defending on or off"
+      }
     },
     "menagerie": {
       "noChoice": "{facility} finished recruiting, but no creature was chosen when the order was issued. Nothing joined.",
