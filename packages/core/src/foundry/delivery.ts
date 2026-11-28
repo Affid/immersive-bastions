@@ -93,7 +93,11 @@ async function deliverItem(
   ]);
 }
 
-async function addGold(actor: ActorDocument, gold: number): Promise<void> {
+/** Gold into an actor's coins, in one update. */
+export async function addGold(
+  actor: ActorDocument,
+  gold: number,
+): Promise<void> {
   if (gold <= 0) return;
   const gp = actor.system.currency?.gp ?? 0;
   await actor.update({ "system.currency.gp": gp + gold });

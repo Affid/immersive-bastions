@@ -3,11 +3,11 @@ import {
   GUILD_DAYS_FORMULA,
   GUILDHALL,
   GUILDS,
-  guildResult,
   guildRollsDays,
   readGuild,
   type Guild,
 } from "../../src/domain/guild.ts";
+import { guildResult } from "../../src/domain/guild-result.ts";
 
 describe("the guilds", () => {
   it("names the facility, the six guilds and the days' roll", () => {

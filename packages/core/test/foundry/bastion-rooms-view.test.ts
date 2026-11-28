@@ -145,6 +145,49 @@ describe("roomsHtml", () => {
     );
   });
 
+  it("names a Guildhall's guild, without a choice for whoever can't pick", () => {
+    const hall: RoomCard = { ...forge, name: "Hall", guild: "bakers" };
+
+    const html = roomsHtml([hall], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain(
+      esc(`${T}.guild{"guild":"immersive-bastions.guild.name.bakers"}`),
+    );
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("data-ib-room-guild");
+  });
+
+  it("offers the six guilds to pick, each control labelled with the room", () => {
+    const hall: RoomCard = { ...forge, name: "Hall <b>", guildPick: true };
+
+    const html = roomsHtml([hall], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain(
+      `<select data-ib-guild-of="f1" aria-label="${esc(`${T}.guildOf{"room":"Hall &lt;b&gt;"}`)}">`,
+    );
+    expect(html.match(/<option value="/g)).toHaveLength(6);
+    expect(html).toContain(
+      '<option value="thieves">immersive-bastions.guild.name.thieves</option>',
+    );
+    expect(html).toContain('data-ib-room-guild="f1"');
+    expect(html).toContain(`>${T}.chooseGuild</button>`);
+    expect(html).toContain(
+      `aria-label="${esc(`${T}.chooseGuildIn{"room":"Hall &lt;b&gt;"}`)}"`,
+    );
+    expect(html).not.toContain(`${T}.guild{`);
+    expect(html).not.toContain("selected");
+  });
+
+  it("shows the guild chosen as selected when the GM may change it", () => {
+    const hall: RoomCard = { ...forge, guild: "masons", guildPick: true };
+
+    const html = roomsHtml([hall], { canManage: true, isGM: true }, l);
+
+    expect(html).toContain('<option value="masons" selected>');
+    expect(html.match(/ selected/g)).toHaveLength(1);
+    expect(html).toContain(esc(`${T}.guild{"guild"`));
+  });
+
   it("keeps the progress value within the order's days", () => {
     const html = roomsHtml(
       [{ ...forge, progress: { value: 9, max: 7 } }],

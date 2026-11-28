@@ -146,6 +146,25 @@ describe("recruitDone", () => {
     );
   });
 
+  it("finishes a Guildhall's assignment in the GM's chunk", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "guildhall");
+    const bastion = await ensureStorage(world, character);
+    await chooseRecruit(world, facility, { kind: "guild", guild: "bakers" });
+    const deps = recruitDeps(world, false);
+
+    // Act
+    await recruitDone(facility as unknown as FacilityItem, deps);
+
+    // Assert
+    expect(deps.services).toHaveBeenCalledTimes(1);
+    expect(bastion.system.currency).toMatchObject({ gp: 500 });
+    expect(JSON.stringify(world.messages)).toContain(
+      "immersive-bastions.guild.gold",
+    );
+  });
+
   it("loads nothing for the other rooms", async () => {
     const world = fakeWorld();
     const { facility } = characterWithFacility(world, "smithy");

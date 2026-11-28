@@ -1,5 +1,11 @@
 import { checkCraftCaps, refuses, type MagicCategory } from "../domain/caps.ts";
 import {
+  GUILD_DAYS_FORMULA,
+  GUILDHALL,
+  guildRollsDays,
+  readGuild,
+} from "../domain/guild.ts";
+import {
   checkCreature,
   creaturePrice,
   MENAGERIE,
@@ -105,6 +111,10 @@ export async function recruitPrice(
     return choice?.kind === "lieutenant" || choice?.kind === "soldiers"
       ? { choice }
       : undefined;
+  if (subtype === GUILDHALL) {
+    const guild = readGuild(flag(facility, FLAG.guild));
+    return guild ? { choice: { kind: "guild", guild } } : undefined;
+  }
   return { choice: null };
 }
 
@@ -149,6 +159,26 @@ export async function priceByRules(
   return rule.kind === "priced"
     ? { costGp: rule.gold, days, corrections, unpriced: false }
     : { costGp: typedGold, days, corrections, unpriced: true };
+}
+
+/**
+ * A guild assignment whose days are rolled (Adventurers', Thieves'):
+ * rolled once, only when the GM's client records the order, and set
+ * exactly, even below the order's own days.
+ */
+export async function rolledDays(
+  choice: RecruitChoice | null,
+  priced: Priced,
+  port: FoundryPort,
+): Promise<Priced> {
+  if (choice?.kind !== "guild" || !guildRollsDays(choice.guild)) return priced;
+  const { total } = await port.roll(GUILD_DAYS_FORMULA);
+  if (!Number.isSafeInteger(total) || total < 1) return priced;
+  return {
+    ...priced,
+    days: total,
+    corrections: { ...priced.corrections, days: total },
+  };
 }
 
 /**

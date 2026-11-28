@@ -3,6 +3,7 @@ import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
+import { guildDone } from "./guild-done.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import type { FoundryPort } from "./port.ts";
@@ -36,6 +37,8 @@ export const gmServices = Object.freeze({
   passVisits,
   /** An attack ends every visit. */
   endVisits,
+  /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
+  guildDone,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

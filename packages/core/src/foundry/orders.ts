@@ -6,9 +6,11 @@ import {
   type MagicCategory,
 } from "../domain/caps.ts";
 import { orderVeto } from "../domain/gate.ts";
+import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
+import { flag, FLAG } from "./flags.ts";
 import { RECORD_ACTION, type RecordResult } from "./gm-record.ts";
 import { refusalText } from "./gm-refusal.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -164,16 +166,29 @@ function awaitingKey(purseOnly: boolean, deps: OrderDeps): string {
 
 type Listener = (...args: never[]) => unknown;
 
-/** Refuses an order the room can't take (awaiting payment, locked results). */
+/** A Guildhall's recruit is an assignment of its guild, chosen first. */
+function noGuild(facility: FacilityItem, order?: string): boolean {
+  return (
+    order === "recruit" &&
+    facility.system.type.subtype === GUILDHALL &&
+    !readGuild(flag(facility, FLAG.guild))
+  );
+}
+
+/**
+ * Refuses an order the room can't take (awaiting payment, locked
+ * results, a Guildhall without its guild).
+ */
 function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
     const facility = facilityOf(activity);
     if (!facility) return undefined;
     const hold = roomHold(facility, deps.port);
-    const veto = orderVeto({
-      awaitingPayment: hold.awaitingPayment,
-      lockedBatch: hold.locked !== undefined,
-    });
+    const veto =
+      orderVeto({
+        awaitingPayment: hold.awaitingPayment,
+        lockedBatch: hold.locked !== undefined,
+      }) ?? (noGuild(facility, activity.order) ? "no-guild" : undefined);
     if (!veto) return undefined;
     deps.port.notify(
       "warn",

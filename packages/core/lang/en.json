@@ -101,7 +101,13 @@
         "visit": "{room}: a caster visits, {days} day(s) left",
         "askSpell": "Ask for a spell",
         "askSpellIn": "Ask the caster in {room} for a spell",
-        "askAway": "The owner can ask the caster for a spell once back at the bastion."
+        "askAway": "The owner can ask the caster for a spell once back at the bastion.",
+        "guild": "Guild: {guild}",
+        "guildOf": "Guild of {room}",
+        "chooseGuild": "Choose guild",
+        "chooseGuildIn": "Choose the guild of {room}",
+        "guildTitle": "Choose a guild",
+        "guildConfirm": "Make the {guild} the guild of {room}? Only a GM can change it later."
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -139,7 +145,8 @@
       "awaitingPaymentAway": "{facility} waits for {gold} gp before it starts. While the owner is away, costs come from the bastion's purse only.",
       "veto": {
         "awaiting-payment": "{facility} waits for its last order to be paid.",
-        "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first."
+        "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first.",
+        "no-guild": "Choose the Guildhall's guild on the Bastion window's Rooms tab first."
       },
       "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
       "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
@@ -668,6 +675,26 @@
         "short-away": "Not enough in the bastion's purse for the components. While the owner is away, costs come from the purse only."
       }
     },
+    "guild": {
+      "name": {
+        "adventurers": "Adventurers' guild",
+        "bakers": "Bakers' guild",
+        "brewers": "Brewers' guild",
+        "masons": "Masons' guild",
+        "shipbuilders": "Shipbuilders' guild",
+        "thieves": "Thieves' guild"
+      },
+      "barrel": "Barrel of ale",
+      "gold": "{room}: the bakers' guild finished its assignment and paid {gold} gp into the bastion's purse. If the owner takes a favour from the host instead, the GM gives it and takes the gold back.",
+      "goods": "{room}: the brewers' guild finished its assignment. {count} barrels of ale, worth {gold} gp each, are in the room's storage.",
+      "gm": {
+        "adventurers": "{room}: the adventurers' guild finished its hunt. The GM gives the result: a trophy from the slain beast, or the captured beast for the Menagerie if it has space.",
+        "masons": "{room}: the masons' guild finished its wall. The GM decides where it stands; once walls enclose the bastion, mark it walled on the Overview tab.",
+        "shipbuilders": "{room}: the shipbuilders' guild finished its vessel. The GM decides the vessel and its full cost.",
+        "thieves": "{room}: the thieves' guild finished its job. The GM decides the stolen object and any risk."
+      },
+      "unknown": "{room}: the guild's assignment is done. The GM gives its result."
+    },
     "recruit": {
       "noOrder": "The recruit order of {facility} can't be found; nothing was issued."
     },
@@ -686,7 +713,7 @@
         "recorded": "That order is already recorded.",
         "not-running": "{facility} doesn't run that order any more.",
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
-        "bad-recruit": "That creature can't join the Menagerie, so {facility}'s order was cleared.",
+        "bad-recruit": "{facility}'s recruit can't be read or isn't allowed (a creature it can't take, or no guild chosen), so its order was cleared.",
         "busy": "The GM's client is busy with this room or with your requests. Try again in a moment."
       }
     },

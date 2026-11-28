@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { GUILDS, type Guild } from "../domain/guild.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { escapeHtml } from "./html.ts";
 import { statusMark } from "./map-overlay.ts";
@@ -6,9 +7,9 @@ import { statusMark } from "./map-overlay.ts";
 /**
  * The Rooms tab's cards (docs/PLAN.md 8.9), built in code: each
  * room's state in words with its symbol, a progress bar, what the next
- * turn does, a visiting caster, its staff, and buttons for its storage,
- * its orders, asking the caster for a spell and, for the GM, its presets
- * on each scene. Every name is escaped.
+ * turn does, a visiting caster, a Guildhall's guild, its staff, and
+ * buttons for its storage, its orders, asking the caster for a spell and,
+ * for the GM, its presets on each scene. Every name is escaped.
  */
 
 type Localize = (
@@ -48,6 +49,10 @@ export interface RoomCard {
    * away; absent for anyone else.
    */
   readonly spell?: "ask" | "away";
+  /** A Guildhall's guild, when chosen. */
+  readonly guild?: Guild;
+  /** Whether this user may choose the Guildhall's guild now. */
+  readonly guildPick?: boolean;
 }
 
 export interface RoomsAccess {
@@ -116,6 +121,27 @@ function button(
   return `<button type="button" data-ib-room-${attr}="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
 }
 
+/** A Guildhall's guild, and the six to pick from for whoever may choose. */
+function guildHtml(room: RoomCard, l: Localize): string {
+  const name = (guild: Guild): string => l(`${MODULE_ID}.guild.name.${guild}`);
+  const chosen = room.guild
+    ? `<p>${escapeHtml(l(`${T}.guild`, { guild: name(room.guild) }))}</p>`
+    : "";
+  if (!room.guildPick) return chosen;
+  const options = GUILDS.map(
+    (g) =>
+      `<option value="${g}"${g === room.guild ? " selected" : ""}>${escapeHtml(name(g))}</option>`,
+  ).join("");
+  const label = escapeHtml(l(`${T}.guildOf`, { room: room.name }));
+  const choose = button(
+    "guild",
+    room.id,
+    l(`${T}.chooseGuild`),
+    l(`${T}.chooseGuildIn`, { room: room.name }),
+  );
+  return `${chosen}<div class="ib-row"><select data-ib-guild-of="${escapeHtml(room.id)}" aria-label="${label}">${options}</select>${choose}</div>`;
+}
+
 function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   const buttons = [
     ...(room.storage
@@ -169,6 +195,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     progressHtml(room, l),
     `<p>${escapeHtml(room.outcome)}</p>`,
     visitHtml(room, l),
+    guildHtml(room, l),
     staffText(room, l),
     buttonsHtml(room, access, l),
     `</li>`,

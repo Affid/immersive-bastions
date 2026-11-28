@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
+import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
@@ -39,6 +40,8 @@ export type RoomsDeps = TurnDeps &
     /** Opens a room's presets for a GM. */
     readonly openPresets?: (regionUuid: string) => unknown;
   };
+
+const T = `${MODULE_ID}.bastion.rooms`;
 
 type Localize = (
   key: string,
@@ -81,6 +84,21 @@ function visitFields(
   return { ...days, spell: away ? "away" : "ask" };
 }
 
+/**
+ * A Guildhall's guild, and whether this user may choose it: the GM at any
+ * time, the owner while unset.
+ */
+function guildFields(
+  facility: FacilityItem,
+  character: ActorDocument,
+  deps: RoomsDeps,
+): Pick<RoomCard, "guild" | "guildPick"> {
+  if (facility.system.type.subtype !== GUILDHALL) return {};
+  const guild = readGuild(flag(facility, FLAG.guild));
+  const guildPick = deps.isGM() || (!guild && deps.canManage(character));
+  return { ...(guild ? { guild } : {}), ...(guildPick ? { guildPick } : {}) };
+}
+
 function readCards(
   character: ActorDocument,
   deps: RoomsDeps,
@@ -112,6 +130,7 @@ function readCards(
       regions: deps.boundRegions(facility.uuid),
       storage: containerOf(character, facility, deps) !== undefined,
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
+      ...guildFields(facility, character, deps),
     };
   });
 }
@@ -145,6 +164,37 @@ function openStorage(
   containerOf(character, facility, deps)?.sheet?.render(true);
 }
 
+/**
+ * The guild picked on a Guildhall's card, saved on the facility: by the
+ * GM at once, by the owner once confirmed and only while unset.
+ */
+async function chooseGuild(
+  panel: Element,
+  character: ActorDocument,
+  roomId: string,
+  app: Redraws,
+  deps: RoomsDeps,
+): Promise<void> {
+  const facility = character.items.get(roomId);
+  if (!isFacility(facility)) return;
+  const select = panel.querySelector<HTMLSelectElement>(
+    `select[data-ib-guild-of="${facility.id}"]`,
+  );
+  const guild = readGuild(select?.value);
+  if (!guild) return;
+  if (!deps.isGM()) {
+    if (readGuild(flag(facility, FLAG.guild))) return;
+    const l: Localize = (key, data) => deps.port.localize(key, data);
+    const text = l(`${T}.guildConfirm`, {
+      guild: l(`${MODULE_ID}.guild.name.${guild}`),
+      room: facility.name,
+    });
+    if (!(await deps.confirm(l(`${T}.guildTitle`), text))) return;
+  }
+  await facility.setFlag(MODULE_ID, FLAG.guild, guild);
+  await app.render();
+}
+
 /** One click handler for the room cards' buttons. */
 function wireCards(
   panel: Element,
@@ -154,7 +204,7 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell]",
+      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
@@ -162,6 +212,10 @@ function wireCards(
     else if (data.ibRoomPresets) deps.openPresets?.(data.ibRoomPresets);
     else if (data.ibRoomSpell)
       askForSpell(character, data.ibRoomSpell, app, deps).catch(deps.onError);
+    else if (data.ibRoomGuild)
+      chooseGuild(panel, character, data.ibRoomGuild, app, deps).catch(
+        deps.onError,
+      );
   });
 }
 

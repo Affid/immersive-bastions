@@ -52,15 +52,25 @@ async function setup(isGM = false, canManage = true) {
   return { world, character, facility, bastion, deps, use, openPresets };
 }
 
-/** A panel whose click handler the test calls with a button. */
-function panel() {
+/**
+ * A panel whose click handler the test calls with a button; its query
+ * finds a guild select showing `guild`, if given.
+ */
+function panel(guild?: string) {
   const handlers: ((event: object) => void)[] = [];
+  const selects: string[] = [];
   return {
     handlers,
+    selects,
     addEventListener: (event: string, fn: (event: object) => void) => {
       if (event === "click") handlers.push(fn);
     },
-    querySelector: () => null,
+    querySelector: (selector: string) => {
+      if (guild === undefined || !selector.includes("data-ib-guild-of"))
+        return null;
+      selects.push(selector);
+      return { value: guild };
+    },
     click(dataset: Record<string, string>) {
       const button = { dataset, disabled: false };
       for (const fn of handlers) fn({ target: { closest: () => button } });
@@ -250,6 +260,150 @@ describe("roomsPart", () => {
 
     // Assert
     expect(deps.browseItem).toHaveBeenCalledTimes(1);
+    expect(deps.onError).not.toHaveBeenCalled();
+  });
+});
+
+const HALL = "guildRoom0000001";
+
+/** A Guildhall, its guild set when given. */
+async function guildhall(character: FakeActor, guild?: string) {
+  const hall = character.addItem({
+    _id: HALL,
+    name: "Hall",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "guildhall" },
+      progress: { value: 0, max: null, order: "", paid: false },
+      craft: { item: null, quantity: 1 },
+      disabled: false,
+    },
+  });
+  if (guild) await hall.setFlag("immersive-bastions", "guild", guild);
+  return hall;
+}
+
+describe("the Guildhall's guild on its card", () => {
+  it("lets the owner pick while unset, the GM at any time, nobody else", async () => {
+    // Arrange
+    const owner = await setup();
+    const gm = await setup(true);
+    const other = await setup(false, false);
+    for (const ctx of [owner, gm, other]) await guildhall(ctx.character);
+    const ownerSet = await setup();
+    const gmSet = await setup(true);
+    await guildhall(ownerSet.character, "brewers");
+    await guildhall(gmSet.character, "brewers");
+
+    // Act
+    const html = [owner, gm, other, ownerSet, gmSet].map((ctx) =>
+      roomsPart.html(ctx.character, ctx.deps, l),
+    );
+
+    // Assert
+    expect(html[0]).toContain(`data-ib-guild-of="${HALL}"`);
+    expect(html[1]).toContain(`data-ib-guild-of="${HALL}"`);
+    expect(html[2]).not.toContain("data-ib-guild-of");
+    expect(html[3]).not.toContain("data-ib-guild-of");
+    expect(html[3]).toContain("guild.name.brewers");
+    expect(html[4]).toContain(`data-ib-room-guild="${HALL}"`);
+    expect(html[4]).toContain('<option value="brewers" selected>');
+  });
+
+  it("offers no guild on other rooms", async () => {
+    const { character, deps } = await setup(true);
+
+    expect(roomsPart.html(character, deps, l)).not.toContain("<select");
+  });
+
+  it("saves the owner's pick on the facility once confirmed", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    const hall = await guildhall(character);
+    const p = panel("bakers");
+    const app = { render: vi.fn() };
+    roomsPart.wire(p as unknown as Element, app, character, deps);
+
+    // Act
+    p.click({ ibRoomGuild: HALL });
+    await flush();
+
+    // Assert
+    expect(p.selects).toEqual([`select[data-ib-guild-of="${HALL}"]`]);
+    expect(deps.confirm).toHaveBeenCalledWith(
+      `${R}.guildTitle`,
+      `${R}.guildConfirm {"guild":"immersive-bastions.guild.name.bakers","room":"Hall"}`,
+    );
+    expect(hall.getFlag("immersive-bastions", "guild")).toBe("bakers");
+    expect(app.render).toHaveBeenCalled();
+  });
+
+  it("keeps the guild when the owner says no", async () => {
+    const { character, deps } = await setup();
+    const hall = await guildhall(character);
+    vi.mocked(deps.confirm).mockResolvedValueOnce(false);
+    const p = panel("bakers");
+    roomsPart.wire(
+      p as unknown as Element,
+      { render: vi.fn() },
+      character,
+      deps,
+    );
+
+    p.click({ ibRoomGuild: HALL });
+    await flush();
+
+    expect(hall.getFlag("immersive-bastions", "guild")).toBeUndefined();
+  });
+
+  it("lets the GM change a guild without asking, but not the owner", async () => {
+    // Arrange
+    const gm = await setup(true);
+    const owner = await setup();
+    const gmHall = await guildhall(gm.character, "brewers");
+    const ownerHall = await guildhall(owner.character, "brewers");
+    const gmPanel = panel("thieves");
+    const ownerPanel = panel("thieves");
+    roomsPart.wire(
+      gmPanel as unknown as Element,
+      { render: vi.fn() },
+      gm.character,
+      gm.deps,
+    );
+    roomsPart.wire(
+      ownerPanel as unknown as Element,
+      { render: vi.fn() },
+      owner.character,
+      owner.deps,
+    );
+
+    // Act
+    gmPanel.click({ ibRoomGuild: HALL });
+    ownerPanel.click({ ibRoomGuild: HALL });
+    await flush();
+
+    // Assert
+    expect(gmHall.getFlag("immersive-bastions", "guild")).toBe("thieves");
+    expect(gm.deps.confirm).not.toHaveBeenCalled();
+    expect(ownerHall.getFlag("immersive-bastions", "guild")).toBe("brewers");
+  });
+
+  it("writes nothing for a guild it doesn't know or a room that is gone", async () => {
+    const { character, deps } = await setup(true);
+    const hall = await guildhall(character);
+    const p = panel("pirates");
+    roomsPart.wire(
+      p as unknown as Element,
+      { render: vi.fn() },
+      character,
+      deps,
+    );
+
+    p.click({ ibRoomGuild: HALL });
+    p.click({ ibRoomGuild: "gone" });
+    await flush();
+
+    expect(hall.getFlag("immersive-bastions", "guild")).toBeUndefined();
     expect(deps.onError).not.toHaveBeenCalled();
   });
 });

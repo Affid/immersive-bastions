@@ -27,9 +27,11 @@ import {
   correctRoom,
   priceByRules,
   recruitPrice,
+  rolledDays,
   typedCosts,
   type PriceDeps,
   type Priced,
+  type RecruitPrice,
 } from "./record-price.ts";
 import {
   isFacility,
@@ -167,7 +169,7 @@ async function clearRoom(facility: FacilityItem): Promise<void> {
 
 async function priceOf(
   issued: Issued,
-  gp: number | undefined,
+  recruit: RecruitPrice,
   deps: RecordDeps,
 ): Promise<Priced> {
   const typed = typedCosts(issued.message);
@@ -180,9 +182,10 @@ async function priceOf(
     };
   const choices = {
     buyBaseItem: issued.payload.buyBaseItem,
-    ...(gp === undefined ? {} : { recruitGp: gp }),
+    ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
   };
-  return priceByRules(issued.room, choices, typed.gold, deps);
+  const priced = await priceByRules(issued.room, choices, typed.gold, deps);
+  return rolledDays(recruit.choice, priced, deps.port);
 }
 
 function decide(
@@ -324,7 +327,7 @@ async function recordIssue(
     await clearRoom(facility);
     return refused("bad-recruit");
   }
-  const priced = await priceOf(issued, recruit.gp, deps);
+  const priced = await priceOf(issued, recruit, deps);
   const corrected = await correctRoom(facility, room, priced.corrections);
   const decision = decide(issued, priced, deps);
   const entryId = await writeRecord(

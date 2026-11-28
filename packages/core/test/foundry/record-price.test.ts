@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RoomOrder } from "../../src/domain/room-order.ts";
 import {
   capsRefuse,
   recruitPrice,
+  rolledDays,
   typedCosts,
   type PriceDeps,
+  type Priced,
 } from "../../src/foundry/record-price.ts";
 import {
   DEFAULT_SETTINGS,
@@ -117,6 +119,82 @@ describe("recruitPrice", () => {
     await expect(
       recruitPrice(real, room(), world.port),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("recruitPrice for a Guildhall", () => {
+  it("takes the guild from the facility's guild flag, free", async () => {
+    const { facility, real, world } = setup("guildhall");
+    await facility.setFlag(M, "guild", "brewers");
+    await facility.setFlag(M, "recruit", { kind: "guild", guild: "thieves" });
+    await expect(recruitPrice(real, room(), world.port)).resolves.toEqual({
+      choice: { kind: "guild", guild: "brewers" },
+    });
+  });
+
+  it("refuses without a guild it can read", async () => {
+    const { facility, real, world } = setup("guildhall");
+    await expect(
+      recruitPrice(real, room(), world.port),
+    ).resolves.toBeUndefined();
+    await facility.setFlag(M, "guild", "pirates");
+    await expect(
+      recruitPrice(real, room(), world.port),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("rolledDays", () => {
+  const priced: Priced = {
+    costGp: 0,
+    days: 7,
+    corrections: {},
+    unpriced: false,
+  };
+
+  it.each(["adventurers", "thieves"] as const)(
+    "rolls the %s guild's days once and sets them exactly",
+    async (guild) => {
+      // Arrange
+      const { world } = setup("guildhall");
+      const roll = vi.spyOn(world.port, "roll");
+      world.rolls.push([3]);
+
+      // Act
+      const result = await rolledDays(
+        { kind: "guild", guild },
+        priced,
+        world.port,
+      );
+
+      // Assert
+      expect(roll).toHaveBeenCalledExactlyOnceWith("1d6 + 1");
+      expect(result).toEqual({ ...priced, days: 3, corrections: { days: 3 } });
+    },
+  );
+
+  it("keeps the other guilds', other recruits' and other orders' days", async () => {
+    const { world } = setup("guildhall");
+    const roll = vi.spyOn(world.port, "roll");
+
+    for (const choice of [
+      { kind: "guild", guild: "bakers" } as const,
+      { kind: "lieutenant" } as const,
+      null,
+    ])
+      await expect(rolledDays(choice, priced, world.port)).resolves.toBe(
+        priced,
+      );
+    expect(roll).not.toHaveBeenCalled();
+  });
+
+  it("keeps the days when the roll makes no sense", async () => {
+    const { world } = setup("guildhall");
+    vi.spyOn(world.port, "roll").mockResolvedValueOnce({ total: 0, dice: [] });
+
+    await expect(
+      rolledDays({ kind: "guild", guild: "thieves" }, priced, world.port),
+    ).resolves.toBe(priced);
   });
 });
 

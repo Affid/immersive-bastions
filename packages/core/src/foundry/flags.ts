@@ -59,6 +59,8 @@ export const FLAG = {
   status: "status",
   /** On a Menagerie or War Room: what its recruit order brings in. */
   recruit: "recruit",
+  /** On a Guildhall: its guild, one of `GUILDS`; owners write it. */
+  guild: "guild",
   /** On a War Room: its army, `{ actorId, guards, horses }`. */
   army: "army",
   /** On a bastion actor: the hirelings left for neglect. */

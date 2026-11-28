@@ -35,6 +35,7 @@ export function cardData(
   room: string,
   lines: readonly string[],
   deps: CircleDeps,
+  kind = "circle",
 ): object {
   const body = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   return {
@@ -42,7 +43,7 @@ export function cardData(
     whisper: [...deps.recipients(character)],
     content: `<div class="immersive-bastions-card">${body}</div>`,
     flags: {
-      [MODULE_ID]: { [FLAG.card]: "circle", actorUuid: character.uuid },
+      [MODULE_ID]: { [FLAG.card]: kind, actorUuid: character.uuid },
     },
   };
 }
