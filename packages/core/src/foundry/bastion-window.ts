@@ -18,7 +18,7 @@ import type { Redraws } from "./turn-panel.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Bastion window (docs/PLAN-ROOM-PRESETS.md 5), one per character, for
+ * The Bastion window (docs/PLAN.md 8.9), one per character, for
  * its owners and the GM: a tab per part, every panel drawn, built in code
  * like the other windows and redrawn at most once a second. It keeps the
  * open tab and the scroll across redraws, puts the focus on the open tab

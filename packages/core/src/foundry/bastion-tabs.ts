@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The Bastion window's tabs (docs/PLAN-ROOM-PRESETS.md 5), marked up for
+ * The Bastion window's tabs (docs/PLAN.md 8.9), marked up for
  * screen readers and keyboards, which Foundry's own tab template isn't:
  * buttons with `role="tab"` in a `role="tablist"`, `aria-selected` and
  * `aria-controls`, the active tab the only one in the Tab order, and the

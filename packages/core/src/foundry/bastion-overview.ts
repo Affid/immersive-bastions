@@ -13,7 +13,7 @@ import type { TurnDeps } from "./turn-engine.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
 
 /**
- * The Bastion window's Overview tab (docs/PLAN-ROOM-PRESETS.md 5): the
+ * The Bastion window's Overview tab (docs/PLAN.md 8.9): the
  * turn panel, the purse with Deposit, and what needs attention. The first
  * two used to sit on dnd5e's Bastion tab.
  */

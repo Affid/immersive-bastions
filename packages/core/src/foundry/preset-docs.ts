@@ -19,7 +19,7 @@ import { FLAG } from "./flags.ts";
 
 /**
  * Scenes, regions and placeables as room presets read them
- * (docs/PLAN-ROOM-PRESETS.md 4): tagged placeables and their looks, and
+ * (docs/PLAN.md 8.8): tagged placeables and their looks, and
  * what lies in a room. Everything works on documents, so placeables on
  * other levels or on scenes not being viewed count too.
  */

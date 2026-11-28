@@ -74,7 +74,7 @@ export function facilityRoomState(
   });
 }
 
-/** The facility's preset state (docs/PLAN-ROOM-PRESETS.md 4.1). */
+/** The facility's preset state (docs/PLAN.md 8.8). */
 export function facilityPresetState(
   facility: FacilityItem,
   port: FoundryPort,

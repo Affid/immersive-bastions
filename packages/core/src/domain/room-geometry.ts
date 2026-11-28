@@ -1,6 +1,6 @@
 /**
  * Where a placeable sits, to tell whether it is in a room
- * (docs/PLAN-ROOM-PRESETS.md 2): one test point per type, read from the
+ * (docs/PLAN.md 4.8): one test point per type, read from the
  * document's data, and whether it shares a level with the room. Foundry's
  * region does the inside test itself.
  */

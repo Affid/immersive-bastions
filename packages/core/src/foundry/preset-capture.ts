@@ -22,7 +22,7 @@ import {
 import type { FoundryPort } from "./port.ts";
 
 /**
- * The GM's side of room presets (docs/PLAN-ROOM-PRESETS.md 4.3): capture a
+ * The GM's side of room presets (docs/PLAN.md 8.8): capture a
  * state from the room as it is, clear it, forget placeables that are gone.
  * Every write goes through one `modifyBatch` call with `isUndo: true`, so
  * the GM's Ctrl+Z doesn't take the tags or presets back.

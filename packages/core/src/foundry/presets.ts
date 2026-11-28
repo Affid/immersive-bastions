@@ -7,7 +7,7 @@ import { installPresetWatch, type PresetWatch } from "./preset-watch.ts";
 import type { FoundryPort } from "./port.ts";
 
 /**
- * Room presets put together (docs/PLAN-ROOM-PRESETS.md 4): the tag guard
+ * Room presets put together (docs/PLAN.md 8.8): the tag guard
  * on every client, and the active GM's watch that shows each room's
  * preset.
  */

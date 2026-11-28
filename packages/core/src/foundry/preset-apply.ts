@@ -20,7 +20,7 @@ import type { FoundryPort } from "./port.ts";
 import { facilityOfRegion, facilityPresetState } from "./rooms.ts";
 
 /**
- * Showing room presets (docs/PLAN-ROOM-PRESETS.md 4.4): each linked room
+ * Showing room presets (docs/PLAN.md 8.8): each linked room
  * takes the preset of its state, by the fallbacks, on every scene. Each
  * scene's changes go in one `modifyBatch` call with `isUndo: true`,
  * together with its regions' `presetApplied`, so a failed batch leaves

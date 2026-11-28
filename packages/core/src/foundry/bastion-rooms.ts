@@ -20,7 +20,7 @@ import {
 } from "./types.ts";
 
 /**
- * The Bastion window's Rooms tab (docs/PLAN-ROOM-PRESETS.md 5): a card per
+ * The Bastion window's Rooms tab (docs/PLAN.md 8.9): a card per
  * room, then the week plan, moved off dnd5e's Bastion tab. Orders go
  * through dnd5e's own use of the facility's activity, as on the sheet.
  */

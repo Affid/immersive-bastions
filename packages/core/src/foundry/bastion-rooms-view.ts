@@ -4,7 +4,7 @@ import { escapeHtml } from "./html.ts";
 import { statusMark } from "./map-overlay.ts";
 
 /**
- * The Rooms tab's cards (docs/PLAN-ROOM-PRESETS.md 5), built in code: each
+ * The Rooms tab's cards (docs/PLAN.md 8.9), built in code: each
  * room's state in words with its symbol, a progress bar, what the next
  * turn does, its staff, and buttons for its storage, its orders and, for
  * the GM, its presets on each scene. Every name is escaped.

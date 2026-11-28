@@ -5,7 +5,7 @@ import { PLACEABLE_TYPES } from "../domain/room-geometry.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The room presets window's content (docs/PLAN-ROOM-PRESETS.md 4.6),
+ * The room presets window's content (docs/PLAN.md 8.8),
  * built in code: the room, its state now and the state shown, then a row
  * per state with Capture, Show, Clear and, when placeables are gone,
  * Forget missing. Every name is escaped; every button names its state for

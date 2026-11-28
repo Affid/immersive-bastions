@@ -2,7 +2,7 @@ import type { PlaceableType } from "./room-geometry.ts";
 
 /**
  * What a preset records of each placeable: its visibility and a few looks
- * (docs/PLAN-ROOM-PRESETS.md 4.2, decision 3), shaped like the document's
+ * (docs/PLAN.md 7.3), shaped like the document's
  * own data so an update can write it back. Every value is checked by kind
  * and size, whether read from a document or from a stored preset.
  */

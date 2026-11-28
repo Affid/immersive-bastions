@@ -3,8 +3,8 @@ import { isPresetState, type PresetState } from "./preset-state.ts";
 import { PLACEABLE_TYPES, type PlaceableType } from "./room-geometry.ts";
 
 /**
- * A room's presets, kept on its scene region (docs/PLAN-ROOM-PRESETS.md
- * 4.2): by state, the look of each captured placeable, found by its tag.
+ * A room's presets, kept on its scene region (docs/PLAN.md
+ * 7.3): by state, the look of each captured placeable, found by its tag.
  * A preset's entries are stored as a list, because Foundry replaces arrays
  * on update but merges objects, so a new capture replaces the old one.
  * Only GMs write them, but they are read with limits, and anything

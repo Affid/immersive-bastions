@@ -11,7 +11,7 @@ import type { ApplicationBase } from "./console-window.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * Opens the Bastion windows (docs/PLAN-ROOM-PRESETS.md 5) for a
+ * Opens the Bastion windows (docs/PLAN.md 8.9) for a
  * character's owners and the GM, from dnd5e's Bastion tab, the Turn
  * Console and the api, and keeps them current.
  */

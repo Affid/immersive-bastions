@@ -9,7 +9,7 @@ import {
 } from "./presets-window.ts";
 
 /**
- * Opens the room presets windows (docs/PLAN-ROOM-PRESETS.md 4.6) for GMs,
+ * Opens the room presets windows (docs/PLAN.md 8.8) for GMs,
  * from the region's field, the api and the Bastion window, and keeps them
  * current as rooms and placeables change.
  */

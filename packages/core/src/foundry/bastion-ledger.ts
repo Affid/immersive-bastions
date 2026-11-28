@@ -10,7 +10,7 @@ import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Bastion window's Ledger tab (docs/PLAN-ROOM-PRESETS.md 5): open
+ * The Bastion window's Ledger tab (docs/PLAN.md 8.9): open
  * entries first, with Pay and Forfeit for owners and the GM and Waive and
  * Disband for the GM, then the last 50 settled entries, newest first.
  * Every button is a request to the GM's client, which checks it again.

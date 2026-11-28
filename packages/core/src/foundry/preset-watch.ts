@@ -3,7 +3,7 @@ import type { HookBus } from "./completions.ts";
 import { FLAG } from "./flags.ts";
 
 /**
- * When rooms take their presets (docs/PLAN-ROOM-PRESETS.md 4.4): on the
+ * When rooms take their presets (docs/PLAN.md 8.8): on the
  * active GM's client, while the setting is on, after anything that can
  * change a room's state. A burst of changes runs once, 250 ms after the
  * first; runs start at most once a second, whatever a player changes; a

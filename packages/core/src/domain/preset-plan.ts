@@ -3,8 +3,8 @@ import { MAX_ENTRIES, type Preset, type PresetEntry } from "./presets.ts";
 import type { PlaceableType } from "./room-geometry.ts";
 
 /**
- * Capturing a room and showing a preset again (docs/PLAN-ROOM-PRESETS.md
- * 4.3 to 4.5), as pure data: what a capture records, and which placeables
+ * Capturing a room and showing a preset again (docs/PLAN.md
+ * 8.8 to 4.5), as pure data: what a capture records, and which placeables
  * to update so the room takes a preset's look.
  */
 

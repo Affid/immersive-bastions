@@ -1,7 +1,7 @@
 /**
  * Which look a room on the map takes: its preset state, and the states it
- * falls back to when the GM captured none for it (docs/PLAN-ROOM-PRESETS.md
- * 4.1). Finer than the map label's status: a working room names its order.
+ * falls back to when the GM captured none for it (docs/PLAN.md
+ * 8.8). Finer than the map label's status: a working room names its order.
  */
 
 /** Orders a working room names; any other running order is plain working. */

@@ -10,7 +10,7 @@ import { docsOf, tagOf, type PresetScene } from "./preset-docs.ts";
 
 /**
  * Keeps presets' tags one per placeable on a scene
- * (docs/PLAN-ROOM-PRESETS.md 4.5). Paste and the sidebar's Duplicate copy
+ * (docs/PLAN.md 8.8). Paste and the sidebar's Duplicate copy
  * flags, so a new placeable whose tag its scene already has loses it.
  * Undoing a delete brings the tag back, the original being gone. Runs on
  * the creating client, before the document is saved.

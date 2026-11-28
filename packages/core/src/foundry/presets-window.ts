@@ -27,7 +27,7 @@ import { facilityOfRegion, facilityPresetState } from "./rooms.ts";
 import { throttle } from "./throttle.ts";
 
 /**
- * The GM's room presets window (docs/PLAN-ROOM-PRESETS.md 4.6), one per
+ * The GM's room presets window (docs/PLAN.md 8.8), one per
  * room: capture, show, clear and forget missing for each state. Built in
  * code, like the roster, and redrawn at most once a second.
  */
