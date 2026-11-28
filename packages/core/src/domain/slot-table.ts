@@ -35,6 +35,9 @@ const MAX_BY_KIND: Readonly<Record<SlotKind, number>> = {
 /** Subtype keys as dnd5e writes them: `warRoom`, `pub`. */
 const SUBTYPE = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 
+/** Whether a table can store this facility subtype key. */
+export const isSlotSubtype = (key: string): boolean => SUBTYPE.test(key);
+
 const cell = (hirelings: number | null, defenders: number | null): SlotCell =>
   Object.freeze({ hirelings, defenders });
 
@@ -89,7 +92,7 @@ export function readSlotTable(raw: unknown): SlotTable | undefined {
   if (!isRecord(raw)) return undefined;
   const rows = Object.entries(raw)
     .flatMap(([key, value]) =>
-      SUBTYPE.test(key) && isRecord(value) ? [[key, value] as const] : [],
+      isSlotSubtype(key) && isRecord(value) ? [[key, value] as const] : [],
     )
     .slice(0, MAX_SLOT_TABLE_ROWS)
     .map(([key, value]) => [key, readRow(value)] as const);

@@ -19,6 +19,7 @@ import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
+import { liveSlotTable } from "./foundry/slot-table-live.ts";
 import {
   bastionWindowDeps,
   characterQueue,
@@ -97,6 +98,12 @@ function createUi(env: StartEnv) {
     bastionUi.open(uuid, tab);
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
+  const openSlotTable = liveSlotTable(
+    env,
+    failed,
+    async () =>
+      (await import("./foundry/slot-table-window.ts")).createSlotTableWindow,
+  );
   const turnConsole = createTurnConsole(
     consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster, (uuid) => {
       bastionUi.open(uuid);
@@ -110,6 +117,7 @@ function createUi(env: StartEnv) {
     openPresets,
     bastionUi,
     openBastion,
+    openSlotTable,
   };
 }
 
@@ -160,6 +168,7 @@ Hooks.once("init", () => {
       openRoster: ui.openRoster,
       openPresets: ui.openPresets,
       openBastion: ui.openBastion,
+      openSlotTable: ui.openSlotTable,
     })),
     onReady: () => {
       ready(env, ui, gm);

@@ -59,6 +59,11 @@
       "autoStaff": {
         "name": "Hire staff automatically",
         "hint": "Special facilities get hireling actors up to their slots, named and owned like the character, and a Barrack's recruit order adds up to four defenders."
+      },
+      "slotTableMenu": {
+        "name": "Slots when a facility is enlarged",
+        "label": "Slot table",
+        "hint": "dnd5e changes only a facility's size when it is enlarged. The slot table gives the hireling and defender slots it then gets; slots never go down, and an empty cell keeps the room's count."
       }
     },
     "bastion": {
@@ -330,6 +335,40 @@
       "skipped": "Captured {count} placeable(s) for {state}; {skipped} more were left out, as a capture holds at most 200.",
       "notSaved": "The capture of {state} wasn't saved: Foundry refused the change.",
       "failed": "The room presets couldn't be changed; the browser console has the details."
+    },
+    "slotTable": {
+      "title": "Slot table",
+      "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the room's count.",
+      "facility": "Facility",
+      "heads": {
+        "roomy": {
+          "hirelings": "Roomy hirelings",
+          "defenders": "Roomy defenders"
+        },
+        "vast": {
+          "hirelings": "Vast hirelings",
+          "defenders": "Vast defenders"
+        }
+      },
+      "sizes": {
+        "roomy": "Roomy",
+        "vast": "Vast"
+      },
+      "kinds": {
+        "hirelings": "hirelings",
+        "defenders": "defenders"
+      },
+      "cell": "{facility}, {size}, {kind}",
+      "invalid": "Slot counts must be whole numbers: hirelings 0 to 12, defenders 0 to 25.",
+      "save": "Save",
+      "reset": "Reset to the rules",
+      "cancel": "Cancel",
+      "saved": "Slot table saved.",
+      "failed": "The slot table couldn't be saved (the error is in the console).",
+      "confirm": {
+        "title": "Reset the slot table?",
+        "text": "The table goes back to the rules' numbers, and your own numbers are lost. Rooms keep the slots they have now."
+      }
     },
     "staff": {
       "hirelingName": "{name} ({facility})",

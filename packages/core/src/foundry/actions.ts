@@ -35,6 +35,8 @@ export interface BastionActions {
    * ("overview", "rooms", "staff", "ledger") if one is named.
    */
   open(characterUuid: string, tab?: string): boolean;
+  /** GM only: opens the slot table; false when it can't open. */
+  slotTable(): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
@@ -47,6 +49,8 @@ export interface ActionDeps extends TurnDeps {
   readonly openPresets?: (regionUuid: string) => boolean;
   /** Opens a character's Bastion window for its owner or a GM. */
   readonly openBastion?: (characterUuid: string, tab?: string) => boolean;
+  /** Opens the slot table for a GM. */
+  readonly openSlotTable?: () => boolean;
 }
 
 function characterFrom(
@@ -90,5 +94,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
     presets: (uuid: string) => deps().openPresets?.(uuid) ?? false,
     open: (uuid: string, tab?: string) =>
       deps().openBastion?.(uuid, tab) ?? false,
+    slotTable: () => deps().openSlotTable?.() ?? false,
   });
 }

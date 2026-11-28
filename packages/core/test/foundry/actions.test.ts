@@ -135,6 +135,7 @@ describe("console", () => {
     expect(actions.roster("Actor.any")).toBe(false);
     expect(actions.presets("Scene.s.Region.r")).toBe(false);
     expect(actions.open("Actor.any")).toBe(false);
+    expect(actions.slotTable()).toBe(false);
   });
 
   it("opens a character's roster and a room's presets through their openers", () => {
@@ -168,5 +169,37 @@ describe("console", () => {
     expect(openPresets).toHaveBeenCalledWith("Scene.s.Region.r");
     expect(actions.open("Actor.hero", "staff")).toBe(true);
     expect(openBastion).toHaveBeenCalledWith("Actor.hero", "staff");
+  });
+
+  it("opens the slot table through its opener, which answers for a GM only", () => {
+    // Arrange
+    const world = fakeWorld();
+    const gm = { value: true };
+    const openSlotTable = vi.fn(() => gm.value);
+    const actions = createActions(() => ({
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      rollEvent: vi.fn(() => Promise.resolve()),
+      askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+      isGM: () => gm.value,
+      isOwner: () => true,
+      gm: memoryGmState(),
+      serial: createSerializer(),
+      canManage: () => true,
+      canUserManage: () => true,
+      recipients: () => [],
+      openSlotTable,
+    }));
+
+    // Act
+    const forGm = actions.slotTable();
+    gm.value = false;
+    const forPlayer = actions.slotTable();
+
+    // Assert
+    expect(forGm).toBe(true);
+    expect(forPlayer).toBe(false);
+    expect(openSlotTable).toHaveBeenCalledTimes(2);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_DEFENDER_SLOTS,
   MAX_HIRELING_SLOTS,
+  isSlotSubtype,
   MAX_SLOT_TABLE_ROWS,
   parseSlotField,
   readSlotTable,
@@ -333,5 +334,21 @@ describe("slotTableFromCells", () => {
       ),
     );
     expect(slotTableFromCells(cells)).toEqual(RULES_SLOT_TABLE);
+  });
+});
+
+describe("isSlotSubtype", () => {
+  it("accepts subtype keys as dnd5e writes them", () => {
+    expect(isSlotSubtype("pub")).toBe(true);
+    expect(isSlotSubtype("warRoom")).toBe(true);
+    expect(isSlotSubtype("my-room_2")).toBe(true);
+  });
+
+  it("refuses keys a table can't store", () => {
+    expect(isSlotSubtype("")).toBe(false);
+    expect(isSlotSubtype("__proto__")).toBe(false);
+    expect(isSlotSubtype("2pub")).toBe(false);
+    expect(isSlotSubtype("pub.vast")).toBe(false);
+    expect(isSlotSubtype("a".repeat(65))).toBe(false);
   });
 });
