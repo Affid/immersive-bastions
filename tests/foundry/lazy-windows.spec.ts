@@ -1,0 +1,141 @@
+// Windows that load on demand, end to end: a page loads no window chunk
+// until a window opens, a player never loads the GM's windows, a chunk is
+// fetched once, and a chunk that fails to load is reported and tried again
+// on the next open. Everything a test creates is named "E2E Lazy" and
+// deleted afterwards.
+import { expect, test, type Page } from "@playwright/test";
+import { joinWorld, type Visitor } from "./world.ts";
+
+const M = "immersive-bastions";
+const CONSOLE = `#${M}-console`;
+/** A window's chunk: `<name>-<hash>.js` next to the module's entry. */
+const CHUNK =
+  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window)-[\w-]{8}\.js$/;
+const CONSOLE_CHUNK = `**/modules/${M}/console-window-*.js`;
+
+interface Ctx {
+  heroId: string;
+  heroUuid: string;
+}
+
+let gm: Visitor;
+let player: Visitor;
+let ctx: Ctx;
+
+async function evaluate<T>(
+  page: Page,
+  script: string,
+  arg: unknown = null,
+): Promise<T> {
+  // The script is a function body run in the page, where Foundry's
+  // globals are in scope; `arg` is its argument, passed as JSON.
+  return page.evaluate<T>(
+    `(async (arg) => { ${script} })(${JSON.stringify(arg)})`,
+  );
+}
+
+const CLEAN = `
+  for (const a of foundry.applications.instances.values()) if (a.id === "${M}-console") await a.close();
+  for (const a of game.actors.filter((a) => a.name.startsWith("E2E Lazy"))) await a.delete();
+`;
+
+/** The windows' chunks a page fetches from now on, by name, in order. */
+function recordChunks(page: Page): string[] {
+  const names: string[] = [];
+  page.on("request", (request) => {
+    const name = CHUNK.exec(new URL(request.url()).pathname)?.[1];
+    if (name) names.push(name);
+  });
+  return names;
+}
+
+/** Loads the page again, recording the chunks it fetches from the start. */
+async function reloadRecording(page: Page): Promise<string[]> {
+  const names = recordChunks(page);
+  await page.reload();
+  await page.waitForFunction(
+    () => (globalThis as { game?: { ready?: boolean } }).game?.ready === true,
+  );
+  return names;
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  gm = await joinWorld(browser, "Gamemaster");
+  ctx = await evaluate<Ctx>(
+    gm.page,
+    `${CLEAN}
+    const playerId = game.users.getName("Player1").id;
+    const hero = await Actor.create({ name: "E2E Lazy Hero", type: "character",
+      ownership: { default: 0, [playerId]: 3 } });
+    return { heroId: hero.id, heroUuid: hero.uuid };`,
+  );
+  player = await joinWorld(browser, "Player1");
+});
+
+test.afterAll(async () => {
+  await evaluate(gm.page, CLEAN);
+  await player.close();
+  await gm.close();
+});
+
+test("a player's page loads no chunk until the Bastion window opens, and never a GM window", async () => {
+  // Arrange
+  const chunks = await reloadRecording(player.page);
+  const startup = [...chunks];
+
+  // Act
+  const opened = await evaluate<{ bastion: boolean; console: boolean }>(
+    player.page,
+    `const api = game.modules.get("${M}").api.bastion;
+    return { bastion: api.open(arg.heroUuid), console: api.console() };`,
+    ctx,
+  );
+
+  // Assert
+  expect(startup).toEqual([]);
+  expect(opened).toEqual({ bastion: true, console: false });
+  await expect(
+    player.page.locator(`#${M}-bastion-${ctx.heroId}`),
+  ).toBeVisible();
+  expect(chunks).toEqual(["bastion-window-chunk"]);
+  expect(player.errors).toEqual([]);
+});
+
+test("a chunk that fails to load is reported, the next open works, and a chunk is fetched once", async () => {
+  // Arrange: the console's chunk can't be fetched, once.
+  const chunks = await reloadRecording(gm.page);
+  await gm.page.route(CONSOLE_CHUNK, (route) => route.abort());
+  const before = gm.errors.length;
+
+  // Act: the first open fails.
+  const first = await evaluate<boolean>(
+    gm.page,
+    `return game.modules.get("${M}").api.bastion.console();`,
+  );
+
+  // Assert: refused nowhere, reported to the GM, logged.
+  expect(first).toBe(true);
+  await expect(
+    gm.page.locator("#notifications .notification.error", {
+      hasText: "This window couldn't load. Reload the page and try again.",
+    }),
+  ).toBeVisible();
+  await expect(gm.page.locator(CONSOLE)).toHaveCount(0);
+  expect(gm.errors.slice(before).join("\n")).toContain("Immersive Bastions |");
+
+  // Act: the chunk is back; the next open loads it, and later opens reuse it.
+  await gm.page.unroute(CONSOLE_CHUNK);
+  await evaluate(gm.page, `game.modules.get("${M}").api.bastion.console();`);
+  await expect(gm.page.locator(CONSOLE)).toBeVisible();
+  await evaluate(
+    gm.page,
+    `for (const a of foundry.applications.instances.values()) if (a.id === "${M}-console") await a.close();
+    game.modules.get("${M}").api.bastion.console();`,
+  );
+  await expect(gm.page.locator(CONSOLE)).toBeVisible();
+
+  // Assert: two fetches of the console's chunk, the failed one and one more.
+  expect(chunks.filter((name) => name === "console-window")).toHaveLength(2);
+});
