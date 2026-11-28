@@ -377,6 +377,8 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
 /** Windows the sheet can open, made before Foundry is ready. */
 export interface StartUi {
   readonly openRoster?: (characterUuid: string) => unknown;
+  /** Opens a room's presets for a GM. */
+  readonly openPresets?: (regionUuid: string) => unknown;
   /** Foundry's yes/no dialog. */
   readonly confirm?: PickDeps["confirm"];
   /** dnd5e's Compendium Browser in selection mode. */
@@ -488,6 +490,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
     port: env.port,
     isGM: env.isGM,
     onError: env.onError,
+    ...(ui.openPresets ? { openPresets: ui.openPresets } : {}),
   });
   installMapOverlay(env.hooks, {
     port: env.port,

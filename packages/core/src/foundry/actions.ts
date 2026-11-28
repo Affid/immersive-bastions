@@ -28,6 +28,8 @@ export interface BastionActions {
   console(): boolean;
   /** Owner or GM: opens the character's roster; false when it can't open. */
   roster(characterUuid: string): boolean;
+  /** GM only: opens a room's presets by its region; false when it can't open. */
+  presets(regionUuid: string): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
@@ -36,6 +38,8 @@ export interface ActionDeps extends TurnDeps {
   readonly openConsole?: () => boolean;
   /** Opens a character's roster for its owner or a GM. */
   readonly openRoster?: (characterUuid: string) => boolean;
+  /** Opens a room's presets for a GM. */
+  readonly openPresets?: (regionUuid: string) => boolean;
 }
 
 function characterFrom(
@@ -76,5 +80,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
     },
     console: () => deps().openConsole?.() ?? false,
     roster: (uuid: string) => deps().openRoster?.(uuid) ?? false,
+    presets: (uuid: string) => deps().openPresets?.(uuid) ?? false,
   });
 }

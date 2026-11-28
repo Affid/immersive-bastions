@@ -127,6 +127,20 @@ describe("the region binding field", () => {
     expect(html).toContain('value="Actor.a.Item.b" selected');
     expect(html).toContain("&lt;Hero&gt;: Forge");
   });
+
+  it("offers the room's presets once the region is a room", () => {
+    const options = [{ uuid: "Actor.a.Item.b", label: "Hero: Forge" }];
+
+    expect(
+      bindingFieldHtml(options, "Actor.a.Item.b", (k) => k, true),
+    ).toContain("data-ib-presets");
+    expect(bindingFieldHtml(options, "", (k) => k, true)).not.toContain(
+      "data-ib-presets",
+    );
+    expect(bindingFieldHtml(options, "Actor.a.Item.b", (k) => k)).not.toContain(
+      "data-ib-presets",
+    );
+  });
 });
 
 describe("the map overlay", () => {

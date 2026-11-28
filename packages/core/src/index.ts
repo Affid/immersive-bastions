@@ -13,8 +13,10 @@ import {
   liveStartEnv,
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
+import { presetEnv } from "./foundry/presets.ts";
+import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { createRosterUi } from "./foundry/roster-ui.ts";
-import { registerSettings } from "./foundry/settings.ts";
+import { readSettings, registerSettings } from "./foundry/settings.ts";
 import {
   characterQueue,
   consoleEnv,
@@ -29,7 +31,21 @@ import {
 import { installModule } from "./install.ts";
 import { logError } from "./log.ts";
 
-/** The windows: the run, the roster and the Turn Console. */
+/** The GM's room presets windows. */
+function createPresetsWindowUi(env: StartEnv) {
+  return createPresetsUi({
+    hooks: env.hooks,
+    applicationBase: liveConsoleUi().applicationBase,
+    isGM: env.isGM,
+    deps: {
+      env: presetEnv(env.port, env.presetSource, logError),
+      automatic: () => readSettings(env.settings).applyPresets,
+      confirm: liveConfirm,
+    },
+  });
+}
+
+/** The windows: the run, the roster, the presets and the Turn Console. */
 function createUi(env: StartEnv) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
@@ -43,7 +59,9 @@ function createUi(env: StartEnv) {
   const turnConsole = createConsole(
     consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
   );
-  return { rosterUi, openRoster, turnConsole };
+  const presetsUi = createPresetsWindowUi(env);
+  const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
+  return { rosterUi, openRoster, turnConsole, presetsUi, openPresets };
 }
 
 Hooks.once("init", () => {
@@ -52,7 +70,8 @@ Hooks.once("init", () => {
   const gm = liveGmChannel(logError);
   const env = liveStartEnv(logError, gm.ask);
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
-  const { rosterUi, openRoster, turnConsole } = createUi(env);
+  const { rosterUi, openRoster, turnConsole, presetsUi, openPresets } =
+    createUi(env);
   startEarly(env);
   installModule({
     game,
@@ -64,17 +83,20 @@ Hooks.once("init", () => {
       isOwner: env.isOwner,
       openConsole: () => turnConsole.open(),
       openRoster,
+      openPresets,
     })),
     onReady: () => {
       try {
         startModule(env, {
           openRoster,
+          openPresets,
           confirm: liveConfirm,
           browseActor: liveBrowseActor,
           ask: liveAsk,
         });
         turnConsole.install();
         rosterUi.install();
+        presetsUi.install();
       } finally {
         // Requests that waited for the start run now, or fail on their own.
         gm.markStarted();

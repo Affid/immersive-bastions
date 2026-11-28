@@ -27,11 +27,23 @@ export function facilityOptions(port: FoundryPort): readonly FacilityOption[] {
     );
 }
 
+/** The button that opens the room's presets, once the region is a room. */
+function presetsButton(
+  current: string,
+  withPresets: boolean,
+  localize: (key: string) => string,
+): string {
+  if (!withPresets || !current) return "";
+  const label = escapeHtml(localize(`${MODULE_ID}.presets.open`));
+  return `<button type="button" data-ib-presets><i class="fa-solid fa-swatchbook" inert></i> ${label}</button>`;
+}
+
 /** The field added to a region's configuration. */
 export function bindingFieldHtml(
   options: readonly FacilityOption[],
   current: string,
   localize: (key: string) => string,
+  withPresets = false,
 ): string {
   const none = `<option value="">${escapeHtml(localize(`${T}.none`))}</option>`;
   const items = options
@@ -43,7 +55,7 @@ export function bindingFieldHtml(
   return [
     `<div class="form-group immersive-bastions-room">`,
     `<label>${escapeHtml(localize(`${T}.label`))}</label>`,
-    `<div class="form-fields"><select data-ib-room>${none}${items}</select></div>`,
+    `<div class="form-fields"><select data-ib-room>${none}${items}</select>${presetsButton(current, withPresets, localize)}</div>`,
     `<p class="hint">${escapeHtml(localize(`${T}.hint`))}</p>`,
     `</div>`,
   ].join("");
@@ -53,6 +65,8 @@ export interface BindingDeps {
   readonly port: FoundryPort;
   readonly isGM: () => boolean;
   readonly onError: (error: unknown) => void;
+  /** Opens a room's presets; absent when the window isn't available. */
+  readonly openPresets?: (regionUuid: string) => unknown;
 }
 
 /** Saves the choice at once, so it doesn't depend on the form's submit. */
@@ -77,8 +91,12 @@ export function installRegionBinding(hooks: HookBus, deps: BindingDeps): void {
           facilityOptions(deps.port),
           typeof current === "string" ? current : "",
           (k) => deps.port.localize(k),
+          deps.openPresets !== undefined,
         ),
       );
+      tab
+        .querySelector("[data-ib-presets]")
+        ?.addEventListener("click", () => deps.openPresets?.(region.uuid));
       tab
         .querySelector<HTMLSelectElement>("[data-ib-room]")
         ?.addEventListener("change", (event) => {

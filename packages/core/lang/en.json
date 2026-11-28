@@ -214,6 +214,65 @@
         "unbuilt": "not built yet"
       }
     },
+    "presets": {
+      "title": "Room presets: {room}",
+      "open": "Presets",
+      "intro": "Arrange the room on the map the way it should look in a state, then press Capture. A capture takes the tiles, lights, sounds, doors and drawings inside the room on its levels, plus anything selected on the canvas. When the room's state changes, it takes that state's look; a state without a capture takes the next one along: a working order falls back to Working, then Idle.",
+      "where": "{room} ({owner}), on {scene}",
+      "now": "Now: {state}.",
+      "nowUnknown": "The room's facility is gone.",
+      "showing": "Showing: {state}.",
+      "showingNone": "Showing: no preset yet.",
+      "manual": "Rooms don't change on their own: \"Apply room presets automatically\" is off.",
+      "dropped": "{count} stored entries couldn't be read and were left out.",
+      "current": "Show the current state",
+      "nothingToShow": "No capture fits the room's current state yet.",
+      "notCaptured": "Not captured",
+      "empty": "Nothing captured",
+      "missing": "{count} missing",
+      "duplicates": "{count} on more than one placeable",
+      "types": {
+        "Tile": "tiles: {count}",
+        "AmbientLight": "lights: {count}",
+        "AmbientSound": "sounds: {count}",
+        "Wall": "doors: {count}",
+        "Drawing": "drawings: {count}"
+      },
+      "states": {
+        "label": "Room states",
+        "idle": "Idle",
+        "working": "Working",
+        "workingOrder": "Working ({order})",
+        "awaiting": "Waiting for payment",
+        "locked": "Finished work waiting for payment",
+        "disabled": "Out of use",
+        "unstaffed": "No hirelings",
+        "building": "Being built",
+        "unbuilt": "Not built"
+      },
+      "capture": {
+        "name": "Capture",
+        "label": "Capture {state}"
+      },
+      "show": {
+        "name": "Show",
+        "label": "Show {state}"
+      },
+      "clear": {
+        "name": "Clear",
+        "label": "Clear {state}"
+      },
+      "forget": {
+        "name": "Forget missing",
+        "label": "Forget the missing placeables of {state}"
+      },
+      "captured": "Captured {count} placeable(s) for {state}.",
+      "confirm": {
+        "title": "Room presets",
+        "replace": "Replace the capture of {state} with the room as it is now?",
+        "clear": "Clear the capture of {state}?"
+      }
+    },
     "staff": {
       "hirelingName": "{name} ({facility})",
       "defenderName": "Bastion Defender ({name})"

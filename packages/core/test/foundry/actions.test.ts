@@ -133,12 +133,14 @@ describe("console", () => {
 
     expect(actions.console()).toBe(false);
     expect(actions.roster("Actor.any")).toBe(false);
+    expect(actions.presets("Scene.s.Region.r")).toBe(false);
   });
 
-  it("opens a character's roster through its opener", () => {
+  it("opens a character's roster and a room's presets through their openers", () => {
     // Arrange
     const world = fakeWorld();
     const openRoster = vi.fn(() => true);
+    const openPresets = vi.fn(() => true);
     const actions = createActions(() => ({
       port: world.port,
       settings: () => DEFAULT_SETTINGS,
@@ -153,10 +155,13 @@ describe("console", () => {
       canUserManage: () => true,
       recipients: () => [],
       openRoster,
+      openPresets,
     }));
 
     // Act and assert
     expect(actions.roster("Actor.hero")).toBe(true);
     expect(openRoster).toHaveBeenCalledWith("Actor.hero");
+    expect(actions.presets("Scene.s.Region.r")).toBe(true);
+    expect(openPresets).toHaveBeenCalledWith("Scene.s.Region.r");
   });
 });
