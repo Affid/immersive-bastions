@@ -1,0 +1,59 @@
+import { isBastionTab } from "./bastion-tabs.ts";
+import {
+  createBastionWindows,
+  type BastionWindowBase,
+  type BastionWindows,
+  type TabPart,
+} from "./bastion-window.ts";
+import type { HookBus } from "./completions.ts";
+import { REFRESH_HOOKS } from "./console.ts";
+import type { ApplicationBase } from "./console-window.ts";
+import type { ActorDocument } from "./types.ts";
+
+/**
+ * Opens the Bastion windows (docs/PLAN-ROOM-PRESETS.md 5) for a
+ * character's owners and the GM, from dnd5e's Bastion tab, the Turn
+ * Console and the api, and keeps them current.
+ */
+
+export interface BastionUiDeps extends BastionWindowBase {
+  readonly canManage: (character: ActorDocument) => boolean;
+}
+
+export interface BastionUiEnv<D extends BastionUiDeps> {
+  readonly hooks: HookBus;
+  /** Foundry's window class, once Foundry has loaded it. */
+  readonly applicationBase: () => ApplicationBase | undefined;
+  readonly deps: D;
+  readonly parts: readonly TabPart<D>[];
+}
+
+export interface BastionUi {
+  /** Opens the character's window, on a tab if one is named; false if refused. */
+  open(characterUuid: string, tab?: string): boolean;
+  /** Redraws open windows as documents change; called once at `ready`. */
+  install(): void;
+}
+
+export function createBastionUi<D extends BastionUiDeps>(
+  env: BastionUiEnv<D>,
+): BastionUi {
+  let windows: BastionWindows | undefined;
+  return {
+    open: (uuid, tab) => {
+      const found = env.deps.port.fromUuidSync(uuid) as
+        { type?: unknown } | undefined;
+      const base = env.applicationBase();
+      if (found?.type !== "character" || !base) return false;
+      const character = found as ActorDocument;
+      if (!env.deps.canManage(character)) return false;
+      windows ??= createBastionWindows(base, env.deps, env.parts);
+      windows.open(character, isBastionTab(tab) ? tab : undefined);
+      return true;
+    },
+    install: () => {
+      for (const hook of REFRESH_HOOKS)
+        env.hooks.on(hook, () => windows?.refresh());
+    },
+  };
+}

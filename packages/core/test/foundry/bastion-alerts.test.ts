@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import type { BastionForecast } from "../../src/domain/forecast.ts";
+import { PRESENT } from "../../src/domain/turn-mode.ts";
+import { alertsHtml, alertsOf } from "../../src/foundry/bastion-alerts.ts";
+
+const T = "immersive-bastions.bastion.alerts";
+
+const calm: BastionForecast = {
+  mode: "orders",
+  presence: PRESENT,
+  maintains: false,
+  rollsEvent: false,
+  eventRolled: false,
+  idleTurns: 0,
+  neglect: "none",
+  abandoned: false,
+  unpaid: { count: 0, totalGp: 0 },
+  locked: 0,
+  undelivered: 0,
+  rooms: [],
+};
+
+describe("alertsOf", () => {
+  it("finds nothing in a calm bastion, or without a forecast", () => {
+    expect(alertsOf(calm)).toEqual([]);
+    expect(alertsOf(undefined)).toEqual([]);
+  });
+
+  it("names unpaid costs, locked rooms, deliveries and neglect", () => {
+    const alerts = alertsOf({
+      ...calm,
+      unpaid: { count: 2, totalGp: 150 },
+      locked: 1,
+      undelivered: 3,
+      neglect: "warn",
+      idleTurns: 4,
+    });
+
+    expect(alerts).toEqual([
+      { key: "unpaid", data: { count: "2", gold: "150" } },
+      { key: "locked", data: { count: "1" } },
+      { key: "undelivered", data: { count: "3" } },
+      { key: "neglect", data: { count: "4" } },
+    ]);
+  });
+
+  it("names an abandoned bastion rather than its neglect", () => {
+    expect(alertsOf({ ...calm, abandoned: true, neglect: "abandon" })).toEqual([
+      { key: "abandoned", data: {} },
+    ]);
+  });
+});
+
+describe("alertsHtml", () => {
+  const l = (key: string, data?: Readonly<Record<string, string>>) =>
+    data && Object.keys(data).length > 0
+      ? `${key}:${Object.values(data).join(",")}`
+      : key;
+
+  it("lists the alerts", () => {
+    const html = alertsHtml([{ key: "locked", data: { count: "1" } }], l);
+
+    expect(html).toContain(`${T}.title`);
+    expect(html).toContain(`<li>${T}.locked:1</li>`);
+  });
+
+  it("says when nothing needs attention", () => {
+    expect(alertsHtml([], l)).toContain(`${T}.none`);
+  });
+
+  it("escapes what it shows", () => {
+    expect(alertsHtml([{ key: "<b>", data: {} }], l)).toContain("&lt;b&gt;");
+  });
+});

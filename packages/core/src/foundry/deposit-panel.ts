@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
-import type { Coins, Denomination } from "../domain/money.ts";
+import { EMPTY_COINS, type Coins, type Denomination } from "../domain/money.ts";
 import { tellOutcome } from "./chat.ts";
+import { depositBlocked } from "./deposit.ts";
 import { DEPOSIT_ACTION } from "./gm-settle.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
@@ -96,4 +97,18 @@ export function wireDeposit(
         deps.onError(error);
       });
   });
+}
+
+/** The purse and the character's coins, and whether depositing is open. */
+export function depositState(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  deps: TurnDeps,
+): DepositPanelState {
+  return {
+    purse: { ...EMPTY_COINS, ...bastion.system.currency },
+    held: { ...EMPTY_COINS, ...character.system.currency },
+    canManage: deps.canManage(character),
+    blocked: depositBlocked(bastion, deps),
+  };
 }

@@ -1,0 +1,185 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ApplicationBase } from "../../src/foundry/console-window.ts";
+import {
+  createBastionWindows,
+  type TabPart,
+} from "../../src/foundry/bastion-window.ts";
+import type { ActorDocument } from "../../src/foundry/types.ts";
+import { characterWithFacility, fakeWorld } from "../fakes.ts";
+
+const T = "immersive-bastions.bastion";
+
+class FakeElement {
+  focused = 0;
+  readonly attributes = new Map<string, string>();
+  focus(): void {
+    this.focused += 1;
+  }
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+}
+
+class FakeContent {
+  innerHTML = "";
+  scrollTop = 0;
+  readonly style: Record<string, string> = {};
+  readonly panels = new Map<string, FakeElement>();
+  readonly activeTab = new FakeElement();
+  querySelector(selector: string): FakeElement | null {
+    if (selector.includes("aria-selected")) return this.activeTab;
+    const tab = /data-ib-panel="([a-z]+)"/.exec(selector)?.[1];
+    if (!tab || !this.innerHTML.includes(`data-ib-panel="${tab}"`)) return null;
+    const panel = this.panels.get(tab) ?? new FakeElement();
+    this.panels.set(tab, panel);
+    return panel;
+  }
+  querySelectorAll(): FakeElement[] {
+    return [];
+  }
+}
+
+class FakeApplication {
+  static instances: FakeApplication[] = [];
+  content = new FakeContent();
+  element: FakeElement & { style: Record<string, string> } = Object.assign(
+    new FakeElement(),
+    { style: {} },
+  );
+  renders = 0;
+  fronted = 0;
+  readonly options: { id?: string };
+  constructor(options: { id?: string } = {}) {
+    this.options = options;
+    FakeApplication.instances.push(this);
+  }
+  async render(): Promise<this> {
+    this.renders += 1;
+    const html = await this._renderHTML();
+    this._replaceHTML(html, this.content);
+    return this;
+  }
+  bringToFront(): void {
+    this.fronted += 1;
+  }
+  _renderHTML(): Promise<unknown> {
+    return Promise.resolve("");
+  }
+  _replaceHTML(_result: unknown, _content: FakeContent): void {
+    // Replaced by the window.
+  }
+  _onClose(): void {
+    // Replaced by the window.
+  }
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function setup() {
+  FakeApplication.instances = [];
+  const world = fakeWorld();
+  const { character } = characterWithFacility(world);
+  const wired: { tab: string; character: ActorDocument }[] = [];
+  const part = (tab: "overview" | "rooms"): TabPart<object> => ({
+    tab,
+    html: (c) => `<p>${tab} of ${c.name}</p>`,
+    wire: (_panel, _app, c) => {
+      wired.push({ tab, character: c });
+    },
+  });
+  const deps = { port: world.port, onError: vi.fn() };
+  const windows = createBastionWindows(
+    FakeApplication as unknown as ApplicationBase,
+    deps,
+    [part("overview"), part("rooms")],
+  );
+  return { world, character, windows, wired, deps };
+}
+
+const app = (): FakeApplication => {
+  const found = FakeApplication.instances[0];
+  if (!found) throw new Error("No window");
+  return found;
+};
+
+describe("createBastionWindows", () => {
+  it("opens one window per character, in front, on the Overview tab", async () => {
+    const { character, windows } = setup();
+
+    windows.open(character);
+    windows.open(character);
+    await flush();
+
+    expect(FakeApplication.instances).toHaveLength(1);
+    expect(app().fronted).toBe(2);
+    expect(app().content.innerHTML).toContain('role="tablist"');
+    expect(app().content.innerHTML).toMatch(
+      /data-ib-tab="overview" aria-selected="true"|aria-selected="true" tabindex="0" data-ib-tab="overview"/,
+    );
+    expect(app().content.innerHTML).toContain("<p>rooms of Hero</p>");
+  });
+
+  it("wires every tab's panel with the window and the character", async () => {
+    const { character, windows, wired } = setup();
+
+    windows.open(character);
+    await flush();
+
+    expect(wired.map((w) => w.tab)).toEqual(["overview", "rooms"]);
+    expect(wired[0]?.character).toBe(character);
+  });
+
+  it("opens on the asked tab, and moves an open window to it", async () => {
+    const { character, windows } = setup();
+
+    windows.open(character, "rooms");
+    await flush();
+    expect(app().content.innerHTML).toContain(
+      'aria-selected="true" tabindex="0" data-ib-tab="rooms"',
+    );
+
+    windows.open(character, "overview");
+    await flush();
+    expect(app().content.innerHTML).toContain(
+      'aria-selected="true" tabindex="0" data-ib-tab="overview"',
+    );
+  });
+
+  it("asks for the focus on the open tab when first drawn, names itself, and keeps its scroll", async () => {
+    // Arrange
+    const { character, windows } = setup();
+    windows.open(character);
+    await flush();
+    const first = app().content.innerHTML;
+    app().content.scrollTop = 120;
+
+    // Act
+    windows.refresh();
+    await flush();
+
+    // Assert: Foundry focuses `[autofocus]` when it first shows a window
+    expect(first).toContain('data-ib-tab="overview" autofocus');
+    expect(app().content.innerHTML).not.toContain("autofocus");
+    expect(app().element.attributes.get("aria-label")).toBe(
+      `${T}.title {"name":"Hero"}`,
+    );
+    expect(app().content.scrollTop).toBe(120);
+    expect(app().renders).toBe(2);
+  });
+
+  it("gives the focus back to what opened it when it closes", async () => {
+    // Arrange
+    const opener = new FakeElement();
+    vi.stubGlobal("document", { activeElement: opener });
+    const { character, windows } = setup();
+    windows.open(character);
+    await flush();
+
+    // Act
+    app()._onClose();
+
+    // Assert
+    expect(opener.focused).toBe(1);
+    vi.unstubAllGlobals();
+  });
+});

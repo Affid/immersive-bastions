@@ -62,8 +62,25 @@
       }
     },
     "bastion": {
-      "actorName": "{name}'s Bastion",
-      "generalStorage": "General storage"
+      "title": "Bastion: {name}",
+      "open": "Bastion",
+      "notReady": "This bastion isn't set up yet: a GM needs to be online once.",
+      "tabs": {
+        "label": "Bastion",
+        "overview": "Overview",
+        "rooms": "Rooms",
+        "staff": "Staff",
+        "ledger": "Ledger"
+      },
+      "alerts": {
+        "title": "Needs attention",
+        "none": "Nothing needs attention.",
+        "unpaid": "{count} cost(s) unpaid, {gold} gp in all.",
+        "locked": "{count} room(s) hold finished work until it's paid for.",
+        "undelivered": "{count} room(s) have results still being delivered.",
+        "neglect": "{count} turn(s) in a row without orders: the hirelings may leave.",
+        "abandoned": "The hirelings have abandoned this bastion."
+      }
     },
     "delivery": {
       "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"

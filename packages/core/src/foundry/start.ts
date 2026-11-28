@@ -379,6 +379,8 @@ export interface StartUi {
   readonly openRoster?: (characterUuid: string) => unknown;
   /** Opens a room's presets for a GM. */
   readonly openPresets?: (regionUuid: string) => unknown;
+  /** Opens a character's Bastion window. */
+  readonly openBastion?: (characterUuid: string) => unknown;
   /** Foundry's yes/no dialog. */
   readonly confirm?: PickDeps["confirm"];
   /** dnd5e's Compendium Browser in selection mode. */
@@ -485,6 +487,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
     canManage: payment.canManage,
     categoryOf,
     ...(ui.openRoster ? { openRoster: ui.openRoster } : {}),
+    ...(ui.openBastion ? { openBastion: ui.openBastion } : {}),
   });
   installRegionBinding(env.hooks, {
     port: env.port,

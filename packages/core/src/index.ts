@@ -13,6 +13,8 @@ import {
   liveStartEnv,
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
+import { overviewPart } from "./foundry/bastion-overview.ts";
+import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { createRosterUi } from "./foundry/roster-ui.ts";
@@ -45,6 +47,16 @@ function createPresetsWindowUi(env: StartEnv) {
   });
 }
 
+/** The Bastion windows, a tab per part. */
+function createBastionWindowUi(env: StartEnv) {
+  return createBastionUi({
+    hooks: env.hooks,
+    applicationBase: liveConsoleUi().applicationBase,
+    deps: turnDeps(env),
+    parts: [overviewPart],
+  });
+}
+
 /** The windows: the run, the roster, the presets and the Turn Console. */
 function createUi(env: StartEnv) {
   const live = liveRun();
@@ -61,7 +73,43 @@ function createUi(env: StartEnv) {
   );
   const presetsUi = createPresetsWindowUi(env);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
-  return { rosterUi, openRoster, turnConsole, presetsUi, openPresets };
+  const bastionUi = createBastionWindowUi(env);
+  const openBastion = (uuid: string, tab?: string): boolean =>
+    bastionUi.open(uuid, tab);
+  return {
+    rosterUi,
+    openRoster,
+    turnConsole,
+    presetsUi,
+    openPresets,
+    bastionUi,
+    openBastion,
+  };
+}
+
+/** At `ready`: the module starts, then its windows follow changes. */
+function ready(
+  env: StartEnv,
+  ui: ReturnType<typeof createUi>,
+  gm: ReturnType<typeof liveGmChannel>,
+): void {
+  try {
+    startModule(env, {
+      openRoster: ui.openRoster,
+      openPresets: ui.openPresets,
+      openBastion: ui.openBastion,
+      confirm: liveConfirm,
+      browseActor: liveBrowseActor,
+      ask: liveAsk,
+    });
+    ui.turnConsole.install();
+    ui.rosterUi.install();
+    ui.presetsUi.install();
+    ui.bastionUi.install();
+  } finally {
+    // Requests that waited for the start run now, or fail on their own.
+    gm.markStarted();
+  }
 }
 
 Hooks.once("init", () => {
@@ -70,8 +118,7 @@ Hooks.once("init", () => {
   const gm = liveGmChannel(logError);
   const env = liveStartEnv(logError, gm.ask);
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
-  const { rosterUi, openRoster, turnConsole, presetsUi, openPresets } =
-    createUi(env);
+  const ui = createUi(env);
   startEarly(env);
   installModule({
     game,
@@ -81,26 +128,13 @@ Hooks.once("init", () => {
       ...turnDeps(env),
       isGM: env.isGM,
       isOwner: env.isOwner,
-      openConsole: () => turnConsole.open(),
-      openRoster,
-      openPresets,
+      openConsole: () => ui.turnConsole.open(),
+      openRoster: ui.openRoster,
+      openPresets: ui.openPresets,
+      openBastion: ui.openBastion,
     })),
     onReady: () => {
-      try {
-        startModule(env, {
-          openRoster,
-          openPresets,
-          confirm: liveConfirm,
-          browseActor: liveBrowseActor,
-          ask: liveAsk,
-        });
-        turnConsole.install();
-        rosterUi.install();
-        presetsUi.install();
-      } finally {
-        // Requests that waited for the start run now, or fail on their own.
-        gm.markStarted();
-      }
+      ready(env, ui, gm);
     },
   });
 });

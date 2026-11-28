@@ -58,3 +58,48 @@
   flex: 0 0 auto;
   width: auto;
 }
+
+.immersive-bastions-bastion .ib-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border, #999);
+}
+
+.immersive-bastions-bastion .ib-tabs [role="tab"] {
+  flex: 0 0 auto;
+  width: auto;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+
+.immersive-bastions-bastion .ib-tabs [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(
+    --dnd5e-color-gold,
+    var(--color-border-highlight, #ff6400)
+  );
+  font-weight: bold;
+}
+
+.immersive-bastions-bastion .ib-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.immersive-bastions-bastion .ib-panel[hidden] {
+  display: none;
+}
+
+.immersive-bastions-window h3 {
+  margin: 0 0 0.25rem;
+  border: none;
+  font-size: var(--font-size-16, 1rem);
+}
+
+.immersive-bastions-bastion .immersive-bastions-turn .presence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}

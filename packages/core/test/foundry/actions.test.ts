@@ -134,6 +134,7 @@ describe("console", () => {
     expect(actions.console()).toBe(false);
     expect(actions.roster("Actor.any")).toBe(false);
     expect(actions.presets("Scene.s.Region.r")).toBe(false);
+    expect(actions.open("Actor.any")).toBe(false);
   });
 
   it("opens a character's roster and a room's presets through their openers", () => {
@@ -141,6 +142,7 @@ describe("console", () => {
     const world = fakeWorld();
     const openRoster = vi.fn(() => true);
     const openPresets = vi.fn(() => true);
+    const openBastion = vi.fn(() => true);
     const actions = createActions(() => ({
       port: world.port,
       settings: () => DEFAULT_SETTINGS,
@@ -156,6 +158,7 @@ describe("console", () => {
       recipients: () => [],
       openRoster,
       openPresets,
+      openBastion,
     }));
 
     // Act and assert
@@ -163,5 +166,7 @@ describe("console", () => {
     expect(openRoster).toHaveBeenCalledWith("Actor.hero");
     expect(actions.presets("Scene.s.Region.r")).toBe(true);
     expect(openPresets).toHaveBeenCalledWith("Scene.s.Region.r");
+    expect(actions.open("Actor.hero", "staff")).toBe(true);
+    expect(openBastion).toHaveBeenCalledWith("Actor.hero", "staff");
   });
 });

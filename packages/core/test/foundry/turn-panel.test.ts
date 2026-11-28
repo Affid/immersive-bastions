@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
-import { turnPanelHtml } from "../../src/foundry/sheet-controls.ts";
+import { turnPanelHtml } from "../../src/foundry/turn-panel.ts";
 
 const l = (key: string) => key.split(".").pop() ?? key;
 
