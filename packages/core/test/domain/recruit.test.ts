@@ -58,6 +58,24 @@ describe("readRecruitChoice", () => {
     ).toBeUndefined();
   });
 
+  it("reads a guild assignment", () => {
+    expect(readRecruitChoice({ kind: "guild", guild: "brewers" })).toEqual({
+      kind: "guild",
+      guild: "brewers",
+    });
+    expect(
+      readRecruitChoice({ kind: "guild", guild: "thieves", days: 99 }),
+    ).toEqual({ kind: "guild", guild: "thieves" });
+  });
+
+  it("refuses a guild assignment with no known guild", () => {
+    expect(readRecruitChoice({ kind: "guild" })).toBeUndefined();
+    expect(
+      readRecruitChoice({ kind: "guild", guild: "pirates" }),
+    ).toBeUndefined();
+    expect(readRecruitChoice({ kind: "guild", guild: 1 })).toBeUndefined();
+  });
+
   it("refuses anything else", () => {
     expect(readRecruitChoice(undefined)).toBeUndefined();
     expect(readRecruitChoice("lieutenant")).toBeUndefined();

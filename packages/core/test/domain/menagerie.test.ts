@@ -4,6 +4,7 @@ import {
   creaturePrice,
   crLabel,
   creatureSpace,
+  defendsInAttack,
   MENAGERIE_SPACE,
   spaceLeft,
   spaceUsed,
@@ -87,5 +88,45 @@ describe("checkCreature", () => {
     expect(
       checkCreature({ cr: 1, size: "lg" }, ["lg", "lg", "lg", "med"]),
     ).toBe("space");
+  });
+});
+
+describe("defendsInAttack", () => {
+  const owner = "Actor.character000001";
+  const resting = {
+    role: "creature",
+    ownerUuid: owner,
+    defends: false,
+  };
+
+  it("leaves out the owner's creature that doesn't defend", () => {
+    expect(defendsInAttack(resting, owner, "menagerie")).toBe(false);
+  });
+
+  it("counts a creature unless its flag is exactly false", () => {
+    for (const defends of [true, undefined, null, "false", 0])
+      expect(defendsInAttack({ ...resting, defends }, owner, "menagerie")).toBe(
+        true,
+      );
+  });
+
+  it("ignores the flag anywhere else or on anyone else", () => {
+    expect(defendsInAttack(resting, owner, "barrack")).toBe(true);
+    expect(
+      defendsInAttack({ ...resting, role: "defender" }, owner, "menagerie"),
+    ).toBe(true);
+    expect(
+      defendsInAttack({ ...resting, role: undefined }, owner, "menagerie"),
+    ).toBe(true);
+    expect(
+      defendsInAttack(
+        { ...resting, ownerUuid: "Actor.character000002" },
+        owner,
+        "menagerie",
+      ),
+    ).toBe(true);
+    expect(
+      defendsInAttack({ ...resting, ownerUuid: undefined }, owner, "menagerie"),
+    ).toBe(true);
   });
 });

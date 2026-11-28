@@ -102,7 +102,9 @@ export async function recruitPrice(
   if (subtype === MENAGERIE)
     return choice?.kind === "creature" ? creatureFrom(choice, port) : undefined;
   if (subtype === WAR_ROOM)
-    return choice && choice.kind !== "creature" ? { choice } : undefined;
+    return choice?.kind === "lieutenant" || choice?.kind === "soldiers"
+      ? { choice }
+      : undefined;
   return { choice: null };
 }
 

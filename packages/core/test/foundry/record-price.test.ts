@@ -72,6 +72,14 @@ describe("recruitPrice", () => {
     });
   });
 
+  it("refuses a War Room asked for a guild assignment", async () => {
+    const { facility, real, world } = setup("warRoom");
+    await facility.setFlag(M, "recruit", { kind: "guild", guild: "bakers" });
+    await expect(
+      recruitPrice(real, room(), world.port),
+    ).resolves.toBeUndefined();
+  });
+
   it("refuses a War Room asked for a creature, or nothing", async () => {
     const { facility, real, world } = setup("warRoom");
     await expect(

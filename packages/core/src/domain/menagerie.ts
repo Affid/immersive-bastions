@@ -77,3 +77,27 @@ export function checkCreature(
   if (space === undefined) return "size";
   return space > spaceLeft(housed) ? "space" : undefined;
 }
+
+export interface DefenderTraits {
+  readonly role: unknown;
+  readonly ownerUuid: unknown;
+  readonly defends: unknown;
+}
+
+/**
+ * Whether a defender counts in an attack: all do, except the character's
+ * own Menagerie creature whose owner chose that it doesn't defend. A
+ * `defends` flag on anyone else, or in another facility, changes nothing.
+ */
+export function defendsInAttack(
+  staff: DefenderTraits,
+  characterUuid: string,
+  subtype: string,
+): boolean {
+  return !(
+    subtype === MENAGERIE &&
+    staff.role === "creature" &&
+    staff.ownerUuid === characterUuid &&
+    staff.defends === false
+  );
+}

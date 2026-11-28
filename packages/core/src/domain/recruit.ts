@@ -1,8 +1,9 @@
 /**
- * What a Menagerie or War Room recruit order brings in, chosen when the
- * order is issued. It lives in a flag owners can write, so it is checked
- * on every read.
+ * What a Menagerie, War Room or Guildhall recruit order brings in, chosen
+ * when the order is issued. It lives in a flag owners can write, so it is
+ * checked on every read.
  */
+import { readGuild, type Guild } from "./guild.ts";
 import { CREATURE_SIZES, MAX_CREATURE_CR } from "./menagerie.ts";
 import { MAX_SOLDIERS } from "./war-room.ts";
 
@@ -19,7 +20,8 @@ export type RecruitChoice =
       readonly kind: "soldiers";
       readonly count: number;
       readonly mounted: boolean;
-    };
+    }
+  | { readonly kind: "guild"; readonly guild: Guild };
 
 /** Creatures come from a compendium, picked in dnd5e's browser. */
 const SOURCE =
@@ -49,6 +51,11 @@ function readSoldiers(raw: Raw): RecruitChoice | undefined {
   return { kind: "soldiers", count, mounted };
 }
 
+function readGuildChoice(raw: Raw): RecruitChoice | undefined {
+  const guild = readGuild(raw.guild);
+  return guild ? { kind: "guild", guild } : undefined;
+}
+
 export function readRecruitChoice(raw: unknown): RecruitChoice | undefined {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     return undefined;
@@ -60,6 +67,8 @@ export function readRecruitChoice(raw: unknown): RecruitChoice | undefined {
       return { kind: "lieutenant" };
     case "soldiers":
       return readSoldiers(record);
+    case "guild":
+      return readGuildChoice(record);
     default:
       return undefined;
   }
