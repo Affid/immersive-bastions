@@ -9,6 +9,7 @@ import {
   closeBastionTurn,
   installTurnEngine,
   maintain,
+  markOrdersTurn,
   setPresence,
   setWalled,
   sweepPendingEvents,
@@ -48,8 +49,6 @@ async function setup(
   return { world, character, facility, bastion, deps, call };
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 5));
-
 describe("maintain", () => {
   it("issues Maintain and rolls the event once on the GM's client", async () => {
     const { character, bastion, deps } = await setup();
@@ -70,16 +69,6 @@ describe("maintain", () => {
     await Promise.all([maintain(character, deps), maintain(character, deps)]);
 
     expect(deps.rollEvent).toHaveBeenCalledOnce();
-  });
-
-  it("leaves the roll to the active GM's client on a player's", async () => {
-    const { world, character, bastion, deps } = await setup();
-    world.gm = false;
-
-    await maintain(character, deps);
-
-    expect(deps.rollEvent).not.toHaveBeenCalled();
-    expect(bastion.getFlag(M, "eventPending")).toBe(true);
   });
 
   it("refuses someone who isn't the owner or a GM, and after orders", async () => {
@@ -224,55 +213,34 @@ describe("the order pipeline", () => {
 
     expect(call("dnd5e.preUseActivity", activityOf(facility))).toBe(false);
   });
+});
 
-  it("makes it an Orders turn once an order is issued", async () => {
-    const { facility, bastion, call } = await setup();
+describe("markOrdersTurn", () => {
+  it("makes an undecided turn an Orders turn", async () => {
+    const { bastion } = await setup();
 
-    call("dnd5e.postUseActivity", activityOf(facility));
-    await flush();
+    await markOrdersTurn(bastion);
 
     expect(bastion.getFlag(M, "turnRecord")).toMatchObject({ mode: "orders" });
   });
-});
 
-describe("events asked for on a player's client", () => {
-  const request = { flags: { [M]: { eventPending: true } } };
-
-  it("are rolled by the active GM's client for the owner's request", async () => {
-    const { character, bastion, deps, call } = await setup();
-    await bastion.setFlag(M, "eventPending", true);
-
-    call("updateActor", bastion, request, {}, "owner");
-    await flush();
-
-    expect(bastion.getFlag(M, "eventPending")).toBeUndefined();
-    expect(deps.rollEvent).toHaveBeenCalledWith(character);
-  });
-
-  it("are ignored when a stranger forged them", async () => {
-    const { bastion, deps, call } = await setup();
-    await bastion.setFlag(M, "eventPending", true);
-
-    call("updateActor", bastion, request, {}, "stranger");
-    await flush();
-
-    expect(deps.rollEvent).not.toHaveBeenCalled();
-  });
-
-  it("are ignored on an actor that isn't the character's bastion", async () => {
-    // Arrange: a forged pointer to the victim's character on another actor
-    const { world, character, deps, call } = await setup();
-    const forged = await world.port.createActor({
-      name: "Fake",
-      flags: { [M]: { ownerUuid: character.uuid, eventPending: true } },
+  it("leaves a Maintain turn as it is", async () => {
+    const { bastion } = await setup();
+    await bastion.setFlag(M, "turnRecord", {
+      mode: "maintain",
+      eventRolled: true,
+      idleTurns: 0,
     });
 
-    call("updateActor", forged, request, {}, "owner");
-    await flush();
+    await markOrdersTurn(bastion);
 
-    expect(deps.rollEvent).not.toHaveBeenCalled();
+    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
+      mode: "maintain",
+    });
   });
+});
 
+describe("events a player asked for before this version", () => {
   it("are picked up when the GM comes online", async () => {
     const { character, bastion, deps } = await setup();
     await bastion.setFlag(M, "eventPending", true);
@@ -281,14 +249,5 @@ describe("events asked for on a player's client", () => {
 
     expect(deps.rollEvent).toHaveBeenCalledOnce();
     expect(bastion.getFlag(M, "eventPending")).toBeUndefined();
-  });
-
-  it("ignore other updates of the bastion", async () => {
-    const { bastion, deps, call } = await setup();
-
-    call("updateActor", bastion, { name: "x" }, {}, "owner");
-    await flush();
-
-    expect(deps.rollEvent).not.toHaveBeenCalled();
   });
 });

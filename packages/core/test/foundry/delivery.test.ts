@@ -40,7 +40,8 @@ describe("the bastion actor", () => {
     // Assert
     expect(second).toBe(first);
     expect(first.type).toBe("group");
-    expect(first.ownership).toEqual(character.ownership);
+    // Owners see the bastion; only the GM's client changes it.
+    expect(first.ownership).toEqual({ default: 0, player1: 2 });
     expect(
       storageOf(world, character)?.getFlag("immersive-bastions", "ownerUuid"),
     ).toBe(character.uuid);
@@ -73,7 +74,7 @@ describe("the bastion actor", () => {
 
     // Assert
     const storage = requireStorage(world, character);
-    expect(storage.ownership).toEqual({ default: 0, player2: 3 });
+    expect(storage.ownership).toEqual({ default: 0, player2: 2 });
   });
 
   it("isn't found through a pointer to someone else's bastion", async () => {

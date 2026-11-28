@@ -154,7 +154,7 @@ export async function queueOrder(
   const activity = activitiesOf(facility)?.get(activityId);
   const base = activity?.metadata?.usage?.dialog;
   if (!queueable(activity) || !base) return "not-an-order";
-  if (isFull(roomOf(readPlan(bastion).plan, facility.id))) return "full";
+  if (isFull(roomOf(readPlan(character).plan, facility.id))) return "full";
   const raw = await askDialog(base, activity, deps.port);
   if (raw === undefined) return "cancelled";
   const config = cleanOrderConfig(raw);
@@ -177,7 +177,7 @@ export async function queueOrder(
         : addOrder(plan, facility.id, entry),
     deps,
   );
-  const saved = roomOf(readPlan(bastion).plan, facility.id).queue.some(
+  const saved = roomOf(readPlan(character).plan, facility.id).queue.some(
     (o) => o.id === entry.id,
   );
   return saved ? "queued" : "full";

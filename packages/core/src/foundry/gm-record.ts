@@ -13,6 +13,7 @@ import { flag, FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { roomOrderOf } from "./order-facts.ts";
+import { markOrdersTurn } from "./turn-engine.ts";
 import {
   availableCopper,
   ownCoinsAllowed,
@@ -338,6 +339,7 @@ async function recordIssue(
     recruit.choice,
     deps,
   );
+  await markOrdersTurn(issued.bastion);
   await markCard(issued.message, priced, entryId);
   const status = await settle(issued, decision, entryId, deps);
   tellGmUnpriced(issued, priced, deps);

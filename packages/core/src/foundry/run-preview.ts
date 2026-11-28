@@ -85,7 +85,7 @@ export function ownerPreview(
 ): OwnerPreview {
   const bastion = findBastionActor(character, deps.port);
   const turnDays = deps.port.turnDays();
-  const plan = bastion ? readPlan(bastion).plan : {};
+  const plan = readPlan(character).plan;
   const rooms: RoomPreviewInput[] = (
     character.items.filter(isFacility) as FacilityItem[]
   )

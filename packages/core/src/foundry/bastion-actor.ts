@@ -21,6 +21,25 @@ export function findBastionActor(
     : undefined;
 }
 
+/** Foundry's Observer level: sees everything, changes nothing. */
+const OBSERVER = 2;
+
+/**
+ * The bastion actor's ownership: the character's users, each at most an
+ * Observer. Only the GM's client changes the purse, storage and books
+ * (docs/PLAN.md 9); players ask it to.
+ */
+export function bastionOwnership(
+  character: ActorDocument,
+): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(character.ownership).map(([user, level]) => [
+      user,
+      Math.min(level, OBSERVER),
+    ]),
+  );
+}
+
 /** Creations under way, so two at once make one actor. */
 const creating = new Map<string, Promise<ActorDocument>>();
 
@@ -34,7 +53,7 @@ async function createBastionActor(
     }),
     type: "group",
     img: "systems/dnd5e/icons/svg/items/facility.svg",
-    ownership: { ...character.ownership },
+    ownership: bastionOwnership(character),
     ...(character.folder ? { folder: character.folder.id } : {}),
     flags: {
       [MODULE_ID]: {
@@ -64,8 +83,8 @@ export function ensureBastionActor(
 }
 
 /**
- * Gives the bastion actor the character's ownership, so a player who
- * gains or loses the character gains or loses its bastion too.
+ * Follows the character's ownership, as an Observer, so a player who
+ * gains or loses the character gains or loses sight of its bastion too.
  */
 export async function syncOwnership(
   character: ActorDocument,
@@ -78,7 +97,7 @@ export async function syncOwnership(
   );
   await bastion.update({
     ownership: {
-      ...character.ownership,
+      ...bastionOwnership(character),
       ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
     },
   });

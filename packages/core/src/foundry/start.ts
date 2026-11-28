@@ -13,7 +13,8 @@ import {
   type CategoryItem,
   type TableData,
 } from "./categories.ts";
-import { installChatCards, lockedCardData } from "./chat.ts";
+import { installChatCards, lockedCardData, tellOutcome } from "./chat.ts";
+import { installTake, takeAction, TAKE_ACTION } from "./storage-take.ts";
 import type { ConsoleEnv, ConsoleUi } from "./console.ts";
 import type { LiveRun, Runner, RunnerDeps } from "./run-control.ts";
 import { askWith } from "./run-window.ts";
@@ -44,6 +45,12 @@ import {
 import type { GmAnswer } from "./gm-request.ts";
 import type { CostLookups } from "./order-facts.ts";
 import { HOLD_ACTION } from "./hold-card.ts";
+import {
+  MAINTAIN_ACTION,
+  maintainAction,
+  PRESENCE_ACTION,
+  presenceAction,
+} from "./gm-turns.ts";
 import { auditBastion, holdAction, type AuditDeps } from "./order-audit.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
@@ -375,8 +382,16 @@ function auditDeps(env: StartEnv): AuditDeps {
 
 export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   const settle = { ...paymentDeps(env), userOwns: env.canUserManage };
+  const turnsAsGm = { ...turnDeps(env), userOwns: env.canUserManage };
   return {
     [HOLD_ACTION]: holdAction(auditDeps(env)),
+    [MAINTAIN_ACTION]: maintainAction(turnsAsGm),
+    [TAKE_ACTION]: takeAction({
+      port: env.port,
+      settings: () => readSettings(env.settings),
+      userOwns: env.canUserManage,
+    }),
+    [PRESENCE_ACTION]: presenceAction(turnsAsGm),
     [RECORD_ACTION]: recordAction({
       ...paymentDeps(env),
       lookups: env.costLookups,
@@ -389,6 +404,27 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   };
 }
 
+/** Orders and taking goods, which players' clients ask the GM's for. */
+function installRequests(
+  env: StartEnv,
+  payment: PaymentDeps,
+  categoryOf: (item: CategoryItem) => MagicCategory | undefined,
+): void {
+  installOrderHooks(env.hooks, {
+    ...payment,
+    categoryOf,
+    askGm: env.askGm,
+    gmOnline: env.gmOnline,
+  });
+  installTake(env.hooks, {
+    port: env.port,
+    isGM: env.isGM,
+    askGm: env.askGm,
+    tell: (answer, key) => tellOutcome(answer, key, env.port),
+    onError: env.onError,
+  });
+}
+
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
 export function startModule(env: StartEnv, ui: StartUi = {}): void {
   const payment = paymentDeps(env);
@@ -397,12 +433,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
   startedCategories = categoryOf;
   const completion = completionDeps(env, turns);
   installCompletions(env.bastion, env.hooks, completion);
-  installOrderHooks(env.hooks, {
-    ...payment,
-    categoryOf,
-    askGm: env.askGm,
-    gmOnline: env.gmOnline,
-  });
+  installRequests(env, payment, categoryOf);
   // After the order vetoes: a refused order never reaches the picker.
   if (ui.confirm && ui.browseActor)
     installRecruitPicker(env.hooks, {

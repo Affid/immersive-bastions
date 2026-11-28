@@ -146,9 +146,8 @@ async function attempt(
     : waitReason(owner.character, entry, deps);
   if (reason) return reason;
   if (!(await replay(facility, entry, deps))) return "refused";
-  const bastion = findBastionActor(owner.character, deps.port);
   const isOneOff =
-    bastion && readPlan(bastion).plan[facility.id]?.repeat?.id !== entry.id;
+    readPlan(owner.character).plan[facility.id]?.repeat?.id !== entry.id;
   if (isOneOff)
     await editPlan(
       owner.character,
@@ -180,10 +179,7 @@ async function issueRoom(
   let notes: readonly string[] = [];
   let allowWait = false;
   for (;;) {
-    const bastion = findBastionActor(owner.character, deps.port);
-    const entry = bastion
-      ? takeNext(readPlan(bastion).plan, facility.id)?.entry
-      : undefined;
+    const entry = takeNext(readPlan(owner.character).plan, facility.id)?.entry;
     if (!entry) return { issued: [], notes, stop: false };
     const result = await attempt(owner, facility, entry, allowWait, deps);
     if (result === "issued")

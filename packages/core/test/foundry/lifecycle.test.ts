@@ -69,8 +69,8 @@ describe("onFacilityDeleted", () => {
 
   it("forgets the room's week plan", async () => {
     // Arrange
-    const { world, character, facility, bastion } = await setup();
-    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    const { world, character, facility } = await setup();
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: [
         {
           id: "q1",
@@ -91,7 +91,7 @@ describe("onFacilityDeleted", () => {
     );
 
     // Assert
-    expect(bastion.getFlag(M, `weekPlan.${facility.id}`)).toBeUndefined();
+    expect(character.getFlag(M, `weekPlan.${facility.id}`)).toBeUndefined();
   });
 
   it("releases the hirelings the module hired for the room", async () => {

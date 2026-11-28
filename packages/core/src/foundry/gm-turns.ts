@@ -1,0 +1,103 @@
+import type { Presence } from "../domain/turn-mode.ts";
+import type { GmAction } from "./gm-handlers.ts";
+import { ownedBy } from "./gm-owned.ts";
+import { refused } from "./gm-request.ts";
+import {
+  maintain,
+  setPresence,
+  type MaintainOutcome,
+  type TurnDeps,
+} from "./turn-engine.ts";
+import type { ActorDocument } from "./types.ts";
+
+/**
+ * Maintain and presence on the GM's client: players are Observers of the
+ * bastion actor that keeps the turn record and presence, so they ask.
+ */
+export const MAINTAIN_ACTION = "maintain";
+export const PRESENCE_ACTION = "presence";
+
+export type TurnActionDeps = TurnDeps & {
+  readonly userOwns: (userId: string, actor: ActorDocument) => boolean;
+};
+
+const PRESENCE_KEYS = ["away", "canCommunicate", "outOfCommission"] as const;
+
+/** Only true or false for the keys presence has. */
+function readPatch(raw: unknown): Partial<Presence> | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const entries = Object.entries(raw);
+  const fine = entries.every(
+    ([key, value]) =>
+      (PRESENCE_KEYS as readonly string[]).includes(key) &&
+      typeof value === "boolean",
+  );
+  return fine ? Object.fromEntries(entries) : undefined;
+}
+
+export function maintainAction(deps: TurnActionDeps): GmAction {
+  return (raw, caller) => {
+    const owned = ownedBy(
+      (raw as { characterUuid?: unknown } | null)?.characterUuid,
+      caller,
+      deps,
+    );
+    if (!("character" in owned)) return owned;
+    return {
+      key: owned.bastion.id,
+      run: async () => ({
+        ok: true,
+        value: await maintain(owned.character, {
+          ...deps,
+          canManage: () => true,
+        }),
+      }),
+    };
+  };
+}
+
+export function presenceAction(deps: TurnActionDeps): GmAction {
+  return (raw, caller) => {
+    const record = raw as { characterUuid?: unknown; patch?: unknown } | null;
+    const patch = readPatch(record?.patch);
+    if (!patch) return refused("malformed");
+    const owned = ownedBy(record?.characterUuid, caller, deps);
+    if (!("character" in owned)) return owned;
+    return {
+      key: owned.bastion.id,
+      run: async () => ({
+        ok: true,
+        value: await setPresence(owned.character, patch, {
+          ...deps,
+          isGM: () => caller.isGM,
+          canManage: () => true,
+        }),
+      }),
+    };
+  };
+}
+
+/** Asks the GM's client to issue Maintain: its outcome, or a refusal code. */
+export async function askMaintain(
+  character: ActorDocument,
+  deps: Pick<TurnDeps, "askGm">,
+): Promise<MaintainOutcome | (string & {})> {
+  const answer = await deps.askGm(MAINTAIN_ACTION, {
+    characterUuid: character.uuid,
+  });
+  if (!answer.ok) return answer.code;
+  return typeof answer.value === "string" ? answer.value : "failed";
+}
+
+/** Asks the GM's client to change where the owner is; true when it did. */
+export async function askPresence(
+  character: ActorDocument,
+  patch: Partial<Presence>,
+  deps: Pick<TurnDeps, "askGm">,
+): Promise<boolean> {
+  const answer = await deps.askGm(PRESENCE_ACTION, {
+    characterUuid: character.uuid,
+    patch,
+  });
+  return answer.ok && answer.value === true;
+}

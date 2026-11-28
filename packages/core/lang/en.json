@@ -507,6 +507,13 @@
         "accepted": "Accepted. The order is on the ledger at the rules' price, waiting for payment if it costs anything.",
         "reset": "The order was cleared from the room."
       }
+    },
+    "take": {
+      "outcome": {
+        "taken": "Taken from the bastion's storage.",
+        "away": "The owner is away, so goods stay at the bastion. The GM can still move them.",
+        "container": "Containers stay in storage for now. Take what's inside, or ask the GM to move it."
+      }
     }
   }
 }

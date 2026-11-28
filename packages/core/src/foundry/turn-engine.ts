@@ -95,9 +95,8 @@ export function maintain(
     if (refusal && refusal !== "maintain") return refusal;
     const chosen = chooseMaintain(record);
     await bastion.setFlag(MODULE_ID, FLAG.turnRecord, chosen.record);
-    if (!chosen.rollEvent) return "maintained";
-    if (deps.port.isActiveGM()) await rollOnce(character, bastion, deps);
-    else await bastion.setFlag(MODULE_ID, FLAG.eventPending, true);
+    // Runs on the active GM's client (a request), which rolls at once.
+    if (chosen.rollEvent) await rollOnce(character, bastion, deps);
     return "maintained";
   });
 }
@@ -198,27 +197,6 @@ function orderOwner(activity: OrderActivity): ActorDocument | undefined {
   return isFacility(facility) ? (facility.parent ?? undefined) : undefined;
 }
 
-/**
- * A player's request for an event, checked from both sides on the
- * active GM's client: the bastion and the character point at each other,
- * and the requesting user may act for the character.
- */
-function requestedCharacter(
-  actor: ActorDocument,
-  userId: string,
-  deps: TurnDeps,
-): ActorDocument | undefined {
-  const ownerUuid = flag(actor, FLAG.owner);
-  const found =
-    typeof ownerUuid === "string"
-      ? deps.port.fromUuidSync(ownerUuid)
-      : undefined;
-  const character = found as ActorDocument | undefined;
-  if (character?.type !== "character") return undefined;
-  if (findBastionActor(character, deps.port)?.id !== actor.id) return undefined;
-  return deps.canUserManage(userId, character) ? character : undefined;
-}
-
 /** On the active GM's client at startup: events asked for while away. */
 export async function sweepPendingEvents(
   characters: readonly ActorDocument[],
@@ -232,45 +210,10 @@ export async function sweepPendingEvents(
   }
 }
 
-interface Changes {
-  flags?: Record<string, { eventPending?: unknown } | undefined>;
-}
-
-function listenForRequests(hooks: HookBus, deps: TurnDeps): void {
-  const inFlight = new Set<string>();
-  hooks.on(
-    "updateActor",
-    (
-      actor: ActorDocument,
-      changes: Changes,
-      _options: unknown,
-      userId: string,
-    ) => {
-      if (
-        !deps.port.isActiveGM() ||
-        changes.flags?.[MODULE_ID]?.eventPending !== true
-      )
-        return;
-      if (inFlight.has(actor.id)) return;
-      inFlight.add(actor.id);
-      const character = requestedCharacter(actor, userId, deps);
-      actor
-        .unsetFlag(MODULE_ID, FLAG.eventPending)
-        .then(() =>
-          character
-            ? deps.serial(actor.id, () => rollOnce(character, actor, deps))
-            : undefined,
-        )
-        .catch(deps.onError)
-        .finally(() => inFlight.delete(actor.id));
-    },
-  );
-}
-
 /**
  * Orders are refused on a Maintain turn and while the owner can't reach
- * the bastion; an issued order makes it an Orders turn. Events asked for
- * on a player's client are rolled by the active GM's.
+ * the bastion (a courtesy on the player's client; the GM's client checks
+ * what it records).
  */
 export function installTurnEngine(hooks: HookBus, deps: TurnDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: OrderActivity) => {
@@ -280,21 +223,14 @@ export function installTurnEngine(hooks: HookBus, deps: TurnDeps): void {
     deps.port.notify("warn", deps.port.localize(`${T}.refused.${refusal}`));
     return false;
   });
+}
 
-  hooks.on("dnd5e.postUseActivity", (activity: OrderActivity) => {
-    const character = orderOwner(activity);
-    const bastion = character
-      ? findBastionActor(character, deps.port)
-      : undefined;
-    if (!bastion) return;
-    deps
-      .serial(bastion.id, async () => {
-        const record = readTurnRecord(bastion);
-        if (record.mode === "undecided")
-          await bastion.setFlag(MODULE_ID, FLAG.turnRecord, afterOrder(record));
-      })
-      .catch(deps.onError);
-  });
-
-  listenForRequests(hooks, deps);
+/**
+ * An issued order makes an undecided turn an Orders turn. Called on the
+ * GM's client, which records the order (players can't write the record).
+ */
+export async function markOrdersTurn(bastion: ActorDocument): Promise<void> {
+  const record = readTurnRecord(bastion);
+  if (record.mode === "undecided")
+    await bastion.setFlag(MODULE_ID, FLAG.turnRecord, afterOrder(record));
 }

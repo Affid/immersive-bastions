@@ -16,7 +16,12 @@ async function setup(gm = true) {
     settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
     onError: vi.fn(),
     rollEvent: vi.fn(() => Promise.resolve("all-is-well")),
-    askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+    // The GM's client, answering as its actions would.
+    askGm: (action: string) =>
+      Promise.resolve({
+        ok: true as const,
+        value: action === "maintain" ? "maintained" : true,
+      }),
     isGM: () => gm,
     isOwner: () => true,
     gm: memoryGmState(),

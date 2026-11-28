@@ -183,8 +183,8 @@ describe("a run", () => {
 
   it("stops when the GM stops at an order, keeping the weeks played", async () => {
     // Arrange: nothing to pay with, and a costly order queued
-    const { runner, ui, request, bastion, facility } = await setup();
-    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    const { runner, ui, request, character, facility } = await setup();
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: [
         {
           id: "q1",

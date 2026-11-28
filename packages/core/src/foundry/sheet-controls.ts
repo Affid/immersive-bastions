@@ -17,13 +17,9 @@ import { escapeHtml } from "./html.ts";
 import { planPanelHtml, wirePlan, type PlanPanelState } from "./plan-panel.ts";
 import { queueableActivities } from "./queue-order.ts";
 import { placeRosterButton } from "./roster-button.ts";
-import {
-  maintain,
-  presenceOf,
-  setPresence,
-  setWalled,
-  type TurnDeps,
-} from "./turn-engine.ts";
+import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
+import { askMaintain, askPresence } from "./gm-turns.ts";
+import { isTransportRefusal, refusalText } from "./gm-refusal.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { readPlan } from "./week-plan-store.ts";
 
@@ -95,11 +91,13 @@ function wirePanel(
   );
   button?.addEventListener("click", () => {
     button.disabled = true;
-    maintain(character, deps)
+    askMaintain(character, deps)
       .then((outcome) => {
         deps.port.notify(
           "info",
-          deps.port.localize(`${MODULE_ID}.turns.maintain.${outcome}`),
+          isTransportRefusal(outcome)
+            ? refusalText(outcome, deps.port)
+            : deps.port.localize(`${MODULE_ID}.turns.maintain.${outcome}`),
         );
         app.render();
       })
@@ -111,7 +109,7 @@ function wirePanel(
     const key = PRESENCE_KEYS.find((k) => k === input.dataset.ibPresence);
     if (!key) continue;
     input.addEventListener("change", () => {
-      setPresence(character, { [key]: input.checked }, deps)
+      askPresence(character, { [key]: input.checked }, deps)
         .then(() => app.render())
         .catch(deps.onError);
     });
@@ -155,7 +153,7 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
         depositPanelHtml(depositState(character, bastion, deps), l),
       );
       wireDeposit(panel, app, character, deps);
-      addPlan(tab, app, character, bastion, deps);
+      addPlan(tab, app, character, deps);
       const { openRoster } = deps;
       if (openRoster)
         placeRosterButton(tab, l(`${MODULE_ID}.roster.open`), () => {
@@ -170,11 +168,10 @@ function addPlan(
   tab: Element,
   app: SheetApp,
   character: ActorDocument,
-  bastion: ActorDocument,
   deps: SheetDeps,
 ): void {
   tab.querySelector(".immersive-bastions-plan")?.remove();
-  const html = planPanelHtml(planState(character, bastion, deps), (k, d) =>
+  const html = planPanelHtml(planState(character, deps), (k, d) =>
     deps.port.localize(k, d),
   );
   if (!html) return;
@@ -185,12 +182,8 @@ function addPlan(
   if (section) wirePlan(section, app, character, deps);
 }
 
-function planState(
-  character: ActorDocument,
-  bastion: ActorDocument,
-  deps: SheetDeps,
-): PlanPanelState {
-  const { plan, dropped } = readPlan(bastion);
+function planState(character: ActorDocument, deps: SheetDeps): PlanPanelState {
+  const { plan, dropped } = readPlan(character);
   const rooms = (character.items.filter(isFacility) as FacilityItem[]).flatMap(
     (facility) => {
       const orders = queueableActivities(facility);

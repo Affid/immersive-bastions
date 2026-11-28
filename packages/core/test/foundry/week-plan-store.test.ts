@@ -38,7 +38,7 @@ async function setup(canManage = true) {
 describe("the week plan store", () => {
   it("saves a room's plan on the bastion actor, the repeat as a list", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
 
     // Act
     const outcome = await editPlan(
@@ -50,16 +50,16 @@ describe("the week plan store", () => {
 
     // Assert
     expect(outcome).toBe("saved");
-    expect(bastion.getFlag(M, `weekPlan.${facility.id}`)).toEqual({
+    expect(character.getFlag(M, `weekPlan.${facility.id}`)).toEqual({
       queue: [order("a")],
       repeat: [],
     });
-    expect(readPlan(bastion).plan[facility.id]?.queue).toEqual([order("a")]);
+    expect(readPlan(character).plan[facility.id]?.queue).toEqual([order("a")]);
   });
 
   it("removes a room that ends up empty", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
     await editPlan(
       character,
       facility.id,
@@ -76,12 +76,12 @@ describe("the week plan store", () => {
     );
 
     // Assert
-    expect(bastion.getFlag(M, `weekPlan.${facility.id}`)).toBeUndefined();
+    expect(character.getFlag(M, `weekPlan.${facility.id}`)).toBeUndefined();
   });
 
   it("runs edits one at a time, each on the last one's result", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
 
     // Act
     await Promise.all(
@@ -96,30 +96,30 @@ describe("the week plan store", () => {
     );
 
     // Assert
-    expect(readPlan(bastion).plan[facility.id]?.queue.map((o) => o.id)).toEqual(
-      ["a", "b", "c"],
-    );
+    expect(
+      readPlan(character).plan[facility.id]?.queue.map((o) => o.id),
+    ).toEqual(["a", "b", "c"]);
   });
 
   it("drops unreadable entries of the room it saves", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
-    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    const { character, facility, deps } = await setup();
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: [order("a"), { id: "junk" }],
       repeat: [],
     });
 
     // Act
-    const before = readPlan(bastion).dropped;
+    const before = readPlan(character).dropped;
     await editPlan(character, facility.id, (p) => p, deps);
 
     // Assert
     expect(before).toBe(1);
-    expect(readPlan(bastion).dropped).toBe(0);
+    expect(readPlan(character).dropped).toBe(0);
   });
 
   it("refuses someone who isn't an owner or a GM", async () => {
-    const { character, facility, bastion, deps } = await setup(false);
+    const { character, facility, deps } = await setup(false);
 
     const outcome = await editPlan(
       character,
@@ -129,10 +129,10 @@ describe("the week plan store", () => {
     );
 
     expect(outcome).toBe("forbidden");
-    expect(bastion.getFlag(M, "weekPlan")).toBeUndefined();
+    expect(character.getFlag(M, "weekPlan")).toBeUndefined();
   });
 
-  it("says when the bastion isn't set up", async () => {
+  it("plans for a character whose bastion isn't set up yet", async () => {
     // Arrange
     const { world, deps } = await setup();
     const fresh = characterWithFacility(world);
@@ -146,12 +146,12 @@ describe("the week plan store", () => {
     );
 
     // Assert
-    expect(outcome).toBe("no-bastion");
+    expect(outcome).toBe("saved");
   });
 
   it("forgets a removed room's plan", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
     await editPlan(
       character,
       facility.id,
@@ -160,9 +160,9 @@ describe("the week plan store", () => {
     );
 
     // Act
-    await forgetRoom(bastion, facility.id);
+    await forgetRoom(character, facility.id);
 
     // Assert
-    expect(readPlan(bastion).plan).toEqual({});
+    expect(readPlan(character).plan).toEqual({});
   });
 });

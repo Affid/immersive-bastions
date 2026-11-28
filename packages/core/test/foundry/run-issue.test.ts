@@ -93,12 +93,12 @@ async function setup(
     queued: QueuedOrder[],
     repeat: QueuedOrder | null = null,
   ) =>
-    bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: queued,
       repeat: repeat ? [repeat] : [],
     });
   const owner = { character, availability: "present" as const };
-  const plan = () => readPlan(bastion).plan[facility.id];
+  const plan = () => readPlan(character).plan[facility.id];
   return {
     world,
     character,

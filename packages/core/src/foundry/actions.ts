@@ -1,18 +1,20 @@
 import type { EventKind } from "../domain/events.ts";
 import type { Presence } from "../domain/turn-mode.ts";
 import { roomModels, type RoomModel, type SceneDocument } from "./rooms.ts";
-import {
-  maintain,
-  setPresence,
-  type MaintainOutcome,
-  type TurnDeps,
-} from "./turn-engine.ts";
+import { askMaintain, askPresence } from "./gm-turns.ts";
+import type { MaintainOutcome, TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /** What macros and other modules can ask of the module. */
 export interface BastionActions {
   /** The character issues Maintain for this turn. */
-  maintain(characterUuid: string): Promise<MaintainOutcome | "no-character">;
+  /**
+   * Maintain's outcome, "no-character", or why the GM's client couldn't
+   * be asked (e.g. "no-gm").
+   */
+  maintain(
+    characterUuid: string,
+  ): Promise<MaintainOutcome | "no-character" | (string & {})>;
   /** Owner or GM; out of commission is the GM's alone. */
   setPresence(
     characterUuid: string,
@@ -48,11 +50,11 @@ export function createActions(deps: () => ActionDeps): BastionActions {
   return Object.freeze({
     maintain: async (uuid: string) => {
       const character = characterFrom(uuid, deps());
-      return character ? maintain(character, deps()) : "no-character";
+      return character ? askMaintain(character, deps()) : "no-character";
     },
     setPresence: async (uuid: string, presence: Partial<Presence>) => {
       const character = characterFrom(uuid, deps());
-      return character ? setPresence(character, presence, deps()) : false;
+      return character ? askPresence(character, presence, deps()) : false;
     },
     rollEvent: async (uuid: string) => {
       const d = deps();

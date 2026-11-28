@@ -99,7 +99,7 @@ async function setup(calendar = false) {
     takeEvents: () => new Map([[character.uuid, events.splice(0)]]),
   };
   const queue = (queued: QueuedOrder[]) =>
-    bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: queued,
       repeat: [],
     });

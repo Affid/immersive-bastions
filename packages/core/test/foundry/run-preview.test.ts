@@ -126,8 +126,8 @@ describe("runOwners", () => {
 describe("ownerPreview", () => {
   it("schedules the queued orders and counts the owner's coins and the purse", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
-    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    const { character, facility, deps } = await setup();
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: [order("a", 30)],
       repeat: [],
     });

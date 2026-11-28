@@ -11,6 +11,7 @@ import type { GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { holdCardData } from "./hold-card.ts";
 import { roomOrderOf } from "./order-facts.ts";
+import { markOrdersTurn } from "./turn-engine.ts";
 import {
   capsRefuse,
   priceByRules,
@@ -104,7 +105,8 @@ async function auditFacility(
   if (quick.kind !== "hold") return;
   const price = await priceRoom(facility, room, deps);
   const verdict = auditRoom({ room, record, held, ...price });
-  if (verdict.kind === "record")
+  if (verdict.kind === "record") {
+    await markOrdersTurn(bastion);
     await setOrderRecord(
       bastion,
       facility.id,
@@ -116,7 +118,7 @@ async function auditFacility(
         by: deps.port.userId(),
       }),
     );
-  else if (verdict.kind === "hold")
+  } else if (verdict.kind === "hold")
     await holdRoom(facility, bastion, verdict.reason, price.costGp ?? 0, deps);
 }
 
@@ -192,6 +194,7 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
     [`${flags}.${FLAG.orderRecords}.${facility.id}`]: record,
     [`${flags}.${FLAG.orderHolds}.-=${facility.id}`]: null,
   });
+  await markOrdersTurn(bastion);
   if (entry)
     await deps.port.createChatMessage(awaitingCardData(facility, entry, deps));
   return { ok: true, value: "accepted" };

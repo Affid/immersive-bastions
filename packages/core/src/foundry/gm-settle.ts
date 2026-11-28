@@ -1,8 +1,8 @@
 import type { DepositRequest } from "../domain/deposit.ts";
-import { findBastionActor } from "./bastion-actor.ts";
 import { deposit } from "./deposit.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
-import { refused, type GmAnswer } from "./gm-request.ts";
+import { ownedBy } from "./gm-owned.ts";
+import { refused } from "./gm-request.ts";
 import {
   forfeitEntry,
   payEntry,
@@ -43,7 +43,6 @@ export interface SettleDeps extends PaymentDeps {
 }
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
-const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
 const DENOMINATIONS: ReadonlySet<string> = new Set([
   "pp",
   "gp",
@@ -57,28 +56,6 @@ type Raw = Readonly<Record<string, unknown>>;
 
 const isRecord = (value: unknown): value is Raw =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-interface Owned {
-  readonly character: ActorDocument;
-  readonly bastion: ActorDocument;
-}
-
-/** The character the caller may act for, and its bastion. */
-function ownedBy(
-  characterUuid: unknown,
-  caller: Caller,
-  deps: SettleDeps,
-): Owned | GmAnswer {
-  if (typeof characterUuid !== "string" || !ACTOR_UUID.test(characterUuid))
-    return refused("malformed");
-  const character = deps.port.fromUuidSync(characterUuid) as
-    ActorDocument | undefined;
-  if (character?.type !== "character") return refused("missing");
-  if (!caller.isGM && !deps.userOwns(caller.id, character))
-    return refused("forbidden");
-  const bastion = findBastionActor(character, deps.port);
-  return bastion ? { character, bastion } : refused("no-bastion");
-}
 
 /** What the GM's client may do here, on the caller's rights. */
 function asCaller(deps: SettleDeps, caller: Caller): PaymentDeps {

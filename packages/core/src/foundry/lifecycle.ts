@@ -155,8 +155,8 @@ export async function onFacilityDeleted(
     await settleLeftovers(character, facility, bastion, port);
     await emptyRoom(bastion, facility, port);
     await forgetRoomRecords(bastion, facility.id);
-    await forgetRoom(bastion, facility.id);
   }
+  await forgetRoom(character, facility.id);
   for (const actor of staffToRelease(character, facility, port))
     await actor.delete?.();
   await disbandWith(character, facility, port);

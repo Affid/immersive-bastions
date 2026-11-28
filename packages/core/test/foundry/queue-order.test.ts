@@ -123,7 +123,7 @@ describe("queueableActivities", () => {
 describe("queueOrder", () => {
   it("saves the dialog's choice in the room's plan, without issuing it", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
 
     // Act
     const outcome = await queueOrder(
@@ -135,7 +135,7 @@ describe("queueOrder", () => {
 
     // Assert
     expect(outcome).toBe("queued");
-    const queue = readPlan(bastion).plan[facility.id]?.queue;
+    const queue = readPlan(character).plan[facility.id]?.queue;
     expect(queue).toEqual([
       {
         id: expect.any(String) as string,
@@ -150,7 +150,7 @@ describe("queueOrder", () => {
 
   it("does nothing when the dialog is closed", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
     FakeDialog.next = null;
 
     // Act
@@ -163,7 +163,7 @@ describe("queueOrder", () => {
 
     // Assert
     expect(outcome).toBe("cancelled");
-    expect(readPlan(bastion).plan).toEqual({});
+    expect(readPlan(character).plan).toEqual({});
   });
 
   it("lets a real failure through", async () => {
@@ -186,7 +186,7 @@ describe("queueOrder", () => {
 
   it("checks the crafting limits before saving", async () => {
     // Arrange: limits on, and an item they can't read
-    const { character, facility, bastion, deps, world } = await setup({
+    const { character, facility, deps, world } = await setup({
       enforceCaps: true,
     });
     FakeDialog.next = {
@@ -205,7 +205,7 @@ describe("queueOrder", () => {
     // Assert
     expect(outcome).toBe("refused");
     expect(world.notices.at(-1)?.message).toBe(`${M}.caps.unreadable`);
-    expect(readPlan(bastion).plan).toEqual({});
+    expect(readPlan(character).plan).toEqual({});
   });
 
   it.each([
@@ -223,14 +223,14 @@ describe("queueOrder", () => {
 
   it("refuses a full queue before opening the dialog", async () => {
     // Arrange
-    const { character, facility, bastion, deps } = await setup();
+    const { character, facility, deps } = await setup();
     const entry = {
       activityId: "craftOrder000000",
       order: "research",
       config: { costs: { days: 7, gold: 0 } },
       label: "Research",
     };
-    await bastion.setFlag(M, `weekPlan.${facility.id}`, {
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
       queue: Array.from({ length: MAX_QUEUE }, (_, i) => ({
         ...entry,
         id: `q${String(i)}`,
