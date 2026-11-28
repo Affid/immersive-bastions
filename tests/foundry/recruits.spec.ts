@@ -192,10 +192,9 @@ test("a War Room starts with two lieutenants and musters soldiers into one army"
       ctx,
     ),
   ).toBe(true);
-  await expect(player.page.locator(`#${M}-roster-${ctx.heroId}`)).toContainText(
-    "150 guards and 0 horses, 150 gp a day",
-    { timeout: 20_000 },
-  );
+  await expect(
+    player.page.locator(`#${M}-bastion-${ctx.heroId} [data-ib-panel="staff"]`),
+  ).toContainText("150 guards and 0 horses, 150 gp a day", { timeout: 20_000 });
   expect(player.errors).toEqual([]);
   expect(gm.errors).toEqual([]);
 });

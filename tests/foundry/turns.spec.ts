@@ -142,7 +142,7 @@ test("an owner away from the bastion can't give orders", async () => {
   expect(await evaluate<boolean>(gm.page, RESEARCH, ctx)).toBe(false);
 });
 
-test("the Bastion tab shows the turn panel, and its Maintain button works", async () => {
+test("the Bastion tab's button opens the Bastion window, whose Maintain button works", async () => {
   // Arrange: back home, on a fresh turn
   await evaluate(
     gm.page,
@@ -152,19 +152,20 @@ test("the Bastion tab shows the turn panel, and its Maintain button works", asyn
      await game.actors.get(arg.heroId).sheet.render({ force: true });`,
     ctx,
   );
-  const panel = gm.page.locator(".immersive-bastions-turn").first();
-  await expect(panel).toBeAttached({ timeout: 15_000 });
+  const opener = ".immersive-bastions-open [data-ib-open-bastion]";
+  await expect(gm.page.locator(opener).first()).toBeAttached({
+    timeout: 15_000,
+  });
 
-  // Act
-  const clicked = await evaluate<boolean>(
-    gm.page,
-    `const button = document.querySelector(".immersive-bastions-turn [data-ib-turn='maintain']");
-     button?.click();
-     return !!button;`,
-  );
+  // Act: the sheet's Bastion tab needn't be the one shown
+  await evaluate(gm.page, `document.querySelector("${opener}")?.click();`);
+  const bastion = gm.page.locator(`#${M}-bastion-${ctx.heroId}`);
+  await bastion.locator("[data-ib-turn='maintain']").click();
 
   // Assert
-  expect(clicked).toBe(true);
   await waitFor(gm.page, `${STATE} return record.mode === "maintain";`, ctx);
+  await expect(
+    bastion.locator('[role="tab"][aria-selected="true"]'),
+  ).toHaveAttribute("data-ib-tab", "overview");
   expect(gm.errors).toEqual([]);
 });

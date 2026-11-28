@@ -49,7 +49,9 @@ const SLOTS = `
   const slots = (id) => [...hero.items.get(id).system.hirelings.value];
 `;
 
-const windowOf = (page: Page) => page.locator(`#${M}-roster-${ctx.heroId}`);
+/** The roster: the Staff tab of the hero's Bastion window. */
+const windowOf = (page: Page) =>
+  page.locator(`#${M}-bastion-${ctx.heroId} [data-ib-panel="staff"]`);
 
 test.beforeAll(async ({ browser }) => {
   gm = await joinWorld(browser, "Gamemaster");
@@ -97,7 +99,7 @@ test.afterAll(async () => {
   await gm.close();
 });
 
-test("the owner opens the roster from the Bastion tab and swaps two hirelings", async () => {
+test("the owner opens the Staff tab from the sheet's Staff button and swaps two hirelings", async () => {
   // Arrange
   const before = await evaluate<{ smithy: string[]; garden: string[] }>(
     gm.page,
@@ -174,6 +176,9 @@ test("the owner drags a hireling into the room with space", async () => {
   const roster = windowOf(player.page);
   const row = roster.locator(`[data-ib-entry="${ctx.smithyId}:0"]`);
   await expect(row).toBeVisible({ timeout: 15_000 });
+  // The roster redraws at most once a second after a change, such as the
+  // last test's dismissal; a redraw in the middle of a drag drops it.
+  await player.page.waitForTimeout(1_200);
 
   // Act
   // Held by the portrait: the row's middle is its "Move to" list.

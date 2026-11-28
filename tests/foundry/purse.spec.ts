@@ -56,11 +56,11 @@ const presence = (away: boolean) => `
     { away: ${String(away)}, canCommunicate: ${String(away)}, outOfCommission: false });
 `;
 
-/** Opens the hero's sheet on this page and waits for the purse panel. */
-async function openSheet(page: Page): Promise<void> {
+/** Opens the hero's Bastion window on this page and waits for the purse panel. */
+async function openBastion(page: Page): Promise<void> {
   await evaluate(
     page,
-    `await game.actors.get(arg.heroId).sheet.render({ force: true });`,
+    `game.modules.get("${M}").api.bastion.open(arg.heroUuid, "overview");`,
     ctx,
   );
   await expect(page.locator(".immersive-bastions-purse").first()).toBeAttached({
@@ -135,7 +135,7 @@ test("an owner away from the bastion pays from its purse only", async () => {
 
 test("a player can't deposit while away, and sees why", async () => {
   // Act
-  await openSheet(player.page);
+  await openBastion(player.page);
 
   // Assert
   const panel = await evaluate<{ note: boolean; form: boolean }>(
@@ -146,7 +146,7 @@ test("a player can't deposit while away, and sees why", async () => {
   expect(panel).toEqual({ note: true, form: false });
 });
 
-test("a player back home deposits coins from the Bastion tab", async () => {
+test("a player back home deposits coins from the Bastion window", async () => {
   // Arrange
   await evaluate(gm.page, presence(false), ctx);
   await waitFor(
@@ -156,7 +156,7 @@ test("a player back home deposits coins from the Bastion tab", async () => {
      return storage?.getFlag("${M}", "presence")?.away === false;`,
     ctx,
   );
-  await openSheet(player.page);
+  await openBastion(player.page);
 
   // Act
   const clicked = await evaluate<boolean>(

@@ -52,13 +52,12 @@ const STORED = `
   const room = hero.getFlag("${M}", "weekPlan")?.[arg.facilityId];
 `;
 
-/** Opens the hero's sheet on its Bastion tab, on this page. */
-async function openBastionTab(page: Page): Promise<void> {
+/** Opens the hero's Bastion window on its Rooms tab, on this page. */
+async function openRoomsTab(page: Page): Promise<void> {
   await evaluate(
     page,
-    `const sheet = game.actors.get(arg.heroId).sheet;
-     await sheet.render({ force: true });
-     sheet.changeTab("bastion", "primary");`,
+    `const hero = game.actors.get(arg.heroId);
+     game.modules.get("${M}").api.bastion.open(hero.uuid, "rooms");`,
     ctx,
   );
   await expect(page.locator(PLAN).first()).toBeVisible({ timeout: 15_000 });
@@ -105,7 +104,7 @@ test("an order is queued through dnd5e's own dialog while the room is busy", asy
     gm.page,
     `return game.messages.size;`,
   );
-  await openBastionTab(gm.page);
+  await openRoomsTab(gm.page);
 
   // Act: dnd5e's dialog opens, an item is chosen, and the order queued
   await gm.page.locator(`${PLAN} [data-ib-plan-queue]`).first().click();
@@ -155,7 +154,7 @@ test("an order is queued through dnd5e's own dialog while the room is busy", asy
 
 test("the owning player makes the order repeat, then removes it", async () => {
   // Arrange
-  await openBastionTab(player.page);
+  await openRoomsTab(player.page);
   const plan = player.page.locator(PLAN).first();
 
   // Act: repeat every week
