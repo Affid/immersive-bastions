@@ -5,6 +5,7 @@ import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
   characterQueue,
   consoleEnv,
+  gmActions,
   startEarly,
   startModule,
   turnDeps,
@@ -15,6 +16,7 @@ import {
   ensureStorage,
   fakeWorld,
   FakeActor,
+  FakeItem,
   storageOf,
   type FakeWorld,
 } from "../fakes.ts";
@@ -290,6 +292,41 @@ describe("startModule and the circle's visits", () => {
     expect(bastion.getFlag("immersive-bastions", "visits")).toBeUndefined();
     expect(JSON.stringify(ctx.world.messages)).toContain(
       "immersive-bastions.circle.attacked",
+    );
+  });
+});
+
+describe("gmActions and the circle's caster", () => {
+  it("casts a spell for the owner on the GM's client, through its services", async () => {
+    // Arrange: a cantrip without costly components, in a world without dnd5e's lists
+    const ctx = env();
+    const { character, bastion } = await visited(ctx.world);
+    ctx.world.documents.set(character.uuid, character);
+    const spell = new FakeItem({
+      name: "Light",
+      type: "spell",
+      system: { level: 0, materials: { value: "a firefly" } },
+    });
+    ctx.world.documents.set(spell.uuid, spell);
+    const raw = {
+      characterUuid: character.uuid,
+      facilityId: "circleRoom000001",
+      spellUuid: spell.uuid,
+    };
+
+    // Act
+    const prepared = gmActions(ctx.start).circleCast?.(raw, {
+      id: "player1",
+      isGM: false,
+    });
+    const answer =
+      prepared && "run" in prepared ? await prepared.run() : prepared;
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "cast" });
+    expect(bastion.getFlag("immersive-bastions", "visits")).toEqual({});
+    expect(JSON.stringify(ctx.world.messages)).toContain(
+      "immersive-bastions.circle.noList",
     );
   });
 });

@@ -1,11 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
+import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
 import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
+import { askForSpell, type SpellAskDeps } from "./circle-ask.ts";
 import { outcomeText } from "./outcome-text.ts";
-import { flag, FLAG, readBastionVisits } from "./flags.ts";
+import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
 import { orderActivities } from "./queue-order.ts";
@@ -22,19 +24,21 @@ import {
 /**
  * The Bastion window's Rooms tab (docs/PLAN.md 8.9): a card per
  * room, then the week plan, moved off dnd5e's Bastion tab. Orders go
- * through dnd5e's own use of the facility's activity, as on the sheet.
+ * through dnd5e's own use of the facility's activity, as on the sheet; a
+ * visiting caster is asked for a spell through `circle-ask.ts`.
  */
 
-export type RoomsDeps = TurnDeps & {
-  /** The crafting limits' item categories, for queued craft orders. */
-  readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
-  /** The scenes' regions linked to a facility. */
-  readonly boundRegions: (
-    facilityUuid: string,
-  ) => readonly { readonly uuid: string; readonly scene: string }[];
-  /** Opens a room's presets for a GM. */
-  readonly openPresets?: (regionUuid: string) => unknown;
-};
+export type RoomsDeps = TurnDeps &
+  SpellAskDeps & {
+    /** The crafting limits' item categories, for queued craft orders. */
+    readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
+    /** The scenes' regions linked to a facility. */
+    readonly boundRegions: (
+      facilityUuid: string,
+    ) => readonly { readonly uuid: string; readonly scene: string }[];
+    /** Opens a room's presets for a GM. */
+    readonly openPresets?: (regionUuid: string) => unknown;
+  };
 
 type Localize = (
   key: string,
@@ -58,6 +62,25 @@ function containerOf(
   return bastion?.items.find((i) => flag(i, FLAG.facility) === facility.uuid);
 }
 
+/**
+ * A visiting caster on a Teleportation Circle's card, and who may ask it
+ * for a spell: the GM, or the owner while at the bastion.
+ */
+function visitFields(
+  facility: FacilityItem,
+  visit: Visit | undefined,
+  bastion: ActorDocument | undefined,
+  character: ActorDocument,
+  deps: RoomsDeps,
+): Pick<RoomCard, "visitDays" | "spell"> {
+  if (!visit || !bastion) return {};
+  const days = { visitDays: visit.daysLeft };
+  const circle = facility.system.type.subtype === TELEPORTATION_CIRCLE;
+  if (!circle || !deps.canManage(character)) return days;
+  const away = !deps.isGM() && readPresence(bastion).away;
+  return { ...days, spell: away ? "away" : "ask" };
+}
+
 function readCards(
   character: ActorDocument,
   deps: RoomsDeps,
@@ -70,7 +93,6 @@ function readCards(
     const state = facilityRoomState(facility, deps.port);
     const { progress, hirelings, defenders } = facility.system;
     const room = forecast?.rooms.find((r) => r.id === facility.id);
-    const visit = visits[facility.id];
     return {
       id: facility.id,
       name: facility.name,
@@ -89,7 +111,7 @@ function readCards(
       orders: orderActivities(facility),
       regions: deps.boundRegions(facility.uuid),
       storage: containerOf(character, facility, deps) !== undefined,
-      ...(visit ? { visitDays: visit.daysLeft } : {}),
+      ...visitFields(facility, visits[facility.id], bastion, character, deps),
     };
   });
 }
@@ -132,12 +154,14 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets]",
+      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
     else if (data.ibRoomOrder) issue(character, data.ibRoomOrder, app, deps);
     else if (data.ibRoomPresets) deps.openPresets?.(data.ibRoomPresets);
+    else if (data.ibRoomSpell)
+      askForSpell(character, data.ibRoomSpell, app, deps).catch(deps.onError);
   });
 }
 

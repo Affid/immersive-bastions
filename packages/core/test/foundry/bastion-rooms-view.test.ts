@@ -100,6 +100,38 @@ describe("roomsHtml", () => {
     expect(html.match(/bastion\.rooms\.visit/g)).toHaveLength(1);
   });
 
+  it("offers to ask a visiting caster for a spell, labelled with the room", () => {
+    const circle: RoomCard = {
+      ...forge,
+      id: "c1",
+      name: "Circle <b>",
+      visitDays: 7,
+      spell: "ask",
+    };
+
+    const html = roomsHtml([circle], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain('data-ib-room-spell="c1"');
+    expect(html).toContain(`>${T}.askSpell</button>`);
+    expect(html).toContain(
+      `aria-label="${esc(`${T}.askSpellIn{"room":"Circle &lt;b&gt;"}`)}"`,
+    );
+    expect(html).not.toContain(`${T}.askAway`);
+  });
+
+  it("says the owner must be back to ask, instead of the button", () => {
+    const circle: RoomCard = { ...forge, visitDays: 7, spell: "away" };
+
+    const html = roomsHtml(
+      [circle, forge],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).not.toContain("data-ib-room-spell");
+    expect(html.match(new RegExp(`${T}\\.askAway`, "g"))).toHaveLength(1);
+  });
+
   it("labels each button with its room for screen readers", () => {
     const html = roomsHtml([forge], { canManage: true, isGM: true }, l);
 

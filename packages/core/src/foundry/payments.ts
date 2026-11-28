@@ -11,6 +11,7 @@ import {
   EMPTY_COINS,
   toCopper,
   type Purse,
+  type PurseDeduction,
 } from "../domain/money.ts";
 import { ownCoinsUsable } from "../domain/payment.ts";
 import { findBastionActor } from "./bastion-actor.ts";
@@ -166,10 +167,33 @@ async function settleWithoutMoney(
 }
 
 /**
- * Takes the coins and records the payment. The character's coins go
- * first; the bastion's purse and the ledger entry then change in one
- * update, and if that fails the character's coins are put back.
+ * Moves the coins of a payment plan. The character's coins go first; the
+ * bastion's purse then changes in one update with `changes` (the ledger
+ * entry, say), and if that fails the character's coins are put back.
  */
+export async function applyPayment(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  plan: readonly PurseDeduction[],
+  changes: object,
+): Promise<void> {
+  const fromCharacter = plan.find((step) => step.id === character.uuid);
+  const fromBastion = plan.find((step) => step.id === bastion.uuid);
+  const before = { ...EMPTY_COINS, ...character.system.currency };
+  if (fromCharacter)
+    await character.update({ "system.currency": fromCharacter.coins });
+  try {
+    await bastion.update({
+      ...(fromBastion ? { "system.currency": fromBastion.coins } : {}),
+      ...changes,
+    });
+  } catch (error: unknown) {
+    if (fromCharacter) await character.update({ "system.currency": before });
+    throw error;
+  }
+}
+
+/** Takes the coins and records the payment (see `applyPayment`). */
 async function takePayment(
   character: ActorDocument,
   bastion: ActorDocument,
@@ -187,20 +211,9 @@ async function takePayment(
     deps.port.worldTime(),
     character.uuid,
   );
-  const fromCharacter = plan.find((step) => step.id === character.uuid);
-  const fromBastion = plan.find((step) => step.id === bastion.uuid);
-  const before = { ...EMPTY_COINS, ...character.system.currency };
-  if (fromCharacter)
-    await character.update({ "system.currency": fromCharacter.coins });
-  try {
-    await bastion.update({
-      ...(fromBastion ? { "system.currency": fromBastion.coins } : {}),
-      [`flags.${MODULE_ID}.${FLAG.ledger}.${entry.id}`]: settled,
-    });
-  } catch (error: unknown) {
-    if (fromCharacter) await character.update({ "system.currency": before });
-    throw error;
-  }
+  await applyPayment(character, bastion, plan, {
+    [`flags.${MODULE_ID}.${FLAG.ledger}.${entry.id}`]: settled,
+  });
   await release(character, settled, deps);
   return "settled";
 }

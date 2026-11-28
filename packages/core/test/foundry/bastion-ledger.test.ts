@@ -87,6 +87,28 @@ describe("ledgerHtml", () => {
     expect(html).toContain(`${T}.source.upkeep`);
   });
 
+  it("names a paid service as a service, with nothing to settle", () => {
+    const service: LedgerRow = {
+      entry: {
+        id: "s1",
+        facilityId: "c1",
+        source: "service",
+        amountGp: 150,
+        status: "paid",
+        createdAt: 10,
+        resolvedAt: 11,
+      },
+      room: "Circle",
+    };
+
+    const html = ledgerHtml([service], { canManage: true, isGM: true }, l);
+
+    expect(html).toContain(`<td>${T}.source.service</td>`);
+    expect(html).toContain("<td>150</td>");
+    expect(html).toContain(`${T}.status.paid`);
+    expect(html).not.toContain("data-ib-ledger-how");
+  });
+
   it("offers nothing on settled entries, nor to others", () => {
     const settled = ledgerHtml(
       [row({ status: "paid" })],

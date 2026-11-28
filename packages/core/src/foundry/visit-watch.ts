@@ -1,8 +1,11 @@
 import { findBastionActor } from "./bastion-actor.ts";
 import { readBastionVisits } from "./flags.ts";
+import type { GmAction } from "./gm-handlers.ts";
+import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Serializer } from "./serial.ts";
+import type { ModuleSettings } from "./settings.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -53,5 +56,36 @@ export function visitsAttacked(
       .services()
       .then((services) => services.endVisits(character, bastion, deps))
       .catch(deps.onError);
+  };
+}
+
+/** The request that asks the visiting caster for a spell. */
+export const CIRCLE_CAST_ACTION = "circleCast";
+
+export interface CircleCastDeps extends OwnedDeps {
+  readonly services: LoadServices;
+  readonly settings: () => ModuleSettings;
+  /** The character's owners and the GMs, for whispers. */
+  readonly recipients: (character: ActorDocument) => readonly string[];
+}
+
+/**
+ * Asking the visiting caster for a spell, on the active GM's client: who
+ * asks is checked here, then the GM's services chunk does the rest in the
+ * character's queue.
+ */
+export function circleCastAction(deps: CircleCastDeps): GmAction {
+  return (raw, caller) => {
+    const owned = ownedBy(
+      (raw as { characterUuid?: unknown } | null)?.characterUuid,
+      caller,
+      deps,
+    );
+    if (!("character" in owned)) return owned;
+    return {
+      key: owned.character.uuid,
+      run: async () =>
+        (await deps.services()).circleCast(owned, raw, caller, deps),
+    };
   };
 }

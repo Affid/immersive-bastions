@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEntry, type LedgerEntry } from "../../src/domain/ledger.ts";
+import { EMPTY_COINS } from "../../src/domain/money.ts";
 import {
+  applyPayment,
   availableCopper,
   forfeitEntry,
   payEntry,
@@ -60,6 +62,48 @@ async function setup(
   };
   return { world, character, facility, bastion, deps, card };
 }
+
+describe("applyPayment", () => {
+  it("takes the owner's coins, then changes the purse and the rest in one update", async () => {
+    // Arrange
+    const { character, bastion } = await setup("awaiting", {
+      hero: 300,
+      purse: 100,
+    });
+    const plan = [
+      { id: bastion.uuid, coins: EMPTY_COINS, paidCopper: 10_000 },
+      {
+        id: character.uuid,
+        coins: { ...EMPTY_COINS, gp: 250 },
+        paidCopper: 5000,
+      },
+    ];
+
+    // Act
+    await applyPayment(character, bastion, plan, { [`flags.${M}.note`]: 1 });
+
+    // Assert
+    expect(character.system.currency).toMatchObject({ gp: 250 });
+    expect(bastion.updates.at(-1)).toEqual({
+      "system.currency": EMPTY_COINS,
+      [`flags.${M}.note`]: 1,
+    });
+  });
+
+  it("changes only the rest when the plan takes nothing", async () => {
+    const { character, bastion } = await setup("awaiting", {
+      hero: 300,
+      purse: 100,
+    });
+    const before = character.updates.length;
+
+    await applyPayment(character, bastion, [], { [`flags.${M}.note`]: 2 });
+
+    expect(character.updates).toHaveLength(before);
+    expect(bastion.updates.at(-1)).toEqual({ [`flags.${M}.note`]: 2 });
+    expect(bastion.system.currency).toMatchObject({ gp: 100 });
+  });
+});
 
 describe("pursesFor", () => {
   it("lists the owner's coins before the bastion's purse", async () => {

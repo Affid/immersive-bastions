@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
+import type { Caller } from "../../src/foundry/gm-handlers.ts";
+import { refused } from "../../src/foundry/gm-request.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
+import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
+  CIRCLE_CAST_ACTION,
+  circleCastAction,
+  type CircleCastDeps,
   visitsAttacked,
   visitsBeforeAdvance,
   type VisitWatchDeps,
@@ -133,5 +139,74 @@ describe("visitsAttacked", () => {
 
     // Assert
     expect(deps.onError).toHaveBeenCalledWith(error);
+  });
+});
+
+describe("circleCastAction", () => {
+  const PLAYER: Caller = { id: "player1", isGM: false };
+
+  async function castSetup() {
+    const { world, character, bastion } = await setup();
+    world.documents.set(character.uuid, character);
+    const circleCast = vi.fn(() =>
+      Promise.resolve({ ok: true as const, value: "cast" }),
+    );
+    const deps: CircleCastDeps = {
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      recipients: () => ["gm1", "player1"],
+      userOwns: (userId, actor) => actor.ownership[userId] === 3,
+      services: vi.fn<LoadServices>(() =>
+        Promise.resolve({ ...gmServices, circleCast }),
+      ),
+    };
+    return { world, character, bastion, deps, circleCast };
+  }
+
+  it("has a short name", () => {
+    expect(CIRCLE_CAST_ACTION).toBe("circleCast");
+  });
+
+  it("checks who asks before it queues anything", async () => {
+    // Arrange
+    const { world, character, deps } = await castSetup();
+    const { character: homeless } = characterWithFacility(world);
+    world.documents.set(homeless.uuid, homeless);
+    const action = circleCastAction(deps);
+    const raw = (uuid: unknown) => ({ characterUuid: uuid });
+
+    // Act and Assert
+    expect(action(raw(character.uuid), { id: "p2", isGM: false })).toEqual(
+      refused("forbidden"),
+    );
+    expect(action(raw("Actor.x y"), PLAYER)).toEqual(refused("malformed"));
+    expect(action(null, PLAYER)).toEqual(refused("malformed"));
+    expect(action(raw("Actor.gone"), PLAYER)).toEqual(refused("missing"));
+    expect(action(raw(homeless.uuid), PLAYER)).toEqual(refused("no-bastion"));
+    expect(deps.services).not.toHaveBeenCalled();
+  });
+
+  it("runs in the character's queue and hands the rest to the GM's services", async () => {
+    // Arrange
+    const { character, bastion, deps, circleCast } = await castSetup();
+    const raw = {
+      characterUuid: character.uuid,
+      facilityId: CIRCLE,
+      spellUuid: "Item.s",
+    };
+
+    // Act
+    const prepared = circleCastAction(deps)(raw, PLAYER);
+    const answer = "run" in prepared ? await prepared.run() : prepared;
+
+    // Assert
+    expect("key" in prepared && prepared.key).toBe(character.uuid);
+    expect(answer).toEqual({ ok: true, value: "cast" });
+    expect(circleCast).toHaveBeenCalledWith(
+      { character, bastion },
+      raw,
+      PLAYER,
+      deps,
+    );
   });
 });

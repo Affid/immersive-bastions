@@ -29,7 +29,8 @@ export interface CircleDeps {
 const T = `${MODULE_ID}.circle`;
 const VISITS = `flags.${MODULE_ID}.${FLAG.visits}`;
 
-function cardData(
+/** A card from the room, whispered to the owners and the GMs; lines escaped. */
+export function cardData(
   character: ActorDocument,
   room: string,
   lines: readonly string[],

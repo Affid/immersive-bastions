@@ -7,6 +7,7 @@ const services: GmServices = Object.freeze({
   circleDone: vi.fn(() => Promise.resolve()),
   passVisits: vi.fn(() => Promise.resolve()),
   endVisits: vi.fn(() => Promise.resolve()),
+  circleCast: vi.fn(() => Promise.resolve({ ok: true as const })),
 });
 
 describe("servicesLoader", () => {

@@ -89,6 +89,14 @@ export function componentCostGp(materials: unknown): number {
   return goldInText(value);
 }
 
+/**
+ * What the owner pays for a spell's costly components: `componentCostGp`
+ * in whole gold, rounded up, as the ledger keeps whole gold.
+ */
+export function componentChargeGp(materials: unknown): number {
+  return Math.ceil(componentCostGp(materials));
+}
+
 export type CircleRefusal = "not-spell" | "level" | "list";
 
 export interface CircleSpell {

@@ -32,6 +32,7 @@ import { installOrderHooks, orderSettled } from "./orders.ts";
 import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
 import { linkedRegions } from "./preset-docs.ts";
 import type { RoomsDeps } from "./bastion-rooms.ts";
+import type { SpellPicker } from "./circle-ask.ts";
 import type { RosterWindowDeps } from "./roster-panel.ts";
 import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
@@ -64,7 +65,12 @@ import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
-import { visitsAttacked, visitsBeforeAdvance } from "./visit-watch.ts";
+import {
+  CIRCLE_CAST_ACTION,
+  circleCastAction,
+  visitsAttacked,
+  visitsBeforeAdvance,
+} from "./visit-watch.ts";
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
@@ -409,12 +415,15 @@ let startedCategories:
 /** What every tab of the Bastion window needs. */
 export type BastionDeps = RoomsDeps & RosterWindowDeps;
 
+/** What the entry gives the Bastion window; its chunk adds the spell picker. */
+export type BastionWindowDeps = Omit<BastionDeps, keyof SpellPicker>;
+
 /** What the Bastion window's tabs need, past the module's start. */
 export function bastionWindowDeps(
   env: StartEnv,
   confirm: RosterWindowDeps["confirm"],
   openPresets?: (regionUuid: string) => unknown,
-): BastionDeps {
+): BastionWindowDeps {
   return {
     ...turnDeps(env),
     ...rosterDeps(env),
@@ -470,6 +479,11 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),
+    [CIRCLE_CAST_ACTION]: circleCastAction({
+      ...settle,
+      recipients: env.recipients,
+      services: env.services,
+    }),
   };
 }
 

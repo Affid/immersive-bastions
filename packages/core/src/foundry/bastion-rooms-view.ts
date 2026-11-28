@@ -7,8 +7,8 @@ import { statusMark } from "./map-overlay.ts";
  * The Rooms tab's cards (docs/PLAN.md 8.9), built in code: each
  * room's state in words with its symbol, a progress bar, what the next
  * turn does, a visiting caster, its staff, and buttons for its storage,
- * its orders and, for the GM, its presets on each scene. Every name is
- * escaped.
+ * its orders, asking the caster for a spell and, for the GM, its presets
+ * on each scene. Every name is escaped.
  */
 
 type Localize = (
@@ -43,6 +43,11 @@ export interface RoomCard {
   readonly storage: boolean;
   /** A visiting caster's days left (Teleportation Circle); absent without one. */
   readonly visitDays?: number;
+  /**
+   * Asking the caster for a spell: offered, or not while the owner is
+   * away; absent for anyone else.
+   */
+  readonly spell?: "ask" | "away";
 }
 
 export interface RoomsAccess {
@@ -94,7 +99,11 @@ function visitHtml(room: RoomCard, l: Localize): string {
     room: room.name,
     days: String(room.visitDays),
   });
-  return `<p>${escapeHtml(text)}</p>`;
+  const away =
+    room.spell === "away"
+      ? `<p class="ib-muted">${escapeHtml(l(`${T}.askAway`))}</p>`
+      : "";
+  return `<p>${escapeHtml(text)}</p>${away}`;
 }
 
 /** A card's button: its text, and a label naming the room for screen readers. */
@@ -129,6 +138,16 @@ function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
             l(`${T}.orderIn`, { order, room: room.name }),
           );
         })
+      : []),
+    ...(room.spell === "ask"
+      ? [
+          button(
+            "spell",
+            room.id,
+            l(`${T}.askSpell`),
+            l(`${T}.askSpellIn`, { room: room.name }),
+          ),
+        ]
       : []),
     ...(access.isGM
       ? room.regions.map((r) => {

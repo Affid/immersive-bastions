@@ -3,6 +3,7 @@ import {
   checkCircleSpell,
   CIRCLE_ROLL,
   circleCasterCame,
+  componentChargeGp,
   componentCostGp,
   passVisitDays,
   readVisits,
@@ -197,6 +198,16 @@ describe("componentCostGp", () => {
       { value: `1${" ".repeat(100_000)}x` },
     ];
     for (const materials of odd) expect(componentCostGp(materials)).toBe(0);
+  });
+});
+
+describe("componentChargeGp", () => {
+  it("charges the components in whole gold, rounded up, as the ledger keeps them", () => {
+    expect(componentChargeGp({ cost: 300 })).toBe(300);
+    expect(componentChargeGp({ value: "a pearl worth 0.5 gp" })).toBe(1);
+    expect(componentChargeGp({ cost: 12.01 })).toBe(13);
+    expect(componentChargeGp({ value: "a feather" })).toBe(0);
+    expect(componentChargeGp(null)).toBe(0);
   });
 });
 

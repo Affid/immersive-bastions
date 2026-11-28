@@ -29,7 +29,7 @@ import {
   startEarly,
   startModule,
   turnDeps,
-  type BastionDeps,
+  type BastionWindowDeps,
   type StartEnv,
 } from "./foundry/start.ts";
 import { installModule } from "./install.ts";
@@ -61,7 +61,7 @@ function createBastionWindowUi(
   openPresets: (regionUuid: string) => unknown,
   failed: LoadFailed,
 ) {
-  return createBastionUi<BastionDeps>({
+  return createBastionUi<BastionWindowDeps>({
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
     deps: bastionWindowDeps(env, liveConfirm, openPresets),

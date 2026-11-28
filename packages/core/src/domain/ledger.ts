@@ -5,7 +5,8 @@
 export type LedgerStatus =
   "awaiting" | "locked" | "paid" | "waived" | "forfeited" | "refunded";
 
-export type LedgerSource = "order" | "upkeep" | "bribe" | "event";
+/** Where an entry comes from; "service" is a visitor's work, paid at once. */
+export type LedgerSource = "order" | "upkeep" | "bribe" | "event" | "service";
 
 export interface LedgerEntry {
   readonly id: string;

@@ -98,7 +98,10 @@
         "presets": "Presets ({scene})",
         "storageOf": "Storage of {room}",
         "orderIn": "{order} in {room}",
-        "visit": "{room}: a caster visits, {days} day(s) left"
+        "visit": "{room}: a caster visits, {days} day(s) left",
+        "askSpell": "Ask for a spell",
+        "askSpellIn": "Ask the caster in {room} for a spell",
+        "askAway": "The owner can ask the caster for a spell once back at the bastion."
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -122,7 +125,8 @@
           "order": "Order",
           "upkeep": "Army upkeep",
           "bribe": "Bribe",
-          "event": "Event"
+          "event": "Event",
+          "service": "Service"
         },
         "buttonFor": "{action}: {room}"
       }
@@ -643,7 +647,26 @@
       "offer": "They will cast one Wizard spell of level {level} or lower for {owner}, who pays for any costly components. While at the bastion, the owner asks from the Rooms tab of the Bastion window.",
       "none": "{room}: the recruit roll was {roll}. Nobody answered this time.",
       "left": "The spellcaster visiting {room} has left.",
-      "attacked": "The spellcaster visiting {room} left because of the attack."
+      "attacked": "The spellcaster visiting {room} left because of the attack.",
+      "cast": "The spellcaster visiting {room} casts {spell} (level {level}) for {owner}, then leaves.",
+      "paid": "Costly components: {gold} gp, paid.",
+      "free": "No costly components.",
+      "noList": "This world has no Wizard spell list, so only the spell's level was checked.",
+      "ask": {
+        "title": "Ask for a spell",
+        "paid": "Ask the caster for {spell} (level {level})? Its costly components cost {gold} gp, from the purse, then {owner}'s coins.",
+        "free": "Ask the caster for {spell} (level {level})? It needs no costly components."
+      },
+      "outcome": {
+        "cast": "The caster casts the spell. The card in the chat has it.",
+        "no-visit": "No caster visits that room now.",
+        "away": "The owner must be at the bastion to ask for a spell.",
+        "not-spell": "That isn't a spell.",
+        "level": "The caster doesn't cast spells of that level for this owner.",
+        "list": "That spell isn't on the Wizard spell list.",
+        "short": "Not enough money for the components: the bastion's purse and the owner's coins together fall short.",
+        "short-away": "Not enough in the bastion's purse for the components. While the owner is away, costs come from the purse only."
+      }
     },
     "recruit": {
       "noOrder": "The recruit order of {facility} can't be found; nothing was issued."

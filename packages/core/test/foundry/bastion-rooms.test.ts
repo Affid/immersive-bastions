@@ -5,12 +5,17 @@ import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  type FakeActor,
+} from "../fakes.ts";
 
 const l = (key: string, data?: Readonly<Record<string, string>>): string =>
   data ? `${key}${JSON.stringify(data)}` : key;
 
-async function setup(isGM = false) {
+async function setup(isGM = false, canManage = true) {
   const world = fakeWorld();
   const use = vi.fn(() => Promise.resolve({}));
   const { character, facility } = characterWithFacility(world, "smithy", {
@@ -34,12 +39,15 @@ async function setup(isGM = false) {
     gm: memoryGmState(),
     serial: createSerializer(),
     isGM: () => isGM,
-    canManage: () => true,
+    canManage: () => canManage,
     canUserManage: () => true,
     recipients: () => [],
     categoryOf: () => undefined,
     boundRegions: () => [{ uuid: "Scene.s.Region.r", scene: "Keep" }],
     openPresets,
+    confirm: vi.fn(() => Promise.resolve(true)),
+    browseItem: vi.fn(() => Promise.resolve(null)),
+    wizardList: vi.fn(() => Promise.resolve(undefined)),
   };
   return { world, character, facility, bastion, deps, use, openPresets };
 }
@@ -62,6 +70,33 @@ function panel() {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+const CIRCLE = "circleRoom000001";
+const R = "immersive-bastions.bastion.rooms";
+
+/** A Teleportation Circle whose caster has 7 days left. */
+async function visiting(
+  character: FakeActor,
+  bastion: FakeActor,
+  away = false,
+): Promise<void> {
+  character.addItem({
+    _id: CIRCLE,
+    name: "Circle",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "teleportationCircle" },
+      progress: { value: 0, max: null, order: "", paid: false },
+      craft: { item: null, quantity: 1 },
+      disabled: false,
+    },
+  });
+  await bastion.setFlag("immersive-bastions", "visits", {
+    [CIRCLE]: { daysLeft: 7 },
+  });
+  if (away)
+    await bastion.setFlag("immersive-bastions", "presence", { away: true });
+}
+
 describe("roomsPart", () => {
   it("shows each room with its state, progress, staff and buttons", async () => {
     const { character, deps } = await setup(true);
@@ -78,20 +113,7 @@ describe("roomsPart", () => {
   it("shows a visiting caster on its room's card", async () => {
     // Arrange
     const { character, bastion, deps } = await setup();
-    character.addItem({
-      _id: "circleRoom000001",
-      name: "Circle",
-      type: "facility",
-      system: {
-        type: { value: "special", subtype: "teleportationCircle" },
-        progress: { value: 0, max: null, order: "", paid: false },
-        craft: { item: null, quantity: 1 },
-        disabled: false,
-      },
-    });
-    await bastion.setFlag("immersive-bastions", "visits", {
-      circleRoom000001: { daysLeft: 7 },
-    });
+    await visiting(character, bastion);
 
     // Act
     const html = roomsPart.html(character, deps, l);
@@ -169,6 +191,65 @@ describe("roomsPart", () => {
     await flush();
 
     expect(use).not.toHaveBeenCalled();
+    expect(deps.onError).not.toHaveBeenCalled();
+  });
+
+  it("lets the owner at the bastion and the GM ask the caster for a spell", async () => {
+    // Arrange
+    const owner = await setup();
+    const gm = await setup(true);
+    const other = await setup(false, false);
+    for (const ctx of [owner, gm, other])
+      await visiting(ctx.character, ctx.bastion);
+
+    // Act
+    const [ownerHtml, gmHtml, otherHtml] = [owner, gm, other].map((ctx) =>
+      roomsPart.html(ctx.character, ctx.deps, l),
+    );
+
+    // Assert
+    expect(ownerHtml).toContain(`data-ib-room-spell="${CIRCLE}"`);
+    expect(ownerHtml).toContain(
+      `aria-label="${R}.askSpellIn{&quot;room&quot;:&quot;Circle&quot;}"`,
+    );
+    expect(gmHtml).toContain(`data-ib-room-spell="${CIRCLE}"`);
+    expect(otherHtml).not.toContain("data-ib-room-spell");
+    expect(otherHtml).not.toContain(`${R}.askAway`);
+  });
+
+  it("leaves the ask out for an owner who is away, with a note, but not for the GM", async () => {
+    const owner = await setup();
+    const gm = await setup(true);
+    await visiting(owner.character, owner.bastion, true);
+    await visiting(gm.character, gm.bastion, true);
+
+    const ownerHtml = roomsPart.html(owner.character, owner.deps, l);
+    const gmHtml = roomsPart.html(gm.character, gm.deps, l);
+
+    expect(ownerHtml).not.toContain("data-ib-room-spell");
+    expect(ownerHtml).toContain(`${R}.askAway`);
+    expect(gmHtml).toContain(`data-ib-room-spell="${CIRCLE}"`);
+    expect(gmHtml).not.toContain(`${R}.askAway`);
+  });
+
+  it("asks the caster for a spell from the room's button", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+    await visiting(character, bastion);
+    const p = panel();
+    roomsPart.wire(
+      p as unknown as Element,
+      { render: vi.fn() },
+      character,
+      deps,
+    );
+
+    // Act
+    p.click({ ibRoomSpell: CIRCLE });
+    await flush();
+
+    // Assert
+    expect(deps.browseItem).toHaveBeenCalledTimes(1);
     expect(deps.onError).not.toHaveBeenCalled();
   });
 });

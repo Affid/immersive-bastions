@@ -1,4 +1,9 @@
 import { circleDone, endVisits, passVisits } from "./circle.ts";
+import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
+import type { Caller } from "./gm-handlers.ts";
+import type { Owned } from "./gm-owned.ts";
+import type { GmAnswer } from "./gm-request.ts";
+import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
@@ -31,6 +36,17 @@ export const gmServices = Object.freeze({
   passVisits,
   /** An attack ends every visit. */
   endVisits,
+  /** The visiting caster casts a spell for the owner (a request). */
+  circleCast: (
+    owned: Owned,
+    raw: unknown,
+    caller: Caller,
+    deps: Omit<CastDeps, "wizardList">,
+  ): Promise<GmAnswer> =>
+    castCircleSpell(owned, raw, caller, {
+      ...deps,
+      wizardList: liveWizardList,
+    }),
 });
 
 export type GmServices = typeof gmServices;
