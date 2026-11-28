@@ -62,6 +62,8 @@
       }
     },
     "bastion": {
+      "actorName": "{name}'s Bastion",
+      "generalStorage": "General storage",
       "title": "Bastion: {name}",
       "open": "Bastion",
       "notReady": "This bastion isn't set up yet: a GM needs to be online once.",
@@ -87,7 +89,9 @@
         "hirelings": "Hirelings: {count} of {max}",
         "defenders": "Defenders: {count}",
         "storage": "Storage",
-        "presets": "Presets ({scene})"
+        "presets": "Presets ({scene})",
+        "storageOf": "Storage of {room}",
+        "orderIn": "{order} in {room}"
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -112,7 +116,8 @@
           "upkeep": "Army upkeep",
           "bribe": "Bribe",
           "event": "Event"
-        }
+        },
+        "buttonFor": "{action}: {room}"
       }
     },
     "delivery": {

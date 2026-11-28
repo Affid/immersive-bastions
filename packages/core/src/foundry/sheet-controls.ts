@@ -49,7 +49,9 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
       const l = (k: string) => deps.port.localize(k);
       tab.querySelector(".immersive-bastions-open")?.remove();
       const anchor = tab.querySelector("section.name") ?? tab.firstElementChild;
-      anchor?.insertAdjacentHTML("afterend", openButtonHtml(l));
+      // Only its owners and the GM can open the window.
+      if (deps.canManage(character))
+        anchor?.insertAdjacentHTML("afterend", openButtonHtml(l));
       tab
         .querySelector(".immersive-bastions-open [data-ib-open-bastion]")
         ?.addEventListener("click", () => deps.openBastion?.(character.uuid));

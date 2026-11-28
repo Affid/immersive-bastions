@@ -23,6 +23,8 @@ export interface ConsoleView {
   readonly run?: boolean;
   /** Each character's roster can be opened from its row. */
   readonly roster?: boolean;
+  /** Each character's Bastion window can be opened from its row. */
+  readonly bastion?: boolean;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -144,14 +146,35 @@ function roomsTable(rooms: readonly RoomForecast[], l: Localize): string {
   ].join("");
 }
 
-function rosterButton(row: ConsoleRow, l: Localize): string {
-  return `<p style="margin: 0 0 0.5em"><button type="button" data-ib-roster="${escapeHtml(row.uuid)}"><i class="fa-solid fa-users" inert></i> ${escapeHtml(l(`${MODULE_ID}.roster.open`))}</button></p>`;
+/** Which windows a row's buttons open. */
+interface RowButtons {
+  readonly roster: boolean;
+  readonly bastion: boolean;
+}
+
+function rowButtons(row: ConsoleRow, which: RowButtons, l: Localize): string {
+  const uuid = escapeHtml(row.uuid);
+  const buttons = [
+    ...(which.bastion
+      ? [
+          `<button type="button" data-ib-bastion="${uuid}"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${MODULE_ID}.bastion.open`))}</button>`,
+        ]
+      : []),
+    ...(which.roster
+      ? [
+          `<button type="button" data-ib-roster="${uuid}"><i class="fa-solid fa-users" inert></i> ${escapeHtml(l(`${MODULE_ID}.roster.open`))}</button>`,
+        ]
+      : []),
+  ];
+  return buttons.length > 0
+    ? `<p style="margin: 0 0 0.5em; display: flex; gap: 0.5em">${buttons.join("")}</p>`
+    : "";
 }
 
 function rowHtml(
   row: ConsoleRow,
   open: boolean,
-  roster: boolean,
+  which: RowButtons,
   l: Localize,
 ): string {
   const name = `<strong>${escapeHtml(row.name)}</strong>`;
@@ -170,7 +193,7 @@ function rowHtml(
     `<details data-ib-row="${escapeHtml(row.uuid)}"${open ? " open" : ""}>`,
     `<summary>${name}: ${escapeHtml(summary)}</summary>`,
     `<ul style="${FACTS}">${lines}</ul>`,
-    roster ? rosterButton(row, l) : "",
+    rowButtons(row, which, l),
     roomsTable(f.rooms, l),
     `</details>`,
   ].join("");
@@ -183,7 +206,12 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
       ? `<p>${escapeHtml(l(`${T}.empty`))}</p>`
       : view.rows
           .map((r) =>
-            rowHtml(r, view.open.has(r.uuid), view.roster === true, l),
+            rowHtml(
+              r,
+              view.open.has(r.uuid),
+              { roster: view.roster === true, bastion: view.bastion === true },
+              l,
+            ),
           )
           .join("");
   return [

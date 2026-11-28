@@ -60,11 +60,10 @@ function stateText(room: RoomCard, l: Localize): string {
 function progressHtml(room: RoomCard, l: Localize): string {
   const { progress } = room;
   if (!progress || progress.max <= 0) return "";
-  const pct = Math.round(
-    (Math.min(progress.value, progress.max) / progress.max) * 100,
-  );
+  const done = Math.min(Math.max(progress.value, 0), progress.max);
+  const pct = Math.round((done / progress.max) * 100);
   const label = escapeHtml(l(`${T}.progress`, { days: String(room.daysLeft) }));
-  return `<div class="ib-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(progress.value)}" aria-label="${label}"><span style="width: ${String(pct)}%"></span></div>`;
+  return `<div class="ib-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(done)}" aria-label="${label}"><span style="width: ${String(pct)}%"></span></div>`;
 }
 
 function staffText(room: RoomCard, l: Localize): string {
@@ -86,26 +85,44 @@ function staffText(room: RoomCard, l: Localize): string {
     : "";
 }
 
-function button(attr: string, value: string, label: string): string {
-  return `<button type="button" data-ib-room-${attr}="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+/** A card's button: its text, and a label naming the room for screen readers. */
+function button(
+  attr: string,
+  value: string,
+  text: string,
+  label: string,
+): string {
+  return `<button type="button" data-ib-room-${attr}="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
 }
 
 function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   const buttons = [
-    ...(room.storage ? [button("storage", room.id, l(`${T}.storage`))] : []),
-    ...(access.canManage
-      ? room.orders.map((o) =>
+    ...(room.storage
+      ? [
           button(
+            "storage",
+            room.id,
+            l(`${T}.storage`),
+            l(`${T}.storageOf`, { room: room.name }),
+          ),
+        ]
+      : []),
+    ...(access.canManage
+      ? room.orders.map((o) => {
+          const order = l(`DND5E.FACILITY.Orders.${o.order}.inf`);
+          return button(
             "order",
             `${room.id}:${o.activityId}`,
-            l(`DND5E.FACILITY.Orders.${o.order}.inf`),
-          ),
-        )
+            order,
+            l(`${T}.orderIn`, { order, room: room.name }),
+          );
+        })
       : []),
     ...(access.isGM
-      ? room.regions.map((r) =>
-          button("presets", r.uuid, l(`${T}.presets`, { scene: r.scene })),
-        )
+      ? room.regions.map((r) => {
+          const text = l(`${T}.presets`, { scene: r.scene });
+          return button("presets", r.uuid, text, text);
+        })
       : []),
   ];
   return buttons.length > 0

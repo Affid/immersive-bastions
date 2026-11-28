@@ -82,6 +82,29 @@ describe("roomsHtml", () => {
     expect(html).not.toContain("data-ib-room-storage");
   });
 
+  it("labels each button with its room for screen readers", () => {
+    const html = roomsHtml([forge], { canManage: true, isGM: true }, l);
+
+    expect(html).toContain(
+      `aria-label="${esc(`${T}.storageOf{"room":"Forge <b>"}`).replace("<b>", "&lt;b&gt;")}"`,
+    );
+    expect(html).toContain(
+      esc(
+        `${T}.orderIn{"order":"DND5E.FACILITY.Orders.craft.inf","room":"Forge &lt;b&gt;"}`,
+      ).replace("&amp;", "&"),
+    );
+  });
+
+  it("keeps the progress value within the order's days", () => {
+    const html = roomsHtml(
+      [{ ...forge, progress: { value: 9, max: 7 } }],
+      { canManage: false, isGM: false },
+      l,
+    );
+
+    expect(html).toContain('aria-valuemax="7" aria-valuenow="7"');
+  });
+
   it("says when the character has no rooms", () => {
     expect(roomsHtml([], { canManage: true, isGM: false }, l)).toContain(
       `${T}.none`,

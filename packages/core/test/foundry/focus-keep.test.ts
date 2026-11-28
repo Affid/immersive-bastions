@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusedKey, refocus } from "../../src/foundry/focus-keep.ts";
+import {
+  focusedKey,
+  refocus,
+  restoreValues,
+  typedValues,
+} from "../../src/foundry/focus-keep.ts";
 
 class FakeElement {
   readonly id: string;
@@ -74,12 +79,66 @@ describe("refocus", () => {
     expect(again.focus).toHaveBeenCalled();
   });
 
-  it("does nothing without a key or a match", () => {
+  it("says whether it found the control, and ignores a selector that fails", () => {
     const r = root(undefined);
+    const broken = {
+      querySelector: vi.fn(() => {
+        throw new Error("bad selector");
+      }),
+    };
 
-    refocus(r, undefined);
-    refocus(r, "#gone");
-
+    expect(refocus(r, undefined)).toBe(false);
+    expect(refocus(r, "#gone")).toBe(false);
+    expect(refocus(broken, "#x")).toBe(false);
+    expect(refocus(root(undefined, new FakeElement("x")), "#x")).toBe(true);
     expect(r.querySelector).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("focusedKey's escaping", () => {
+  it("escapes an id with CSS's own escape when there is one", () => {
+    const odd = new FakeElement("a b");
+    vi.stubGlobal("document", { activeElement: odd });
+    vi.stubGlobal("CSS", { escape: (v: string) => v.replace(" ", "\\ ") });
+
+    expect(focusedKey(root(odd))).toBe("#a\\ b");
+  });
+});
+
+class FakeField extends FakeElement {
+  value: string;
+  constructor(attributes: Record<string, string>, value: string) {
+    super("", attributes);
+    this.value = value;
+  }
+}
+
+describe("typedValues and restoreValues", () => {
+  it("keeps what was typed into the window's fields across a redraw", () => {
+    // Arrange
+    const before = new FakeField({ "data-ib-deposit": "gp" }, "40");
+    const unnamed = new FakeField({ class: "x" }, "9");
+    const values = typedValues({
+      querySelectorAll: () => [before, unnamed],
+    });
+    const after = new FakeField({ "data-ib-deposit": "gp" }, "");
+
+    // Act
+    restoreValues({ querySelector: () => after }, values);
+
+    // Assert
+    expect([...values.keys()]).toEqual(['[data-ib-deposit="gp"]']);
+    expect(after.value).toBe("40");
+  });
+
+  it("leaves fields that are gone or unchanged alone", () => {
+    const values = new Map([['[data-ib-deposit="gp"]', "5"]]);
+    const same = new FakeField({}, "5");
+
+    expect(() => {
+      restoreValues({ querySelector: () => null }, values);
+    }).not.toThrow();
+    restoreValues({ querySelector: () => same }, values);
+    expect(same.value).toBe("5");
   });
 });

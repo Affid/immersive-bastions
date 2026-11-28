@@ -60,10 +60,16 @@ function rowHtml(row: LedgerRow, access: LedgerAccess, l: Localize): string {
   const { entry } = row;
   const id = escapeHtml(entry.id);
   const buttons = hows(entry, access)
-    .map(
-      (how) =>
-        `<button type="button" data-ib-ledger-how="${how}" data-ib-ledger-entry="${id}">${escapeHtml(l(`${MODULE_ID}.cards.buttons.${how}`, { gold: String(entry.amountGp) }))}</button>`,
-    )
+    .map((how) => {
+      const text = l(`${MODULE_ID}.cards.buttons.${how}`, {
+        gold: String(entry.amountGp),
+      });
+      const label = l(`${T}.buttonFor`, {
+        action: text,
+        room: row.room || whatText(entry, l),
+      });
+      return `<button type="button" data-ib-ledger-how="${how}" data-ib-ledger-entry="${id}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
+    })
     .join("");
   const cells = [
     row.room,
@@ -127,7 +133,7 @@ function settle(
     .askGm(SETTLE_ACTION, { characterUuid: character.uuid, entryId, how })
     .then((answer) => {
       tellOutcome(answer, `${MODULE_ID}.cards.outcome`, deps.port);
-      app.render();
+      return app.render();
     })
     .catch((error: unknown) => {
       button.disabled = false;

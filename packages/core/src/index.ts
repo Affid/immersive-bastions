@@ -76,7 +76,9 @@ function createUi(env: StartEnv) {
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
   const turnConsole = createConsole(
-    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
+    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster, (uuid) => {
+      bastionUi.open(uuid);
+    }),
   );
   return {
     openRoster,

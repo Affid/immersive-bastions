@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { consoleHtml } from "./console-view.ts";
+import { consoleHtml, type ConsoleView } from "./console-view.ts";
 import { consoleRows, type ForecastDeps } from "./forecast-read.ts";
 import { throttle } from "./throttle.ts";
 
@@ -39,6 +39,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly openRun?: () => void;
   /** Opens a character's roster; absent when it isn't available. */
   readonly openRoster?: (characterUuid: string) => void;
+  /** Opens a character's Bastion window; absent when it isn't available. */
+  readonly openBastion?: (characterUuid: string) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -76,6 +78,11 @@ function wire(
   content
     .querySelector("[data-ib-console='run']")
     ?.addEventListener("click", () => deps.openRun?.());
+  for (const button of content.querySelectorAll("[data-ib-bastion]"))
+    button.addEventListener("click", () => {
+      const uuid = button.dataset.ibBastion;
+      if (uuid) deps.openBastion?.(uuid);
+    });
   for (const button of content.querySelectorAll("[data-ib-roster]"))
     button.addEventListener("click", () => {
       const uuid = button.dataset.ibRoster;
@@ -86,6 +93,18 @@ function wire(
       const uuid = row.dataset.ibRow;
       if (uuid) toggled(uuid, row.open);
     });
+}
+
+/** What the console shows now, and which windows its buttons open. */
+function viewOf(deps: ConsoleDeps, open: ReadonlySet<string>): ConsoleView {
+  return {
+    rows: consoleRows(deps),
+    days: deps.port.turnDays(),
+    open,
+    run: deps.openRun !== undefined,
+    roster: deps.openRoster !== undefined,
+    bastion: deps.openBastion !== undefined,
+  };
 }
 
 /**
@@ -112,14 +131,7 @@ export function createConsoleWindow(
     static DEFAULT_OPTIONS = windowOptions;
 
     override _renderHTML(): Promise<unknown> {
-      const view = {
-        rows: consoleRows(deps),
-        days: deps.port.turnDays(),
-        open,
-        run: deps.openRun !== undefined,
-        roster: deps.openRoster !== undefined,
-      };
-      return Promise.resolve(consoleHtml(view, localize));
+      return Promise.resolve(consoleHtml(viewOf(deps, open), localize));
     }
 
     override _replaceHTML(result: unknown, content: ContentLike): void {

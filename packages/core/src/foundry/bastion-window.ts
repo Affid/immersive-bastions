@@ -6,7 +6,12 @@ import {
   type BastionTab,
 } from "./bastion-tabs.ts";
 import type { ApplicationBase } from "./console-window.ts";
-import { focusedKey, refocus } from "./focus-keep.ts";
+import {
+  focusedKey,
+  refocus,
+  restoreValues,
+  typedValues,
+} from "./focus-keep.ts";
 import type { FoundryPort } from "./port.ts";
 import { throttle } from "./throttle.ts";
 import type { Redraws } from "./turn-panel.ts";
@@ -70,12 +75,15 @@ interface ApplicationLike {
 type BastionApp = ApplicationLike & {
   readonly character: ActorDocument;
   tab: BastionTab;
-  /** Drawn once already: the open tab has had the focus. */
+  /** Drawn once since it opened: the open tab has had the focus. */
   readonly drawn: boolean;
+  /** What had the focus when it was opened, to give it back on close. */
+  opener: Focusable | null;
 };
 
 const T = `${MODULE_ID}.bastion`;
 const REFRESH_MS = 1000;
+const OPEN_TAB = '[data-ib-tab][aria-selected="true"]';
 
 const windowOptions = {
   tag: "section",
@@ -131,6 +139,27 @@ function wireWindow<D extends BastionWindowBase>(
   }
 }
 
+/**
+ * Puts the new HTML in, keeping the scroll, what was typed and the focus;
+ * the focus goes to the open tab when its control is gone.
+ */
+function fill<D extends BastionWindowBase>(
+  app: BastionApp,
+  content: ContentLike,
+  html: string,
+  deps: D,
+  parts: readonly TabPart<D>[],
+): void {
+  const scroll = content.scrollTop ?? 0;
+  const focus = focusedKey(content);
+  const values = typedValues(content);
+  content.innerHTML = html;
+  wireWindow(app, content, deps, parts);
+  restoreValues(content, values);
+  content.scrollTop = scroll;
+  if (focus && !refocus(content, focus)) refocus(content, OPEN_TAB);
+}
+
 function bastionAppClass<D extends BastionWindowBase>(
   base: ApplicationBase,
   deps: D,
@@ -142,7 +171,9 @@ function bastionAppClass<D extends BastionWindowBase>(
     readonly character: ActorDocument;
     tab: BastionTab;
     drawn = false;
-    private readonly opener = focused();
+    opener: Focusable | null = null;
+    /** What was last drawn: a redraw drawing the same changes nothing. */
+    private drawnHtml: string | undefined;
 
     constructor(character: ActorDocument, tab: BastionTab) {
       super({ id: `${MODULE_ID}-bastion-${character.id}` });
@@ -159,12 +190,11 @@ function bastionAppClass<D extends BastionWindowBase>(
     }
 
     _replaceHTML(result: unknown, content: ContentLike): void {
-      const scroll = content.scrollTop ?? 0;
-      const focus = focusedKey(content);
-      content.innerHTML = typeof result === "string" ? result : "";
-      wireWindow(this, content, deps, parts);
-      content.scrollTop = scroll;
-      refocus(content, focus);
+      const html = typeof result === "string" ? result : "";
+      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
+      if (html === this.drawnHtml) return;
+      this.drawnHtml = html;
+      fill(this, content, html, deps, parts);
       this.element?.setAttribute?.("aria-label", this.title);
       this.drawn = true;
     }
@@ -172,6 +202,9 @@ function bastionAppClass<D extends BastionWindowBase>(
     override _onClose(options: object): void {
       super._onClose?.(options);
       this.opener?.focus?.();
+      // Opened again, it draws afresh and takes the focus again.
+      this.drawn = false;
+      this.drawnHtml = undefined;
     }
   };
 }
@@ -192,6 +225,7 @@ export function createBastionWindows<D extends BastionWindowBase>(
       const app =
         apps.get(character.uuid) ?? new BastionWindow(character, tab ?? first);
       if (tab) app.tab = tab;
+      app.opener = focused();
       apps.set(character.uuid, app);
       app
         .render({ force: true })

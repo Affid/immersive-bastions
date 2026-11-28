@@ -99,6 +99,13 @@ describe("ledgerHtml", () => {
     expect(other).not.toContain("data-ib-ledger-how");
   });
 
+  it("labels each button with its room for screen readers", () => {
+    const html = ledgerHtml([row({})], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain(`aria-label="${T}.buttonFor`);
+    expect(html).toContain("Forge");
+  });
+
   it("escapes names, and says when there's nothing", () => {
     expect(
       ledgerHtml([row({}, "<b>")], { canManage: false, isGM: false }, l),
@@ -190,6 +197,29 @@ describe("ledgerPart", () => {
     });
     expect(world.notices.at(-1)?.level).toBe("info");
     expect(app.render).toHaveBeenCalled();
+  });
+
+  it("reports a redraw that fails after settling", async () => {
+    const { character, deps } = await setup();
+    const handlers: ((event: object) => void)[] = [];
+    ledgerPart.wire(
+      {
+        addEventListener: (_e: string, fn: (event: object) => void) =>
+          handlers.push(fn),
+      } as unknown as Element,
+      { render: () => Promise.reject(new Error("no")) },
+      character,
+      deps,
+    );
+    const button = {
+      dataset: { ibLedgerHow: "pay", ibLedgerEntry: "open" },
+      disabled: false,
+    };
+
+    for (const fn of handlers) fn({ target: { closest: () => button } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(deps.onError).toHaveBeenCalledTimes(1);
   });
 
   it("ignores clicks elsewhere, and says when the bastion isn't set up", async () => {

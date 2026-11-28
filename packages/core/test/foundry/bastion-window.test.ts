@@ -167,11 +167,16 @@ describe("createBastionWindows", () => {
     expect(app().renders).toBe(2);
   });
 
-  it("gives the focus back to what opened it when it closes", async () => {
-    // Arrange
-    const opener = new FakeElement();
-    vi.stubGlobal("document", { activeElement: opener });
+  it("gives the focus back to what opened it, each time it opens", async () => {
+    // Arrange: opened from one button, closed, opened again from another
+    const first = new FakeElement();
+    const second = new FakeElement();
+    vi.stubGlobal("document", { activeElement: first });
     const { character, windows } = setup();
+    windows.open(character);
+    await flush();
+    app()._onClose();
+    vi.stubGlobal("document", { activeElement: second });
     windows.open(character);
     await flush();
 
@@ -179,7 +184,40 @@ describe("createBastionWindows", () => {
     app()._onClose();
 
     // Assert
-    expect(opener.focused).toBe(1);
+    expect(first.focused).toBe(1);
+    expect(second.focused).toBe(1);
     vi.unstubAllGlobals();
+  });
+
+  it("asks for the focus on the open tab again when reopened", async () => {
+    const { character, windows } = setup();
+    windows.open(character);
+    await flush();
+    app()._onClose();
+
+    windows.open(character);
+    await flush();
+
+    expect(app().content.innerHTML).toContain(
+      'data-ib-tab="overview" autofocus',
+    );
+  });
+
+  it("changes nothing when a redraw would draw the same, and stays within the screen", async () => {
+    // Arrange: drawn twice, so the first draw's autofocus is gone
+    const { character, windows, wired } = setup();
+    windows.open(character);
+    await flush();
+    windows.refresh();
+    await flush();
+    const before = wired.length;
+
+    // Act
+    windows.open(character);
+    await flush();
+
+    // Assert
+    expect(wired.length).toBe(before);
+    expect(app().element.style.maxHeight).toBe("calc(100vh - 32px)");
   });
 });

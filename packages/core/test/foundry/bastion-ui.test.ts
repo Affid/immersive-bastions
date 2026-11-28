@@ -27,6 +27,9 @@ function setup(canManage = true) {
   const { character } = characterWithFacility(world);
   world.documents.set(character.uuid, character);
   world.documents.set("Item.x", { type: "weapon" });
+  world.documents.set("Compendium.world.heroes.Actor.abc", {
+    type: "character",
+  });
   const listeners = new Map<string, Listener[]>();
   const part: TabPart<object> = {
     tab: "overview",
@@ -64,6 +67,7 @@ describe("createBastionUi", () => {
     expect(setup(false).ui.open("Actor.any")).toBe(false);
     const { ui } = setup();
     expect(ui.open("Item.x")).toBe(false);
+    expect(ui.open("Compendium.world.heroes.Actor.abc")).toBe(false);
     expect(ui.open("Actor.missing")).toBe(false);
   });
 

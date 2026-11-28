@@ -35,12 +35,16 @@ export interface BastionUi {
   install(): void;
 }
 
+/** A world actor's uuid: compendium entries have no window. */
+const WORLD_ACTOR = /^Actor\.[A-Za-z0-9]+$/;
+
 export function createBastionUi<D extends BastionUiDeps>(
   env: BastionUiEnv<D>,
 ): BastionUi {
   let windows: BastionWindows | undefined;
   return {
     open: (uuid, tab) => {
+      if (!WORLD_ACTOR.test(uuid)) return false;
       const found = env.deps.port.fromUuidSync(uuid) as
         { type?: unknown } | undefined;
       const base = env.applicationBase();

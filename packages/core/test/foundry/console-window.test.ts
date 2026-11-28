@@ -11,17 +11,17 @@ type Handler = () => void;
 
 /** An element as the window wires it: listeners kept by event name. */
 class FakeElement {
-  readonly listeners = new Map<string, Handler>();
+  readonly listeners = new Map<string, Handler[]>();
   open = false;
   readonly dataset: Record<string, string>;
   constructor(dataset: Record<string, string> = {}) {
     this.dataset = dataset;
   }
   addEventListener(event: string, fn: Handler): void {
-    this.listeners.set(event, fn);
+    this.listeners.set(event, [...(this.listeners.get(event) ?? []), fn]);
   }
   fire(event: string): void {
-    this.listeners.get(event)?.();
+    for (const fn of this.listeners.get(event) ?? []) fn();
   }
 }
 
@@ -153,6 +153,29 @@ describe("the Turn Console window", () => {
 
     // Assert
     expect(deps.onError).toHaveBeenCalledWith(failure);
+  });
+
+  it("opens a character's Bastion window from its row", async () => {
+    // Arrange
+    const { app, deps, character } = await setup();
+    const openBastion = vi.fn();
+    const withWindow = createConsoleWindow(FakeApplication, {
+      ...deps,
+      openBastion,
+    });
+    FakeApplication.instances = [];
+    withWindow.open();
+    await flush();
+    const button = new FakeElement({ ibBastion: character.uuid });
+    app().content.rows = [button, new FakeElement({})];
+    await app().render();
+
+    // Act
+    for (const row of app().content.rows) row.fire("click");
+
+    // Assert
+    expect(app().content.innerHTML).toContain("data-ib-bastion");
+    expect(openBastion).toHaveBeenCalledWith(character.uuid);
   });
 
   it("opens a character's roster from its row", async () => {

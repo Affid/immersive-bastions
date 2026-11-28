@@ -203,6 +203,7 @@ export function consoleEnv(
   ui: ConsoleUi,
   run?: { readonly runner: Runner; readonly live: LiveRun },
   openRoster?: (characterUuid: string) => void,
+  openBastion?: (characterUuid: string) => void,
 ): ConsoleEnv {
   const settings = () => readSettings(env.settings);
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
@@ -218,6 +219,7 @@ export function consoleEnv(
       advance: () => env.bastion.confirmAdvance?.() ?? Promise.resolve(false),
       onError: env.onError,
       ...(openRoster ? { openRoster } : {}),
+      ...(openBastion ? { openBastion } : {}),
     },
     ...(run
       ? {

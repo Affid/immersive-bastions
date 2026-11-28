@@ -115,6 +115,14 @@ describe("consoleHtml", () => {
     expect(html).not.toContain("<details");
   });
 
+  it("offers each character's Bastion window when it can be opened", () => {
+    const withWindow = consoleHtml(view({ rows: [row()], bastion: true }), l);
+    const without = consoleHtml(view({ rows: [row()] }), l);
+
+    expect(withWindow).toContain('data-ib-bastion="Actor.hero"');
+    expect(without).not.toContain("data-ib-bastion");
+  });
+
   it("offers each character's roster when it can be opened", () => {
     const withRoster = consoleHtml(view({ rows: [row()], roster: true }), l);
     const without = consoleHtml(view({ rows: [row()] }), l);
