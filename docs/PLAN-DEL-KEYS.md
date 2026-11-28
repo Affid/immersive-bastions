@@ -30,6 +30,6 @@ No budget change: the helper adds a few hundred bytes at most.
 
 | Step | State   |
 | ---- | ------- |
-| 1    | not yet |
+| 1    | done    |
 | 2    | not yet |
 | 3    | not yet |

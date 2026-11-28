@@ -5,11 +5,13 @@ import type {
   PresetRegion,
   PresetScene,
 } from "../../src/foundry/preset-docs.ts";
+import { isDeletion } from "../deletion-stand-in.ts";
 
 /**
  * A scene for preset tests: placeables with their data and flags, regions
  * that are rectangles, and a `modifyBatch` that applies dotted updates the
- * way Foundry does (with `-=` deleting a key) and records the operations.
+ * way Foundry does (a key whose value is the deletion marker goes) and
+ * records the operations.
  */
 
 export const M = "immersive-bastions";
@@ -24,7 +26,8 @@ function setPath(target: Data, path: string, value: unknown): void {
     if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
     node = node[key] as Data;
   }
-  if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
+  if (isDeletion(value)) Reflect.deleteProperty(node, last);
+  else if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
   else node[last] = structuredClone(value);
 }
 

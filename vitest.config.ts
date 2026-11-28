@@ -9,6 +9,7 @@ export default defineConfig({
       "tests/**/*.test.ts",
     ],
     environment: "node",
+    setupFiles: ["packages/core/test/setup.ts"],
     restoreMocks: true,
     coverage: {
       provider: "v8",

@@ -12,6 +12,7 @@ import type {
   ItemCollection,
   ItemDocument,
 } from "../src/foundry/types.ts";
+import { DELETED, isDeletion } from "./deletion-stand-in.ts";
 
 type Data = Record<string, unknown>;
 
@@ -26,7 +27,8 @@ function setPath(target: Data, path: string, value: unknown): void {
     if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
     node = node[key] as Data;
   }
-  if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
+  if (isDeletion(value)) Reflect.deleteProperty(node, last);
+  else if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
   else node[last] = value;
 }
 
@@ -37,6 +39,7 @@ function applyUpdate(target: Data, changes: Data, prefix = ""): void {
       typeof value === "object" &&
       value !== null &&
       !Array.isArray(value) &&
+      !isDeletion(value) &&
       !key.includes(".")
     )
       applyUpdate(target, value as Data, path);
@@ -73,10 +76,8 @@ class FakeDocument {
   }
 
   unsetFlag(scope: string, key: string): Promise<this> {
-    // As Foundry does: the deletion marker goes on the last part.
-    const parts = key.split(".");
-    const last = parts.pop() ?? key;
-    setPath(this.flags, [scope, ...parts, `-=${last}`].join("."), undefined);
+    // As Foundry does: the key's value is the deletion marker.
+    setPath(this.flags, `${scope}.${key}`, DELETED);
     return Promise.resolve(this);
   }
 
