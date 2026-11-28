@@ -1,12 +1,9 @@
 import { PLACEABLE_TYPES } from "../domain/room-geometry.ts";
 import type { HookBus } from "./completions.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { lazyUse } from "./lazy-load.ts";
 import type { PresetRegion, PresetScene } from "./preset-docs.ts";
-import {
-  createPresetsWindows,
-  type PresetsWindowDeps,
-  type PresetsWindows,
-} from "./presets-window.ts";
+import type { PresetsWindowDeps, PresetsWindows } from "./presets-window.ts";
 
 /**
  * Opens the room presets windows (docs/PLAN.md 8.8) for GMs,
@@ -14,12 +11,22 @@ import {
  * current as rooms and placeables change.
  */
 
+/** Makes the presets windows, once their chunk has loaded. */
+export type MakePresetsWindows = (
+  base: ApplicationBase,
+  deps: PresetsWindowDeps,
+) => PresetsWindows;
+
 export interface PresetsUiEnv {
   readonly hooks: HookBus;
   /** Foundry's window class, once Foundry has loaded it. */
   readonly applicationBase: () => ApplicationBase | undefined;
   readonly isGM: () => boolean;
   readonly deps: PresetsWindowDeps;
+  /** Loads the windows' maker from its chunk, on the first open. */
+  readonly load: () => Promise<MakePresetsWindows>;
+  /** A chunk that failed to load, reported to the user. */
+  readonly failed: (error: unknown) => void;
 }
 
 export interface PresetsUi {
@@ -43,18 +50,32 @@ const REFRESH_HOOKS: readonly string[] = [
   ...PLACEABLE_TYPES.flatMap((type) => [`create${type}`, `delete${type}`]),
 ];
 
+interface Room {
+  readonly region: PresetRegion;
+  readonly scene: PresetScene;
+}
+
+/** The room behind a uuid: a region on a scene. */
+function roomOf(deps: PresetsWindowDeps, uuid: string): Room | undefined {
+  const found = deps.env.port.fromUuidSync(uuid) as FoundRegion | undefined;
+  if (found?.documentName !== "Region" || !found.parent) return undefined;
+  return { region: found, scene: found.parent };
+}
+
 export function createPresetsUi(env: PresetsUiEnv): PresetsUi {
   let windows: PresetsWindows | undefined;
+  const use = lazyUse(env.load, env.failed, env.deps.env.onError);
   return {
     open: (uuid) => {
-      const found = env.deps.env.port.fromUuidSync(uuid) as
-        FoundRegion | undefined;
       const base = env.applicationBase();
-      if (!env.isGM() || !base || found?.documentName !== "Region")
-        return false;
-      if (!found.parent) return false;
-      windows ??= createPresetsWindows(base, env.deps);
-      windows.open(found, found.parent);
+      if (!env.isGM() || !base || !roomOf(env.deps, uuid)) return false;
+      // Asked for now; the window opens once its chunk is there.
+      use((make) => {
+        const room = roomOf(env.deps, uuid);
+        if (!room) return;
+        windows ??= make(base, env.deps);
+        windows.open(room.region, room.scene);
+      });
       return true;
     },
     install: () => {

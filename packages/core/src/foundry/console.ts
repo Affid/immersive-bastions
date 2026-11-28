@@ -2,19 +2,14 @@ import { MODULE_ID } from "../constants.ts";
 import { missedWeeks } from "../domain/run.ts";
 import type { HookBus } from "./completions.ts";
 import { placeConsoleButton, type ButtonDocument } from "./console-button.ts";
-import {
-  createConsoleWindow,
-  type ApplicationBase,
-  type ConsoleDeps,
-  type ConsoleWindow,
+import type {
+  ApplicationBase,
+  ConsoleDeps,
+  ConsoleWindow,
 } from "./console-window.ts";
+import { lazyUse } from "./lazy-load.ts";
 import { runOwners } from "./run-preview.ts";
-import {
-  createRunWindow,
-  type Jump,
-  type RunWindow,
-  type RunWindowDeps,
-} from "./run-window.ts";
+import type { Jump, RunWindow, RunWindowDeps } from "./run-window.ts";
 
 /** What the browser gives the console: Foundry's window class, the page. */
 export interface ConsoleUi {
@@ -24,13 +19,36 @@ export interface ConsoleUi {
   readonly bastionsEnabled: () => boolean;
 }
 
-export interface ConsoleEnv {
+/** Makes the console window, once its chunk has loaded. */
+export type MakeConsoleWindow = (
+  base: ApplicationBase,
+  deps: ConsoleDeps,
+) => ConsoleWindow;
+
+/** Makes the run window, once its chunk has loaded. */
+export type MakeRunWindow = (
+  base: ApplicationBase,
+  deps: RunWindowDeps,
+) => RunWindow;
+
+/** What the console needs besides its windows' chunks. */
+export interface ConsoleSetup {
   readonly hooks: HookBus;
   readonly isGM: () => boolean;
   readonly ui: ConsoleUi;
   readonly deps: ConsoleDeps;
   /** "Play through weeks", opened from the console; absent without a runner. */
   readonly run?: RunWindowDeps;
+}
+
+export interface ConsoleEnv extends ConsoleSetup {
+  /** Loads each window's maker from its chunk, on its first open. */
+  readonly load: {
+    readonly console: () => Promise<MakeConsoleWindow>;
+    readonly run: () => Promise<MakeRunWindow>;
+  };
+  /** A chunk that failed to load, reported to the user. */
+  readonly failed: (error: unknown) => void;
 }
 
 export interface TurnConsole {
@@ -91,56 +109,83 @@ function listen(
   });
 }
 
+/** A window made on its first open, once its chunk has loaded. */
+interface WindowOpener<Open> {
+  readonly open: Open;
+  /** Draws the window again, if it was made. */
+  readonly refresh: () => void;
+}
+
+/** "Play through weeks": for a GM, with a runner, after its chunk loads. */
+function runOpener(env: ConsoleEnv): WindowOpener<(jump?: Jump) => void> {
+  let made: RunWindow | undefined;
+  const onError = env.run?.onError ?? env.deps.onError;
+  const use = lazyUse(env.load.run, env.failed, onError);
+  return {
+    open: (jump) => {
+      const base = env.ui.applicationBase();
+      const { run } = env;
+      if (!env.isGM() || !base || !run) return;
+      use((make) => {
+        made ??= make(base, run);
+        made.open(jump);
+      });
+    },
+    refresh: () => made?.refresh(),
+  };
+}
+
+/** The console window: for a GM, after its chunk loads; false if refused. */
+function consoleOpener(
+  env: ConsoleEnv,
+  openRun: () => void,
+): WindowOpener<() => boolean> {
+  let made: ConsoleWindow | undefined;
+  const use = lazyUse(env.load.console, env.failed, env.deps.onError);
+  const deps: ConsoleDeps = { ...env.deps, ...(env.run ? { openRun } : {}) };
+  return {
+    open: () => {
+      const base = env.ui.applicationBase();
+      if (!env.isGM() || !base) return false;
+      // Asked for now; the window opens once its chunk is there.
+      use((make) => {
+        made ??= make(base, deps);
+        made.open();
+      });
+      return true;
+    },
+    refresh: () => made?.refresh(),
+  };
+}
+
 /** The GM's Turn Console: one window, created when first opened. */
 export function createConsole(env: ConsoleEnv): TurnConsole {
-  let window: ConsoleWindow | undefined;
-  let runWindow: RunWindow | undefined;
-
-  const openRun = (jump?: Jump): void => {
-    const base = env.ui.applicationBase();
-    if (!env.isGM() || !base || !env.run) return;
-    runWindow ??= createRunWindow(base, env.run);
-    runWindow.open(jump);
-  };
-
-  const open = (): boolean => {
-    const base = env.ui.applicationBase();
-    if (!env.isGM() || !base) return false;
-    window ??= createConsoleWindow(base, {
-      ...env.deps,
-      ...(env.run
-        ? {
-            openRun: () => {
-              openRun();
-            },
-          }
-        : {}),
-    });
-    window.open();
-    return true;
-  };
+  const runWindow = runOpener(env);
+  const consoleWindow = consoleOpener(env, () => {
+    runWindow.open();
+  });
 
   const place = (): void => {
     placeConsoleButton(env.ui.document(), {
       enabled: () => env.isGM() && env.ui.bastionsEnabled(),
       label: env.deps.port.localize(`${MODULE_ID}.console.open`),
       open: () => {
-        open();
+        consoleWindow.open();
       },
     });
   };
 
   return {
-    open,
+    open: consoleWindow.open,
     install: () => {
       place();
       listen(env, {
         place,
         refresh: () => {
-          window?.refresh();
-          runWindow?.refresh();
+          consoleWindow.refresh();
+          runWindow.refresh();
         },
-        jump: openRun,
+        jump: runWindow.open,
       });
     },
   };

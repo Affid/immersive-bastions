@@ -15,7 +15,7 @@ import {
 } from "./categories.ts";
 import { installChatCards, lockedCardData, tellOutcome } from "./chat.ts";
 import { installTake, takeAction, TAKE_ACTION } from "./storage-take.ts";
-import type { ConsoleEnv, ConsoleUi } from "./console.ts";
+import type { ConsoleSetup, ConsoleUi } from "./console.ts";
 import type { LiveRun, Runner, RunnerDeps } from "./run-control.ts";
 import { askWith } from "./run-ask.ts";
 import {
@@ -204,7 +204,7 @@ export function consoleEnv(
   run?: { readonly runner: Runner; readonly live: LiveRun },
   openRoster?: (characterUuid: string) => void,
   openBastion?: (characterUuid: string) => void,
-): ConsoleEnv {
+): ConsoleSetup {
   const settings = () => readSettings(env.settings);
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
     env.port.localize(key, data);

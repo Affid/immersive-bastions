@@ -1,7 +1,7 @@
 import "../styles/immersive-bastions.css";
 import "./foundry/globals.ts";
 import { createActions } from "./foundry/actions.ts";
-import { createConsole } from "./foundry/console.ts";
+import { createConsole, type ConsoleSetup } from "./foundry/console.ts";
 import { createRunner } from "./foundry/run-control.ts";
 import {
   extendCompendiumIndex,
@@ -33,8 +33,11 @@ import {
 import { installModule } from "./install.ts";
 import { logError } from "./log.ts";
 
+/** A chunk that failed to load, reported the same way for every window. */
+type LoadFailed = (error: unknown) => void;
+
 /** The GM's room presets windows. */
-function createPresetsWindowUi(env: StartEnv) {
+function createPresetsWindowUi(env: StartEnv, failed: LoadFailed) {
   return createPresetsUi({
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
@@ -44,6 +47,9 @@ function createPresetsWindowUi(env: StartEnv) {
       automatic: () => readSettings(env.settings).applyPresets,
       confirm: liveConfirm,
     },
+    load: async () =>
+      (await import("./foundry/presets-window.ts")).createPresetsWindows,
+    failed,
   });
 }
 
@@ -51,6 +57,7 @@ function createPresetsWindowUi(env: StartEnv) {
 function createBastionWindowUi(
   env: StartEnv,
   openPresets: (regionUuid: string) => unknown,
+  failed: LoadFailed,
 ) {
   return createBastionUi<BastionDeps>({
     hooks: env.hooks,
@@ -58,7 +65,21 @@ function createBastionWindowUi(
     deps: bastionWindowDeps(env, liveConfirm, openPresets),
     load: async () =>
       (await import("./foundry/bastion-window-chunk.ts")).bastionWindows,
-    failed: loadFailure(env.port, logError),
+    failed,
+  });
+}
+
+/** The GM's Turn Console and its run window, each loaded on its first open. */
+function createTurnConsole(setup: ConsoleSetup, failed: LoadFailed) {
+  return createConsole({
+    ...setup,
+    load: {
+      console: async () =>
+        (await import("./foundry/console-window.ts")).createConsoleWindow,
+      run: async () =>
+        (await import("./foundry/run-window.ts")).createRunWindow,
+    },
+    failed,
   });
 }
 
@@ -67,17 +88,19 @@ function createUi(env: StartEnv) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
-  const presetsUi = createPresetsWindowUi(env);
+  const failed = loadFailure(env.port, logError);
+  const presetsUi = createPresetsWindowUi(env, failed);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
-  const bastionUi = createBastionWindowUi(env, openPresets);
+  const bastionUi = createBastionWindowUi(env, openPresets, failed);
   const openBastion = (uuid: string, tab?: string): boolean =>
     bastionUi.open(uuid, tab);
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
-  const turnConsole = createConsole(
+  const turnConsole = createTurnConsole(
     consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster, (uuid) => {
       bastionUi.open(uuid);
     }),
+    failed,
   );
   return {
     openRoster,
