@@ -131,6 +131,27 @@ describe("typedValues and restoreValues", () => {
     expect(after.value).toBe("40");
   });
 
+  it("keeps the choice in a list marked to keep, but not in other lists", () => {
+    // Arrange: the guild's list is a choice made before a button; the
+    // roster's "Move to" list acts at once and must start empty again
+    const pick = new FakeField(
+      { "data-ib-guild-of": "f1", "data-ib-keep": "" },
+      "bakers",
+    );
+    const querySelectorAll = vi.fn(() => [pick]);
+
+    // Act
+    const values = typedValues({ querySelectorAll });
+
+    // Assert
+    expect(querySelectorAll).toHaveBeenCalledWith(
+      "input, select[data-ib-keep]",
+    );
+    expect([...values]).toEqual([
+      ['[data-ib-guild-of="f1"][data-ib-keep=""]', "bakers"],
+    ]);
+  });
+
   it("leaves fields that are gone or unchanged alone", () => {
     const values = new Map([['[data-ib-deposit="gp"]', "5"]]);
     const same = new FakeField({}, "5");

@@ -3,7 +3,9 @@
  * module's windows replace their HTML when documents change, which would
  * drop the focus on the page and what was typed into a field; the control
  * with the focus, and each field's value, are named before the redraw by
- * the control's id or its `data-ib-*` attributes and put back after.
+ * the control's id or its `data-ib-*` attributes and put back after. A
+ * list keeps its choice only when marked `data-ib-keep` (a choice a button
+ * then acts on); a list that acts as soon as it changes starts afresh.
  */
 
 interface Named {
@@ -72,10 +74,10 @@ export function refocus(root: Finds, key: string | undefined): boolean {
   return true;
 }
 
-/** What the window's named fields hold now, by selector. */
+/** What the window's named fields and kept lists hold now, by selector. */
 export function typedValues(root: Lists): ReadonlyMap<string, string> {
   const values = new Map<string, string>();
-  for (const field of root.querySelectorAll("input")) {
+  for (const field of root.querySelectorAll("input, select[data-ib-keep]")) {
     const named = field as Named;
     const key = dataKey(named);
     if (key && typeof named.value === "string") values.set(key, named.value);

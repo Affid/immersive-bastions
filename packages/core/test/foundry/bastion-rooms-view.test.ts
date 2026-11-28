@@ -157,13 +157,13 @@ describe("roomsHtml", () => {
     expect(html).not.toContain("data-ib-room-guild");
   });
 
-  it("offers the six guilds to pick, each control labelled with the room", () => {
+  it("offers the six guilds to pick, each control labelled with the room, the pick kept across redraws", () => {
     const hall: RoomCard = { ...forge, name: "Hall <b>", guildPick: true };
 
     const html = roomsHtml([hall], { canManage: true, isGM: false }, l);
 
     expect(html).toContain(
-      `<select data-ib-guild-of="f1" aria-label="${esc(`${T}.guildOf{"room":"Hall &lt;b&gt;"}`)}">`,
+      `<select data-ib-guild-of="f1" data-ib-keep aria-label="${esc(`${T}.guildOf{"room":"Hall &lt;b&gt;"}`)}">`,
     );
     expect(html.match(/<option value="/g)).toHaveLength(6);
     expect(html).toContain(

@@ -139,7 +139,8 @@ function guildHtml(room: RoomCard, l: Localize): string {
     l(`${T}.chooseGuild`),
     l(`${T}.chooseGuildIn`, { room: room.name }),
   );
-  return `${chosen}<div class="ib-row"><select data-ib-guild-of="${escapeHtml(room.id)}" aria-label="${label}">${options}</select>${choose}</div>`;
+  // Kept across redraws: the pick waits for the button.
+  return `${chosen}<div class="ib-row"><select data-ib-guild-of="${escapeHtml(room.id)}" data-ib-keep aria-label="${label}">${options}</select>${choose}</div>`;
 }
 
 function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
