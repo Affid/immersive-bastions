@@ -12,7 +12,7 @@ import { START_TURN, type TurnState } from "../domain/turns.ts";
 import type { FlagDocument } from "./types.ts";
 
 /** Bumped when stored data changes shape; migrations key off it. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const FLAG = {
   schemaVersion: "schemaVersion",

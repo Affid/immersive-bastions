@@ -514,6 +514,9 @@
         "away": "The owner is away, so goods stay at the bastion. The GM can still move them.",
         "container": "Containers stay in storage for now. Take what's inside, or ask the GM to move it."
       }
+    },
+    "migration": {
+      "done": "Immersive Bastions brought {count} bastion(s) up to date: players now see their bastion actor but change it through the GM's client. Moved to the bastions: {locked} locked result(s), {deliveries} delivery record(s); {records} running order(s) recorded as they are."
     }
   }
 }

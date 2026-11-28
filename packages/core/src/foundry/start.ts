@@ -45,6 +45,7 @@ import {
 import type { GmAnswer } from "./gm-request.ts";
 import type { CostLookups } from "./order-facts.ts";
 import { HOLD_ACTION } from "./hold-card.ts";
+import { migrateBastions } from "./migration.ts";
 import {
   MAINTAIN_ACTION,
   maintainAction,
@@ -259,6 +260,12 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
   const characters = env.port.characters().filter(hasFacilities);
   for (const character of characters)
     await ensureBastionActor(character, env.port);
+  // Before anything reads the bastions: schema 1 data moves first.
+  await migrateBastions(characters, {
+    port: env.port,
+    gmIds: env.gmIds,
+    onError: env.onError,
+  });
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
   for (const character of characters)
