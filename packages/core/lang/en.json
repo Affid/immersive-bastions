@@ -640,6 +640,9 @@
     },
     "migration": {
       "done": "Immersive Bastions brought {count} bastion(s) up to date: players now see their bastion actor but change it through the GM's client. Moved to the bastions: {locked} locked result(s), {deliveries} delivery record(s); {records} running order(s) recorded as they are. Left behind: {dropped} record(s) on the facilities that the ledger didn't back or that were too many."
+    },
+    "windows": {
+      "loadFailed": "This window couldn't load. Reload the page and try again."
     }
   }
 }
