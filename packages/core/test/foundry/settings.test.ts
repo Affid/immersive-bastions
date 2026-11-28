@@ -34,6 +34,7 @@ describe("registerSettings", () => {
       "immersive-bastions.rollOnAutoMaintain",
       "immersive-bastions.neglect",
       "immersive-bastions.awayPaysFromPurse",
+      "immersive-bastions.applyPresets",
       "immersive-bastions.eventTable",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({

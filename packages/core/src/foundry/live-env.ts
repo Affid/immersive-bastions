@@ -1,4 +1,5 @@
 import type { TableData } from "./categories.ts";
+import { livePresetSource } from "./live-presets.ts";
 import type { BastionApi, HookBus } from "./completions.ts";
 import type { ConsoleUi } from "./console.ts";
 import type { ButtonDocument } from "./console-button.ts";
@@ -125,6 +126,7 @@ export function liveStartEnv(
     askGm,
     costLookups: liveCostLookups(port),
     gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
+    presetSource: livePresetSource(),
     onError,
   };
 }

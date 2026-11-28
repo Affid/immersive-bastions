@@ -29,6 +29,7 @@ import { rollBastionEvent } from "./bastion-events.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
+import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
 import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
@@ -108,6 +109,8 @@ export interface StartEnv {
   readonly costLookups: CostLookups;
   /** The GM users, for cards only they see. */
   readonly gmIds: () => readonly string[];
+  /** Scenes, batches and the canvas selection, for room presets. */
+  readonly presetSource: PresetSource;
   readonly onError: (error: unknown) => void;
 }
 
@@ -496,5 +499,12 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
     onError: env.onError,
   });
   listenForDocuments(env);
-  if (env.port.isActiveGM()) setUp(env, completion).catch(env.onError);
+  const presets = installPresets(env.hooks, {
+    env: presetEnv(env.port, env.presetSource, env.onError),
+    enabled: () => payment.settings().applyPresets,
+  });
+  if (env.port.isActiveGM()) {
+    setUp(env, completion).catch(env.onError);
+    presets.start();
+  }
 }

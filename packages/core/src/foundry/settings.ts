@@ -21,6 +21,8 @@ export interface ModuleSettings {
   readonly autoStaff: boolean;
   /** While the owner is away, costs come from the bastion's purse only. */
   readonly awayPaysFromPurse: boolean;
+  /** Rooms on the map take their state's preset on their own. */
+  readonly applyPresets: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   overlayVisibility: "owners",
   autoStaff: true,
   awayPaysFromPurse: true,
+  applyPresets: true,
 });
 
 const BOOLEAN_SETTINGS = [
@@ -46,6 +49,7 @@ const BOOLEAN_SETTINGS = [
   "rollOnAutoMaintain",
   "neglect",
   "awayPaysFromPurse",
+  "applyPresets",
 ] as const;
 
 export interface SettingsStore {
@@ -151,6 +155,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     neglect: readBoolean(store, "neglect"),
     autoStaff: readBoolean(store, "autoStaff"),
     awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
+    applyPresets: readBoolean(store, "applyPresets"),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(
       store.get(MODULE_ID, "overlayVisibility"),

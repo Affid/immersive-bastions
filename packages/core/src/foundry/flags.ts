@@ -62,6 +62,12 @@ export const FLAG = {
   abandoned: "abandoned",
   /** On a scene region: the uuid of the facility it is the room of. */
   room: "facilityUuid",
+  /** On a scene region: the room's presets, by state. */
+  presets: "presets",
+  /** On a scene region: the preset state it last showed. */
+  presetApplied: "presetApplied",
+  /** On a tile, light, sound, wall or drawing: the id presets find it by. */
+  tag: "tag",
   /** On a delivered item: what it was made from, for stacking. */
   source: "sourceUuid",
   /** On an order card: its ledger entry. */
@@ -72,7 +78,7 @@ export const FLAG = {
   card: "card",
 } as const;
 
-export function flag(doc: FlagDocument, key: string): unknown {
+export function flag(doc: Pick<FlagDocument, "getFlag">, key: string): unknown {
   return doc.getFlag(MODULE_ID, key);
 }
 

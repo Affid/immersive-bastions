@@ -4,23 +4,22 @@ import {
   MAX_ENTRIES,
   readAppliedState,
   readPresets,
+  storedPreset,
 } from "../../src/domain/presets.ts";
 
 const TAG_A = "AAAAAAAAAAAAAAAA";
 const TAG_B = "BBBBBBBBBBBBBBBB";
 
-const tile = {
-  type: "Tile",
-  look: { hidden: false, alpha: 1, texture: { src: "a.webp" } },
-};
+const tileLook = { hidden: false, alpha: 1, texture: { src: "a.webp" } };
+const tile = { type: "Tile", look: tileLook };
 const door = { type: "Wall", look: { ds: 1 } };
 
 describe("readPresets", () => {
-  it("reads presets by state, each with its entries by tag", () => {
-    // Arrange
+  it("reads presets by state, their entries stored as a list and read by tag", () => {
+    // Arrange: lists, because Foundry replaces arrays on update
     const raw = {
-      idle: { capturedAt: 10, entries: { [TAG_A]: tile } },
-      "working:craft": { capturedAt: 20, entries: { [TAG_B]: door } },
+      idle: { capturedAt: 10, entries: [{ tag: TAG_A, ...tile }] },
+      "working:craft": { capturedAt: 20, entries: [{ tag: TAG_B, ...door }] },
     };
 
     // Act
@@ -28,20 +27,25 @@ describe("readPresets", () => {
 
     // Assert
     expect(dropped).toBe(0);
-    expect(presets).toEqual(raw);
+    expect(presets).toEqual({
+      idle: { capturedAt: 10, entries: { [TAG_A]: tile } },
+      "working:craft": { capturedAt: 20, entries: { [TAG_B]: door } },
+    });
   });
 
-  it("drops unknown states, bad tags, unknown types and bad looks, and counts them", () => {
+  it("drops unknown states, bad tags, repeated tags, unknown types and bad looks, and counts them", () => {
     const raw = {
-      "working:maintain": { capturedAt: 1, entries: { [TAG_A]: tile } },
+      "working:maintain": { capturedAt: 1, entries: [{ tag: TAG_A, ...tile }] },
       idle: {
         capturedAt: 1,
-        entries: {
-          [TAG_A]: tile,
-          "not a tag": tile,
-          [TAG_B]: { type: "Token", look: {} },
-          CCCCCCCCCCCCCCCC: { type: "Tile", look: { hidden: 1 } },
-        },
+        entries: [
+          { tag: TAG_A, ...tile },
+          { tag: TAG_A, ...door },
+          { tag: "not a tag", ...tile },
+          { tag: TAG_B, type: "Token", look: {} },
+          { tag: "CCCCCCCCCCCCCCCC", type: "Tile", look: { hidden: 1 } },
+          "junk",
+        ],
       },
     };
 
@@ -50,13 +54,13 @@ describe("readPresets", () => {
     expect(presets).toEqual({
       idle: { capturedAt: 1, entries: { [TAG_A]: tile } },
     });
-    expect(dropped).toBe(4);
+    expect(dropped).toBe(6);
   });
 
-  it("drops a preset without a capture time or entries", () => {
+  it("drops a preset without a capture time or a list of entries", () => {
     const { presets, dropped } = readPresets({
-      idle: { entries: {} },
-      working: { capturedAt: 3, entries: [] },
+      idle: { entries: [] },
+      working: { capturedAt: 3, entries: {} },
       locked: "x",
     });
 
@@ -65,12 +69,10 @@ describe("readPresets", () => {
   });
 
   it("reads at most the limit of entries per preset", () => {
-    const entries = Object.fromEntries(
-      Array.from({ length: MAX_ENTRIES + 5 }, (_, i) => [
-        `T${String(i).padStart(15, "0")}`,
-        door,
-      ]),
-    );
+    const entries = Array.from({ length: MAX_ENTRIES + 5 }, (_, i) => ({
+      tag: `T${String(i).padStart(15, "0")}`,
+      ...door,
+    }));
 
     const { presets, dropped } = readPresets({
       idle: { capturedAt: 1, entries },
@@ -83,6 +85,32 @@ describe("readPresets", () => {
   it("reads anything that isn't an object as no presets", () => {
     expect(readPresets(undefined)).toEqual({ presets: {}, dropped: 0 });
     expect(readPresets([1, 2])).toEqual({ presets: {}, dropped: 0 });
+  });
+});
+
+describe("storedPreset", () => {
+  it("stores the entries as a list that reads back the same", () => {
+    // Arrange
+    const preset = {
+      capturedAt: 7,
+      entries: {
+        [TAG_A]: { type: "Tile" as const, look: tileLook },
+        [TAG_B]: { type: "Wall" as const, look: { ds: 2 } },
+      },
+    };
+
+    // Act
+    const stored = storedPreset(preset);
+
+    // Assert
+    expect(stored).toEqual({
+      capturedAt: 7,
+      entries: [
+        { tag: TAG_A, type: "Tile", look: tileLook },
+        { tag: TAG_B, type: "Wall", look: { ds: 2 } },
+      ],
+    });
+    expect(readPresets({ idle: stored }).presets.idle).toEqual(preset);
   });
 });
 

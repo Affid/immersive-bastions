@@ -37,6 +37,11 @@ function env(world = fakeWorld()) {
     isOwner: () => false,
     rerender: vi.fn(),
     dmgTables: () => Promise.resolve([]),
+    presetSource: {
+      scenes: () => [],
+      modifyBatch: vi.fn(() => Promise.resolve([])),
+      selected: () => [],
+    },
     canvas: () => undefined,
     pixi: () => undefined,
     gmState: memoryGmState(),

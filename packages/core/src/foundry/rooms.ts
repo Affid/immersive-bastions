@@ -1,3 +1,4 @@
+import { presetState, type PresetState } from "../domain/preset-state.ts";
 import { roomState, type RoomState } from "../domain/room-state.ts";
 import { flag, FLAG } from "./flags.ts";
 import { roomHold } from "./room-store.ts";
@@ -50,7 +51,7 @@ export interface RoomDeps {
 }
 
 export function facilityOfRegion(
-  region: FlagDocument,
+  region: Pick<FlagDocument, "getFlag">,
   port: FoundryPort,
 ): FacilityItem | undefined {
   const uuid = flag(region, FLAG.room);
@@ -70,6 +71,26 @@ export function facilityRoomState(
     awaitingPayment: hold.awaitingPayment || hold.held,
     lockedResults: hold.locked !== undefined,
     progress: facility.system.progress,
+  });
+}
+
+/** The facility's preset state (docs/PLAN-ROOM-PRESETS.md 4.1). */
+export function facilityPresetState(
+  facility: FacilityItem,
+  port: FoundryPort,
+): PresetState {
+  const hold = roomHold(facility, port);
+  const { progress, hirelings, type } = facility.system;
+  const running = progress.max !== null && progress.max > 0;
+  return presetState({
+    built: facility.system.building?.built ?? true,
+    disabled: facility.system.disabled,
+    lockedResults: hold.locked !== undefined,
+    awaitingPayment: hold.awaitingPayment || hold.held,
+    order: running ? progress.order : "",
+    // Only special facilities have staff to miss.
+    hirelingSlots: type.value === "special" ? (hirelings?.max ?? 0) : 0,
+    hirelings: hirelings?.value.length ?? 0,
   });
 }
 

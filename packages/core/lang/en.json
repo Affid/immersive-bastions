@@ -39,6 +39,10 @@
         "name": "While away, pay only from the bastion's purse",
         "hint": "Coins carried on an adventure aren't at the bastion. While the owner is away, order costs come from the bastion's purse only, even when the owner can reach the hirelings by magic, and the owner can't deposit coins. The GM can always move coins."
       },
+      "applyPresets": {
+        "name": "Apply room presets automatically",
+        "hint": "When a room's state changes, the GM's client shows the arrangement captured for that state on every scene where the room is linked. Off, rooms change look only when the GM shows a preset from the presets window."
+      },
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
