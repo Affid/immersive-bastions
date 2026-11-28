@@ -451,3 +451,49 @@ status, and asking before fast-forwarding `main`.
   wrapper order and tested.
 - **Reviews of earlier steps** relied on flags on facilities in places
   this step moves; each reader changes in step 4, in one commit.
+
+## 10. Progress (kept current, to pick up after a break)
+
+Steps 1 to 11 are committed on `gm-payments`, each after `pnpm verify`
+exited 0. The full end-to-end suite (43 specs, about 2.5 minutes) passed
+after step 10.
+
+| Step | Commit    | What                                                                                   |
+| ---- | --------- | -------------------------------------------------------------------------------------- |
+| 1    | `df22bc4` | This plan, with the owner's eight answers                                              |
+| 2    | `fc61dd9` | `domain/room-order.ts`, `order-cost.ts`, `order-record.ts`                             |
+| 3    | `c02f5d5` | `gm-request.ts`, `gm-handlers.ts`, `tab-leader.ts`, `live-gm.ts`                       |
+| 4    | `0f77f9b` | `room-store.ts`: locked results, deliveries, records on the bastion                    |
+| 5    | `78bf442` | `gm-record.ts`, `record-price.ts`, `order-facts.ts`, `live-costs.ts`                   |
+| 6    | `7073c79` | `gm-settle.ts`: Pay, Forfeit, Waive, Disband, Deposit as requests                      |
+| 7    | `8d1adc3` | `domain/order-hold.ts`, `order-audit.ts`, `hold-card.ts`                               |
+| 8    | `781a642` | Observer ownership, `gm-turns.ts`, `gm-owned.ts`, `storage-take.ts`, plan on character |
+| 9    | `9b8fa42` | `migration.ts`, schema 2                                                               |
+| 10   | `4d0c1a4` | `tests/foundry/gm-payments.spec.ts`; the other specs follow the new layout             |
+| 11   | `ad857c2` | README and PLAN.md 9                                                                   |
+
+Decided while building (the owner was told in the session):
+
+- The size budget is 270 kB for this step (owner, 2026-11-28); 257.6 kB
+  after step 9.
+- The two-tab guard elects one leading tab per GM user with Web Locks
+  instead of keeping handled request ids in local storage (5.1).
+- Containers can't be taken out of storage yet; their contents can.
+- Held rooms show as waiting in the console, on the map and in a run's
+  preview; a new order replaces a hold.
+- Not built: the startup self-check of dnd5e's size table (section 9).
+  The live lookups fail closed instead: with no sizes, a build or enlarge
+  is unpriced and waits for the GM.
+
+Still to do, in order:
+
+1. Code review and security review (two agents, given the diff); fix
+   CRITICAL and HIGH, and real MEDIUM findings when small; commit the
+   fixes with `fix:` after `pnpm verify`; run the end-to-end suite again.
+2. Fresh-clone check in the scratchpad: `git clone` the repo at
+   `gm-payments` into a new folder, `pnpm install --frozen-lockfile`,
+   `pnpm verify`.
+3. Fold this plan into PLAN.md (7.1, 7.2, 8.2, 8.3, 9, 13 as decisions
+   30 to 37, 17 progress rows) and delete this file; update CLAUDE.md's
+   status and its "Where to pick up" (budget 270 kB).
+4. Ask the owner before fast-forwarding `main`.
