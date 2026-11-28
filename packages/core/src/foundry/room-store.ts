@@ -15,6 +15,7 @@ import {
 } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, FlagDocument } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * What the module keeps per room: locked results, deliveries in progress
@@ -225,12 +226,12 @@ export function forgetRoomRecords(
   facilityId: string,
 ): Promise<unknown> {
   const gone = (key: string): string =>
-    `flags.${MODULE_ID}.${key}.-=${facilityId}`;
+    `flags.${MODULE_ID}.${key}.${facilityId}`;
   return bastion.update({
-    [gone(FLAG.lockedResults)]: null,
-    [gone(FLAG.deliveries)]: null,
-    [gone(FLAG.orderRecords)]: null,
-    [gone(FLAG.orderHolds)]: null,
-    [gone(FLAG.visits)]: null,
+    [gone(FLAG.lockedResults)]: deletion(),
+    [gone(FLAG.deliveries)]: deletion(),
+    [gone(FLAG.orderRecords)]: deletion(),
+    [gone(FLAG.orderHolds)]: deletion(),
+    [gone(FLAG.visits)]: deletion(),
   });
 }

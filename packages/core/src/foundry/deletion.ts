@@ -1,7 +1,8 @@
 /**
  * Foundry's value that deletes a key in an update:
  * `{ "flags.immersive-bastions.visits.abc": deletion() }`. v14 replaced
- * the old `-=abc` key names with it; they warn until v16 drops them.
+ * the old key names with a `-=` prefix with it; they warn until v16
+ * drops them.
  */
 
 interface DeletionGlobals {

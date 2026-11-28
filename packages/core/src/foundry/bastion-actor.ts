@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { flag, FLAG, SCHEMA_VERSION } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /** Foundry's Owner level: may change the document. */
 const OWNER = 3;
@@ -166,7 +167,7 @@ export async function syncOwnership(
   await bastion.update({
     ownership: {
       ...bastionOwnership(character),
-      ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
+      ...Object.fromEntries(removed.map((user) => [user, deletion()])),
     },
   });
 }

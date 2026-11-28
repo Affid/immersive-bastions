@@ -20,6 +20,7 @@ import {
   type SelectedPlaceable,
 } from "./preset-docs.ts";
 import type { FoundryPort } from "./port.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * The GM's side of room presets (docs/PLAN.md 8.8): capture a
@@ -135,7 +136,7 @@ export async function clearState(
 ): Promise<void> {
   await env.modifyBatch([
     updateOperation(scene, "Region", [
-      { _id: region.id, [`${PRESETS}.-=${state}`]: null },
+      { _id: region.id, [`${PRESETS}.${state}`]: deletion() },
     ]),
   ]);
 }

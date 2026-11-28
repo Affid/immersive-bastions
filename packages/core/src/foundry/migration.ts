@@ -21,6 +21,7 @@ import type { FoundryPort } from "./port.ts";
 import { orderRecordOf } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { WEEK_PLAN_FLAG } from "./week-plan-store.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * Schema 2 (docs/PLAN.md 9): players become Observers of their bastion
@@ -140,9 +141,9 @@ function collectRoom(
 /** Schema 1's flags on a facility, once their data is safe on the bastion. */
 async function clearRoomFlags(facility: FacilityItem): Promise<void> {
   await facility.update({
-    [`${flags}.-=${FLAG.lockedBatch}`]: null,
-    [`${flags}.-=${FLAG.pendingDeliveries}`]: null,
-    [`${flags}.-=${FLAG.awaitingPayment}`]: null,
+    [`${flags}.${FLAG.lockedBatch}`]: deletion(),
+    [`${flags}.${FLAG.pendingDeliveries}`]: deletion(),
+    [`${flags}.${FLAG.awaitingPayment}`]: deletion(),
   });
 }
 
@@ -172,7 +173,7 @@ async function migrateOne(
   await bastion.update({
     ...update,
     ownership: bastionOwnership(character),
-    [`${flags}.-=${WEEK_PLAN_FLAG}`]: null,
+    [`${flags}.${WEEK_PLAN_FLAG}`]: deletion(),
     [`${flags}.${FLAG.schemaVersion}`]: SCHEMA_VERSION,
   });
   for (const room of rooms) await clearRoomFlags(room);

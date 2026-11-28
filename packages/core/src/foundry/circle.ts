@@ -12,6 +12,7 @@ import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import { createSerializer } from "./serial.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * The Teleportation Circle's visiting caster (docs/PLAN.md 8.6), on the
@@ -155,7 +156,7 @@ async function takeDays(
   const { kept, ended } = passVisitDays(readBastionVisits(bastion), days);
   if (ended.length === 0 && Object.keys(kept).length === 0) return;
   await bastion.update({
-    ...Object.fromEntries(ended.map((id) => [`${VISITS}.-=${id}`, null])),
+    ...Object.fromEntries(ended.map((id) => [`${VISITS}.${id}`, deletion()])),
     ...Object.fromEntries(
       Object.entries(kept).map(([id, visit]) => [
         `${VISITS}.${id}.daysLeft`,

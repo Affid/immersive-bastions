@@ -9,6 +9,7 @@ import { forgetRoomRecords, lockedOf, pendingOf } from "./room-store.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 import { forgetRoom } from "./week-plan-store.ts";
+import { deletion } from "./deletion.ts";
 
 const containerOf = (item: ItemDocument): unknown =>
   (item.system as { container?: unknown }).container;
@@ -184,7 +185,7 @@ export async function syncStaffOwnership(
       return actor.update({
         ownership: {
           ...character.ownership,
-          ...Object.fromEntries(removed.map((user) => [`-=${user}`, null])),
+          ...Object.fromEntries(removed.map((user) => [user, deletion()])),
         },
       });
     }),

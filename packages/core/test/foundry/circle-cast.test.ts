@@ -16,6 +16,7 @@ import {
   fakeWorld,
   type FakeActor,
 } from "../fakes.ts";
+import { DELETED } from "../deletion-stand-in.ts";
 
 const M = "immersive-bastions";
 const T = `${M}.circle`;
@@ -322,9 +323,10 @@ describe("castCircleSpell: paying and casting", () => {
     const last = ctx.bastion.updates.at(-1) ?? {};
     expect(Object.keys(last).sort()).toEqual([
       `flags.${M}.ledger.${entry?.id ?? ""}`,
-      `flags.${M}.visits.-=${CIRCLE}`,
+      `flags.${M}.visits.${CIRCLE}`,
       "system.currency",
     ]);
+    expect(last[`flags.${M}.visits.${CIRCLE}`]).toBe(DELETED);
   });
 
   it("pays from the purse only for a GM while the owner is away", async () => {

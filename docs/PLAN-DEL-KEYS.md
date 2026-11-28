@@ -18,18 +18,18 @@ uses it. The owner approved this plan on 2026-11-28.
 
 ## Steps
 
-| Step | What                                                                                                                                                                     | Commit                   |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| 1    | A helper `deletion()` that returns Foundry's `_del` and throws when it is missing. A test setup file gives Node a stand-in. The fakes delete a key given the marker.     | `test:` helper and fakes |
-| 2    | The 14 keys use the marker. The fakes refuse `-=` keys (red first). A lint rule refuses `-=` in strings. The e2e join helper counts the warning as an error (red first). | `refactor:` the keys     |
-| 3    | Full e2e suite, reviews, fresh clone. Fold this plan into PLAN.md (14, 17), then delete it.                                                                              | `docs:`                  |
+| Step | What                                                                                                                                                                                                         | Commit                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| 1    | A helper `deletion()` that returns Foundry's `_del` and throws when it is missing. A test setup file gives Node a stand-in. The fakes delete a key given the marker.                                         | `test:` helper and fakes |
+| 2    | The 14 keys use the marker. The fakes refuse `-=` keys (red first). A unit test scans the source for them (a hook protects the lint config). The e2e join helper counts the warning as an error (red first). | `refactor:` the keys     |
+| 3    | Full e2e suite, reviews, fresh clone. Fold this plan into PLAN.md (14, 17), then delete it.                                                                                                                  | `docs:`                  |
 
 No budget change: the helper adds a few hundred bytes at most.
 
 ## Progress
 
-| Step | State   |
-| ---- | ------- |
-| 1    | done    |
-| 2    | not yet |
-| 3    | not yet |
+| Step | State                     |
+| ---- | ------------------------- |
+| 1    | done                      |
+| 2    | done; entry 259,613 bytes |
+| 3    | not yet                   |

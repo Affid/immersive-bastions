@@ -54,3 +54,16 @@ describe("the fakes, given the marker", () => {
     expect(actor.getFlag(M, "visits")).toEqual({ b: 2 });
   });
 });
+
+describe("the fakes, given an old key", () => {
+  it("refuse it, so no deprecated key slips back in", () => {
+    const actor = new FakeActor({ flags: { [M]: { visits: { a: 1 } } } });
+
+    expect(() => actor.update({ [`flags.${M}.visits.-=a`]: null })).toThrow(
+      /Deprecated key "-=a"/,
+    );
+    expect(() => actor.update({ [`flags.${M}.==visits`]: {} })).toThrow(
+      /Deprecated key "==visits"/,
+    );
+  });
+});

@@ -74,6 +74,12 @@ function readCore(page: Page): Promise<CoreSeen> {
   });
 }
 
+/**
+ * Foundry v14's warning for a `-=key` or `==key` in an update; counted as
+ * an error, so the old keys can't come back unseen.
+ */
+const OLD_KEY_WARNING = /forced (deletion|replacement)/i;
+
 /** Joins the world as `name`, then loads it again with errors recorded. */
 export async function joinWorld(
   browser: Browser,
@@ -85,7 +91,9 @@ export async function joinWorld(
   });
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`console: ${message.text()}`);
+    const text = message.text();
+    if (message.type() === "error") errors.push(`console: ${text}`);
+    else if (OLD_KEY_WARNING.test(text)) errors.push(`deprecated: ${text}`);
   });
   page.on("pageerror", (error) => errors.push(`page: ${error.message}`));
   await page.reload();

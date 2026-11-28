@@ -17,6 +17,7 @@ import type { SpellList, WizardList } from "./live-spells.ts";
 import { applyPayment, ownCoinsAllowed, upkeepPurses } from "./payments.ts";
 import type { ModuleSettings } from "./settings.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * The Teleportation Circle's caster casts a spell for the owner
@@ -175,7 +176,7 @@ async function payAndEnd(
     costGp > 0 ? serviceEntry(owned, facilityId, costGp, deps) : undefined;
   await applyPayment(character, bastion, plan, {
     ...(entry ? { [`${FLAGS}.${FLAG.ledger}.${entry.id}`]: entry } : {}),
-    [`${FLAGS}.${FLAG.visits}.-=${facilityId}`]: null,
+    [`${FLAGS}.${FLAG.visits}.${facilityId}`]: deletion(),
   });
   return undefined;
 }

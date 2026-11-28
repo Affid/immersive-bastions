@@ -31,6 +31,7 @@ import {
   setOrderRecord,
 } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -269,7 +270,7 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
     ...waiveEarlier(bastion, facility.id, now),
     ...(entry ? { [`${flags}.${FLAG.ledger}.${entry.id}`]: entry } : {}),
     [`${flags}.${FLAG.orderRecords}.${facility.id}`]: record,
-    [`${flags}.${FLAG.orderHolds}.-=${facility.id}`]: null,
+    [`${flags}.${FLAG.orderHolds}.${facility.id}`]: deletion(),
   });
   await markOrdersTurn(bastion);
   if (entry)
@@ -289,8 +290,8 @@ async function reset(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const flags = `flags.${MODULE_ID}`;
   await bastion.update({
     ...waiveEarlier(bastion, facility.id, deps.port.worldTime()),
-    [`${flags}.${FLAG.orderRecords}.-=${facility.id}`]: null,
-    [`${flags}.${FLAG.orderHolds}.-=${facility.id}`]: null,
+    [`${flags}.${FLAG.orderRecords}.${facility.id}`]: deletion(),
+    [`${flags}.${FLAG.orderHolds}.${facility.id}`]: deletion(),
   });
   return { ok: true, value: "reset" };
 }

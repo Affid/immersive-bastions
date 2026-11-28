@@ -7,3 +7,9 @@
 export const DELETED: object = Object.freeze({ standIn: "ForcedDeletion" });
 
 export const isDeletion = (value: unknown): boolean => value === DELETED;
+
+/** Foundry v14 deprecates `-=key` and `==key` names; the fakes refuse them. */
+export function refuseOldKey(key: string): void {
+  if (key.startsWith("-=") || key.startsWith("=="))
+    throw new Error(`Deprecated key "${key}": use deletion() instead`);
+}

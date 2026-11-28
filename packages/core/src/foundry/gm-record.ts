@@ -39,6 +39,7 @@ import {
   type ChatMessageDocument,
   type FacilityItem,
 } from "./types.ts";
+import { deletion } from "./deletion.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -247,7 +248,7 @@ async function writeRecord(
       ? { [`${flags}.${FLAG.orderRecords}.${issued.facility.id}`]: record }
       : {}),
     // A new order replaces whatever the check before an advance held.
-    [`${flags}.${FLAG.orderHolds}.-=${issued.facility.id}`]: null,
+    [`${flags}.${FLAG.orderHolds}.${issued.facility.id}`]: deletion(),
   });
   return entryId;
 }

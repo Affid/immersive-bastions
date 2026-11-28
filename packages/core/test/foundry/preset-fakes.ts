@@ -5,7 +5,7 @@ import type {
   PresetRegion,
   PresetScene,
 } from "../../src/foundry/preset-docs.ts";
-import { isDeletion } from "../deletion-stand-in.ts";
+import { isDeletion, refuseOldKey } from "../deletion-stand-in.ts";
 
 /**
  * A scene for preset tests: placeables with their data and flags, regions
@@ -26,8 +26,8 @@ function setPath(target: Data, path: string, value: unknown): void {
     if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
     node = node[key] as Data;
   }
+  refuseOldKey(last);
   if (isDeletion(value)) Reflect.deleteProperty(node, last);
-  else if (last.startsWith("-=")) Reflect.deleteProperty(node, last.slice(2));
   else node[last] = structuredClone(value);
 }
 
