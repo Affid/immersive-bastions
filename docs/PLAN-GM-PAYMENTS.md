@@ -497,3 +497,61 @@ Still to do, in order:
    30 to 37, 17 progress rows) and delete this file; update CLAUDE.md's
    status and its "Where to pick up" (budget 270 kB).
 4. Ask the owner before fast-forwarding `main`.
+
+### Review findings (2026-11-28)
+
+Code review: no CRITICAL or HIGH. To fix:
+
+- M1: Accept and Reset on a hold leave the room's earlier open order
+  entry awaiting (charged twice, or the room stays blocked after Reset).
+  Close open `source: "order"` entries of the facility in the same update.
+- M2: the check before an advance doesn't share the request queue, so it
+  can race a recording (spurious hold, record without its entry). Run it
+  through the same serializer, keyed by bastion id.
+- L1: `how` in `gm-settle.ts` must be a string.
+- L5: the doc comment above `auditDeps` in `start.ts` belongs to
+  `gmActions`; note why the request and turn queues must stay separate.
+
+Accepted, not fixed: M3 (editing `progress.value` to finish early; the
+owner chose no time check, C7), L2 (a second GM's advance skips the
+check), L3 (old flags left if their cleanup fails; nothing reads them),
+L4 (a Deposit or Take retried after a timeout can run twice; noted in
+the README).
+
+Security review: three HIGH, two MEDIUM. Decided while the owner was
+away (open to revision):
+
+- H1 (fix): a player who changes the `bastionActor` pointer on their own
+  character hides the bastion, so held and unpaid rooms advance and a new
+  empty bastion is made. The bastion is found only if it is a group actor
+  with the character's `ownerUuid` and no player at Owner; when the
+  pointer doesn't lead to one, the GM's client looks for it among the
+  world's actors and puts the pointer back. The migration finds schema 1
+  bastions the old way.
+- H2 (fix): the check before an advance stops at the first room that
+  throws, then advances anyway. Each room is checked on its own and held
+  if its check fails; the check runs on any GM's advance, and startup
+  goes on past a failing character.
+- H3 (partly accepted): a sale's gold comes from the facility's
+  livestock and stock, which are the owner's data (dnd5e's own sheet lets
+  owners add livestock). That is no worse than editing their own coins,
+  which section 3 accepts. Fixed: an unrecorded sale found before an
+  advance gets the same cap on its price as a recorded one. Documented in
+  section 8 and the README.
+- M1 (fix): forged order cards can flood the ledger. Recording refuses a
+  room that already has an open order entry, and the GM's client takes at
+  most a set number of requests per user in a short time.
+- M2 (fix): the migration trusted schema 1 flags players could write.
+  Locked results move only with an open locked ledger entry for that
+  room; delivery records and item lists are capped in the readers; the
+  GMs' note counts what was dropped.
+- L1, L2, L4, L5 (fix): `how` must be a string; an enlarge's record
+  compares the size; the record re-reads the room inside the queue; a
+  client that isn't the active GM refuses at once instead of waiting.
+- L3 (accepted): a Menagerie creature's compendium is checked for the
+  players' sight at completion, not when the order is recorded.
+
+Code review M1 and M2 are fixed together with these: Accept and Reset
+waive the room's earlier open order entry; one queue, keyed by
+character, serves requests, deliveries, facility removal, upkeep and the
+check before an advance.
