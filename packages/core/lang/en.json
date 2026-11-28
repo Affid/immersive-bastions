@@ -80,6 +80,14 @@
         "undelivered": "{count} room(s) have results still being delivered.",
         "neglect": "{count} turn(s) in a row without orders: the hirelings may leave.",
         "abandoned": "The hirelings have abandoned this bastion."
+      },
+      "rooms": {
+        "none": "This character has no facilities yet.",
+        "progress": "Progress: {days} day(s) left",
+        "hirelings": "Hirelings: {count} of {max}",
+        "defenders": "Defenders: {count}",
+        "storage": "Storage",
+        "presets": "Presets ({scene})"
       }
     },
     "delivery": {

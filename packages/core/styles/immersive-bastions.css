@@ -103,3 +103,29 @@
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
 }
+
+.immersive-bastions-bastion .ib-room p {
+  margin: 0.25rem 0;
+}
+
+.immersive-bastions-bastion .ib-progress {
+  height: 0.5rem;
+  border: 1px solid var(--color-border, #999);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.immersive-bastions-bastion .ib-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--dnd5e-color-gold, var(--color-border-highlight, #ff6400));
+}
+
+.immersive-bastions-bastion .ib-room-buttons {
+  flex-wrap: wrap;
+}
+
+.immersive-bastions-bastion .ib-room-buttons button {
+  flex: 0 0 auto;
+  width: auto;
+}

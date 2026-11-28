@@ -1,7 +1,9 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   moveOrder,
+  planCosts,
   removeOrder,
+  roomOf,
   setRepeat,
   type PlanCosts,
   type QueuedOrder,
@@ -9,9 +11,13 @@ import {
   type WeekPlan,
 } from "../domain/week-plan.ts";
 import { escapeHtml } from "./html.ts";
-import { queueOrder, type QueueDeps } from "./queue-order.ts";
-import { isFacility, type ActorDocument } from "./types.ts";
-import { editPlan } from "./week-plan-store.ts";
+import {
+  queueableActivities,
+  queueOrder,
+  type QueueDeps,
+} from "./queue-order.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { editPlan, readPlan } from "./week-plan-store.ts";
 
 type Localize = (
   key: string,
@@ -251,4 +257,29 @@ export function wirePlan(
         deps.onError(error);
       });
   });
+}
+
+/** The week plan of the character's rooms that take orders. */
+export function planState(
+  character: ActorDocument,
+  deps: { readonly canManage: (character: ActorDocument) => boolean },
+): PlanPanelState {
+  const { plan, dropped } = readPlan(character);
+  const rooms = (character.items.filter(isFacility) as FacilityItem[]).flatMap(
+    (facility) => {
+      const orders = queueableActivities(facility);
+      if (orders.length === 0) return [];
+      const room = roomOf(plan, facility.id);
+      return [{ id: facility.id, name: facility.name, orders, room }];
+    },
+  );
+  return {
+    rooms,
+    costs: planCosts(
+      plan,
+      rooms.map((r) => r.id),
+    ),
+    dropped,
+    canManage: deps.canManage(character),
+  };
 }

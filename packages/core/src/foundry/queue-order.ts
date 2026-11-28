@@ -59,6 +59,19 @@ const queueable = (
 ): a is ActivityLike & { order: string } =>
   a?.type === "order" && typeof a.order === "string" && isQueueable(a.order);
 
+/** Every order the room offers, each by its activity, to issue now. */
+export function orderActivities(
+  facility: FacilityItem,
+): readonly { readonly activityId: string; readonly order: string }[] {
+  const activities = activitiesOf(facility);
+  if (!activities) return [];
+  return [...activities.values()].flatMap((a) =>
+    a.type === "order" && typeof a.order === "string"
+      ? [{ activityId: a.id, order: a.order }]
+      : [],
+  );
+}
+
 /** Rooms whose recruit is chosen when issued, which a queue can't hold yet. */
 const PICKED_RECRUITS: ReadonlySet<string> = new Set([MENAGERIE, WAR_ROOM]);
 

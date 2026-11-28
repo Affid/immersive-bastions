@@ -30,6 +30,8 @@ import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
 import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
+import { linkedRegions } from "./preset-docs.ts";
+import type { RoomsDeps } from "./bastion-rooms.ts";
 import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
@@ -392,6 +394,19 @@ export interface StartUi {
 /** The crafting categories, made when the module starts. */
 let startedCategories:
   ((item: CategoryItem) => MagicCategory | undefined) | undefined;
+
+/** What the Bastion window's tabs need, past the module's start. */
+export function bastionWindowDeps(
+  env: StartEnv,
+  openPresets?: (regionUuid: string) => unknown,
+): RoomsDeps {
+  return {
+    ...turnDeps(env),
+    categoryOf: (item) => startedCategories?.(item),
+    boundRegions: (uuid) => linkedRegions(env.presetSource.scenes(), uuid),
+    ...(openPresets ? { openPresets } : {}),
+  };
+}
 
 /** What the check before each advance reads and who it tells. */
 function auditDeps(env: StartEnv): AuditDeps {

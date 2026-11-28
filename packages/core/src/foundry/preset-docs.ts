@@ -211,3 +211,15 @@ export function boundRegions(scene: PresetScene): readonly PresetRegion[] {
     (r) => typeof r.getFlag(MODULE_ID, FLAG.room) === "string",
   );
 }
+
+/** The regions linked to a facility, on every scene, with the scene's name. */
+export function linkedRegions(
+  scenes: readonly PresetScene[],
+  facilityUuid: string,
+): readonly { readonly uuid: string; readonly scene: string }[] {
+  return scenes.flatMap((scene) =>
+    scene.regions.contents
+      .filter((r) => r.getFlag(MODULE_ID, FLAG.room) === facilityUuid)
+      .map((r) => ({ uuid: r.uuid, scene: scene.name })),
+  );
+}

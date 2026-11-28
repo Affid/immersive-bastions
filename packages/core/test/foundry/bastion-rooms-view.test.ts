@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  roomsHtml,
+  type RoomCard,
+} from "../../src/foundry/bastion-rooms-view.ts";
+
+const T = "immersive-bastions.bastion.rooms";
+const l = (key: string, data?: Readonly<Record<string, string>>): string =>
+  data ? `${key}${JSON.stringify(data)}` : key;
+const esc = (text: string): string => text.replaceAll('"', "&quot;");
+
+const forge: RoomCard = {
+  id: "f1",
+  name: "Forge <b>",
+  status: "working",
+  order: "craft",
+  outcome: "makes a sword",
+  progress: { value: 3, max: 7 },
+  daysLeft: 4,
+  hirelings: { count: 1, max: 2 },
+  defenders: 0,
+  orders: [{ activityId: "a1", order: "craft" }],
+  regions: [{ uuid: "Scene.s.Region.r", scene: "Keep <i>" }],
+  storage: true,
+};
+
+describe("roomsHtml", () => {
+  it("shows each room's state in words with a symbol, and what the next turn does", () => {
+    const html = roomsHtml([forge], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain("Forge &lt;b&gt;");
+    expect(html).toContain("▶");
+    expect(html).toContain(
+      esc(
+        `immersive-bastions.rooms.status.working{"order":"DND5E.FACILITY.Orders.craft.present","days":"4"}`,
+      ),
+    );
+    expect(html).toContain("makes a sword");
+  });
+
+  it("draws progress as a labelled progress bar", () => {
+    const html = roomsHtml([forge], { canManage: true, isGM: false }, l);
+
+    expect(html).toContain(
+      'role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="3"',
+    );
+    expect(html).toContain('style="width: 43%"');
+  });
+
+  it("offers storage and the room's orders to whoever manages it, presets to the GM", () => {
+    const owner = roomsHtml([forge], { canManage: true, isGM: false }, l);
+    const gm = roomsHtml([forge], { canManage: true, isGM: true }, l);
+    const other = roomsHtml([forge], { canManage: false, isGM: false }, l);
+
+    expect(owner).toContain('data-ib-room-storage="f1"');
+    expect(owner).toContain('data-ib-room-order="f1:a1"');
+    expect(owner).not.toContain("data-ib-room-presets");
+    expect(gm).toContain('data-ib-room-presets="Scene.s.Region.r"');
+    expect(gm).toContain("Keep &lt;i&gt;");
+    expect(other).not.toContain("data-ib-room-order");
+  });
+
+  it("counts the staff, and leaves out what the room hasn't got", () => {
+    const html = roomsHtml(
+      [
+        {
+          ...forge,
+          progress: null,
+          storage: false,
+          orders: [],
+          regions: [],
+          defenders: 3,
+        },
+      ],
+      { canManage: true, isGM: true },
+      l,
+    );
+
+    expect(html).toContain(esc(`${T}.hirelings{"count":"1","max":"2"}`));
+    expect(html).toContain(esc(`${T}.defenders{"count":"3"}`));
+    expect(html).not.toContain("progressbar");
+    expect(html).not.toContain("data-ib-room-storage");
+  });
+
+  it("says when the character has no rooms", () => {
+    expect(roomsHtml([], { canManage: true, isGM: false }, l)).toContain(
+      `${T}.none`,
+    );
+  });
+});

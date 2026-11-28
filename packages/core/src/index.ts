@@ -14,12 +14,14 @@ import {
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
 import { overviewPart } from "./foundry/bastion-overview.ts";
+import { roomsPart } from "./foundry/bastion-rooms.ts";
 import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { createRosterUi } from "./foundry/roster-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
 import {
+  bastionWindowDeps,
   characterQueue,
   consoleEnv,
   gmActions,
@@ -48,12 +50,15 @@ function createPresetsWindowUi(env: StartEnv) {
 }
 
 /** The Bastion windows, a tab per part. */
-function createBastionWindowUi(env: StartEnv) {
+function createBastionWindowUi(
+  env: StartEnv,
+  openPresets: (regionUuid: string) => unknown,
+) {
   return createBastionUi({
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
-    deps: turnDeps(env),
-    parts: [overviewPart],
+    deps: bastionWindowDeps(env, openPresets),
+    parts: [overviewPart, roomsPart],
   });
 }
 
@@ -73,7 +78,7 @@ function createUi(env: StartEnv) {
   );
   const presetsUi = createPresetsWindowUi(env);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
-  const bastionUi = createBastionWindowUi(env);
+  const bastionUi = createBastionWindowUi(env, openPresets);
   const openBastion = (uuid: string, tab?: string): boolean =>
     bastionUi.open(uuid, tab);
   return {

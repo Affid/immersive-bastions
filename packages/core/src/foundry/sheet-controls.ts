@@ -1,20 +1,16 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
-import { planCosts, roomOf } from "../domain/week-plan.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
 import type { CategoryItem } from "./categories.ts";
 import { escapeHtml } from "./html.ts";
-import { planPanelHtml, wirePlan, type PlanPanelState } from "./plan-panel.ts";
-import { queueableActivities } from "./queue-order.ts";
 import { placeRosterButton } from "./roster-button.ts";
 import type { TurnDeps } from "./turn-engine.ts";
-import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
-import { readPlan } from "./week-plan-store.ts";
+import type { ActorDocument } from "./types.ts";
 
 /**
  * dnd5e's Bastion tab: a "Bastion" button that opens the Bastion window,
- * where the turn panel and the purse now are, the week plan and the Staff
+ * where the turn panel, the purse and the week plan now are, and the Staff
  * button.
  */
 
@@ -57,7 +53,6 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
       tab
         .querySelector(".immersive-bastions-open [data-ib-open-bastion]")
         ?.addEventListener("click", () => deps.openBastion?.(character.uuid));
-      addPlan(tab, app, character, deps);
       const { openRoster } = deps;
       if (openRoster)
         placeRosterButton(tab, l(`${MODULE_ID}.roster.open`), () => {
@@ -65,44 +60,4 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
         });
     },
   );
-}
-
-/** The week plan, under dnd5e's facilities: their tiles leave no room. */
-function addPlan(
-  tab: Element,
-  app: SheetApp,
-  character: ActorDocument,
-  deps: SheetDeps,
-): void {
-  tab.querySelector(".immersive-bastions-plan")?.remove();
-  const html = planPanelHtml(planState(character, deps), (k, d) =>
-    deps.port.localize(k, d),
-  );
-  if (!html) return;
-  const contents = tab.querySelector("section.contents");
-  if (contents) contents.insertAdjacentHTML("afterend", html);
-  else tab.insertAdjacentHTML("beforeend", html);
-  const section = tab.querySelector(".immersive-bastions-plan");
-  if (section) wirePlan(section, app, character, deps);
-}
-
-function planState(character: ActorDocument, deps: SheetDeps): PlanPanelState {
-  const { plan, dropped } = readPlan(character);
-  const rooms = (character.items.filter(isFacility) as FacilityItem[]).flatMap(
-    (facility) => {
-      const orders = queueableActivities(facility);
-      if (orders.length === 0) return [];
-      const room = roomOf(plan, facility.id);
-      return [{ id: facility.id, name: facility.name, orders, room }];
-    },
-  );
-  return {
-    rooms,
-    costs: planCosts(
-      plan,
-      rooms.map((r) => r.id),
-    ),
-    dropped,
-    canManage: deps.canManage(character),
-  };
 }

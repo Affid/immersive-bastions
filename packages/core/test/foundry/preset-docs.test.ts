@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   boundRegions,
+  linkedRegions,
   placedOn,
   regionApplied,
   regionPresets,
@@ -187,5 +188,24 @@ describe("region flags", () => {
     });
     expect(boundRegions(scene)).toEqual([bound]);
     expect(bound.getFlag(M, "facilityUuid")).toBe("Actor.a.Item.f");
+  });
+});
+
+describe("linkedRegions", () => {
+  it("lists the regions linked to a facility, on every scene, with the scene's name", () => {
+    const keep = new FakeScene("keep");
+    const tower = new FakeScene("tower");
+    const study = keep.addRegion("study", ROOM, {
+      facilityUuid: "Actor.a.Item.f",
+    });
+    keep.addRegion("hall", ROOM, { facilityUuid: "Actor.a.Item.g" });
+    const top = tower.addRegion("top", ROOM, {
+      facilityUuid: "Actor.a.Item.f",
+    });
+
+    expect(linkedRegions([keep, tower], "Actor.a.Item.f")).toEqual([
+      { uuid: study.uuid, scene: "keep" },
+      { uuid: top.uuid, scene: "tower" },
+    ]);
   });
 });

@@ -1,0 +1,137 @@
+import { MODULE_ID } from "../constants.ts";
+import type { RoomStatus } from "../domain/room-state.ts";
+import { escapeHtml } from "./html.ts";
+import { statusMark } from "./map-overlay.ts";
+
+/**
+ * The Rooms tab's cards (docs/PLAN-ROOM-PRESETS.md 5), built in code: each
+ * room's state in words with its symbol, a progress bar, what the next
+ * turn does, its staff, and buttons for its storage, its orders and, for
+ * the GM, its presets on each scene. Every name is escaped.
+ */
+
+type Localize = (
+  key: string,
+  data?: Readonly<Record<string, string>>,
+) => string;
+
+export interface RoomCard {
+  readonly id: string;
+  readonly name: string;
+  readonly status: RoomStatus;
+  /** The running order, empty when none. */
+  readonly order: string;
+  /** What the next turn does, in words. */
+  readonly outcome: string;
+  /** The order's days done and needed; null without one. */
+  readonly progress: { readonly value: number; readonly max: number } | null;
+  readonly daysLeft: number;
+  readonly hirelings: { readonly count: number; readonly max: number };
+  readonly defenders: number;
+  /** The room's orders, each by its activity. */
+  readonly orders: readonly {
+    readonly activityId: string;
+    readonly order: string;
+  }[];
+  /** The scenes' regions the room is linked to. */
+  readonly regions: readonly {
+    readonly uuid: string;
+    readonly scene: string;
+  }[];
+  /** Whether the room has its container in the bastion's storage. */
+  readonly storage: boolean;
+}
+
+export interface RoomsAccess {
+  readonly canManage: boolean;
+  readonly isGM: boolean;
+}
+
+const T = `${MODULE_ID}.bastion.rooms`;
+
+function stateText(room: RoomCard, l: Localize): string {
+  const what = l(`${MODULE_ID}.rooms.status.${room.status}`, {
+    order: room.order ? l(`DND5E.FACILITY.Orders.${room.order}.present`) : "",
+    days: String(room.daysLeft),
+  });
+  return `${statusMark(room.status)} ${what}`;
+}
+
+function progressHtml(room: RoomCard, l: Localize): string {
+  const { progress } = room;
+  if (!progress || progress.max <= 0) return "";
+  const pct = Math.round(
+    (Math.min(progress.value, progress.max) / progress.max) * 100,
+  );
+  const label = escapeHtml(l(`${T}.progress`, { days: String(room.daysLeft) }));
+  return `<div class="ib-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(progress.value)}" aria-label="${label}"><span style="width: ${String(pct)}%"></span></div>`;
+}
+
+function staffText(room: RoomCard, l: Localize): string {
+  const parts = [
+    ...(room.hirelings.max > 0
+      ? [
+          l(`${T}.hirelings`, {
+            count: String(room.hirelings.count),
+            max: String(room.hirelings.max),
+          }),
+        ]
+      : []),
+    ...(room.defenders > 0
+      ? [l(`${T}.defenders`, { count: String(room.defenders) })]
+      : []),
+  ];
+  return parts.length > 0
+    ? `<p class="ib-muted">${escapeHtml(parts.join("; "))}</p>`
+    : "";
+}
+
+function button(attr: string, value: string, label: string): string {
+  return `<button type="button" data-ib-room-${attr}="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+}
+
+function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
+  const buttons = [
+    ...(room.storage ? [button("storage", room.id, l(`${T}.storage`))] : []),
+    ...(access.canManage
+      ? room.orders.map((o) =>
+          button(
+            "order",
+            `${room.id}:${o.activityId}`,
+            l(`DND5E.FACILITY.Orders.${o.order}.inf`),
+          ),
+        )
+      : []),
+    ...(access.isGM
+      ? room.regions.map((r) =>
+          button("presets", r.uuid, l(`${T}.presets`, { scene: r.scene })),
+        )
+      : []),
+  ];
+  return buttons.length > 0
+    ? `<div class="ib-row ib-room-buttons">${buttons.join("")}</div>`
+    : "";
+}
+
+function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
+  return [
+    `<li class="ib-section ib-room">`,
+    `<h3>${escapeHtml(room.name)}</h3>`,
+    `<p>${escapeHtml(stateText(room, l))}</p>`,
+    progressHtml(room, l),
+    `<p>${escapeHtml(room.outcome)}</p>`,
+    staffText(room, l),
+    buttonsHtml(room, access, l),
+    `</li>`,
+  ].join("");
+}
+
+export function roomsHtml(
+  rooms: readonly RoomCard[],
+  access: RoomsAccess,
+  l: Localize,
+): string {
+  if (rooms.length === 0)
+    return `<p class="ib-muted">${escapeHtml(l(`${T}.none`))}</p>`;
+  return `<ul class="ib-list ib-rooms">${rooms.map((r) => cardHtml(r, access, l)).join("")}</ul>`;
+}

@@ -76,6 +76,11 @@ const STATUS: Readonly<
   unbuilt: { color: 0x795548, mark: "⚒" },
 };
 
+/** The symbol shown with a status, so colour is never the only cue. */
+export function statusMark(status: RoomStatus): string {
+  return STATUS[status].mark;
+}
+
 /** Longest facility name on a label; owners can rename facilities freely. */
 const MAX_NAME = 60;
 
