@@ -53,6 +53,27 @@ describe("installTagGuard", () => {
     });
   });
 
+  it("takes the tag off a copy that still carries the original's id", () => {
+    // Arrange: a copy made from the original's data, id and all
+    const scene = new FakeScene("s");
+    scene.add("Tile", "original", tile(TAG_A));
+    const listeners = guard().listeners;
+    const copy = { id: "original", parent: scene, updateSource: vi.fn() };
+
+    // Act
+    (listeners.get("preCreateTile") as Call | undefined)?.(
+      copy,
+      tile(TAG_A),
+      {},
+      "gm1",
+    );
+
+    // Assert
+    expect(copy.updateSource).toHaveBeenCalledWith({
+      [`flags.${M}.tag`]: null,
+    });
+  });
+
   it("keeps a tag no other placeable on the scene has", () => {
     // Arrange: undoing a delete brings the tag back, with the original gone
     const scene = new FakeScene("s");

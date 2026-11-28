@@ -17,7 +17,6 @@ import { docsOf, tagOf, type PresetScene } from "./preset-docs.ts";
  */
 
 interface PendingPlaceable {
-  readonly id?: string | null;
   readonly parent?: PresetScene | null;
   updateSource(changes: object): unknown;
 }
@@ -32,13 +31,13 @@ function tagInData(data: unknown): string | undefined {
   return isTag(tag) ? tag : undefined;
 }
 
-function taken(
-  scene: PresetScene,
-  type: PlaceableType,
-  tag: string,
-  id: unknown,
-) {
-  return docsOf(scene, type).some((doc) => doc.id !== id && tagOf(doc) === tag);
+/**
+ * Whether a placeable on the scene has the tag already. The new one isn't
+ * in the scene's collection yet, and a copy may still carry the original's
+ * id, so ids aren't compared.
+ */
+function taken(scene: PresetScene, type: PlaceableType, tag: string): boolean {
+  return docsOf(scene, type).some((doc) => tagOf(doc) === tag);
 }
 
 export function installTagGuard(hooks: HookBus): void {
@@ -46,7 +45,7 @@ export function installTagGuard(hooks: HookBus): void {
     hooks.on(`preCreate${type}`, (doc: PendingPlaceable, data: unknown) => {
       const tag = tagInData(data);
       const scene = doc.parent;
-      if (tag && scene && taken(scene, type, tag, doc.id))
+      if (tag && scene && taken(scene, type, tag))
         doc.updateSource({ [`flags.${MODULE_ID}.${FLAG.tag}`]: null });
     });
 }
