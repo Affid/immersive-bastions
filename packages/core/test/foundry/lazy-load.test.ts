@@ -71,11 +71,10 @@ describe("loadFailure", () => {
     const error = new Error("404");
     const onError = vi.fn();
     const notify = vi.fn();
-    const report = loadFailure({
+    const report = loadFailure(
+      { notify, localize: (key) => `[${key}]` },
       onError,
-      notify,
-      localize: (key) => `[${key}]`,
-    });
+    );
 
     // Act
     report(error);

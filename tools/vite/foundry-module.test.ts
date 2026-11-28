@@ -121,6 +121,40 @@ describe("foundryModuleConfig", () => {
   );
 
   it(
+    "keeps code the entry shares with an on-demand chunk in the entry",
+    async () => {
+      // Arrange: the entry and its on-demand chunk both use `shared.ts`.
+      const dir = await fixture("MIT");
+      await files(dir, {
+        "src/index.ts": [
+          'import { shared } from "./shared.ts";',
+          "console.info(shared);",
+          'export const open = () => import("./lazy.ts");',
+          "",
+        ].join("\n"),
+        "src/lazy.ts": [
+          'import { shared } from "./shared.ts";',
+          "export const lazy = () => shared;",
+          "",
+        ].join("\n"),
+        "src/shared.ts": 'export const shared = "shared";\n',
+      });
+
+      // Act
+      await buildModule(dir);
+
+      // Assert: no third file for the shared code.
+      const names = await readdir(join(dir, "dist"));
+      expect(names.filter((name) => name.endsWith(".js")).sort()).toEqual([
+        `${ID}.js`,
+        expect.stringMatching(/^lazy-[\w-]{8}\.js$/),
+        "worker.js",
+      ]);
+    },
+    BUILD_TIMEOUT_MS,
+  );
+
+  it(
     "refuses to bundle code under a licence no module may ship",
     async () => {
       const dir = await fixture("GPL-3.0");

@@ -36,16 +36,13 @@ export function lazyUse<T>(
   };
 }
 
-export interface LoadFailureEnv {
-  readonly onError: (error: unknown) => void;
-  readonly notify: FoundryPort["notify"];
-  readonly localize: (key: string) => string;
-}
-
 /** A failed load: logged, and the user asked to reload the page. */
-export function loadFailure(env: LoadFailureEnv): (error: unknown) => void {
+export function loadFailure(
+  port: Pick<FoundryPort, "notify" | "localize">,
+  onError: (error: unknown) => void,
+): (error: unknown) => void {
   return (error) => {
-    env.onError(error);
-    env.notify("error", env.localize(`${MODULE_ID}.windows.loadFailed`));
+    onError(error);
+    port.notify("error", port.localize(`${MODULE_ID}.windows.loadFailed`));
   };
 }

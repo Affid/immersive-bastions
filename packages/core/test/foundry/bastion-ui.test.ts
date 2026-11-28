@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { createBastionUi } from "../../src/foundry/bastion-ui.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createBastionUi,
+  type BastionUiDeps,
+  type MakeBastionWindows,
+} from "../../src/foundry/bastion-ui.ts";
 import {
   createBastionWindows,
   type TabPart,
@@ -15,6 +19,7 @@ class FakeApplication {
   element = null;
   renders = 0;
   tab = "";
+  opener: unknown = null;
   constructor() {
     FakeApplication.instances.push(this);
   }
@@ -24,7 +29,23 @@ class FakeApplication {
   }
 }
 
-function setup(canManage = true) {
+const settle = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
+const part: TabPart<object> = {
+  tab: "overview",
+  html: () => "",
+  wire: vi.fn(),
+};
+const make: MakeBastionWindows<BastionUiDeps> = (base, deps) =>
+  createBastionWindows(base, deps, [part]);
+
+function setup(
+  options: {
+    canManage?: boolean;
+    load?: () => Promise<MakeBastionWindows<BastionUiDeps>>;
+  } = {},
+) {
   FakeApplication.instances = [];
   const world = fakeWorld();
   const { character } = characterWithFacility(world);
@@ -34,11 +55,8 @@ function setup(canManage = true) {
     type: "character",
   });
   const listeners = new Map<string, Listener[]>();
-  const part: TabPart<object> = {
-    tab: "overview",
-    html: () => "",
-    wire: vi.fn(),
-  };
+  const load = vi.fn(options.load ?? (() => Promise.resolve(make)));
+  const failed = vi.fn();
   const ui = createBastionUi({
     hooks: {
       on: (hook: string, fn: Listener) => {
@@ -47,39 +65,127 @@ function setup(canManage = true) {
       },
     },
     applicationBase: () => FakeApplication as unknown as ApplicationBase,
-    deps: { port: world.port, onError: vi.fn(), canManage: () => canManage },
-    windows: (base, deps) => createBastionWindows(base, deps, [part]),
+    deps: {
+      port: world.port,
+      onError: vi.fn(),
+      canManage: () => options.canManage ?? true,
+    },
+    load,
+    failed,
   });
   ui.install();
   const fire = (hook: string) => {
     for (const fn of listeners.get(hook) ?? []) (fn as Call)();
   };
-  return { ui, character, fire };
+  return { ui, world, character, fire, load, failed };
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("createBastionUi", () => {
-  it("opens a character's window for its owner or a GM, on a known tab", () => {
+  it("opens a character's window for its owner or a GM, on a known tab", async () => {
+    // Arrange
     const { ui, character } = setup();
 
-    expect(ui.open(character.uuid, "rooms")).toBe(true);
-    expect(ui.open(character.uuid, "history")).toBe(true);
+    // Act
+    const opened = [ui.open(character.uuid, "rooms")];
+    await settle();
+    opened.push(ui.open(character.uuid, "history"));
+    await settle();
+
+    // Assert
+    expect(opened).toEqual([true, true]);
     expect(FakeApplication.instances).toHaveLength(1);
+    expect(FakeApplication.instances[0]?.tab).toBe("rooms");
   });
 
-  it("refuses other users, and uuids that aren't characters", () => {
-    expect(setup(false).ui.open("Actor.any")).toBe(false);
-    const { ui } = setup();
+  it("refuses other users, and uuids that aren't characters, without loading", async () => {
+    const refused = setup({ canManage: false });
+    expect(refused.ui.open("Actor.any")).toBe(false);
+    const { ui, load } = setup();
     expect(ui.open("Item.x")).toBe(false);
     expect(ui.open("Compendium.world.heroes.Actor.abc")).toBe(false);
     expect(ui.open("Actor.missing")).toBe(false);
+    await settle();
+    expect(refused.load).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("loads the window's chunk once for opens made while it loads", async () => {
+    // Arrange
+    const { ui, character, load } = setup();
+
+    // Act
+    ui.open(character.uuid);
+    ui.open(character.uuid);
+    await settle();
+
+    // Assert
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(FakeApplication.instances).toHaveLength(1);
+  });
+
+  it("reports a chunk that fails to load, and tries again on the next open", async () => {
+    // Arrange
+    const error = new TypeError("Failed to fetch dynamically imported module");
+    const { ui, character, load, failed } = setup({
+      load: vi
+        .fn<() => Promise<MakeBastionWindows<BastionUiDeps>>>()
+        .mockRejectedValueOnce(error)
+        .mockResolvedValueOnce(make),
+    });
+
+    // Act
+    const first = ui.open(character.uuid);
+    await settle();
+    ui.open(character.uuid);
+    await settle();
+
+    // Assert
+    expect(first).toBe(true);
+    expect(failed).toHaveBeenCalledExactlyOnceWith(error);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(FakeApplication.instances).toHaveLength(1);
+  });
+
+  it("opens nothing for a character deleted while the chunk loaded", async () => {
+    // Arrange
+    const { ui, world, character } = setup();
+
+    // Act
+    ui.open(character.uuid);
+    world.documents.delete(character.uuid);
+    await settle();
+
+    // Assert
+    expect(FakeApplication.instances).toHaveLength(0);
+  });
+
+  it("gives the focus back to what had it when the open was asked for", async () => {
+    // Arrange
+    const button = { focus: vi.fn() };
+    const document = { activeElement: button as unknown };
+    vi.stubGlobal("document", document);
+    const { ui, character } = setup();
+
+    // Act
+    ui.open(character.uuid);
+    document.activeElement = { focus: vi.fn() };
+    await settle();
+
+    // Assert
+    expect(FakeApplication.instances[0]?.opener).toBe(button);
   });
 
   it("draws open windows again as documents change", async () => {
     const { ui, character, fire } = setup();
     ui.open(character.uuid);
+    await settle();
 
     fire("updateItem");
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle();
 
     expect(FakeApplication.instances[0]?.renders).toBe(2);
   });

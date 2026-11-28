@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { BastionTab } from "./bastion-tab-names.ts";
 import { panelHtml, tabsHtml, wireTabs } from "./bastion-tabs.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { focused, type Focusable } from "./focused.ts";
 import {
   focusedKey,
   refocus,
@@ -40,14 +41,18 @@ export interface BastionWindowBase {
 }
 
 export interface BastionWindows {
-  /** Opens the character's window, on a tab if one is named. */
-  open(character: ActorDocument, tab?: BastionTab): void;
+  /**
+   * Opens the character's window, on a tab if one is named. The focus goes
+   * back to `opener` on close: what had the focus when the open was asked
+   * for, before the window's chunk loaded.
+   */
+  open(
+    character: ActorDocument,
+    tab?: BastionTab,
+    opener?: Focusable | null,
+  ): void;
   /** Draws the open windows again, at most once a second. */
   refresh(): void;
-}
-
-interface Focusable {
-  focus?(): void;
 }
 
 interface ContentLike {
@@ -90,13 +95,6 @@ const windowOptions = {
   },
   position: { width: 640, height: "auto" },
 };
-
-/** What has the focus now, to give it back on close. */
-function focused(): Focusable | null {
-  const doc = (globalThis as { document?: { activeElement?: Focusable } })
-    .document;
-  return doc?.activeElement ?? null;
-}
 
 /** The tabs and every tab's panel, the open one shown. */
 function windowHtml<D extends BastionWindowBase>(
@@ -215,12 +213,12 @@ export function createBastionWindows<D extends BastionWindowBase>(
     for (const app of apps.values()) app.render().catch(deps.onError);
   }, REFRESH_MS);
   return {
-    open: (character, tab) => {
+    open: (character, tab, opener = focused()) => {
       const first = parts[0]?.tab ?? "overview";
       const app =
         apps.get(character.uuid) ?? new BastionWindow(character, tab ?? first);
       if (tab) app.tab = tab;
-      app.opener = focused();
+      app.opener = opener;
       apps.set(character.uuid, app);
       app
         .render({ force: true })
