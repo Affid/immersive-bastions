@@ -65,5 +65,8 @@ describe("the fakes, given an old key", () => {
     expect(() => actor.update({ [`flags.${M}.==visits`]: {} })).toThrow(
       /Deprecated key "==visits"/,
     );
+    expect(() => actor.update({ [`flags.${M}.-=visits.a`]: 1 })).toThrow(
+      /Deprecated key "-=visits"/,
+    );
   });
 });

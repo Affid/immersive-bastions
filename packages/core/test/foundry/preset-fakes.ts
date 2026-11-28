@@ -20,13 +20,13 @@ type Data = Record<string, unknown>;
 
 function setPath(target: Data, path: string, value: unknown): void {
   const keys = path.split(".");
+  keys.forEach(refuseOldKey);
   const last = keys.pop() ?? "";
   let node = target;
   for (const key of keys) {
     if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
     node = node[key] as Data;
   }
-  refuseOldKey(last);
   if (isDeletion(value)) Reflect.deleteProperty(node, last);
   else node[last] = structuredClone(value);
 }
