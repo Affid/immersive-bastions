@@ -88,6 +88,31 @@
         "defenders": "Defenders: {count}",
         "storage": "Storage",
         "presets": "Presets ({scene})"
+      },
+      "ledger": {
+        "caption": "What this bastion owes and has paid",
+        "none": "Nothing owed or paid yet.",
+        "columns": {
+          "room": "Room",
+          "what": "What",
+          "gold": "Gold (gp)",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "status": {
+          "awaiting": "Waiting for payment",
+          "locked": "Finished, waiting for payment",
+          "paid": "Paid",
+          "waived": "Waived",
+          "forfeited": "Forfeited",
+          "refunded": "Refunded"
+        },
+        "source": {
+          "order": "Order",
+          "upkeep": "Army upkeep",
+          "bribe": "Bribe",
+          "event": "Event"
+        }
       }
     },
     "delivery": {

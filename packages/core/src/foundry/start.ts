@@ -32,6 +32,7 @@ import { installOrderHooks, orderSettled } from "./orders.ts";
 import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
 import { linkedRegions } from "./preset-docs.ts";
 import type { RoomsDeps } from "./bastion-rooms.ts";
+import type { RosterWindowDeps } from "./roster-panel.ts";
 import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
@@ -395,13 +396,19 @@ export interface StartUi {
 let startedCategories:
   ((item: CategoryItem) => MagicCategory | undefined) | undefined;
 
+/** What every tab of the Bastion window needs. */
+export type BastionDeps = RoomsDeps & RosterWindowDeps;
+
 /** What the Bastion window's tabs need, past the module's start. */
 export function bastionWindowDeps(
   env: StartEnv,
+  confirm: RosterWindowDeps["confirm"],
   openPresets?: (regionUuid: string) => unknown,
-): RoomsDeps {
+): BastionDeps {
   return {
     ...turnDeps(env),
+    ...rosterDeps(env),
+    confirm,
     categoryOf: (item) => startedCategories?.(item),
     boundRegions: (uuid) => linkedRegions(env.presetSource.scenes(), uuid),
     ...(openPresets ? { openPresets } : {}),

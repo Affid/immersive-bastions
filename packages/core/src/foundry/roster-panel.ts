@@ -4,7 +4,7 @@ import {
   type MoveTarget,
   type SlotEntry,
 } from "../domain/roster.ts";
-import type { ApplicationBase } from "./console-window.ts";
+import type { TabPart } from "./bastion-window.ts";
 import {
   disbandArmy,
   dismissEntry,
@@ -18,25 +18,18 @@ import {
   type RosterDeps,
 } from "./roster.ts";
 import { rosterHtml } from "./roster-view.ts";
-import { throttle } from "./throttle.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The roster window (docs/PLAN.md, 8.4), one per character: "Move to"
- * lists, drag and drop, and Dismiss with a confirmation. Built in code,
- * like the Turn Console.
+ * The roster (docs/PLAN.md, 8.4), the Bastion window's Staff tab: "Move
+ * to" lists, drag and drop, and Dismiss with a confirmation. Built in
+ * code, like the Turn Console.
  */
 
 export interface RosterWindowDeps extends RosterDeps {
   /** Foundry's yes/no dialog. */
   readonly confirm: (title: string, text: string) => Promise<boolean>;
   readonly onError: (error: unknown) => void;
-}
-
-export interface RosterWindows {
-  open(character: ActorDocument): void;
-  /** Draws the open windows again, at most once a second. */
-  refresh(): void;
 }
 
 interface EventLike {
@@ -60,12 +53,6 @@ interface ContentLike {
   querySelectorAll(selector: string): Iterable<ControlLike>;
 }
 
-interface ApplicationLike {
-  readonly element: { readonly style: Record<string, string> } | null;
-  render(options?: object): Promise<unknown>;
-  bringToFront?(): void;
-}
-
 /** What one open window acts on: its character and what it last drew. */
 interface Drawn {
   readonly character: ActorDocument;
@@ -74,7 +61,6 @@ interface Drawn {
 }
 
 const T = `${MODULE_ID}.roster`;
-const REFRESH_MS = 1000;
 const DRAG_TYPE = `application/x-${MODULE_ID}-staff`;
 
 /** The entry being dragged in this client, if it's one of ours. */
@@ -286,90 +272,27 @@ function wireDrag(
   }
 }
 
-const windowOptions = {
-  tag: "section",
-  classes: [`${MODULE_ID}-roster`],
-  window: { title: `${T}.title`, icon: "fa-solid fa-users", resizable: true },
-  position: { width: 520, height: "auto" },
+/**
+ * The Bastion window's Staff tab: the roster, drawn and wired in its
+ * panel. The window redraws it as documents change.
+ */
+export const staffPart: TabPart<RosterWindowDeps> = {
+  tab: "staff",
+  html: (character, deps, l) => {
+    const data = readRoster(character, deps);
+    const refusal = staffRefusal(character, deps);
+    return rosterHtml({ data, refusal, gm: deps.isGM() }, l);
+  },
+  wire: (panel, app, character, deps) => {
+    const content = panel as unknown as ContentLike;
+    const state: Drawn = {
+      character,
+      data: readRoster(character, deps),
+      redraw: () => {
+        Promise.resolve(app.render()).catch(deps.onError);
+      },
+    };
+    wireLists(content, state, deps);
+    wireDrag(content, state, deps);
+  },
 };
-
-/** A drawn roster: the window's content and the data behind it. */
-interface Rendered {
-  readonly html: string;
-  readonly data: RosterData;
-}
-
-function render(character: ActorDocument, deps: RosterWindowDeps): Rendered {
-  const data = readRoster(character, deps);
-  const refusal = staffRefusal(character, deps);
-  const l = deps.port.localize.bind(deps.port);
-  return { html: rosterHtml({ data, refusal, gm: deps.isGM() }, l), data };
-}
-
-type RosterApp = ApplicationLike & { readonly character: ActorDocument };
-
-/** The window class over Foundry's ApplicationV2, one instance per character. */
-function rosterAppClass(
-  base: ApplicationBase,
-  deps: RosterWindowDeps,
-): new (character: ActorDocument) => RosterApp {
-  const Base = base as unknown as new (options: object) => ApplicationLike;
-  return class ImmersiveBastionsRoster extends Base {
-    static DEFAULT_OPTIONS = windowOptions;
-    readonly character: ActorDocument;
-
-    constructor(character: ActorDocument) {
-      super({ id: `${MODULE_ID}-roster-${character.id}` });
-      this.character = character;
-    }
-
-    get title(): string {
-      return deps.port.localize(`${T}.title`, { name: this.character.name });
-    }
-
-    _renderHTML(): Promise<unknown> {
-      return Promise.resolve(render(this.character, deps));
-    }
-
-    _replaceHTML(result: unknown, content: ContentLike): void {
-      const drawn = result as Rendered;
-      content.innerHTML = drawn.html;
-      content.style.overflowY = "auto";
-      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      const state: Drawn = {
-        character: this.character,
-        data: drawn.data,
-        redraw: () => {
-          this.render().catch(deps.onError);
-        },
-      };
-      wireLists(content, state, deps);
-      wireDrag(content, state, deps);
-    }
-  };
-}
-
-export function createRosterWindows(
-  base: ApplicationBase,
-  deps: RosterWindowDeps,
-): RosterWindows {
-  const RosterWindow = rosterAppClass(base, deps);
-  const apps = new Map<string, RosterApp>();
-  const redraw = throttle(() => {
-    for (const app of apps.values()) app.render().catch(deps.onError);
-  }, REFRESH_MS);
-
-  return {
-    open: (character) => {
-      const app = apps.get(character.uuid) ?? new RosterWindow(character);
-      apps.set(character.uuid, app);
-      app
-        .render({ force: true })
-        .then(() => app.bringToFront?.())
-        .catch(deps.onError);
-    },
-    refresh: () => {
-      if (apps.size > 0) redraw();
-    },
-  };
-}

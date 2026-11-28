@@ -129,3 +129,26 @@
   flex: 0 0 auto;
   width: auto;
 }
+
+.immersive-bastions-bastion .ib-ledger {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.immersive-bastions-bastion .ib-ledger caption {
+  text-align: left;
+  font-weight: bold;
+  padding-bottom: 0.25rem;
+}
+
+.immersive-bastions-bastion .ib-ledger th,
+.immersive-bastions-bastion .ib-ledger td {
+  text-align: left;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--color-border, #999);
+}
+
+.immersive-bastions-bastion .ib-ledger button {
+  flex: 0 0 auto;
+  width: auto;
+}

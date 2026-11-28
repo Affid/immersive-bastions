@@ -14,22 +14,23 @@ import {
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
 import { overviewPart } from "./foundry/bastion-overview.ts";
+import { ledgerPart } from "./foundry/bastion-ledger.ts";
 import { roomsPart } from "./foundry/bastion-rooms.ts";
+import { staffPart } from "./foundry/roster-panel.ts";
 import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
-import { createRosterUi } from "./foundry/roster-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
 import {
   bastionWindowDeps,
   characterQueue,
   consoleEnv,
   gmActions,
-  rosterDeps,
   runnerDeps,
   startEarly,
   startModule,
   turnDeps,
+  type BastionDeps,
   type StartEnv,
 } from "./foundry/start.ts";
 import { installModule } from "./install.ts";
@@ -54,11 +55,11 @@ function createBastionWindowUi(
   env: StartEnv,
   openPresets: (regionUuid: string) => unknown,
 ) {
-  return createBastionUi({
+  return createBastionUi<BastionDeps>({
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
-    deps: bastionWindowDeps(env, openPresets),
-    parts: [overviewPart, roomsPart],
+    deps: bastionWindowDeps(env, liveConfirm, openPresets),
+    parts: [overviewPart, roomsPart, staffPart, ledgerPart],
   });
 }
 
@@ -67,22 +68,17 @@ function createUi(env: StartEnv) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
-  const rosterUi = createRosterUi({
-    hooks: env.hooks,
-    applicationBase: liveConsoleUi().applicationBase,
-    deps: { ...rosterDeps(env), confirm: liveConfirm, onError: logError },
-  });
-  const openRoster = (uuid: string): boolean => rosterUi.open(uuid);
-  const turnConsole = createConsole(
-    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
-  );
   const presetsUi = createPresetsWindowUi(env);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
   const bastionUi = createBastionWindowUi(env, openPresets);
   const openBastion = (uuid: string, tab?: string): boolean =>
     bastionUi.open(uuid, tab);
+  // The roster is the Bastion window's Staff tab.
+  const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
+  const turnConsole = createConsole(
+    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster),
+  );
   return {
-    rosterUi,
     openRoster,
     turnConsole,
     presetsUi,
@@ -108,7 +104,6 @@ function ready(
       ask: liveAsk,
     });
     ui.turnConsole.install();
-    ui.rosterUi.install();
     ui.presetsUi.install();
     ui.bastionUi.install();
   } finally {

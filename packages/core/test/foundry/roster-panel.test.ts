@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
 import {
-  createRosterWindows,
+  staffPart,
   type RosterWindowDeps,
-} from "../../src/foundry/roster-window.ts";
+} from "../../src/foundry/roster-panel.ts";
 import {
   characterWithFacility,
   FakeActor,
@@ -82,36 +82,6 @@ class FakeContent {
   }
 }
 
-class FakeApplication {
-  static instances: FakeApplication[] = [];
-  content = new FakeContent();
-  element: { style: Record<string, string> } | null = null;
-  renders = 0;
-  fronted = 0;
-  readonly options: { id?: string };
-  constructor(options: { id?: string } = {}) {
-    this.options = options;
-    FakeApplication.instances.push(this);
-  }
-  async render(): Promise<this> {
-    this.renders += 1;
-    const html = await this._renderHTML();
-    this.content = new FakeContent();
-    this.element = { style: {} };
-    this._replaceHTML(html, this.content);
-    return this;
-  }
-  bringToFront(): void {
-    this.fronted += 1;
-  }
-  _renderHTML(): Promise<unknown> {
-    return Promise.resolve("");
-  }
-  _replaceHTML(_result: unknown, _content: FakeContent): void {
-    // Replaced by the window.
-  }
-}
-
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function staff(world: FakeWorld, owner: FakeActor, name: string): FakeActor {
@@ -126,7 +96,6 @@ function staff(world: FakeWorld, owner: FakeActor, name: string): FakeActor {
 }
 
 function setup(confirm = true) {
-  FakeApplication.instances = [];
   const world = fakeWorld();
   const { character, facility } = characterWithFacility(world);
   const a = staff(world, character, "Alden");
@@ -150,36 +119,54 @@ function setup(confirm = true) {
     confirm: vi.fn(() => Promise.resolve(confirm)),
     onError: vi.fn(),
   };
-  const windows = createRosterWindows(FakeApplication, deps);
-  return { world, character, smithy: facility, garden, a, c, deps, windows };
+  return { world, character, smithy: facility, garden, a, c, deps };
 }
 
 const hirelings = (item: { system: Record<string, unknown> }): unknown =>
   (item.system.hirelings as { value: unknown }).value;
 
-async function opened(s: ReturnType<typeof setup>): Promise<FakeApplication> {
-  s.windows.open(s.character);
-  await flush();
-  const app = FakeApplication.instances[0];
-  if (!app) throw new Error("No window");
-  return app;
+/** The Staff tab as the Bastion window draws it, drawn again on render. */
+interface Host {
+  content: FakeContent;
+  renders: number;
+  render(): Promise<Host>;
 }
 
-describe("createRosterWindows", () => {
-  it("opens one window per character and brings it to the front", async () => {
-    // Arrange
+async function opened(s: ReturnType<typeof setup>): Promise<Host> {
+  const host: Host = {
+    content: new FakeContent(),
+    renders: 0,
+    render: () => {
+      host.renders += 1;
+      draw();
+      return Promise.resolve(host);
+    },
+  };
+  const draw = (): void => {
+    host.content = new FakeContent();
+    host.content.innerHTML = staffPart.html(s.character, s.deps, (k, d) =>
+      s.deps.port.localize(k, d),
+    );
+    staffPart.wire(
+      host.content as unknown as Element,
+      host,
+      s.character,
+      s.deps,
+    );
+  };
+  draw();
+  await flush();
+  return host;
+}
+
+describe("staffPart", () => {
+  it("draws each room's people", async () => {
     const s = setup();
 
-    // Act
     const app = await opened(s);
-    s.windows.open(s.character);
-    await flush();
 
-    // Assert
-    expect(FakeApplication.instances).toHaveLength(1);
-    expect(app.options.id).toBe(`${M}-roster-${s.character.id}`);
-    expect(app.fronted).toBe(2);
     expect(app.content.innerHTML).toContain("Alden");
+    expect(app.content.innerHTML).toContain("Corvin");
   });
 
   it("moves a hireling chosen in a Move to list", async () => {
@@ -368,9 +355,8 @@ describe("createRosterWindows", () => {
 
   it("lets the GM record the army's losses", async () => {
     // Arrange
-    const s = setup();
-    const gmDeps = { ...s.deps, isGM: () => true };
-    const windows = createRosterWindows(FakeApplication, gmDeps);
+    const base = setup();
+    const s = { ...base, deps: { ...base.deps, isGM: () => true } };
     const army = new FakeActor({
       name: "Army",
       type: "npc",
@@ -382,29 +368,15 @@ describe("createRosterWindows", () => {
       guards: 10,
       horses: 0,
     });
-    FakeApplication.instances = [];
-    windows.open(s.character);
-    await flush();
-    const app = FakeApplication.instances[0];
-    const field = app?.content.control("guards", s.smithy.id);
+    const app = await opened(s);
+    const field = app.content.control("guards", s.smithy.id);
 
     // Act
-    if (field) field.value = "7";
-    field?.fire("change");
+    field.value = "7";
+    field.fire("change");
     await flush();
 
     // Assert
     expect(s.smithy.getFlag(M, "army")).toMatchObject({ guards: 7 });
-  });
-
-  it("redraws open windows on refresh", async () => {
-    const s = setup();
-    const app = await opened(s);
-    const before = app.renders;
-
-    s.windows.refresh();
-    await flush();
-
-    expect(app.renders).toBeGreaterThan(before);
   });
 });
