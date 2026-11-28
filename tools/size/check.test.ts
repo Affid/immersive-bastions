@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  checkChunkSizes,
   checkEntrySize,
   checkStyleSizes,
   checkWorkerSizes,
@@ -93,6 +94,48 @@ describe("checkEntrySize", () => {
     );
   });
 
+  it("counts static imports that share a line, as minified code writes them", async () => {
+    // Arrange: three chunks of 1, 2 and 3 bytes, the last one re-exported.
+    const entry =
+      'import{a}from"./a.js";import{b}from"./b.js";export{c}from"./c.js";';
+    await setup(1000, entry);
+    await writeFile(join(dir, "dist", "a.js"), "1");
+    await writeFile(join(dir, "dist", "b.js"), "22");
+    await writeFile(join(dir, "dist", "c.js"), "333");
+
+    // Act
+    const result = await checkEntrySize({
+      dir,
+      id: "immersive-bastions",
+      version: "1.0.0",
+    });
+
+    // Assert
+    expect(result.bytes).toBe(entry.length + 1 + 2 + 3);
+  });
+
+  it("follows a ../ path from a chunk in a folder, counting each chunk once", async () => {
+    // Arrange: two chunks in a folder both import ../shared.js.
+    const entry = 'import "./windows/a.js";\n';
+    const a = 'import "./b.js";\nimport "../shared.js";\n';
+    const b = 'import "../shared.js";\n';
+    await setup(1000, entry);
+    await mkdir(join(dir, "dist", "windows"));
+    await writeFile(join(dir, "dist", "windows", "a.js"), a);
+    await writeFile(join(dir, "dist", "windows", "b.js"), b);
+    await writeFile(join(dir, "dist", "shared.js"), "1234");
+
+    // Act
+    const result = await checkEntrySize({
+      dir,
+      id: "immersive-bastions",
+      version: "1.0.0",
+    });
+
+    // Assert
+    expect(result.bytes).toBe(entry.length + a.length + b.length + 4);
+  });
+
   it("has no entry to measure in a module without scripts", async () => {
     await writeFile(
       join(dir, "module.json"),
@@ -132,6 +175,211 @@ describe("checkEntrySize", () => {
     expect(noBuild.problem).toBe(
       "dist/immersive-bastions.js not found: build first",
     );
+  });
+});
+
+describe("checkChunkSizes", () => {
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "ms-size-"));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const mod = (): { dir: string; id: string; version: string } => ({
+    dir,
+    id: "immersive-bastions",
+    version: "1.0.0",
+  });
+
+  /** A module with a chunk budget (if given) and these files in `dist/`. */
+  async function chunks(
+    budget: unknown,
+    dist: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    await writeFile(
+      join(dir, "package.json"),
+      JSON.stringify({
+        immersiveBastions: {
+          entryBudgetBytes: 100_000,
+          ...(budget === undefined ? {} : { chunkBudgetBytes: budget }),
+        },
+      }),
+    );
+    await mkdir(join(dir, "dist"), { recursive: true });
+    for (const [file, text] of Object.entries(dist))
+      await writeFile(join(dir, "dist", file), text);
+  }
+
+  it("reports nothing, and needs no budget, for a module without on-demand chunks", async () => {
+    // Arrange
+    await chunks(undefined, {
+      "immersive-bastions.js": 'import "./shared-AbCd1234.js";\n',
+      "shared-AbCd1234.js": "1234",
+    });
+
+    // Act
+    const results = await checkChunkSizes(mod());
+
+    // Assert
+    expect(results).toEqual([]);
+  });
+
+  it("counts an on-demand chunk with what it imports that the entry doesn't load", async () => {
+    // Arrange: the window chunk shares one chunk with the entry, and has
+    // one part of its own (4 bytes).
+    const windowChunk =
+      'import "./shared-AbCd1234.js";\nimport "./part-12345678.js";\n';
+    await chunks(1000, {
+      "immersive-bastions.js":
+        'import "./shared-AbCd1234.js";\nimport("./window-Xy_z-123.js");\n',
+      "shared-AbCd1234.js": "x".repeat(500),
+      "window-Xy_z-123.js": windowChunk,
+      "part-12345678.js": "1234",
+    });
+
+    // Act
+    const results = await checkChunkSizes(mod());
+
+    // Assert
+    expect(results).toEqual([
+      {
+        id: "immersive-bastions/window",
+        bytes: windowChunk.length + 4,
+        budget: 1000,
+        problem: undefined,
+      },
+    ]);
+  });
+
+  it("follows import() from one chunk to the next, each chunk once", async () => {
+    // Arrange: a loads b on demand, and b loads a back.
+    await chunks(1000, {
+      "immersive-bastions.js": 'import("./a-11111111.js");\n',
+      "a-11111111.js": 'import("./b-22222222.js");\n',
+      "b-22222222.js": 'import("./a-11111111.js");\n',
+    });
+
+    // Act
+    const results = await checkChunkSizes(mod());
+
+    // Assert
+    expect(results.map((r) => r.id)).toEqual([
+      "immersive-bastions/a",
+      "immersive-bastions/b",
+    ]);
+  });
+
+  it("follows import() written in a chunk the entry imports statically", async () => {
+    await chunks(1000, {
+      "immersive-bastions.js": 'import "./shared-11111111.js";\n',
+      "shared-11111111.js": 'import("./lazy-22222222.js");\n',
+      "lazy-22222222.js": "12345",
+    });
+
+    const results = await checkChunkSizes(mod());
+
+    expect(results).toEqual([
+      {
+        id: "immersive-bastions/lazy",
+        bytes: 5,
+        budget: 1000,
+        problem: undefined,
+      },
+    ]);
+  });
+
+  it("keeps a chunk's name as it is when it has no hash of Vite's form", async () => {
+    await chunks(1000, {
+      "immersive-bastions.js":
+        'import("./window.js");import("./a-b.js");import("./bastion-window-AbCd1234.js");',
+      "window.js": "",
+      "a-b.js": "",
+      "bastion-window-AbCd1234.js": "",
+    });
+
+    const results = await checkChunkSizes(mod());
+
+    expect(results.map((r) => r.id)).toEqual([
+      "immersive-bastions/window",
+      "immersive-bastions/a-b",
+      "immersive-bastions/bastion-window",
+    ]);
+  });
+
+  it("fails a chunk over its budget, or without one", async () => {
+    const files = {
+      "immersive-bastions.js": 'import("./window-AbCd1234.js");\n',
+      "window-AbCd1234.js": "123456",
+    };
+
+    await chunks(5, files);
+    const over = await checkChunkSizes(mod());
+    await chunks(undefined, files);
+    const noBudget = await checkChunkSizes(mod());
+
+    expect(over[0]?.problem).toBe("chunk is 6 bytes, over its budget of 5");
+    expect(noBudget[0]?.problem).toBe(
+      "package.json has no immersiveBastions.chunkBudgetBytes",
+    );
+  });
+
+  it("fails an import() target missing from dist", async () => {
+    await chunks(1000, {
+      "immersive-bastions.js": 'import("./gone-AbCd1234.js");\n',
+    });
+
+    const results = await checkChunkSizes(mod());
+
+    expect(results).toEqual([
+      {
+        id: "immersive-bastions/gone",
+        bytes: undefined,
+        budget: 1000,
+        problem:
+          "dist/immersive-bastions.js imports dist/gone-AbCd1234.js, which is missing: build first",
+      },
+    ]);
+  });
+
+  it("fails an import() whose target isn't a literal, since it can't be checked", async () => {
+    await chunks(1000, {
+      "immersive-bastions.js": 'import "./shared-11111111.js";\n',
+      "shared-11111111.js": "const load = (name) => import(name);\n",
+    });
+
+    const results = await checkChunkSizes(mod());
+
+    expect(results).toEqual([
+      {
+        id: "immersive-bastions/shared-11111111.js",
+        bytes: undefined,
+        budget: 1000,
+        problem:
+          "dist/shared-11111111.js has import(name), whose target isn't a literal: it can't be checked",
+      },
+    ]);
+  });
+
+  it("stops on a chunk it can't read or parse, rather than counting it as empty", async () => {
+    await chunks(1000, {
+      "immersive-bastions.js": 'import("./broken-AbCd1234.js");\n',
+      "broken-AbCd1234.js": "import {",
+    });
+    await expect(checkChunkSizes(mod())).rejects.toThrow(
+      /broken-AbCd1234\.js could not be read/,
+    );
+
+    await chunks(1000, { "immersive-bastions.js": 'import "./folder.js";\n' });
+    await mkdir(join(dir, "dist", "folder.js"));
+    await expect(checkChunkSizes(mod())).rejects.toThrow(/EISDIR/);
+  });
+
+  it("has no chunks to check before the build", async () => {
+    await chunks(1000, {});
+
+    expect(await checkChunkSizes(mod())).toEqual([]);
   });
 });
 

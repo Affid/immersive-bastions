@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build } from "vite";
@@ -89,6 +89,33 @@ describe("foundryModuleConfig", () => {
       const notices = await dist("THIRD-PARTY-NOTICES.md");
       expect(notices).toContain("### lib 2.0.0 (MIT)");
       expect(notices).toContain("### asset-lib 3.0.0 (ISC)");
+    },
+    BUILD_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps the bundle readable and names on-demand chunks [name]-[hash].js",
+    async () => {
+      // Arrange: the entry loads one module on demand.
+      const dir = await fixture("MIT");
+      await files(dir, {
+        "src/index.ts": 'export const open = () => import("./lazy.ts");\n',
+        "src/lazy.ts": "export const lazy = 1;\n",
+      });
+
+      // Act
+      const options = foundryModuleConfig(dir).build;
+      await buildModule(dir);
+
+      // Assert
+      expect(options?.minify).toBe(false);
+      expect(options?.rolldownOptions?.output).toMatchObject({
+        chunkFileNames: "[name]-[hash].js",
+      });
+      const names = await readdir(join(dir, "dist"));
+      expect(names.filter((name) => /^lazy-.*\.js$/.test(name))).toEqual([
+        expect.stringMatching(/^lazy-[\w-]{8}\.js$/),
+      ]);
     },
     BUILD_TIMEOUT_MS,
   );

@@ -1,5 +1,6 @@
 import { listModulePackages } from "../workspace.ts";
 import {
+  checkChunkSizes,
   checkEntrySize,
   checkStyleSizes,
   checkWorkerSizes,
@@ -12,6 +13,7 @@ const scripted = (
 ).flat();
 const results = [
   ...(await Promise.all(scripted.map(checkEntrySize))),
+  ...(await Promise.all(scripted.map(checkChunkSizes))).flat(),
   ...(await Promise.all(modules.map(checkStyleSizes))).flat(),
   ...(await Promise.all(modules.map(checkWorkerSizes))).flat(),
 ];

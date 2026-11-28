@@ -86,7 +86,12 @@ export function foundryModuleConfig(packageDir: string): UserConfig {
       // Doc comments stay in the source maps' sources; licences and
       // bundler annotations stay in the code.
       rolldownOptions: {
-        output: { comments: { legal: true, annotation: true, jsdoc: false } },
+        output: {
+          comments: { legal: true, annotation: true, jsdoc: false },
+          // Hashed: a window chunk changed under an open page fails to
+          // load, cleanly, instead of running against an old entry.
+          chunkFileNames: "[name]-[hash].js",
+        },
       },
       lib: {
         // The module's entry, and its workers (`immersiveBastions.workers`) as
