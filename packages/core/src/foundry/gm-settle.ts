@@ -64,7 +64,9 @@ function asCaller(deps: SettleDeps, caller: Caller): PaymentDeps {
 
 export function settleAction(deps: SettleDeps): GmAction {
   return (raw, caller) => {
-    if (!isRecord(raw)) return refused("malformed");
+    if (!isRecord(raw) || typeof raw.how !== "string")
+      return refused("malformed");
+    // A string only: a list like ["waive"] would pass the lookups below.
     const how = raw.how as SettleHow;
     if (!Object.hasOwn(SETTLERS, how)) return refused("malformed");
     if (typeof raw.entryId !== "string" || !ID.test(raw.entryId))
@@ -74,7 +76,7 @@ export function settleAction(deps: SettleDeps): GmAction {
     if (!("character" in owned)) return owned;
     const entryId = raw.entryId;
     return {
-      key: owned.bastion.id,
+      key: owned.character.uuid,
       run: async () => {
         const outcome = await SETTLERS[how](
           owned.character,
@@ -107,7 +109,7 @@ export function depositAction(deps: SettleDeps): GmAction {
     const owned = ownedBy(raw.characterUuid, caller, deps);
     if (!("character" in owned)) return owned;
     return {
-      key: owned.bastion.id,
+      key: owned.character.uuid,
       run: async () => {
         const outcome = await deposit(owned.character, coins, {
           port: deps.port,

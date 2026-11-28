@@ -374,10 +374,11 @@ describe("completing orders on a player's client", () => {
 });
 
 describe("the check before an advance", () => {
-  it("runs on the active GM's client before any room moves", async () => {
+  it("runs on any GM's client before any room moves", async () => {
     const world = fakeWorld();
     const { character } = characterWithFacility(world);
     const calls: string[] = [];
+    let gm = true;
     const bastion = {
       advanceTurn: vi.fn((_f: FacilityItem, _o?: AdvanceOptions) =>
         Promise.resolve({}),
@@ -389,7 +390,7 @@ describe("the check before an advance", () => {
     };
     installCompletions(bastion, hookBus(), {
       port: world.port,
-      isGM: () => true,
+      isGM: () => gm,
       audit: () => {
         calls.push("audit");
         return Promise.resolve();
@@ -401,10 +402,13 @@ describe("the check before an advance", () => {
     });
 
     await bastion.advanceAllFacilities(character, { duration: 7 });
+    // A second GM, who isn't the active one, advances too.
     world.gm = false;
     await bastion.advanceAllFacilities(character, { duration: 7 });
+    gm = false;
+    await bastion.advanceAllFacilities(character, { duration: 7 });
 
-    expect(calls).toEqual(["audit", "advance", "advance"]);
+    expect(calls).toEqual(["audit", "advance", "audit", "advance", "advance"]);
   });
 });
 

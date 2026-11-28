@@ -57,6 +57,7 @@ describe("recordFor", () => {
       craftItem: SWORD,
       quantity: 1,
       buildingSize: null,
+      size: "roomy",
       trade: null,
       days: 10,
       costGp: 50,
@@ -111,6 +112,20 @@ describe("matchesRecord", () => {
     );
   });
 
+  it("compares the facility's size only for an enlarge", () => {
+    const enlarge = room({ order: "enlarge", size: "roomy" });
+    const kept = recordFor(enlarge, {
+      entryId: "e",
+      costGp: 2000,
+      recruit: null,
+      issuedAt: 0,
+      by: "u",
+    });
+    expect(matchesRecord(kept, enlarge)).toBe(true);
+    expect(matchesRecord(kept, { ...enlarge, size: "vast" })).toBe(false);
+    expect(matchesRecord(record(), room({ size: "vast" }))).toBe(true);
+  });
+
   it("compares a trade's pending deal, creatures in any order", () => {
     const deal = {
       operation: "buy" as const,
@@ -141,6 +156,10 @@ describe("readOrderRecord", () => {
     expect(readOrderRecord(record())).toEqual(record());
   });
 
+  it("reads a facility without a size", () => {
+    expect(readOrderRecord(record({ size: "" }))?.size).toBe("");
+  });
+
   it("reads a recruit choice and a trade", () => {
     const kept = record({
       order: "recruit",
@@ -167,6 +186,8 @@ describe("readOrderRecord", () => {
     ["fractional days", { ...record(), days: 1.5 }],
     ["a bad quantity", { ...record(), quantity: 0 }],
     ["a bad size", { ...record(), buildingSize: "HUGE" }],
+    ["a bad facility size", { ...record(), size: "HUGE" }],
+    ["no facility size", { ...record(), size: undefined }],
     ["a bad time", { ...record(), issuedAt: Number.NaN }],
     ["a bad user", { ...record(), by: "" }],
     ["a bad recruit", { ...record(), recruit: { kind: "dragon" } }],

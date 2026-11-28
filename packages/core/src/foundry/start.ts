@@ -122,10 +122,20 @@ function paymentDeps(env: StartEnv): PaymentDeps {
   };
 }
 
-/** One queue per character for deliveries and facility removal. */
-const deliveryQueue: Serializer = createSerializer();
+/**
+ * One queue per character, keyed by its uuid, for everything that writes
+ * its bastion's books on the GM's client: requests, deliveries, facility
+ * removal, upkeep and the check before an advance. A task in it must
+ * never wait on another task in it under the same key (deliveries started
+ * inside an advance run on their own, without being awaited).
+ */
+export const characterQueue: Serializer = createSerializer();
 
-/** One queue per bastion for its turn work, shared by every caller. */
+/**
+ * One queue per bastion for its turn work, shared by every caller. It
+ * must stay apart from `characterQueue`: Maintain runs inside a request,
+ * which already holds the character's place there, and waits on this one.
+ */
 const turnQueue: Serializer = createSerializer();
 
 /** The turn engine's dependencies; also behind the module's api. */
@@ -258,18 +268,20 @@ async function staffAll(
 /** The active GM's work at startup: bastion actors, then interrupted work. */
 async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
   const characters = env.port.characters().filter(hasFacilities);
-  for (const character of characters)
-    await ensureBastionActor(character, env.port);
-  // Before anything reads the bastions: schema 1 data moves first.
+  // Before anything reads the bastions: schema 1 data moves first, and
+  // schema 1 bastions, which players owned, become trusted ones.
   await migrateBastions(characters, {
     port: env.port,
     gmIds: env.gmIds,
     onError: env.onError,
   });
+  for (const character of characters)
+    await ensureBastionActor(character, env.port).catch(env.onError);
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
+  // One character's failed check stops none of the others.
   for (const character of characters)
-    await auditBastion(character, auditDeps(env));
+    await auditInQueue(character, env).catch(env.onError);
   await sweepPendingEvents(characters, turnDeps(env));
   for (const character of characters)
     for (const item of character.items.filter(isFacility))
@@ -323,7 +335,7 @@ function listenForDocuments(env: StartEnv): void {
     )
       return;
     // Same queue as this character's deliveries, so they can't overlap.
-    deliveryQueue(character.uuid, () =>
+    characterQueue(character.uuid, () =>
       onFacilityDeleted(character, item, port),
     ).catch(onError);
   });
@@ -334,16 +346,18 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
   return {
     port: env.port,
     isGM: env.isGM,
-    audit: (actor) => auditBastion(actor, auditDeps(env)),
+    audit: (actor) => auditInQueue(actor, env),
     settings,
     onError: env.onError,
-    serial: deliveryQueue,
+    serial: characterQueue,
     onTurn: (actor) => closeBastionTurn(actor, turns),
     onAdvance: (actor, days) =>
-      chargeUpkeep(actor, days, {
-        ...paymentDeps(env),
-        recipients: env.recipients,
-      }),
+      characterQueue(actor.uuid, () =>
+        chargeUpkeep(actor, days, {
+          ...paymentDeps(env),
+          recipients: env.recipients,
+        }),
+      ),
     onRecruit: (facility) =>
       recruitDone(facility, {
         port: env.port,
@@ -372,10 +386,6 @@ export interface StartUi {
 let startedCategories:
   ((item: CategoryItem) => MagicCategory | undefined) | undefined;
 
-/**
- * What the GM's client does on request (docs/PLAN.md 9). Registered in
- * `init`; requests wait for the module to start before they run.
- */
 /** What the check before each advance reads and who it tells. */
 function auditDeps(env: StartEnv): AuditDeps {
   return {
@@ -384,9 +394,22 @@ function auditDeps(env: StartEnv): AuditDeps {
     lookups: env.costLookups,
     categoryOf: (item) => startedCategories?.(item),
     gmIds: env.gmIds,
+    onError: env.onError,
   };
 }
 
+/** The check of a character's rooms, after its requests in the queue. */
+function auditInQueue(character: ActorDocument, env: StartEnv): Promise<void> {
+  return characterQueue(character.uuid, () =>
+    auditBastion(character, auditDeps(env)),
+  );
+}
+
+/**
+ * What the GM's client does on request (docs/PLAN.md 9). Registered in
+ * `init`; requests wait for the module to start before they run, then
+ * run in `characterQueue` under the character's uuid.
+ */
 export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   const settle = { ...paymentDeps(env), userOwns: env.canUserManage };
   const turnsAsGm = { ...turnDeps(env), userOwns: env.canUserManage };

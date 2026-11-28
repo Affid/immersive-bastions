@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QUERY_NAME, refused } from "../../src/foundry/gm-request.ts";
 import { liveGmChannel } from "../../src/foundry/live-gm.ts";
+import { createSerializer, type Serializer } from "../../src/foundry/serial.ts";
 
 type Handler = (data: unknown, context: unknown) => Promise<unknown>;
 
@@ -30,7 +31,7 @@ describe("liveGmChannel", () => {
   it("registers the module's query on install", () => {
     const queries = stubFoundry(null);
     const channel = liveGmChannel(vi.fn());
-    channel.install(echo, () => true);
+    channel.install(echo, () => true, createSerializer());
     expect(Object.keys(queries)).toEqual([QUERY_NAME]);
   });
 
@@ -43,10 +44,25 @@ describe("liveGmChannel", () => {
   it("runs the GM's own request here, once started", async () => {
     stubFoundry({ id: "gm1", query: vi.fn() });
     const channel = liveGmChannel(vi.fn());
-    channel.install(echo, () => true);
+    channel.install(echo, () => true, createSerializer());
     const answer = channel.ask("echo", 7);
     channel.markStarted();
     await expect(answer).resolves.toEqual({ ok: true, value: [7, "gm1"] });
+  });
+
+  it("runs requests in the queue it is given, under the action's key", async () => {
+    stubFoundry({ id: "gm1", query: vi.fn() });
+    const queue = createSerializer();
+    const keys: string[] = [];
+    const serial: Serializer = (key, task) => {
+      keys.push(key);
+      return queue(key, task);
+    };
+    const channel = liveGmChannel(vi.fn());
+    channel.install(echo, () => true, serial);
+    channel.markStarted();
+    await channel.ask("echo", 1);
+    expect(keys).toEqual(["k"]);
   });
 
   it("fails the GM's own request before install", async () => {
@@ -70,7 +86,7 @@ describe("liveGmChannel", () => {
   it("answers a query the server forwards, in a browser without locks", async () => {
     const queries = stubFoundry(null);
     const channel = liveGmChannel(vi.fn());
-    channel.install(echo, () => true);
+    channel.install(echo, () => true, createSerializer());
     channel.markStarted();
     const handler = queries[QUERY_NAME];
     await expect(

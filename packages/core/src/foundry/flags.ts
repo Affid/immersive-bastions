@@ -135,10 +135,14 @@ function isItemResult(value: unknown): value is ItemResult {
   );
 }
 
-/** Items from stored data; anything malformed is left out. */
+/** Far more kinds of item than one order makes; more is a forged list. */
+export const MAX_ITEM_RESULTS = 50;
+
+/** Items from stored data; anything malformed, or past the cap, is left out. */
 export function readItemResults(value: unknown): readonly ItemResult[] {
   return Array.isArray(value)
     ? value
+        .slice(0, MAX_ITEM_RESULTS)
         .filter(isItemResult)
         .map((i) => ({ uuid: i.uuid, quantity: i.quantity }))
     : [];
@@ -218,10 +222,14 @@ function readPending(key: string, value: unknown): PendingDelivery | undefined {
   };
 }
 
-/** Delivery records keyed by completion key, from stored data. */
+/** Far more finished orders than wait in one room; more is forged. */
+export const MAX_PENDING_RECORDS = 20;
+
+/** Delivery records keyed by completion key, from stored data; capped. */
 export function readPendingValues(stored: unknown): readonly PendingDelivery[] {
   if (!isRecord(stored)) return [];
-  return Object.entries(stored).flatMap(([key, value]) => {
+  const entries = Object.entries(stored).slice(0, MAX_PENDING_RECORDS);
+  return entries.flatMap(([key, value]) => {
     const pending = readPending(key, value);
     return pending ? [pending] : [];
   });

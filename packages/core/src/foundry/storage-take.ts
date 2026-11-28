@@ -180,7 +180,7 @@ export function takeAction(deps: TakeDeps): GmAction {
     const take = readTake(raw, deps);
     if (!("item" in take)) return take;
     return {
-      key: take.bastion.id,
+      key: take.character.uuid,
       run: async () => {
         const refusal = takeRefusal(take, caller.isGM, caller.id, deps);
         if (refusal === "forbidden" || refusal === "missing")

@@ -54,6 +54,15 @@ function run(
 }
 
 describe("maintainAction", () => {
+  it("queues Maintain and presence under the character", async () => {
+    const { character, deps } = await setup();
+    const raw = { characterUuid: character.uuid, patch: { away: true } };
+    const maintained = maintainAction(deps)(raw, PLAYER);
+    const moved = presenceAction(deps)(raw, PLAYER);
+    expect("key" in maintained && maintained.key).toBe(character.uuid);
+    expect("key" in moved && moved.key).toBe(character.uuid);
+  });
+
   it("issues Maintain for the owner and rolls the event at once", async () => {
     const { character, bastion, deps } = await setup();
     const answer = await run(

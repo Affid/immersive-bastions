@@ -148,3 +148,30 @@ export async function priceByRules(
     ? { costGp: rule.gold, days, corrections, unpriced: false }
     : { costGp: typedGold, days, corrections, unpriced: true };
 }
+
+/**
+ * Raises short days and lowers a too-dear livestock sale on the room, as
+ * the rules say; the room as corrected.
+ */
+export async function correctRoom(
+  facility: FacilityItem,
+  room: RoomOrder,
+  corrections: Corrections,
+): Promise<RoomOrder> {
+  const { days, salePrice } = corrections;
+  const update = {
+    ...(days === undefined ? {} : { "system.progress.max": days }),
+    ...(salePrice === undefined
+      ? {}
+      : { "system.trade.pending.value": salePrice }),
+  };
+  if (Object.keys(update).length > 0) await facility.update(update);
+  return {
+    ...room,
+    days: days ?? room.days,
+    trade:
+      room.trade && salePrice !== undefined
+        ? { ...room.trade, value: salePrice }
+        : room.trade,
+  };
+}

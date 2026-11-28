@@ -6,7 +6,8 @@
 import { matchesRecord, type OrderRecord } from "./order-record.ts";
 import { isRunning, type RoomOrder } from "./room-order.ts";
 
-export type HoldReason = "unrecorded" | "changed" | "caps";
+/** "failed": the room's check itself failed, so the GM decides. */
+export type HoldReason = "unrecorded" | "changed" | "caps" | "failed";
 
 /** A held room, as kept on the bastion actor. */
 export interface OrderHold {
@@ -48,6 +49,7 @@ const REASONS: ReadonlySet<unknown> = new Set([
   "unrecorded",
   "changed",
   "caps",
+  "failed",
 ]);
 const MAX_GOLD = 10_000_000;
 

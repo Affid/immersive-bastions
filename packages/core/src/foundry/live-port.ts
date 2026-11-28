@@ -133,6 +133,12 @@ export function livePort(): FoundryPort {
     staffOf: (character) => staffOf(g, character),
     characters: () =>
       g.game.actors.filter((a) => a.type === "character") as ActorDocument[],
+    groupActors: () =>
+      g.game.actors.filter((a) => a.type === "group") as ActorDocument[],
+    isPlayer: (userId) => {
+      const user = g.game.users.get(userId);
+      return user !== undefined && !user.isGM;
+    },
     createActor: async (data) =>
       (await g.Actor.implementation.create(data)) as ActorDocument,
     importActor: (uuid, data, viewers = []) =>

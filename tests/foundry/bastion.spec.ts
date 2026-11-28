@@ -101,7 +101,7 @@ test("a finished craft order is delivered into the room's container", async () =
      // As if the GM's client had recorded it: set by hand, the check before
      // the advance would hold it for the GM.
      await storage.setFlag("${M}", "orderRecords." + f.id, { entryId: null, order: "craft",
-       craftItem: arg.swordUuid, quantity: 2, buildingSize: null, trade: null, days: 7,
+       craftItem: arg.swordUuid, quantity: 2, buildingSize: null, size: f.system.size ?? "", trade: null, days: 7,
        costGp: 0, recruit: null, issuedAt: game.time.worldTime, by: game.user.id });
      await storage.setFlag("${M}", "turnRecord", { mode: "orders", eventRolled: false, idleTurns: 0 });`,
     ctx,

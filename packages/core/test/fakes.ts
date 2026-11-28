@@ -209,6 +209,8 @@ export interface FakeWorld {
   calendar: boolean;
   /** Compendium entries players can't see. */
   readonly hidden: Set<string>;
+  /** Users who are GMs; every other user id is a player. */
+  readonly gmUsers: Set<string>;
 }
 
 /** A port over in-memory actors and documents, as a GM's client by default. */
@@ -224,6 +226,7 @@ export function fakeWorld(): FakeWorld {
     gm: true,
     calendar: false,
     hidden: new Set(),
+    gmUsers: new Set(["gm1"]),
     port: undefined as unknown as FoundryPort,
   };
   const port: FoundryPort = {
@@ -232,6 +235,8 @@ export function fakeWorld(): FakeWorld {
     fromUuidSync: (uuid) => world.documents.get(uuid),
     getActor: (id) => world.actors.find((a) => a.id === id),
     characters: () => world.actors.filter((a) => a.type === "character"),
+    groupActors: () => world.actors.filter((a) => a.type === "group"),
+    isPlayer: (userId) => !world.gmUsers.has(userId),
     staffOf: (character) =>
       world.actors.filter(
         (a) =>
@@ -281,6 +286,12 @@ export function fakeWorld(): FakeWorld {
     calendarOn: () => world.calendar,
   };
   return Object.assign(world, { port });
+}
+
+/** Takes an actor out of the fake world, as a deletion would. */
+export function removeActor(world: FakeWorld, actor: FakeActor): void {
+  world.actors.splice(world.actors.indexOf(actor), 1);
+  world.documents.delete(actor.uuid);
 }
 
 /** A character in the world, with a facility of the given subtype. */
@@ -363,6 +374,7 @@ export async function chooseRecruit(
     craftItem: null,
     quantity: 1,
     buildingSize: null,
+    size: "",
     trade: null,
     days: 7,
     costGp: 0,

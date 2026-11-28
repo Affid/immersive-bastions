@@ -55,6 +55,17 @@ function take(
 }
 
 describe("takeAction", () => {
+  it("queues under the bastion's character", async () => {
+    const ctx = await setup();
+    const raw = {
+      itemUuid: ctx.sword.uuid,
+      targetUuid: ctx.character.uuid,
+      containerId: null,
+    };
+    const prepared = takeAction(ctx.deps)(raw, PLAYER);
+    expect("key" in prepared && prepared.key).toBe(ctx.character.uuid);
+  });
+
   it("moves the item from storage onto the owner's character", async () => {
     const ctx = await setup();
     expect(await take(ctx)).toEqual({ ok: true, value: "taken" });

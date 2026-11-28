@@ -19,6 +19,7 @@ function deps(changes: Partial<HandlerDeps> = {}): HandlerDeps {
     serial: createSerializer(),
     delay: () => Promise.resolve(),
     onError: vi.fn(),
+    now: () => 0,
     ...changes,
   };
 }
@@ -93,6 +94,47 @@ describe("createRequestHandler, from a query", () => {
     await expect(
       handler.onQuery({ action: "echo", payload: 0 }, { user: PLAYER }),
     ).resolves.toEqual(refused("not-active-gm"));
+  });
+
+  it("takes at most 20 requests from one user in any 10 seconds", async () => {
+    // Arrange
+    let now = 1_000;
+    const handler = createRequestHandler(
+      deps({ actions: { echo }, now: () => now }),
+    );
+    const ask = (user = PLAYER) =>
+      handler.onQuery({ action: "echo", payload: 0 }, { user });
+
+    // Act
+    const first = await Promise.all(Array.from({ length: 20 }, () => ask()));
+    const flooded = await ask();
+    const otherUser = await ask({ id: "player2", isGM: false });
+    now += 9_999;
+    const tooSoon = await ask();
+    now += 1;
+    const later = await ask();
+
+    // Assert
+    expect(first.every((answer) => answer.ok)).toBe(true);
+    expect(flooded).toEqual(refused("busy"));
+    expect(otherUser.ok).toBe(true);
+    expect(tooSoon).toEqual(refused("busy"));
+    expect(later.ok).toBe(true);
+  });
+
+  it("refuses at once when this client isn't the active GM", async () => {
+    const decided = vi.fn(() => new Promise<void>(() => undefined));
+    const handler = createRequestHandler(
+      deps({
+        actions: { echo },
+        isActiveGm: () => false,
+        leader: { decided, isLeader: () => false },
+      }),
+    );
+    await expect(
+      handler.onQuery({ action: "echo", payload: 0 }, { user: PLAYER }),
+    ).resolves.toEqual(refused("not-active-gm"));
+    expect(decided).not.toHaveBeenCalled();
   });
 
   it("leaves the answer to the leading tab", async () => {
@@ -173,6 +215,17 @@ describe("createRequestHandler, from a query", () => {
 });
 
 describe("createRequestHandler, on the GM's own client", () => {
+  it("takes the GM's own requests without a limit", async () => {
+    const handler = createRequestHandler(deps({ actions: { echo } }));
+    const gm = { id: "gm", isGM: true };
+    const answers = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        handler.local({ action: "echo", payload: 0 }, gm),
+      ),
+    );
+    expect(answers.every((answer) => answer.ok)).toBe(true);
+  });
+
   it("runs at once, whichever tab leads", async () => {
     const handler = createRequestHandler(
       deps({

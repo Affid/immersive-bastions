@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import { createEntry } from "../domain/ledger.ts";
+import { createEntry, transition, type LedgerEntry } from "../domain/ledger.ts";
+import type { Corrections } from "../domain/order-cost.ts";
 import { auditRoom, type HoldReason } from "../domain/order-hold.ts";
 import { recordFor } from "../domain/order-record.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
@@ -14,6 +15,7 @@ import { roomOrderOf } from "./order-facts.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
 import {
   capsRefuse,
+  correctRoom,
   priceByRules,
   recruitPrice,
   type PriceDeps,
@@ -22,6 +24,8 @@ import {
   clearHold,
   clearOrderRecord,
   holdOf,
+  lockedOf,
+  openOrderEntries,
   orderRecordOf,
   setHold,
   setOrderRecord,
@@ -38,6 +42,8 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 export interface AuditDeps extends PriceDeps {
   /** The GMs, who get the hold cards. */
   readonly gmIds: () => readonly string[];
+  /** A room's check failed; the room is held and the error told here. */
+  readonly onError: (error: unknown) => void;
 }
 
 interface RoomPrice {
@@ -45,6 +51,8 @@ interface RoomPrice {
   readonly costGp: number | null;
   readonly recruit: RecruitChoice | null;
   readonly capsRefused: boolean;
+  /** What the room needs set to follow the rules. */
+  readonly corrections: Corrections;
 }
 
 async function priceRoom(
@@ -54,7 +62,8 @@ async function priceRoom(
 ): Promise<RoomPrice> {
   const capsRefused = capsRefuse(facility, room, deps);
   const recruit = await recruitPrice(facility, room, deps.port);
-  if (!recruit) return { costGp: null, recruit: null, capsRefused };
+  if (!recruit)
+    return { costGp: null, recruit: null, capsRefused, corrections: {} };
   const choices = {
     buyBaseItem: false,
     ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
@@ -64,6 +73,7 @@ async function priceRoom(
     costGp: priced.unpriced ? null : priced.costGp,
     recruit: recruit.choice,
     capsRefused,
+    corrections: priced.corrections,
   };
 }
 
@@ -78,6 +88,38 @@ async function holdRoom(
   await setHold(bastion, facility.id, hold);
   await deps.port.createChatMessage(
     holdCardData(facility, hold, deps.port, deps.gmIds()),
+  );
+}
+
+/**
+ * A free order found before an advance is recorded as it runs, a
+ * livestock sale capped at the creatures' worth first, as when the GM's
+ * client records an order it was asked to.
+ */
+async function recordFree(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+  room: RoomOrder,
+  price: RoomPrice,
+  deps: AuditDeps,
+): Promise<void> {
+  const { salePrice } = price.corrections;
+  const capped = await correctRoom(
+    facility,
+    room,
+    salePrice === undefined ? {} : { salePrice },
+  );
+  await markOrdersTurn(bastion);
+  await setOrderRecord(
+    bastion,
+    facility.id,
+    recordFor(capped, {
+      entryId: null,
+      costGp: 0,
+      recruit: price.recruit,
+      issuedAt: deps.port.worldTime(),
+      by: deps.port.userId(),
+    }),
   );
 }
 
@@ -105,32 +147,45 @@ async function auditFacility(
   if (quick.kind !== "hold") return;
   const price = await priceRoom(facility, room, deps);
   const verdict = auditRoom({ room, record, held, ...price });
-  if (verdict.kind === "record") {
-    await markOrdersTurn(bastion);
-    await setOrderRecord(
-      bastion,
-      facility.id,
-      recordFor(room, {
-        entryId: null,
-        costGp: 0,
-        recruit: price.recruit,
-        issuedAt: deps.port.worldTime(),
-        by: deps.port.userId(),
-      }),
-    );
-  } else if (verdict.kind === "hold")
+  if (verdict.kind === "record")
+    await recordFree(facility, bastion, room, price, deps);
+  else if (verdict.kind === "hold")
     await holdRoom(facility, bastion, verdict.reason, price.costGp ?? 0, deps);
 }
 
-/** Checks a character's running orders; on the active GM's client. */
+/**
+ * A room whose check threw is held, as never recorded, so it can't
+ * advance unchecked; the hold itself is best effort.
+ */
+async function holdFailed(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+  error: unknown,
+  deps: AuditDeps,
+): Promise<void> {
+  deps.onError(error);
+  try {
+    await holdRoom(facility, bastion, "failed", 0, deps);
+  } catch (holdError: unknown) {
+    deps.onError(holdError);
+  }
+}
+
+/** Checks a character's running orders, each room on its own (GM). */
 export async function auditBastion(
   character: ActorDocument,
   deps: AuditDeps,
 ): Promise<void> {
   const bastion = findBastionActor(character, deps.port);
   if (!bastion) return;
-  for (const item of character.items.filter(isFacility))
-    await auditFacility(item as FacilityItem, bastion, deps);
+  for (const item of character.items.filter(isFacility)) {
+    const facility = item as FacilityItem;
+    try {
+      await auditFacility(facility, bastion, deps);
+    } catch (error: unknown) {
+      await holdFailed(facility, bastion, error, deps);
+    }
+  }
 }
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
@@ -162,6 +217,27 @@ function heldRoom(
   return { character, facility, bastion };
 }
 
+/**
+ * The room's earlier open order entries, waived in the same update as the
+ * GM's decision, so the room is neither charged twice nor left waiting.
+ * An entry that locked results still wait on stays for the owner to settle.
+ */
+function waiveEarlier(
+  bastion: ActorDocument,
+  facilityId: string,
+  now: number,
+): Readonly<Record<string, LedgerEntry>> {
+  const lockedId = lockedOf(bastion, facilityId)?.ledgerId;
+  return Object.fromEntries(
+    openOrderEntries(bastion, facilityId)
+      .filter((e) => e.id !== lockedId)
+      .map((e) => [
+        `flags.${MODULE_ID}.${FLAG.ledger}.${e.id}`,
+        transition(e, "waived", now),
+      ]),
+  );
+}
+
 /** Accept: the room's order is recorded at the rules' price, to be paid. */
 async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const { facility, bastion } = held;
@@ -190,6 +266,7 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   });
   const flags = `flags.${MODULE_ID}`;
   await bastion.update({
+    ...waiveEarlier(bastion, facility.id, now),
     ...(entry ? { [`${flags}.${FLAG.ledger}.${entry.id}`]: entry } : {}),
     [`${flags}.${FLAG.orderRecords}.${facility.id}`]: record,
     [`${flags}.${FLAG.orderHolds}.-=${facility.id}`]: null,
@@ -201,7 +278,7 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
 }
 
 /** Reset: the room's order is cleared, and with it the hold. */
-async function reset(held: Held): Promise<GmAnswer> {
+async function reset(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const { facility, bastion } = held;
   await facility.update({
     "system.progress.value": 0,
@@ -211,6 +288,7 @@ async function reset(held: Held): Promise<GmAnswer> {
   });
   const flags = `flags.${MODULE_ID}`;
   await bastion.update({
+    ...waiveEarlier(bastion, facility.id, deps.port.worldTime()),
     [`${flags}.${FLAG.orderRecords}.-=${facility.id}`]: null,
     [`${flags}.${FLAG.orderHolds}.-=${facility.id}`]: null,
   });
@@ -229,11 +307,11 @@ export function holdAction(deps: AuditDeps): GmAction {
     if (!("facility" in held)) return held;
     const how = payload.how;
     return {
-      key: held.bastion.id,
+      key: held.character.uuid,
       run: () => {
         if (!holdOf(held.bastion, held.facility.id))
           return Promise.resolve(refused("missing"));
-        return how === "accept" ? accept(held, deps) : reset(held);
+        return how === "accept" ? accept(held, deps) : reset(held, deps);
       },
     };
   };

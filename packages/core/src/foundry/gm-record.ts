@@ -13,6 +13,7 @@ import { flag, FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { roomOrderOf } from "./order-facts.ts";
+import { openOrderEntries } from "./room-store.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
 import {
   availableCopper,
@@ -23,6 +24,7 @@ import {
 } from "./payments.ts";
 import {
   capsRefuse,
+  correctRoom,
   priceByRules,
   recruitPrice,
   typedCosts,
@@ -183,27 +185,6 @@ async function priceOf(
   return priceByRules(issued.room, choices, typed.gold, deps);
 }
 
-/** Raises short days and lowers a too-dear sale; the room as corrected. */
-async function correctRoom(issued: Issued, priced: Priced): Promise<RoomOrder> {
-  const { days, salePrice } = priced.corrections;
-  const update = {
-    ...(days === undefined ? {} : { "system.progress.max": days }),
-    ...(salePrice === undefined
-      ? {}
-      : { "system.trade.pending.value": salePrice }),
-  };
-  if (Object.keys(update).length > 0) await issued.facility.update(update);
-  const { room } = issued;
-  return {
-    ...room,
-    days: days ?? room.days,
-    trade:
-      room.trade && salePrice !== undefined
-        ? { ...room.trade, value: salePrice }
-        : room.trade,
-  };
-}
-
 function decide(
   issued: Issued,
   priced: Priced,
@@ -310,14 +291,29 @@ function tellGmUnpriced(
   );
 }
 
+/**
+ * The request as it stands once its turn in the queue comes, with the
+ * room as it is now; or why it can't be recorded any more (the card
+ * recorded, the room charged or changed meanwhile).
+ */
+function inQueue(queued: Issued): Issued | string {
+  const { facility, message } = queued;
+  // Two requests for one card record it once.
+  const again = cardRefusal(message, queued.character, queued.caller);
+  if (again) return again;
+  // One open order entry per room: forged cards can't flood the ledger.
+  if (openOrderEntries(queued.bastion, facility.id).length > 0) return "busy";
+  const room = issuedRoom(facility, message);
+  return room ? { ...queued, room } : "not-running";
+}
+
 async function recordIssue(
-  issued: Issued,
+  queued: Issued,
   deps: RecordDeps,
 ): Promise<GmAnswer> {
+  const issued = inQueue(queued);
+  if (typeof issued === "string") return refused(issued);
   const { facility, room } = issued;
-  // Again in the queue: two requests for one card record it once.
-  const again = cardRefusal(issued.message, issued.character, issued.caller);
-  if (again) return refused(again);
   const typed = typedCosts(issued.message);
   if (capsRefuse(facility, room, deps)) {
     await clearRoom(facility);
@@ -329,7 +325,7 @@ async function recordIssue(
     return refused("bad-recruit");
   }
   const priced = await priceOf(issued, recruit.gp, deps);
-  const corrected = await correctRoom(issued, priced);
+  const corrected = await correctRoom(facility, room, priced.corrections);
   const decision = decide(issued, priced, deps);
   const entryId = await writeRecord(
     issued,
@@ -356,13 +352,16 @@ async function recordIssue(
   return { ok: true, value: result };
 }
 
-/** The GM's action: one request at a time per bastion. */
+/** The GM's action: one request at a time per character. */
 export function recordAction(deps: RecordDeps): GmAction {
   return (raw, caller) => {
     const payload = readRecordPayload(raw);
     if (!payload) return refused("malformed");
     const issued = resolveIssue(payload, caller, deps);
     if (!("character" in issued)) return issued;
-    return { key: issued.bastion.id, run: () => recordIssue(issued, deps) };
+    return {
+      key: issued.character.uuid,
+      run: () => recordIssue(issued, deps),
+    };
   };
 }

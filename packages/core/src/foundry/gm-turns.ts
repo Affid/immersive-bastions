@@ -44,7 +44,7 @@ export function maintainAction(deps: TurnActionDeps): GmAction {
     );
     if (!("character" in owned)) return owned;
     return {
-      key: owned.bastion.id,
+      key: owned.character.uuid,
       run: async () => ({
         ok: true,
         value: await maintain(owned.character, {
@@ -64,7 +64,7 @@ export function presenceAction(deps: TurnActionDeps): GmAction {
     const owned = ownedBy(record?.characterUuid, caller, deps);
     if (!("character" in owned)) return owned;
     return {
-      key: owned.bastion.id,
+      key: owned.character.uuid,
       run: async () => ({
         ok: true,
         value: await setPresence(owned.character, patch, {

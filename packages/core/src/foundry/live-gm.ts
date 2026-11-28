@@ -13,7 +13,7 @@ import {
   type GmLink,
   type GmRequest,
 } from "./gm-request.ts";
-import { createSerializer } from "./serial.ts";
+import type { Serializer } from "./serial.ts";
 import {
   electLeader,
   type LockManagerLike,
@@ -102,10 +102,15 @@ export function liveLeader(onError: (error: unknown) => void): TabLeader {
 export interface GmChannel {
   /** Asks the active GM's client to run an action. */
   readonly ask: (action: string, payload: unknown) => Promise<GmAnswer>;
-  /** Builds the GM's side once its actions exist, and registers it. */
+  /**
+   * Builds the GM's side once its actions exist, and registers it.
+   * Requests run in `serial`, the queue per character that deliveries,
+   * upkeep and the check before an advance share.
+   */
   install(
     actions: Readonly<Record<string, GmAction>>,
     isActiveGm: () => boolean,
+    serial: Serializer,
   ): void;
   /** Lets requests that arrived during startup run. */
   markStarted(): void;
@@ -126,15 +131,16 @@ export function liveGmChannel(onError: (error: unknown) => void): GmChannel {
   );
   return {
     ask: (action, payload) => askGm(link, action, payload),
-    install: (actions, isActiveGm) => {
+    install: (actions, isActiveGm, serial) => {
       requests = createRequestHandler({
         actions,
         started: () => started,
         isActiveGm,
         leader: liveLeader(onError),
-        serial: createSerializer(),
+        serial,
         delay,
         onError,
+        now: () => Date.now(),
       });
       registerGmQueries(requests);
     },

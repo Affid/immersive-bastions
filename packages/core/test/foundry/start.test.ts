@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
+  characterQueue,
   consoleEnv,
   startEarly,
   startModule,
@@ -104,6 +105,56 @@ describe("startModule", () => {
     // Assert
     expect(storageOf(ctx.world, character)).toBeDefined();
     expect(ctx.world.actors.filter((a) => a.type === "group")).toHaveLength(1);
+  });
+
+  it("migrates a schema 1 bastion before it looks for bastions", async () => {
+    // Arrange: players owned their bastion before schema 2
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    const old = new FakeActor({
+      type: "group",
+      ownership: { default: 0, player1: 3 },
+      flags: {
+        "immersive-bastions": { ownerUuid: character.uuid, schemaVersion: 1 },
+      },
+    });
+    ctx.world.actors.push(old);
+    await character.setFlag("immersive-bastions", "bastionActor", old.id);
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+
+    // Assert
+    expect(ctx.world.actors.filter((a) => a.type === "group")).toEqual([old]);
+    expect(old.ownership).toMatchObject({ player1: 2 });
+  });
+
+  it("checks the rooms before an advance in the character's queue", async () => {
+    // Arrange: a request for the character is still running
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    const original = ctx.bastion.advanceAllFacilities;
+    startModule(ctx.start);
+    await flush();
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const busy = characterQueue(character.uuid, () => gate);
+
+    // Act
+    const advanced = ctx.start.bastion.advanceAllFacilities(character, {
+      duration: 7,
+    });
+    await flush();
+    const before = original.mock.calls.length;
+    release();
+    await Promise.all([busy, advanced]);
+
+    // Assert: no room moved until the request was done
+    expect(before).toBe(0);
+    expect(original).toHaveBeenCalledTimes(1);
   });
 
   it("leaves that to the GM on a player's client", async () => {

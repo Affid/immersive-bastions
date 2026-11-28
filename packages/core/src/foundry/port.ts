@@ -13,6 +13,10 @@ export interface FoundryPort {
   getActor(id: string): ActorDocument | undefined;
   /** World actors of the character type. */
   characters(): readonly ActorDocument[];
+  /** World actors of the group type, where bastion actors are. */
+  groupActors(): readonly ActorDocument[];
+  /** A user of this world who isn't a GM; unknown ids are not players. */
+  isPlayer(userId: string): boolean;
   /** The module's staff actors (hirelings, defenders) of a character. */
   staffOf(character: ActorDocument): readonly ActorDocument[];
   createActor(data: object): Promise<ActorDocument>;

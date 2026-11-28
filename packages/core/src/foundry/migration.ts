@@ -1,8 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
+import type { LockedBatch } from "../domain/completion.ts";
 import { recordFor } from "../domain/order-record.ts";
 import { readRecruitChoice } from "../domain/recruit.ts";
 import { isRunning } from "../domain/room-order.ts";
-import { bastionOwnership, findBastionActor } from "./bastion-actor.ts";
+import {
+  bastionOwnership,
+  findBastionActor,
+  findLegacyBastion,
+} from "./bastion-actor.ts";
 import {
   flag,
   FLAG,
@@ -34,6 +39,8 @@ interface Moved {
   readonly locked: number;
   readonly deliveries: number;
   readonly records: number;
+  /** Schema 1 records on facilities the books don't back, left behind. */
+  readonly dropped: number;
 }
 
 const flags = `flags.${MODULE_ID}`;
@@ -67,13 +74,47 @@ function runningRecord(
   });
 }
 
+/**
+ * Locked results the player's facility claims, moved only when the books
+ * hold their locked order entry for this room: players wrote this flag.
+ */
+function backedLocked(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+): LockedBatch | undefined {
+  const locked = readLockedValue(flag(facility, FLAG.lockedBatch));
+  const entry = locked ? readLedger(bastion)[locked.ledgerId] : undefined;
+  const backed =
+    entry?.status === "locked" &&
+    entry.source === "order" &&
+    entry.facilityId === facility.id;
+  return backed ? locked : undefined;
+}
+
+/** How many of the facility's schema 1 records won't move. */
+function droppedCount(
+  facility: FacilityItem,
+  locked: LockedBatch | undefined,
+  moved: number,
+): number {
+  const stored = flag(facility, FLAG.pendingDeliveries);
+  const records =
+    typeof stored === "object" && stored !== null
+      ? Object.keys(stored).length
+      : 0;
+  const lockedLeft =
+    flag(facility, FLAG.lockedBatch) !== undefined && !locked ? 1 : 0;
+  return lockedLeft + Math.max(0, records - moved);
+}
+
 /** One facility's part of the bastion's update; nothing written yet. */
 function collectRoom(
   facility: FacilityItem,
   bastion: ActorDocument,
   port: FoundryPort,
 ): { readonly update: object; readonly moved: Moved } {
-  const locked = readLockedValue(flag(facility, FLAG.lockedBatch));
+  const locked = backedLocked(facility, bastion);
+  // The reader takes at most MAX_PENDING_RECORDS; the rest are dropped.
   const pending = readPendingValues(flag(facility, FLAG.pendingDeliveries));
   const record = runningRecord(facility, bastion, port);
   const id = facility.id;
@@ -91,6 +132,7 @@ function collectRoom(
     locked: locked ? 1 : 0,
     deliveries: pending.length,
     records: record ? 1 : 0,
+    dropped: droppedCount(facility, locked, pending.length),
   };
   return { update, moved };
 }
@@ -108,9 +150,10 @@ const add = (a: Moved, b: Moved): Moved => ({
   locked: a.locked + b.locked,
   deliveries: a.deliveries + b.deliveries,
   records: a.records + b.records,
+  dropped: a.dropped + b.dropped,
 });
 
-const NOTHING: Moved = { locked: 0, deliveries: 0, records: 0 };
+const NOTHING: Moved = { locked: 0, deliveries: 0, records: 0, dropped: 0 };
 
 async function migrateOne(
   character: ActorDocument,
@@ -152,11 +195,26 @@ async function tellGms(
     locked: String(moved.locked),
     deliveries: String(moved.deliveries),
     records: String(moved.records),
+    dropped: String(moved.dropped),
   });
   await deps.port.createChatMessage({
     whisper: [...deps.gmIds()],
     content: `<div class="immersive-bastions-card"><p>${text}</p></div>`,
   });
+}
+
+/**
+ * The bastion to bring up to date, if any. A migrated bastion wins: a
+ * schema 1 actor the owner points at then is left alone, so it can't
+ * become the bastion by being migrated.
+ */
+function bastionToMigrate(
+  character: ActorDocument,
+  port: FoundryPort,
+): ActorDocument | undefined {
+  const bastion =
+    findBastionActor(character, port) ?? findLegacyBastion(character, port);
+  return bastion && needsMigration(bastion) ? bastion : undefined;
 }
 
 /** Brings every bastion up to the current schema; one failure stops none. */
@@ -167,8 +225,8 @@ export async function migrateBastions(
   let count = 0;
   let moved = NOTHING;
   for (const character of characters) {
-    const bastion = findBastionActor(character, deps.port);
-    if (!bastion || !needsMigration(bastion)) continue;
+    const bastion = bastionToMigrate(character, deps.port);
+    if (!bastion) continue;
     try {
       moved = add(moved, await migrateOne(character, bastion, deps.port));
       count += 1;

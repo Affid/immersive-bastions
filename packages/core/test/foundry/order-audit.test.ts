@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import { recordFor } from "../../src/domain/order-record.ts";
 import { readLedger } from "../../src/foundry/flags.ts";
 import type { Caller } from "../../src/foundry/gm-handlers.ts";
@@ -9,13 +10,20 @@ import {
   type AuditDeps,
 } from "../../src/foundry/order-audit.ts";
 import {
+  awaitsPayment,
   holdOf,
   orderRecordOf,
   setHold,
+  setLocked,
   setOrderRecord,
 } from "../../src/foundry/room-store.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  removeActor,
+} from "../fakes.ts";
 
 const SWORD = "Compendium.dnd5e.items.Item.sword";
 const GM: Caller = { id: "gm1", isGM: true };
@@ -45,6 +53,7 @@ async function setup(progress: object = { order: "craft", max: 10 }) {
     },
     categoryOf: () => "armaments",
     gmIds: () => ["gm1"],
+    onError: vi.fn(),
   };
   return { world, character, facility, bastion, deps, craftCost };
 }
@@ -135,6 +144,63 @@ describe("auditBastion", () => {
     expect(ctx.world.messages).toEqual([]);
   });
 
+  it("caps an unrecorded livestock sale at the creatures' worth", async () => {
+    // Arrange: a sale typed far above what the livestock is worth
+    const ctx = await setup({ order: "trade", max: 7 });
+    const sale = { operation: "sell", creatures: ["Actor.cow"] };
+    await ctx.facility.update({
+      "system.trade": { pending: { ...sale, value: 900, stocked: false } },
+    });
+    const deps = {
+      ...ctx.deps,
+      lookups: {
+        ...ctx.deps.lookups,
+        livestockWorth: () => Promise.resolve(40),
+      },
+    };
+
+    // Act
+    await auditBastion(ctx.character, deps);
+
+    // Assert
+    expect(ctx.facility.system.trade).toMatchObject({
+      pending: { value: 40 },
+    });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.trade).toMatchObject({
+      ...sale,
+      value: 40,
+    });
+    // The capped sale is what the next check compares, and it matches.
+    await auditBastion(ctx.character, deps);
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+
+  it("leaves a sale at or below the creatures' worth as it is", async () => {
+    const ctx = await setup({ order: "trade", max: 7 });
+    await ctx.facility.update({
+      "system.trade": {
+        pending: {
+          operation: "sell",
+          creatures: ["Actor.cow"],
+          value: 30,
+          stocked: false,
+        },
+      },
+    });
+    const deps = {
+      ...ctx.deps,
+      lookups: {
+        ...ctx.deps.lookups,
+        livestockWorth: () => Promise.resolve(40),
+      },
+    };
+
+    await auditBastion(ctx.character, deps);
+
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.trade?.value).toBe(30);
+    expect(ctx.facility.updates).toHaveLength(1);
+  });
+
   it("leaves a held room as it is", async () => {
     const ctx = await setup();
     await setHold(ctx.bastion, ctx.facility.id, {
@@ -160,9 +226,44 @@ describe("auditBastion", () => {
     expect(holdOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
   });
 
+  it("holds a room whose check throws, tells of it, and checks the next", async () => {
+    // Arrange: two rooms run unrecorded crafts; the first price fails
+    const ctx = await setup();
+    const second = ctx.character.addItem({
+      name: "Second smithy",
+      type: "facility",
+      system: structuredClone(ctx.facility.system),
+    });
+    ctx.craftCost.mockRejectedValueOnce(new Error("no table"));
+
+    // Act
+    await auditBastion(ctx.character, ctx.deps);
+
+    // Assert
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toEqual({
+      reason: "failed",
+      costGp: 0,
+      at: 1000,
+    });
+    expect(holdOf(ctx.bastion, second.id)?.costGp).toBe(200);
+    expect(ctx.deps.onError).toHaveBeenCalledWith(new Error("no table"));
+  });
+
+  it("goes on when even the hold of a failed room fails", async () => {
+    const ctx = await setup();
+    ctx.craftCost.mockRejectedValueOnce(new Error("no table"));
+    ctx.bastion.setFlag = () => Promise.reject(new Error("no write"));
+
+    await expect(
+      auditBastion(ctx.character, ctx.deps),
+    ).resolves.toBeUndefined();
+
+    expect(ctx.deps.onError).toHaveBeenCalledWith(new Error("no write"));
+  });
+
   it("does nothing without a bastion", async () => {
     const ctx = await setup();
-    await ctx.character.setFlag("immersive-bastions", "bastionActor", "gone");
+    removeActor(ctx.world, ctx.bastion);
     await auditBastion(ctx.character, ctx.deps);
     expect(ctx.world.messages).toEqual([]);
   });
@@ -228,6 +329,76 @@ describe("holdAction", () => {
       max: null,
     });
     expect(holdOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+
+  /** The room's earlier order entries: one awaiting, one locked. */
+  async function earlierEntries(ctx: Ctx): Promise<void> {
+    const base = {
+      facilityId: ctx.facility.id,
+      source: "order" as const,
+      order: "craft",
+      amountGp: 50,
+      createdAt: 1,
+    };
+    await ctx.bastion.update({
+      "flags.immersive-bastions.ledger": {
+        old1: createEntry({ ...base, id: "old1", status: "awaiting" }),
+        old2: createEntry({ ...base, id: "old2", status: "locked" }),
+        up: createEntry({
+          ...base,
+          id: "up",
+          source: "upkeep",
+          status: "awaiting",
+        }),
+      },
+    });
+  }
+
+  it.each(["accept", "reset"])(
+    "%s waives the room's earlier open order entries",
+    async (how) => {
+      const ctx = await setup();
+      await held(ctx);
+      await earlierEntries(ctx);
+
+      await resolve(ctx, how);
+
+      const ledger = readLedger(ctx.bastion);
+      expect(ledger.old1).toMatchObject({ status: "waived", resolvedAt: 1000 });
+      expect(ledger.old2).toMatchObject({ status: "waived", resolvedAt: 1000 });
+      expect(ledger.up?.status).toBe("awaiting");
+      expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(
+        how === "accept",
+      );
+    },
+  );
+
+  it("leaves the entry that locked results still wait on", async () => {
+    const ctx = await setup();
+    await held(ctx);
+    await earlierEntries(ctx);
+    await setLocked(ctx.bastion, ctx.facility.id, {
+      items: [],
+      ledgerId: "old2",
+      completedAt: 1,
+    });
+
+    await resolve(ctx, "reset");
+
+    expect(readLedger(ctx.bastion).old2?.status).toBe("locked");
+    expect(readLedger(ctx.bastion).old1?.status).toBe("waived");
+  });
+
+  it("queues under the character", async () => {
+    const ctx = await setup();
+    await held(ctx);
+    const raw = {
+      characterUuid: ctx.character.uuid,
+      facilityId: ctx.facility.id,
+      how: "reset",
+    };
+    const prepared = holdAction(ctx.deps)(raw, GM);
+    expect("key" in prepared && prepared.key).toBe(ctx.character.uuid);
   });
 
   it("is a GM's only", async () => {

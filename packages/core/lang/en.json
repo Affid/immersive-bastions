@@ -493,7 +493,8 @@
         "recorded": "That order is already recorded.",
         "not-running": "{facility} doesn't run that order any more.",
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
-        "bad-recruit": "That creature can't join the Menagerie, so {facility}'s order was cleared."
+        "bad-recruit": "That creature can't join the Menagerie, so {facility}'s order was cleared.",
+        "busy": "The GM's client is busy with this room or with your requests. Try again in a moment."
       }
     },
     "holds": {
@@ -506,7 +507,8 @@
       "outcome": {
         "accepted": "Accepted. The order is on the ledger at the rules' price, waiting for payment if it costs anything.",
         "reset": "The order was cleared from the room."
-      }
+      },
+      "failed": "{owner}'s {facility} runs an order that couldn't be checked (the error is in the console). It makes no progress until you decide."
     },
     "take": {
       "outcome": {
@@ -516,7 +518,7 @@
       }
     },
     "migration": {
-      "done": "Immersive Bastions brought {count} bastion(s) up to date: players now see their bastion actor but change it through the GM's client. Moved to the bastions: {locked} locked result(s), {deliveries} delivery record(s); {records} running order(s) recorded as they are."
+      "done": "Immersive Bastions brought {count} bastion(s) up to date: players now see their bastion actor but change it through the GM's client. Moved to the bastions: {locked} locked result(s), {deliveries} delivery record(s); {records} running order(s) recorded as they are. Left behind: {dropped} record(s) on the facilities that the ledger didn't back or that were too many."
     }
   }
 }

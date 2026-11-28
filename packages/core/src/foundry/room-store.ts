@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { LockedBatch } from "../domain/completion.ts";
+import { openEntriesFor, type LedgerEntry } from "../domain/ledger.ts";
 import { readHold, type OrderHold } from "../domain/order-hold.ts";
 import { readOrderRecord, type OrderRecord } from "../domain/order-record.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
@@ -43,6 +44,16 @@ export function awaitsPayment(
       e.facilityId === facilityId &&
       e.source === "order" &&
       e.status === "awaiting",
+  );
+}
+
+/** The room's order entries still awaiting or locked, oldest first. */
+export function openOrderEntries(
+  bastion: FlagDocument,
+  facilityId: string,
+): readonly LedgerEntry[] {
+  return openEntriesFor(readLedger(bastion), facilityId).filter(
+    (e) => e.source === "order",
   );
 }
 

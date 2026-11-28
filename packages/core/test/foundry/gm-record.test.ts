@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createEntry, transition } from "../../src/domain/ledger.ts";
 import { readLedger } from "../../src/foundry/flags.ts";
 import type { Prepared } from "../../src/foundry/gm-handlers.ts";
 import {
@@ -21,6 +22,7 @@ import {
   FakeActor,
   FakeItem,
   fakeWorld,
+  removeActor,
 } from "../fakes.ts";
 
 const M = "immersive-bastions";
@@ -325,6 +327,75 @@ describe("refusing a record", () => {
     expect(Object.keys(readLedger(ctx.bastion))).toHaveLength(1);
   });
 
+  it("queues under the character, as deliveries and the check do", async () => {
+    const ctx = await setup();
+    const prepared = recordAction(ctx.deps)(ctx.payload, PLAYER);
+    expect("key" in prepared && prepared.key).toBe(ctx.character.uuid);
+  });
+
+  it("refuses a room that already has an open order entry", async () => {
+    // Arrange: forged cards would each add an entry; the room has one
+    const ctx = await setup({ gp: 500 });
+    const open = createEntry({
+      id: "e1",
+      facilityId: ctx.facility.id,
+      source: "order",
+      order: "craft",
+      amountGp: 200,
+      status: "locked",
+      createdAt: 1,
+    });
+    await ctx.bastion.setFlag(M, "ledger.e1", open);
+
+    // Act and assert
+    expect(await record(ctx)).toEqual(refused("busy"));
+    expect(Object.keys(readLedger(ctx.bastion))).toEqual(["e1"]);
+    expect(ctx.card.getFlag(M, "recorded")).toBeUndefined();
+  });
+
+  it("records past entries that are closed, another room's or upkeep", async () => {
+    const ctx = await setup({ gp: 500 });
+    const base = {
+      facilityId: ctx.facility.id,
+      source: "order" as const,
+      amountGp: 5,
+      createdAt: 1,
+    };
+    const paid = transition(
+      createEntry({ ...base, id: "e1", status: "awaiting" }),
+      "paid",
+      2,
+    );
+    const other = createEntry({
+      ...base,
+      id: "e2",
+      facilityId: "other",
+      status: "awaiting",
+    });
+    const upkeep = createEntry({
+      ...base,
+      id: "e3",
+      source: "upkeep",
+      status: "awaiting",
+    });
+    await ctx.bastion.update({
+      [`flags.${M}.ledger`]: { e1: paid, e2: other, e3: upkeep },
+    });
+
+    expect(valueOf(await record(ctx)).status).toBe("paid");
+  });
+
+  it("refuses when the room changed while the request waited", async () => {
+    const ctx = await setup({ gp: 500 });
+    const prepared = recordAction(ctx.deps)(ctx.payload, PLAYER);
+    await ctx.facility.update({ "system.progress.order": "harvest" });
+
+    const answer = "run" in prepared ? await prepared.run() : prepared;
+
+    expect(answer).toEqual(refused("not-running"));
+    expect(readLedger(ctx.bastion)).toEqual({});
+  });
+
   it("refuses an order the room doesn't run", async () => {
     const ctx = await setup({ card: { order: "harvest" } });
     expect(await record(ctx)).toEqual(refused("not-running"));
@@ -332,7 +403,7 @@ describe("refusing a record", () => {
 
   it("refuses without a bastion, a facility or a character", async () => {
     const ctx = await setup();
-    await ctx.character.setFlag(M, "bastionActor", "gone");
+    removeActor(ctx.world, ctx.bastion);
     expect(await record(ctx)).toEqual(refused("no-bastion"));
     const noRoom = { ...ctx.payload, facilityId: "gone" };
     expect(await record(ctx, PLAYER, noRoom)).toEqual(refused("missing"));

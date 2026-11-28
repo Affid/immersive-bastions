@@ -3,22 +3,70 @@ import { flag, FLAG, SCHEMA_VERSION } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 
+/** Foundry's Owner level: may change the document. */
+const OWNER = 3;
+
+/** Whether an actor names the character as the owner of its bastion. */
+function namesOwner(actor: ActorDocument, character: ActorDocument): boolean {
+  return actor.type === "group" && flag(actor, FLAG.owner) === character.uuid;
+}
+
+/**
+ * A bastion only the GM's client can change: no player, and not
+ * everyone, at Owner. A GM's own entry doesn't count: Foundry makes the
+ * user who creates a document its owner.
+ */
+function isTrusted(
+  actor: ActorDocument,
+  character: ActorDocument,
+  port: FoundryPort,
+): boolean {
+  if (!namesOwner(actor, character)) return false;
+  return Object.entries(actor.ownership).every(
+    ([user, level]) =>
+      level < OWNER || (user !== "default" && !port.isPlayer(user)),
+  );
+}
+
+function pointedAt(
+  character: ActorDocument,
+  port: FoundryPort,
+): ActorDocument | undefined {
+  const id = flag(character, FLAG.bastionActor);
+  return typeof id === "string" ? port.getActor(id) : undefined;
+}
+
 /**
  * Each character with facilities gets a bastion actor: a dnd5e group
- * actor without members, owned like the character. It holds a purse (its
- * currency) and one container per room. The goods stay at the bastion
- * instead of travelling with the character.
+ * actor without members, owned like the character but no more than
+ * Observer. It holds a purse (its currency) and one container per room.
+ * The goods stay at the bastion instead of travelling with the character.
+ *
+ * The owner can change the character's pointer, so a pointer that leads
+ * nowhere trusted is passed over and the world's group actors searched.
  */
 export function findBastionActor(
   character: ActorDocument,
   port: FoundryPort,
 ): ActorDocument | undefined {
-  const id = flag(character, FLAG.bastionActor);
-  if (typeof id !== "string") return undefined;
-  const actor = port.getActor(id);
-  return actor && flag(actor, FLAG.owner) === character.uuid
-    ? actor
-    : undefined;
+  const pointed = pointedAt(character, port);
+  if (pointed && isTrusted(pointed, character, port)) return pointed;
+  return port.groupActors().find((a) => isTrusted(a, character, port));
+}
+
+/**
+ * A schema 1 bastion, which players owned: the pointer and the
+ * back-pointer, or a group actor naming the character when the pointer
+ * is missing. Only the migration reads bastions this way.
+ */
+export function findLegacyBastion(
+  character: ActorDocument,
+  port: FoundryPort,
+): ActorDocument | undefined {
+  if (flag(character, FLAG.bastionActor) === undefined)
+    return port.groupActors().find((a) => namesOwner(a, character));
+  const pointed = pointedAt(character, port);
+  return pointed && namesOwner(pointed, character) ? pointed : undefined;
 }
 
 /** Foundry's Observer level: sees everything, changes nothing. */
@@ -66,13 +114,33 @@ async function createBastionActor(
   return actor;
 }
 
-/** Creates the bastion actor when missing; only the active GM may. */
+/** The trusted bastion, with the character's pointer put back on it. */
+async function repointed(
+  character: ActorDocument,
+  bastion: ActorDocument,
+): Promise<ActorDocument> {
+  if (flag(character, FLAG.bastionActor) !== bastion.id)
+    await character.setFlag(MODULE_ID, FLAG.bastionActor, bastion.id);
+  return bastion;
+}
+
+/**
+ * The trusted bastion, created when there is none; only the active GM
+ * may call this. A schema 1 bastion whose migration failed is never
+ * replaced by a new, empty one: the next login migrates it.
+ */
 export function ensureBastionActor(
   character: ActorDocument,
   port: FoundryPort,
 ): Promise<ActorDocument> {
   const found = findBastionActor(character, port);
-  if (found) return Promise.resolve(found);
+  if (found) return repointed(character, found);
+  const legacy = findLegacyBastion(character, port);
+  const version = legacy ? flag(legacy, FLAG.schemaVersion) : undefined;
+  if (typeof version === "number" && version < SCHEMA_VERSION)
+    return Promise.reject(
+      new Error(`${legacy?.name ?? ""} waits for its migration to schema 2`),
+    );
   const pending = creating.get(character.uuid);
   if (pending) return pending;
   const created = createBastionActor(character, port).finally(() => {

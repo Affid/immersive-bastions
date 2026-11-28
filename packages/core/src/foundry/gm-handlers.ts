@@ -4,7 +4,7 @@ import type { TabLeader } from "./tab-leader.ts";
 
 /**
  * The active GM's side of requests: checks what came in, waits for the
- * module to start, and runs one request at a time per bastion. Who asked
+ * module to start, and runs one request at a time per character. Who asked
  * comes from the server, never from the request.
  */
 
@@ -14,7 +14,7 @@ export interface Caller {
   readonly isGM: boolean;
 }
 
-/** A checked request, ready to run under its bastion's key. */
+/** A checked request, ready to run under its character's key. */
 export interface Prepared {
   readonly key: string;
   run(): Promise<GmAnswer>;
@@ -35,6 +35,8 @@ export interface HandlerDeps {
   readonly serial: Serializer;
   readonly delay: (ms: number) => Promise<void>;
   readonly onError: (error: unknown) => void;
+  /** Real time in milliseconds, for the limit on requests per user. */
+  readonly now: () => number;
 }
 
 export interface RequestHandler {
@@ -49,6 +51,29 @@ export interface RequestHandler {
  * answer Foundry takes; by then the asking client has given up.
  */
 export const FOLLOWER_WAIT_MS = 60_000;
+
+/** The most requests one user may send in any LIMIT_WINDOW_MS. */
+export const LIMIT_REQUESTS = 20;
+export const LIMIT_WINDOW_MS = 10_000;
+
+/** Whether a user may send one more request now; remembers it if so. */
+type Limiter = (userId: string) => boolean;
+
+function createLimiter(now: () => number): Limiter {
+  const sent = new Map<string, readonly number[]>();
+  return (userId) => {
+    const at = now();
+    const recent = (sent.get(userId) ?? []).filter(
+      (time) => at - time < LIMIT_WINDOW_MS,
+    );
+    if (recent.length >= LIMIT_REQUESTS) {
+      sent.set(userId, recent);
+      return false;
+    }
+    sent.set(userId, [...recent, at]);
+    return true;
+  };
+}
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -95,12 +120,16 @@ async function guarded(
 }
 
 export function createRequestHandler(deps: HandlerDeps): RequestHandler {
+  const allowed = createLimiter(deps.now);
   return {
     onQuery: (data, context) =>
       guarded(async () => {
         const request = readRequest(data, deps.actions);
         const caller = readCaller(context);
         if (!request || !caller) return refused("malformed");
+        // At once: a client that isn't the active GM has nothing to wait for.
+        if (!deps.isActiveGm()) return refused("not-active-gm");
+        if (!allowed(caller.id)) return refused("busy");
         await deps.leader.decided();
         if (!deps.leader.isLeader()) {
           await deps.delay(FOLLOWER_WAIT_MS);

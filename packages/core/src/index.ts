@@ -15,6 +15,7 @@ import { liveGmChannel } from "./foundry/live-gm.ts";
 import { createRosterUi } from "./foundry/roster-ui.ts";
 import { registerSettings } from "./foundry/settings.ts";
 import {
+  characterQueue,
   consoleEnv,
   gmActions,
   rosterDeps,
@@ -49,7 +50,7 @@ Hooks.once("init", () => {
   extendCompendiumIndex();
   const gm = liveGmChannel(logError);
   const env = liveStartEnv(logError, gm.ask);
-  gm.install(gmActions(env), () => env.port.isActiveGM());
+  gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
   const { rosterUi, openRoster, turnConsole } = createUi(env);
   startEarly(env);
   installModule({

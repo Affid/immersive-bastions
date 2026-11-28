@@ -11,7 +11,12 @@ import {
 } from "../../src/foundry/gm-settle.ts";
 import { setLocked } from "../../src/foundry/room-store.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  removeActor,
+} from "../fakes.ts";
 
 const M = "immersive-bastions";
 const PLAYER: Caller = { id: "player1", isGM: false };
@@ -65,6 +70,29 @@ async function settle(
 }
 
 describe("settleAction", () => {
+  it("queues under the character, as deposits do", async () => {
+    const ctx = await setup();
+    const raw = { characterUuid: ctx.character.uuid, entryId: "e1" };
+    const settled = settleAction(ctx.deps)({ ...raw, how: "pay" }, PLAYER);
+    const given = depositAction(ctx.deps)(
+      { characterUuid: ctx.character.uuid, coins: { gp: 1 } },
+      PLAYER,
+    );
+    expect("key" in settled && settled.key).toBe(ctx.character.uuid);
+    expect("key" in given && given.key).toBe(ctx.character.uuid);
+  });
+
+  it("refuses a how that isn't a string, so a list can't pass for waive", async () => {
+    const ctx = await setup();
+    const raw = {
+      characterUuid: ctx.character.uuid,
+      entryId: "e1",
+      how: ["waive"],
+    };
+    expect(settleAction(ctx.deps)(raw, PLAYER)).toEqual(refused("malformed"));
+    expect(readLedger(ctx.bastion).e1?.status).toBe("awaiting");
+  });
+
   it("pays the owner's entry on the GM's client", async () => {
     const ctx = await setup();
     expect(await settle(ctx, "pay")).toEqual({ ok: true, value: "settled" });
@@ -124,7 +152,7 @@ describe("settleAction", () => {
     expect(
       await settle(ctx, "pay", PLAYER, { characterUuid: "Actor.gone" }),
     ).toEqual(refused("missing"));
-    await ctx.character.setFlag(M, "bastionActor", "gone");
+    removeActor(ctx.world, ctx.bastion);
     expect(await settle(ctx, "pay")).toEqual(refused("no-bastion"));
   });
 });

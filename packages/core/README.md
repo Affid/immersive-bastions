@@ -109,6 +109,13 @@ the roster).
   What the module keeps (the purse, storage, ledger and what it will
   deliver) only the GM's client writes.
 - Harvest orders take any item and quantity typed in dnd5e's dialog.
+- A sale's gold comes from the facility's livestock and stock, which its
+  owner can edit (dnd5e's sheet lets owners add livestock). Sale prices
+  are capped at the listed creatures' worth, and dnd5e caps goods sales at
+  the stock, but the module doesn't track where livestock and stock came
+  from.
+- When the GM's client doesn't answer in time, a Deposit or a Take may
+  still go through; look before trying again.
 - "Fully Stock" has no price rule in dnd5e: the player's number is
   recorded and the order waits for a GM to pay or waive it.
 - A run's preview, and its stop for an order nobody can pay for, use the

@@ -19,6 +19,8 @@ export interface OrderRecord {
   readonly craftItem: string | null;
   readonly quantity: number;
   readonly buildingSize: string | null;
+  /** The facility's size, which prices an enlarge; empty when unknown. */
+  readonly size: string;
   readonly trade: TradeState | null;
   /** The room's days once the rules were applied. */
   readonly days: number;
@@ -45,6 +47,7 @@ export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
     craftItem: room.craftItem,
     quantity: room.quantity,
     buildingSize: room.buildingSize,
+    size: room.size,
     trade: room.trade,
     days: room.days,
     costGp: extra.costGp,
@@ -62,6 +65,7 @@ export function matchesRecord(record: OrderRecord, room: RoomOrder): boolean {
       record.craftItem === room.craftItem && record.quantity === room.quantity
     );
   if (room.order === "build") return record.buildingSize === room.buildingSize;
+  if (room.order === "enlarge") return record.size === room.size;
   if (room.order === "trade") return sameTrade(record.trade, room.trade);
   return true;
 }
@@ -75,6 +79,7 @@ const MAX_CREATURES = 20;
 const ID = /^[A-Za-z0-9]{1,64}$/;
 const ORDER = /^[a-z]{1,20}$/;
 const SIZE = /^[a-z]{1,20}$/;
+const FACILITY_SIZE = /^[a-z]{0,20}$/;
 const UUID = /^(Compendium|Item|Actor)\.[A-Za-z0-9._-]{1,200}$/;
 
 type Raw = Readonly<Record<string, unknown>>;
@@ -122,6 +127,8 @@ function scalarsOk(raw: Raw): boolean {
     nullOr(raw.craftItem, isUuid) &&
     wholeIn(raw.quantity, 1, MAX_QUANTITY) &&
     nullOr(raw.buildingSize, isSize) &&
+    typeof raw.size === "string" &&
+    FACILITY_SIZE.test(raw.size) &&
     wholeIn(raw.days, 0, MAX_DAYS) &&
     wholeIn(raw.costGp, 0, MAX_GOLD) &&
     typeof raw.issuedAt === "number" &&
@@ -141,6 +148,7 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
     craftItem: raw.craftItem as string | null,
     quantity: raw.quantity as number,
     buildingSize: raw.buildingSize as string | null,
+    size: raw.size as string,
     trade,
     days: raw.days as number,
     costGp: raw.costGp as number,

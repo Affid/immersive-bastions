@@ -91,7 +91,7 @@ export interface CompletionDeps {
   readonly port: FoundryPort;
   /** Only a GM's client completes orders. */
   readonly isGM: () => boolean;
-  /** Checks a character's running orders before they move (active GM). */
+  /** Checks a character's running orders before they move (any GM). */
   readonly audit?: (actor: ActorDocument) => Promise<void>;
   readonly settings: () => ModuleSettings;
   readonly onError: (error: unknown) => void;
@@ -389,8 +389,9 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
     bastion,
     "advanceAllFacilities",
     async (original, actor, options) => {
-      // Before any room moves: a room the check holds makes no progress.
-      if (deps.port.isActiveGM()) await deps.audit?.(actor).catch(deps.onError);
+      // Before any room moves, on any GM's advance: a room the check
+      // holds makes no progress.
+      if (deps.isGM()) await deps.audit?.(actor).catch(deps.onError);
       const result = await original(actor, options);
       if (deps.port.isActiveGM())
         await passDays(actor, options, lastDays, deps).catch(deps.onError);
