@@ -28,6 +28,7 @@ Bastion Events table and its magic item tables.
 | War Room           | Its recruit order adds a lieutenant (a copy of the Warrior Veteran, up to ten) or musters soldiers, on foot or mounted, into one army actor with a headcount. Each lieutenant takes a die off an attack.                                                                                                                                                                                                                                                                                                     |
 | Upkeep             | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                                                                                                                                                                                            |
 | Rooms on the map   | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                               |
+| Room presets       | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                          |
 | Turn Console       | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                              |
 | Week plan          | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once.                                                                                                                                                                                                                                                                                   |
 | Play through weeks | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks.                                                                                                                                                                                |
@@ -47,7 +48,14 @@ Bastion Events table and its magic item tables.
    also marks out of commission and walls there. Below it, the bastion's
    purse and a Deposit form move coins from the character into the purse.
 4. To show rooms on a map: open a region's configuration, and on its
-   Appearance tab pick the facility under "Bastion room".
+   Appearance tab pick the facility under "Bastion room". Its "Presets"
+   button opens the room's presets: arrange the room the way it should
+   look in a state, then press Capture on that state's row. A capture
+   takes the tiles, lights, sounds, doors and drawings inside the region
+   on its levels, plus anything selected on the canvas (smoke over the
+   roof, say). A state without a capture takes the next one along: a
+   working order falls back to Working, then Idle; the others to Idle.
+   Show previews a state; "Show the current state" puts the room back.
 5. Below the facilities, the week plan lists each room that takes orders.
    "Queue" opens dnd5e's order dialog and saves the choice instead of
    issuing it; arrows reorder the queue, and one order per room can
@@ -85,22 +93,24 @@ Bastion Events table and its magic item tables.
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
 `rollEvent(characterUuid)` (GM), `rooms(sceneUuid)`, `console()` (GM,
-opens the Turn Console) and `roster(characterUuid)` (owner or GM, opens
+opens the Turn Console), `presets(regionUuid)` (GM, opens a room's
+presets) and `roster(characterUuid)` (owner or GM, opens
 the roster).
 
 ## Settings
 
-| Setting                                       | Default         | What it does                                                                         |
-| --------------------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
-| When order costs are paid                     | When issued     | Or when the order completes (items only), or the GM decides each time.               |
-| Where finished work goes                      | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                                 |
-| Crafting limits                               | On              | The DMG's limits on what hirelings craft.                                            |
-| Maintain when no orders were given            | On              | A turn that ends without orders counts as Maintain.                                  |
-| Roll an event for that Maintain               | On              | Off rolls only when the owner chose Maintain or was away.                            |
-| Neglect                                       | On              | Warnings and abandonment for owners out of commission.                               |
-| While away, pay only from the bastion's purse | On              | Away owners pay from the purse only, even when in touch by magic, and can't deposit. |
-| Bastion Events table                          | The DMG's       | Empty rolls a plain d100 with the module's own short texts.                          |
-| Rooms on the map                              | GM and owners   | Who sees the room labels.                                                            |
+| Setting                                       | Default         | What it does                                                                              |
+| --------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| When order costs are paid                     | When issued     | Or when the order completes (items only), or the GM decides each time.                    |
+| Where finished work goes                      | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                                      |
+| Crafting limits                               | On              | The DMG's limits on what hirelings craft.                                                 |
+| Maintain when no orders were given            | On              | A turn that ends without orders counts as Maintain.                                       |
+| Roll an event for that Maintain               | On              | Off rolls only when the owner chose Maintain or was away.                                 |
+| Neglect                                       | On              | Warnings and abandonment for owners out of commission.                                    |
+| While away, pay only from the bastion's purse | On              | Away owners pay from the purse only, even when in touch by magic, and can't deposit.      |
+| Bastion Events table                          | The DMG's       | Empty rolls a plain d100 with the module's own short texts.                               |
+| Rooms on the map                              | GM and owners   | Who sees the room labels.                                                                 |
+| Apply room presets automatically              | On              | Rooms on the map take their state's preset on their own; off, only when the GM shows one. |
 
 ## Known limits
 
@@ -133,7 +143,13 @@ the roster).
   character that player owns.
 - "Play through weeks" doesn't show upkeep in its preview, and Menagerie
   and War Room recruits can't be queued.
-- Not yet: room state presets, the slot table on enlarge, Teleportation
+- Room presets change how things look, never where they are, and leave
+  tokens alone. A placeable moved out of a room after a capture still
+  follows it until the next capture. Copying presets between different
+  rooms isn't built; a duplicated scene keeps its rooms' presets.
+- The module keeps its preset changes out of the GM's undo (Ctrl+Z)
+  with an option Foundry uses itself but doesn't document.
+- Not yet: the slot table on enlarge, Teleportation
   Circle and Guildhall recruits, creatures that opt out of defending, and
   the events that need the owner's choice (extraordinary opportunity,
   request for aid).
