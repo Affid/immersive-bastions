@@ -63,6 +63,9 @@ export function createPresetsUi(env: PresetsUiEnv): PresetsUi {
       env.hooks.on("deleteRegion", (region: { uuid?: string }) => {
         if (region.uuid) windows?.close(region.uuid);
       });
+      env.hooks.on("deleteScene", (scene: { id?: string }) => {
+        if (scene.id) windows?.closeScene(scene.id);
+      });
     },
   };
 }

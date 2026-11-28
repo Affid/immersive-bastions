@@ -71,6 +71,24 @@ describe("readLook", () => {
     ).toMatchObject({ color: null, animation: { type: null } });
   });
 
+  it("reads a drawing without text as empty, and a missing file as none", () => {
+    // Foundry's Drawing tool leaves `text` unset until the GM types some.
+    expect(readLook("Drawing", { hidden: false })).toEqual({
+      hidden: false,
+      text: "",
+    });
+    expect(readLook("Tile", { hidden: false, alpha: 1, texture: {} })).toEqual({
+      hidden: false,
+      alpha: 1,
+      texture: { src: null },
+    });
+    expect(readLook("AmbientSound", { hidden: true, volume: 0.5 })).toEqual({
+      hidden: true,
+      path: null,
+      volume: 0.5,
+    });
+  });
+
   it("refuses values of the wrong kind or out of range", () => {
     expect(readLook("Tile", { ...tileData, alpha: 2 })).toBeUndefined();
     expect(readLook("Tile", { ...tileData, hidden: "no" })).toBeUndefined();
@@ -139,6 +157,26 @@ describe("lookUpdate", () => {
     expect(
       target && current && lookUpdate("AmbientLight", target, current),
     ).toEqual({ "config.animation.type": "torch" });
+  });
+
+  it("leaves a field the GM changed by hand since the last preset", () => {
+    // Arrange: working opened the door, then the GM locked it
+    const idle = { ds: 0 };
+    const working = { ds: 1 };
+
+    // Act and assert
+    expect(lookUpdate("Wall", idle, { ds: 2 }, working)).toBeUndefined();
+    expect(lookUpdate("Wall", idle, { ds: 1 }, working)).toEqual({ ds: 0 });
+  });
+
+  it("changes only the fields still as the last preset left them", () => {
+    const target = { hidden: false, alpha: 1, texture: { src: "hot.webp" } };
+    const previous = { hidden: true, alpha: 1, texture: { src: "cold.webp" } };
+    const current = { hidden: true, alpha: 1, texture: { src: "gm.webp" } };
+
+    expect(lookUpdate("Tile", target, current, previous)).toEqual({
+      hidden: false,
+    });
   });
 
   it("is undefined when nothing differs", () => {

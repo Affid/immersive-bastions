@@ -117,23 +117,22 @@ six statuses.
 
 - On the active GM's client only. It reacts to the changes the labels
   react to (a facility's progress, building, disabled state and slots; the
-  bastion actor's ledger, holds and locked results; facilities and regions
-  created, changed or deleted), waits 250 ms for more, and runs once at
-  startup.
+  bastion actor's ledger, holds and locked results; facilities, regions
+  and scenes created; a user connecting), runs 250 ms after the first of
+  them, at most once a second, and once at startup.
 - For each bound region on every scene: work out the state, find its
-  preset by the fallbacks, and if it differs from `applied`, compare the
-  preset's values with the placeables' current ones. Everything that
-  differs, on every scene, plus the regions' new `applied`, goes in one
-  `modifyBatch` call, one operation per scene and type, each with
-  `isUndo: true`.
-- Changes are idempotent: a batch that fails leaves `applied` as it was,
-  so the next change or startup tries again. A GM's own change to a
-  placeable stays until the room's state changes.
-- A region is applied at most once a second; one region's failure doesn't
-  stop the others. Errors are logged and the GM is told once.
-- It happens on its own while the world setting "Apply room presets
-  automatically" is on (the default; decision 5). Off, the map changes
-  only when the GM presses Show or "Show the current state".
+  preset by the fallbacks, and if it differs from `presetApplied`, compare
+  the preset's values with the placeables' current ones. Each scene's
+  changes, with its regions' new `presetApplied`, go in one `modifyBatch`
+  call with `isUndo: true`.
+- On its own, a room changes only the fields still as its last preset left
+  them: what the GM changed by hand (a door locked, a tile hidden) stays.
+  Show and "Show the current state" change everything.
+- Foundry only shows a notice when a batch fails, so `presetApplied` is
+  read back after each batch. A room that didn't change keeps its old
+  state and is tried again on the next change; its error is logged once
+  until it works.
+- Only GMs' placeables take part: drawings a player made are left out.
 
 ### 4.5 Tags that go wrong
 

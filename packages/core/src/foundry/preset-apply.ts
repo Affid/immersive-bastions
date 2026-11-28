@@ -10,6 +10,7 @@ import { FLAG } from "./flags.ts";
 import { updateOperation, type PresetEnv } from "./preset-capture.ts";
 import {
   placedOn,
+  playerTest,
   regionApplied,
   regionPresets,
   type PresetRegion,
@@ -20,10 +21,13 @@ import { facilityOfRegion, facilityPresetState } from "./rooms.ts";
 
 /**
  * Showing room presets (docs/PLAN-ROOM-PRESETS.md 4.4): each linked room
- * takes the preset of its state, by the fallbacks, on every scene. What
- * changes on every scene goes in one `modifyBatch` call with `isUndo:
- * true`, together with each region's `presetApplied`, so a failed batch
- * leaves the old state marked and the next change tries again.
+ * takes the preset of its state, by the fallbacks, on every scene. Each
+ * scene's changes go in one `modifyBatch` call with `isUndo: true`,
+ * together with its regions' `presetApplied`, so a failed batch leaves
+ * the old state marked and the next change tries again. Foundry only
+ * shows a notice when a batch fails, so `presetApplied` is read back. On
+ * its own, a room changes only the fields still as its last preset left
+ * them: what the GM changed by hand stays.
  */
 
 interface RoomChange {
@@ -50,10 +54,14 @@ function roomChange(
   shown?: PresetState,
 ): RoomChange | undefined {
   const state = shown ?? chosenState(region, port);
-  const preset = state ? regionPresets(region).presets[state] : undefined;
+  const { presets } = regionPresets(region);
+  const preset = state ? presets[state] : undefined;
   if (!state || !preset) return undefined;
-  if (!shown && state === regionApplied(region)) return undefined;
-  return { region, state, plan: planApply(preset, placed()) };
+  const applied = regionApplied(region);
+  if (!shown && state === applied) return undefined;
+  // Shown on request, everything changes; on its own, hand changes stay.
+  const previous = shown || !applied ? undefined : presets[applied];
+  return { region, state, plan: planApply(preset, placed(), previous) };
 }
 
 /** The scene's operations: placeables by type, each once, then the regions. */
@@ -81,38 +89,81 @@ function sceneOperations(
   ];
 }
 
+/** Rooms whose errors were reported, by region uuid, until they work. */
+export type Reported = Set<string>;
+
+function reportOnce(
+  region: PresetRegion,
+  error: unknown,
+  env: PresetEnv,
+  reported: Reported,
+): void {
+  if (reported.has(region.uuid)) return;
+  reported.add(region.uuid);
+  env.onError(error);
+}
+
 function sceneChanges(
   scene: PresetScene,
   env: PresetEnv,
+  reported: Reported,
 ): readonly RoomChange[] {
   let placed: readonly Placed[] | undefined;
-  const lazy = (): readonly Placed[] => (placed ??= placedOn(scene));
+  const lazy = (): readonly Placed[] =>
+    (placed ??= placedOn(scene, playerTest(env.port)));
   return scene.regions.contents.flatMap((region) => {
     try {
       const change = roomChange(region, env.port, lazy);
+      if (!change) reported.delete(region.uuid);
       return change ? [change] : [];
     } catch (error: unknown) {
       // One broken room doesn't keep the others from changing.
-      env.onError(error);
+      reportOnce(region, error, env, reported);
       return [];
     }
   });
 }
 
+/** Sends a scene's changes; how many of its rooms took their state. */
+async function sendScene(
+  scene: PresetScene,
+  changes: readonly RoomChange[],
+  env: PresetEnv,
+  reported: Reported,
+): Promise<number> {
+  await env.modifyBatch(sceneOperations(scene, changes));
+  const taken = changes.filter((c) => regionApplied(c.region) === c.state);
+  for (const c of changes) {
+    if (taken.includes(c)) reported.delete(c.region.uuid);
+    else
+      reportOnce(
+        c.region,
+        new Error(
+          `Room presets: ${c.region.uuid} didn't take the look of ${c.state}; Foundry refused the change`,
+        ),
+        env,
+        reported,
+      );
+  }
+  return taken.length;
+}
+
 /**
- * Gives every linked room whose state changed its preset, on every scene;
- * how many rooms changed.
+ * Gives every linked room whose state changed its preset, a batch per
+ * scene; how many rooms changed. `reported` keeps each failing room's
+ * error from being reported on every run.
  */
-export async function applyPresets(env: PresetEnv): Promise<number> {
-  const perScene = env
-    .scenes()
-    .map((scene) => ({ scene, changes: sceneChanges(scene, env) }))
-    .filter((s) => s.changes.length > 0);
-  const operations = perScene.flatMap((s) =>
-    sceneOperations(s.scene, s.changes),
-  );
-  if (operations.length > 0) await env.modifyBatch(operations);
-  return perScene.reduce((sum, s) => sum + s.changes.length, 0);
+export async function applyPresets(
+  env: PresetEnv,
+  reported: Reported = new Set(),
+): Promise<number> {
+  let changed = 0;
+  for (const scene of env.scenes()) {
+    const changes = sceneChanges(scene, env, reported);
+    if (changes.length > 0)
+      changed += await sendScene(scene, changes, env, reported);
+  }
+  return changed;
 }
 
 /** Shows one state's preset in one room now, whatever the room is doing. */
@@ -122,6 +173,16 @@ export async function showPreset(
   state: PresetState,
   env: PresetEnv,
 ): Promise<void> {
-  const change = roomChange(region, env.port, () => placedOn(scene), state);
-  if (change) await env.modifyBatch(sceneOperations(scene, [change]));
+  const change = roomChange(
+    region,
+    env.port,
+    () => placedOn(scene, playerTest(env.port)),
+    state,
+  );
+  if (!change) return;
+  await env.modifyBatch(sceneOperations(scene, [change]));
+  if (regionApplied(region) !== state)
+    throw new Error(
+      `Room presets: ${region.uuid} didn't take the look of ${state}; Foundry refused the change`,
+    );
 }

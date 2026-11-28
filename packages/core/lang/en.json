@@ -271,7 +271,10 @@
         "title": "Room presets",
         "replace": "Replace the capture of {state} with the room as it is now?",
         "clear": "Clear the capture of {state}?"
-      }
+      },
+      "skipped": "Captured {count} placeable(s) for {state}; {skipped} more were left out, as a capture holds at most 200.",
+      "notSaved": "The capture of {state} wasn't saved: Foundry refused the change.",
+      "failed": "The room presets couldn't be changed; the browser console has the details."
     },
     "staff": {
       "hirelingName": "{name} ({facility})",

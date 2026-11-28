@@ -34,8 +34,9 @@ export interface PresetDeps {
 
 export function installPresets(hooks: HookBus, deps: PresetDeps): PresetWatch {
   installTagGuard(hooks);
+  const reported = new Set<string>();
   return installPresetWatch(hooks, {
-    run: () => applyPresets(deps.env),
+    run: () => applyPresets(deps.env, reported),
     isActiveGM: () => deps.env.port.isActiveGM(),
     enabled: deps.enabled,
     onError: deps.env.onError,

@@ -11,10 +11,12 @@ import {
   captureState,
   clearState,
   forgetMissing,
+  type CaptureResult,
   type PresetEnv,
 } from "./preset-capture.ts";
 import {
   placedOn,
+  playerTest,
   regionApplied,
   regionPresets,
   type PresetRegion,
@@ -44,6 +46,8 @@ export interface PresetsWindows {
   refresh(): void;
   /** Closes the room's window, as when its region is deleted. */
   close(regionUuid: string): void;
+  /** Closes the windows of a deleted scene's rooms. */
+  closeScene(sceneId: string): void;
 }
 
 interface ControlLike {
@@ -77,7 +81,7 @@ function readView(
   const { port } = deps.env;
   const facility = facilityOfRegion(region, port);
   const { presets, dropped } = regionPresets(region);
-  const placed = placedOn(scene);
+  const placed = placedOn(scene, playerTest(port));
   return {
     room: facility?.name ?? region.name,
     owner: facility?.parent?.name ?? "",
@@ -98,6 +102,8 @@ class Room {
   readonly region: PresetRegion;
   readonly scene: PresetScene;
   readonly deps: PresetsWindowDeps;
+  /** An action is running; kept here so a redraw doesn't forget it. */
+  busy = false;
 
   constructor(
     region: PresetRegion,
@@ -121,23 +127,38 @@ class Room {
     );
   }
 
+  /** Tells the GM what a capture did, or that it wasn't saved. */
+  private told(state: PresetState, result: CaptureResult): void {
+    const { port } = this.deps.env;
+    const notify = (level: "info" | "warn" | "error", text: string): void => {
+      port.notify(level, text);
+    };
+    const name = stateLabel(state, (k, d) => this.l(k, d));
+    const count = Object.values(result.summary.counts).reduce(
+      (a, b) => a + b,
+      0,
+    );
+    const data = {
+      count: String(count),
+      skipped: String(result.skipped),
+      state: name,
+    };
+    if (!result.saved) notify("error", this.l(`${T}.notSaved`, data));
+    else if (result.skipped > 0) notify("warn", this.l(`${T}.skipped`, data));
+    else notify("info", this.l(`${T}.captured`, data));
+  }
+
   async capture(state: PresetState): Promise<void> {
     const exists = regionPresets(this.region).presets[state] !== undefined;
     if (exists && !(await this.confirmed("replace", state))) return;
-    const summary = await captureState(
-      this.region,
-      this.scene,
-      state,
-      this.deps.env,
-    );
-    const count = Object.values(summary.counts).reduce((a, b) => a + b, 0);
-    this.deps.env.port.notify(
-      "info",
-      this.l(`${T}.captured`, {
-        count: String(count),
-        state: stateLabel(state, (k, d) => this.l(k, d)),
-      }),
-    );
+    const env = this.deps.env;
+    this.told(state, await captureState(this.region, this.scene, state, env));
+  }
+
+  /** Reports a failed action: the details to the log, a notice to the GM. */
+  failed(error: unknown): void {
+    this.deps.env.onError(error);
+    this.deps.env.port.notify("error", this.l(`${T}.failed`));
   }
 
   async act(action: Action, state: PresetState): Promise<void> {
@@ -164,14 +185,15 @@ class Room {
 const ACTIONS: readonly string[] = ["capture", "show", "clear", "forget"];
 
 function wire(content: ContentLike, room: Room, redraw: () => void): void {
-  let busy = false;
   const run = (work: () => Promise<void>): void => {
-    if (busy) return;
-    busy = true;
+    if (room.busy) return;
+    room.busy = true;
     work()
-      .catch(room.deps.env.onError)
+      .catch((error: unknown) => {
+        room.failed(error);
+      })
       .finally(() => {
-        busy = false;
+        room.busy = false;
         redraw();
       });
   };
@@ -195,7 +217,7 @@ const windowOptions = {
   position: { width: 600, height: "auto" },
 };
 
-type PresetsApp = ApplicationLike;
+type PresetsApp = ApplicationLike & { readonly room: Room };
 
 function presetsAppClass(
   base: ApplicationBase,
@@ -262,6 +284,13 @@ export function createPresetsWindows(
       if (!app) return;
       apps.delete(regionUuid);
       app.close().catch(deps.env.onError);
+    },
+    closeScene: (sceneId) => {
+      for (const [uuid, app] of [...apps])
+        if (app.room.scene.id === sceneId) {
+          apps.delete(uuid);
+          app.close().catch(deps.env.onError);
+        }
     },
   };
 }

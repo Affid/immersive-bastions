@@ -12,6 +12,7 @@ import { door, FakeScene, M, tile } from "./preset-fakes.ts";
 const TAG_A = "AAAAAAAAAAAAAAAA";
 const TAG_B = "BBBBBBBBBBBBBBBB";
 const ROOM = { x: 100, y: 100, width: 200, height: 200 };
+const isPlayer = (userId: string): boolean => userId === "player1";
 
 describe("tagOf", () => {
   it("reads a placeable's tag, and nothing that isn't one", () => {
@@ -32,7 +33,7 @@ describe("placedOn", () => {
     scene.add("Wall", "w1", door(TAG_B, { ds: 2 }));
 
     // Act
-    const placed = placedOn(scene);
+    const placed = placedOn(scene, isPlayer);
 
     // Assert
     expect(placed).toEqual([
@@ -71,7 +72,7 @@ describe("roomCandidates", () => {
     });
 
     // Act
-    const found = roomCandidates(region, scene, []);
+    const found = roomCandidates(region, scene, [], isPlayer);
 
     // Assert
     expect(found.map((c) => [c.type, c.doc.id, c.tag])).toEqual([
@@ -88,10 +89,9 @@ describe("roomCandidates", () => {
     scene.add("Tile", "upstairs", tile(undefined, { levels: ["upper"] }));
     scene.add("Tile", "everywhere", tile(undefined, { levels: [] }));
 
-    expect(roomCandidates(region, scene, []).map((c) => c.doc.id)).toEqual([
-      "ground",
-      "everywhere",
-    ]);
+    expect(
+      roomCandidates(region, scene, [], isPlayer).map((c) => c.doc.id),
+    ).toEqual(["ground", "everywhere"]);
   });
 
   it("adds what the GM selected on the same scene, once each", () => {
@@ -104,15 +104,44 @@ describe("roomCandidates", () => {
     const elsewhere = new FakeScene("other").add("Tile", "x", tile(undefined));
 
     // Act
-    const found = roomCandidates(region, scene, [
-      { type: "Tile", doc: inside, sceneId: "s" },
-      { type: "Tile", doc: smoke, sceneId: "s" },
-      { type: "Wall", doc: plainWall, sceneId: "s" },
-      { type: "Tile", doc: elsewhere, sceneId: "other" },
-    ]);
+    const found = roomCandidates(
+      region,
+      scene,
+      [
+        { type: "Tile", doc: inside, sceneId: "s" },
+        { type: "Tile", doc: smoke, sceneId: "s" },
+        { type: "Wall", doc: plainWall, sceneId: "s" },
+        { type: "Tile", doc: elsewhere, sceneId: "other" },
+      ],
+      isPlayer,
+    );
 
     // Assert
     expect(found.map((c) => c.doc.id)).toEqual(["in", "smoke"]);
+  });
+
+  it("leaves out drawings a player made, tagged or not", () => {
+    // Arrange: players may draw, and may tag their own drawings
+    const scene = new FakeScene("s");
+    const region = scene.addRegion("r", ROOM);
+    const drawing = (author: string, tag?: string) => ({
+      x: 150,
+      y: 150,
+      shape: { width: 20, height: 20 },
+      hidden: false,
+      text: "x",
+      author,
+      levels: [],
+      flags: tag ? { [M]: { tag } } : {},
+    });
+    scene.add("Drawing", "gm", drawing("gm1"));
+    scene.add("Drawing", "mine", drawing("player1", TAG_A));
+
+    // Act and assert
+    expect(
+      roomCandidates(region, scene, [], isPlayer).map((c) => c.doc.id),
+    ).toEqual(["gm"]);
+    expect(placedOn(scene, isPlayer)).toEqual([]);
   });
 
   it("skips placeables whose data can't be read as a look", () => {
@@ -120,7 +149,7 @@ describe("roomCandidates", () => {
     const region = scene.addRegion("r", ROOM);
     scene.add("Tile", "broken", tile(undefined, { alpha: 7 }));
 
-    expect(roomCandidates(region, scene, [])).toEqual([]);
+    expect(roomCandidates(region, scene, [], isPlayer)).toEqual([]);
   });
 
   it("finds nothing inside a region without a shape", () => {
@@ -130,7 +159,7 @@ describe("roomCandidates", () => {
     });
     scene.add("Tile", "in", tile(undefined));
 
-    expect(roomCandidates(region, scene, [])).toEqual([]);
+    expect(roomCandidates(region, scene, [], isPlayer)).toEqual([]);
   });
 });
 

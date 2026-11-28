@@ -56,6 +56,8 @@ Bastion Events table and its magic item tables.
    roof, say). A state without a capture takes the next one along: a
    working order falls back to Working, then Idle; the others to Idle.
    Show previews a state; "Show the current state" puts the room back.
+   What the GM changes by hand in a room stays when its state changes:
+   a room changes only what its last preset set.
 5. Below the facilities, the week plan lists each room that takes orders.
    "Queue" opens dnd5e's order dialog and saves the choice instead of
    issuing it; arrows reorder the queue, and one order per room can

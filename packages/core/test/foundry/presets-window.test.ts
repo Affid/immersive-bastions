@@ -254,8 +254,8 @@ describe("createPresetsWindows", () => {
     expect(env.modifyBatch).not.toHaveBeenCalled();
   });
 
-  it("reports a failed action", async () => {
-    const { env } = setup();
+  it("reports a failed action, to the log and to the GM", async () => {
+    const { world, env } = setup();
     vi.mocked(env.modifyBatch).mockRejectedValueOnce(new Error("no"));
     await flush();
 
@@ -263,6 +263,51 @@ describe("createPresetsWindows", () => {
     await flush();
 
     expect(env.onError).toHaveBeenCalledTimes(1);
+    expect(world.notices.at(-1)?.level).toBe("error");
+  });
+
+  it("tells the GM when a capture wasn't saved, or left placeables out", async () => {
+    // Arrange: a batch that does nothing, as when Foundry refuses it
+    const { world, scene, env } = setup();
+    vi.mocked(env.modifyBatch).mockResolvedValueOnce([]);
+    await flush();
+
+    // Act and assert: not saved
+    app().content.button("capture", "idle").fire();
+    await flush();
+    expect(world.notices.at(-1)?.message).toContain("presets.notSaved");
+
+    // Act and assert: over the limit
+    for (let i = 0; i < 201; i += 1)
+      scene.add("Wall", `w${String(i)}`, door(undefined));
+    app().content.button("capture", "idle").fire();
+    await flush();
+    expect(world.notices.at(-1)?.message).toContain("presets.skipped");
+  });
+
+  it("ignores clicks while an action runs, across redraws", async () => {
+    // Arrange: a capture that waits
+    const { env } = setup();
+    let finish: () => void = () => undefined;
+    vi.mocked(env.modifyBatch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            resolve([]);
+          };
+        }),
+    );
+    await flush();
+    app().content.button("capture", "idle").fire();
+    await app().render();
+
+    // Act
+    app().content.button("capture", "working").fire();
+    finish();
+    await flush();
+
+    // Assert
+    expect(env.modifyBatch).toHaveBeenCalledTimes(1);
   });
 
   it("draws open windows again, and closes a room's window", async () => {
@@ -275,6 +320,16 @@ describe("createPresetsWindows", () => {
     windows.close("Scene.x.Region.none");
 
     expect(app().renders).toBe(2);
+    expect(app().closed).toBe(1);
+  });
+
+  it("closes the windows of a deleted scene", async () => {
+    const { windows } = setup();
+    await flush();
+
+    windows.closeScene("other");
+    windows.closeScene("s");
+
     expect(app().closed).toBe(1);
   });
 });

@@ -79,6 +79,9 @@ describe("installPresetWatch", () => {
       ["updateRegion", {}, { flags: { [M]: { facilityUuid: "x" } } }],
       ["createScene"],
       ["updateSetting", { key: `${M}.applyPresets` }],
+      ["updateActor", {}, { flags: { [M]: { orderHolds: {} } } }],
+      ["updateActor", {}, { flags: { [M]: { lockedResults: {} } } }],
+      ["userConnected", {}],
     ];
 
     for (const [hook, ...args] of cases) {
@@ -95,6 +98,7 @@ describe("installPresetWatch", () => {
     fire("updateItem", { type: "weapon" }, { name: "x" });
     fire("updateItem", facility, { system: { description: "x" } });
     fire("updateActor", {}, { system: { currency: {} } });
+    fire("updateActor", {}, { flags: { [M]: { schemaVersion: 2 } } });
     fire("updateRegion", {}, { flags: { [M]: { presetApplied: "idle" } } });
     fire("updateSetting", { key: "core.other" });
     await vi.advanceTimersByTimeAsync(2000);

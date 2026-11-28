@@ -36,28 +36,39 @@ export interface PresetSummary {
   readonly duplicates: number;
 }
 
-function carrying(
-  tag: string,
-  entry: PresetEntry,
+/** The placeables by type and tag, to look entries up at once. */
+function byTypeAndTag(
   placed: readonly Placed[],
-): readonly Placed[] {
-  return placed.filter((p) => p.tag === tag && p.type === entry.type);
+): ReadonlyMap<string, readonly Placed[]> {
+  const index = new Map<string, Placed[]>();
+  for (const p of placed) {
+    const key = `${p.type}.${p.tag}`;
+    index.set(key, [...(index.get(key) ?? []), p]);
+  }
+  return index;
 }
 
-/** The updates that give the room a preset's look, and what's amiss. */
+/**
+ * The updates that give the room a preset's look, and what's amiss.
+ * Given the preset shown last, fields changed by hand since then stay.
+ */
 export function planApply(
   preset: Preset,
   placed: readonly Placed[],
+  previous?: Preset,
 ): ApplyPlan {
+  const index = byTypeAndTag(placed);
   let updates: TypeUpdates = {};
   let missing = 0;
   let duplicates = 0;
   for (const [tag, entry] of Object.entries(preset.entries)) {
-    const found = carrying(tag, entry, placed);
+    const found = index.get(`${entry.type}.${tag}`) ?? [];
     if (found.length === 0) missing += 1;
     if (found.length > 1) duplicates += 1;
+    const last = previous?.entries[tag];
+    const before = last?.type === entry.type ? last.look : undefined;
     for (const p of found) {
-      const changes = lookUpdate(entry.type, entry.look, p.look);
+      const changes = lookUpdate(entry.type, entry.look, p.look, before);
       if (!changes) continue;
       const list = updates[entry.type] ?? [];
       updates = {

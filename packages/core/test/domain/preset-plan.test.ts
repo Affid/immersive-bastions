@@ -58,6 +58,27 @@ describe("planApply", () => {
     expect(plan.duplicates).toBe(1);
   });
 
+  it("leaves what the GM changed by hand since the last preset", () => {
+    // Arrange: the last preset opened the door; the GM locked it since
+    const last: Preset = {
+      capturedAt: 1,
+      entries: {
+        [TAG_A]: { type: "Tile", look: hidden },
+        [TAG_B]: { type: "Wall", look: { ds: 0 } },
+      },
+    };
+    const placed: Placed[] = [
+      { id: "t1", type: "Tile", tag: TAG_A, look: hidden },
+      { id: "w1", type: "Wall", tag: TAG_B, look: { ds: 2 } },
+    ];
+
+    // Act
+    const plan = planApply(preset, placed, last);
+
+    // Assert
+    expect(plan.updates).toEqual({ Tile: [{ _id: "t1", hidden: false }] });
+  });
+
   it("counts a tag on a placeable of another type as missing", () => {
     const plan = planApply(preset, [
       { id: "l1", type: "AmbientLight", tag: TAG_A, look: undefined },

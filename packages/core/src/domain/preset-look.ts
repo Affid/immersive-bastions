@@ -54,6 +54,17 @@ const CHECKS: Readonly<Record<Kind, (v: unknown) => boolean>> = {
   door: (v) => DOOR_STATES.includes(v),
 };
 
+/**
+ * Fields Foundry may leave unset, and what they read as then: a drawing's
+ * text stays unset until the GM types some; an image or sound may have
+ * no file.
+ */
+const MISSING: Readonly<Record<string, unknown>> = {
+  "texture.src": null,
+  path: null,
+  text: "",
+};
+
 /** The fields recorded per type: a dotted path into the data, and its kind. */
 const FIELDS: Readonly<
   Record<PlaceableType, readonly (readonly [string, Kind])[]>
@@ -114,27 +125,44 @@ export function readLook(type: PlaceableType, data: unknown): Look | undefined {
   if (!isRecord(data)) return undefined;
   let look: Look = {};
   for (const [path, kind] of FIELDS[type]) {
-    const value = valueAt(data, path);
+    const found = valueAt(data, path);
+    const value = found === undefined ? MISSING[path] : found;
     if (!CHECKS[kind](value)) return undefined;
     look = withValue(look, path.split("."), value);
   }
   return look;
 }
 
+/** Whether a field is left as it is: as wanted, or changed by hand. */
+function kept(
+  path: string,
+  wanted: unknown,
+  current: Look,
+  previous: Look | undefined,
+): boolean {
+  const now = valueAt(current, path);
+  if (now === wanted) return true;
+  // Not as the last preset left it: the GM changed it by hand.
+  return previous !== undefined && now !== valueAt(previous, path);
+}
+
 /**
  * What to write so a placeable takes the target look: the differing
  * fields as dotted paths, all of them when the current look is unknown;
- * undefined when nothing differs.
+ * undefined when nothing differs. Given the look the last preset gave it,
+ * a field that no longer holds that value was changed by hand and stays.
  */
 export function lookUpdate(
   type: PlaceableType,
   target: Look,
   current: Look | undefined,
+  previous?: Look,
 ): Readonly<Record<string, unknown>> | undefined {
   const changes = FIELDS[type].flatMap(([path]) => {
     const wanted = valueAt(target, path);
-    const same = current !== undefined && valueAt(current, path) === wanted;
-    return same ? [] : [[path, wanted] as const];
+    if (current !== undefined && kept(path, wanted, current, previous))
+      return [];
+    return [[path, wanted] as const];
   });
   return changes.length > 0 ? Object.fromEntries(changes) : undefined;
 }

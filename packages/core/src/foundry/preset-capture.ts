@@ -6,11 +6,13 @@ import {
   type PresetSummary,
 } from "../domain/preset-plan.ts";
 import type { PresetState } from "../domain/preset-state.ts";
-import { storedPreset } from "../domain/presets.ts";
+import type { Preset } from "../domain/presets.ts";
+import { MAX_ENTRIES, storedPreset } from "../domain/presets.ts";
 import type { PlaceableType } from "../domain/room-geometry.ts";
 import { FLAG } from "./flags.ts";
 import {
   placedOn,
+  playerTest,
   regionPresets,
   roomCandidates,
   type PresetRegion,
@@ -38,6 +40,14 @@ export interface PresetEnv {
 }
 
 const PRESETS = `flags.${MODULE_ID}.${FLAG.presets}`;
+
+export interface CaptureResult {
+  readonly summary: PresetSummary;
+  /** Placeables past the limit, neither tagged nor recorded. */
+  readonly skipped: number;
+  /** Whether the region holds the new capture afterwards. */
+  readonly saved: boolean;
+}
 
 /** One update operation, kept out of the canvas undo history. */
 export function updateOperation(
@@ -70,21 +80,35 @@ function tagUpdates(
   return byType;
 }
 
+/** Whether the region holds the capture: Foundry only shows a notice on failure. */
+function holds(region: PresetRegion, state: PresetState, preset: Preset) {
+  const stored = regionPresets(region).presets[state];
+  const tags = (p: Preset): string => Object.keys(p.entries).sort().join();
+  return (
+    stored?.capturedAt === preset.capturedAt && tags(stored) === tags(preset)
+  );
+}
+
 /** Captures the room as it is now as the state's preset. */
 export async function captureState(
   region: PresetRegion,
   scene: PresetScene,
   state: PresetState,
   env: PresetEnv,
-): Promise<PresetSummary> {
-  const fresh = new Set<string>();
-  const placed: Placed[] = roomCandidates(region, scene, env.selected()).map(
-    (c) => {
-      const tag = c.tag ?? env.port.randomId();
-      if (!c.tag) fresh.add(tag);
-      return { id: c.doc.id, type: c.type, tag, look: c.look };
-    },
+): Promise<CaptureResult> {
+  const candidates = roomCandidates(
+    region,
+    scene,
+    env.selected(),
+    playerTest(env.port),
   );
+  const taken = candidates.slice(0, MAX_ENTRIES);
+  const fresh = new Set<string>();
+  const placed: Placed[] = taken.map((c) => {
+    const tag = c.tag ?? env.port.randomId();
+    if (!c.tag) fresh.add(tag);
+    return { id: c.doc.id, type: c.type, tag, look: c.look };
+  });
   const preset = capturePreset(placed, env.port.worldTime());
   const tags = [...tagUpdates(placed, fresh)].map(([type, updates]) =>
     updateOperation(scene, type, updates),
@@ -95,7 +119,11 @@ export async function captureState(
       { _id: region.id, [`${PRESETS}.${state}`]: storedPreset(preset) },
     ]),
   ]);
-  return summarize(preset, placed);
+  return {
+    summary: summarize(preset, placed),
+    skipped: candidates.length - taken.length,
+    saved: holds(region, state, preset),
+  };
 }
 
 /** Removes the state's capture. */
@@ -121,7 +149,9 @@ export async function forgetMissing(
 ): Promise<void> {
   const preset = regionPresets(region).presets[state];
   if (!preset) return;
-  const present = new Set(placedOn(scene).map((p) => `${p.type}.${p.tag}`));
+  const present = new Set(
+    placedOn(scene, playerTest(env.port)).map((p) => `${p.type}.${p.tag}`),
+  );
   const entries = Object.fromEntries(
     Object.entries(preset.entries).filter(([tag, e]) =>
       present.has(`${e.type}.${tag}`),

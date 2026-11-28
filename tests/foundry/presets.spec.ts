@@ -69,6 +69,9 @@ const KEEP = `
     const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [200, 150, 200, 250], door: 1, ds: 0 }]);
     const [light] = await scene.createEmbeddedDocuments("AmbientLight", [{
       x: 320, y: 260, config: { dim: 5, bright: 0 } }]);
+    // A drawing nobody typed on has no text at all.
+    await scene.createEmbeddedDocuments("Drawing", [{
+      x: 260, y: 200, shape: { type: "r", width: 40, height: 40 } }]);
     return { sceneId: scene.id, regionId: region.id, regionUuid: region.uuid,
       tileId: tile.id, doorId: door.id, lightId: light.id };
   }
@@ -169,13 +172,13 @@ test("the GM captures a room's idle and working looks, from the region's field a
   ).toBe(true);
   await captureBoth(room(1));
 
-  // Assert: both rooms hold three placeables per state, and look idle again
+  // Assert: both rooms hold four placeables per state, and look idle again
   for (const r of ctx.rooms)
     await waitFor(
       gm.page,
       `${LOOK}
       const presets = region.getFlag("${M}", "presets");
-      return presets.idle.entries.length === 3 && presets.working.entries.length === 3
+      return presets.idle.entries.length === 4 && presets.working.entries.length === 4
         && tile.hidden && door.ds === 0 && light.config.dim === 5;`,
       r,
     );
@@ -238,7 +241,7 @@ test("a copied placeable loses its tag, and a deleted one counts as missing unti
   await gm.page.locator(button(room(0), "forget", "idle")).click();
   await waitFor(
     gm.page,
-    `${LOOK} return region.getFlag("${M}", "presets").idle.entries.length === 2;`,
+    `${LOOK} return region.getFlag("${M}", "presets").idle.entries.length === 3;`,
     room(0),
   );
   expect(gm.errors).toEqual([]);

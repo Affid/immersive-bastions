@@ -5,6 +5,7 @@ import {
   forgetMissing,
   type PresetEnv,
 } from "../../src/foundry/preset-capture.ts";
+import { MAX_ENTRIES } from "../../src/domain/presets.ts";
 import { regionPresets, tagOf } from "../../src/foundry/preset-docs.ts";
 import type { SelectedPlaceable } from "../../src/foundry/preset-docs.ts";
 import { fakeWorld } from "../fakes.ts";
@@ -52,9 +53,16 @@ describe("captureState", () => {
     scene.add("Wall", "door", door(TAG_B, { ds: 1 }));
 
     // Act
-    const summary = await captureState(region, scene, "working", env);
+    const { summary, saved, skipped } = await captureState(
+      region,
+      scene,
+      "working",
+      env,
+    );
 
     // Assert
+    expect(saved).toBe(true);
+    expect(skipped).toBe(0);
     expect(modifyBatch).toHaveBeenCalledTimes(1);
     expect(ops(modifyBatch).every((op) => op.isUndo === true)).toBe(true);
     expect(ops(modifyBatch).map((op) => op.documentName)).toEqual([
@@ -102,10 +110,43 @@ describe("captureState", () => {
     selection.push({ type: "Tile", doc: smoke, sceneId: "s" });
 
     // Act
-    const summary = await captureState(region, scene, "idle", env);
+    const { summary } = await captureState(region, scene, "idle", env);
 
     // Assert
     expect(summary.counts).toEqual({ Tile: 1 });
+  });
+});
+
+describe("captureState's limits and checks", () => {
+  it("tags and records at most the limit, and tells how many were left out", async () => {
+    // Arrange
+    const { scene, region, modifyBatch, env } = setup();
+    for (let i = 0; i < MAX_ENTRIES + 5; i += 1)
+      scene.add("Wall", `w${String(i)}`, door(undefined));
+
+    // Act
+    const { summary, skipped } = await captureState(region, scene, "idle", env);
+
+    // Assert
+    expect(skipped).toBe(5);
+    expect(summary.counts).toEqual({ Wall: MAX_ENTRIES });
+    const tagged = ops(modifyBatch).find((op) => op.documentName === "Wall");
+    expect(tagged?.updates).toHaveLength(MAX_ENTRIES);
+  });
+
+  it("says when the capture wasn't saved", async () => {
+    // Arrange: Foundry only shows a notice when a batch fails
+    const { scene, region, env } = setup();
+    scene.add("Wall", "door", door(TAG_B));
+
+    // Act
+    const { saved } = await captureState(region, scene, "idle", {
+      ...env,
+      modifyBatch: vi.fn(() => Promise.resolve([])),
+    });
+
+    // Assert
+    expect(saved).toBe(false);
   });
 });
 

@@ -6,8 +6,8 @@ import { FLAG } from "./flags.ts";
  * When rooms take their presets (docs/PLAN-ROOM-PRESETS.md 4.4): on the
  * active GM's client, while the setting is on, after anything that can
  * change a room's state. A burst of changes runs once, 250 ms after the
- * first; runs start at most once a second; a change during a run brings
- * one more run after it.
+ * first; runs start at most once a second, whatever a player changes; a
+ * change during a run brings one more run after it.
  */
 
 export interface WatchDeps {
@@ -30,6 +30,13 @@ const GAP_MS = 1000;
 /** Facility fields a room's state reads. */
 const ROOM_FIELDS = ["progress", "disabled", "building", "hirelings"];
 
+/** Bastion actor flags a room's state reads: payment, holds, locked results. */
+const BASTION_FLAGS: readonly string[] = [
+  FLAG.ledger,
+  FLAG.orderHolds,
+  FLAG.lockedResults,
+];
+
 type Changes = Readonly<Record<string, unknown>> & {
   readonly system?: Readonly<Record<string, unknown>>;
   readonly flags?: Readonly<Record<string, unknown>>;
@@ -46,6 +53,12 @@ function facilityChanged(item: Typed, changes: Changes): boolean {
     isFacility(item) &&
     ROOM_FIELDS.some((field) => changes.system?.[field] !== undefined)
   );
+}
+
+function bastionChanged(changes: Changes): boolean {
+  const ours = changes.flags?.[MODULE_ID];
+  if (typeof ours !== "object" || ours === null) return false;
+  return Object.keys(ours).some((key) => BASTION_FLAGS.includes(key));
 }
 
 /** A region change other than the state it showed, which runs write. */
@@ -106,12 +119,14 @@ export function installPresetWatch(
       if (isFacility(item)) schedule();
     });
   hooks.on("updateActor", (_actor: unknown, changes: Changes) => {
-    if (changes.flags?.[MODULE_ID] !== undefined) schedule();
+    if (bastionChanged(changes)) schedule();
   });
   hooks.on("updateRegion", (_region: unknown, changes: Changes) => {
     if (regionChanged(changes)) schedule();
   });
-  for (const hook of ["createRegion", "createScene"]) hooks.on(hook, always);
+  // A user connecting may make this client the active GM.
+  for (const hook of ["createRegion", "createScene", "userConnected"])
+    hooks.on(hook, always);
   hooks.on("updateSetting", (setting: { key?: string }) => {
     if (setting.key === `${MODULE_ID}.applyPresets`) schedule();
   });

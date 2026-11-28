@@ -99,10 +99,20 @@ describe("createPresetsUi", () => {
     expect(FakeApplication.instances[0]?.closed).toBe(1);
   });
 
+  it("closes a deleted scene's windows", () => {
+    const { ui, region, fire } = setup();
+    ui.open(region.uuid);
+
+    fire("deleteScene", { id: "s" });
+
+    expect(FakeApplication.instances[0]?.closed).toBe(1);
+  });
+
   it("listens before any window is open without failing", () => {
     const { fire, listeners } = setup();
 
     fire("deleteRegion", { uuid: "x" });
+    fire("deleteScene", { id: "x" });
     fire("updateRegion");
 
     expect(listeners.has("createWall")).toBe(true);

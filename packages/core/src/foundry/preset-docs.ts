@@ -77,6 +77,16 @@ export interface Candidate {
   readonly look: Look;
 }
 
+/** Whether a world user is a player; unknown ids are not. */
+export type IsPlayer = (userId: string) => boolean;
+
+/** The port's player test, bound. */
+export function playerTest(port: {
+  isPlayer(userId: string): boolean;
+}): IsPlayer {
+  return (userId) => port.isPlayer(userId);
+}
+
 /** Points on a room's edge count as inside, as in Foundry's own tests. */
 const EDGE_TOLERANCE = 0.75;
 
@@ -105,13 +115,27 @@ export function tagOf(doc: PlaceableDoc): string | undefined {
   return isTag(tag) ? tag : undefined;
 }
 
+/**
+ * Players may draw, and own what they draw, so their drawings could carry
+ * any tag: only GMs' placeables take part in presets.
+ */
+function byPlayer(type: PlaceableType, data: unknown, isPlayer: IsPlayer) {
+  const author = isRecord(data) ? data.author : undefined;
+  return type === "Drawing" && typeof author === "string" && isPlayer(author);
+}
+
 /** The scene's tagged placeables, with their looks now. */
-export function placedOn(scene: PresetScene): readonly Placed[] {
+export function placedOn(
+  scene: PresetScene,
+  isPlayer: IsPlayer,
+): readonly Placed[] {
   return PLACEABLE_TYPES.flatMap((type) =>
     docsOf(scene, type).flatMap((doc) => {
       const tag = tagOf(doc);
       if (!tag) return [];
-      return [{ id: doc.id, type, tag, look: readLook(type, doc.toObject()) }];
+      const data = doc.toObject();
+      if (byPlayer(type, data, isPlayer)) return [];
+      return [{ id: doc.id, type, tag, look: readLook(type, data) }];
     }),
   );
 }
@@ -128,9 +152,11 @@ const isDoor = (data: Readonly<Record<string, unknown>>): boolean =>
 function candidate(
   type: PlaceableType,
   doc: PlaceableDoc,
+  isPlayer: IsPlayer,
 ): Candidate | undefined {
   const data = doc.toObject();
   if (!isRecord(data) || (type === "Wall" && !isDoor(data))) return undefined;
+  if (byPlayer(type, data, isPlayer)) return undefined;
   const look = readLook(type, data);
   return look ? { type, doc, tag: tagOf(doc), look } : undefined;
 }
@@ -151,6 +177,7 @@ export function roomCandidates(
   region: PresetRegion,
   scene: PresetScene,
   selected: readonly SelectedPlaceable[],
+  isPlayer: IsPlayer,
 ): readonly Candidate[] {
   const inside = PLACEABLE_TYPES.flatMap((type) =>
     docsOf(scene, type)
@@ -165,7 +192,7 @@ export function roomCandidates(
     const key = `${type}.${doc.id}`;
     if (seen.has(key)) return [];
     seen.add(key);
-    const found = candidate(type, doc);
+    const found = candidate(type, doc, isPlayer);
     return found ? [found] : [];
   });
 }

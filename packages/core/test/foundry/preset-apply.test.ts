@@ -72,11 +72,14 @@ function setup(order = "craft") {
   return { world, facility, a, b, modifyBatch, env };
 }
 
-const ops = (batch: ReturnType<typeof fakeBatch>) =>
-  (batch.mock.calls[0]?.[0] ?? []) as readonly BatchOperation[];
+const ops = (batch: ReturnType<typeof fakeBatch>, call = 0) =>
+  (batch.mock.calls[call]?.[0] ?? []) as readonly BatchOperation[];
+
+const allOps = (batch: ReturnType<typeof fakeBatch>) =>
+  batch.mock.calls.flatMap((c) => c[0] as readonly BatchOperation[]);
 
 describe("applyPresets", () => {
-  it("shows the state's preset on every scene in one batch kept out of undo", async () => {
+  it("shows the state's preset on every scene, a batch per scene kept out of undo", async () => {
     // Arrange: a craft running, so working:craft falls back to working
     const { a, b, modifyBatch, env } = setup();
 
@@ -85,23 +88,83 @@ describe("applyPresets", () => {
 
     // Assert
     expect(changed).toBe(2);
-    expect(modifyBatch).toHaveBeenCalledTimes(1);
-    expect(ops(modifyBatch).every((op) => op.isUndo === true)).toBe(true);
-    expect(
-      ops(modifyBatch).map((op) => [op.parent.id, op.documentName]),
-    ).toEqual([
-      ["a", "Tile"],
-      ["a", "Wall"],
-      ["a", "Region"],
-      ["b", "Tile"],
-      ["b", "Wall"],
-      ["b", "Region"],
-    ]);
+    expect(modifyBatch).toHaveBeenCalledTimes(2);
+    expect(allOps(modifyBatch).every((op) => op.isUndo === true)).toBe(true);
+    for (const [call, id] of [
+      [0, "a"],
+      [1, "b"],
+    ] as const)
+      expect(
+        ops(modifyBatch, call).map((op) => [op.parent.id, op.documentName]),
+      ).toEqual([
+        [id, "Tile"],
+        [id, "Wall"],
+        [id, "Region"],
+      ]);
     for (const keepOf of [a, b]) {
       expect(keepOf.fire.data.hidden).toBe(false);
       expect(keepOf.entry.data.ds).toBe(1);
       expect(regionApplied(keepOf.region)).toBe("working");
     }
+  });
+
+  it("leaves what the GM changed by hand when the state changes", async () => {
+    // Arrange: working opened the door; the GM locked it since
+    const { facility, a, env } = setup();
+    await applyPresets(env);
+    a.entry.apply({ ds: 2 });
+
+    // Act: the order finishes
+    facility.system.progress = { value: 0, max: null, order: "", paid: false };
+    await applyPresets(env);
+
+    // Assert: the candles go out, the door stays locked
+    expect(a.fire.data.hidden).toBe(true);
+    expect(a.entry.data.ds).toBe(2);
+    expect(regionApplied(a.region)).toBe("idle");
+  });
+
+  it("goes on past a scene whose batch fails, and reports the room once", async () => {
+    // Arrange: Foundry only shows a notice when a batch fails
+    const { a, b, modifyBatch, env } = setup();
+    const failing = (operations: readonly object[]) =>
+      (operations as readonly BatchOperation[])[0]?.parent === a.scene
+        ? Promise.resolve([])
+        : fakeBatch()(operations);
+    modifyBatch.mockImplementation(failing);
+    const reported = new Set<string>();
+
+    // Act
+    const changed = await applyPresets(env, reported);
+    await applyPresets(env, reported);
+
+    // Assert
+    expect(changed).toBe(1);
+    expect(regionApplied(b.region)).toBe("working");
+    expect(regionApplied(a.region)).toBeUndefined();
+    expect(env.onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failing room again after it worked once", async () => {
+    // Arrange
+    const { facility, a, env } = setup();
+    const reported = new Set<string>();
+    const broken = vi.spyOn(a.region, "getFlag").mockImplementation(() => {
+      throw new Error("broken");
+    });
+    await applyPresets(env, reported);
+    broken.mockRestore();
+    await applyPresets(env, reported);
+
+    // Act: it breaks again on the next change
+    vi.spyOn(a.region, "getFlag").mockImplementation(() => {
+      throw new Error("broken");
+    });
+    facility.system.progress = { value: 0, max: null, order: "", paid: false };
+    await applyPresets(env, reported);
+
+    // Assert
+    expect(env.onError).toHaveBeenCalledTimes(2);
   });
 
   it("leaves a room alone while it shows its state already", async () => {
@@ -110,8 +173,9 @@ describe("applyPresets", () => {
 
     const changed = await applyPresets(env);
 
+    // One batch per scene the first time, none the second.
     expect(changed).toBe(0);
-    expect(modifyBatch).toHaveBeenCalledTimes(1);
+    expect(modifyBatch).toHaveBeenCalledTimes(2);
   });
 
   it("follows a change of state", async () => {
@@ -136,7 +200,7 @@ describe("applyPresets", () => {
     await applyPresets(env);
 
     // Assert
-    expect(ops(modifyBatch).filter((op) => op.parent === a.scene)).toEqual([
+    expect(allOps(modifyBatch).filter((op) => op.parent === a.scene)).toEqual([
       expect.objectContaining({ documentName: "Region" }),
     ]);
   });
@@ -162,15 +226,17 @@ describe("applyPresets", () => {
     expect(scenes).toHaveLength(2);
   });
 
-  it("goes on past a region that fails, and reports it", async () => {
+  it("goes on past a region that fails, and reports it once", async () => {
     // Arrange
     const { a, b, env } = setup();
     vi.spyOn(a.region, "getFlag").mockImplementation(() => {
       throw new Error("broken");
     });
+    const reported = new Set<string>();
 
     // Act
-    const changed = await applyPresets(env);
+    const changed = await applyPresets(env, reported);
+    await applyPresets(env, reported);
 
     // Assert
     expect(changed).toBe(1);
