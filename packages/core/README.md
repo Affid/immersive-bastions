@@ -158,6 +158,11 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
   rooms isn't built; a duplicated scene keeps its rooms' presets.
 - The module keeps its preset changes out of the GM's undo (Ctrl+Z)
   with an option Foundry uses itself but doesn't document.
+- Each window (the Bastion window, the Turn Console, "Play through weeks"
+  and room presets) loads its own file the first time it opens. If that
+  file can't load, for example because the module was updated while the
+  page was open, a notification asks you to reload the page; the next
+  open tries again.
 - Not yet: a History tab, the GM's to-do list, an entry point from Tidy
   5e's sheets, the slot table on enlarge, Teleportation
   Circle and Guildhall recruits, creatures that opt out of defending, and
@@ -167,5 +172,7 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
 ## Inside this package
 
 `src/domain` holds the rules, free of Foundry; `src/foundry` connects them to
-Foundry and dnd5e. Design notes and decisions are in `docs/PLAN.md` at the
-repository root.
+Foundry and dnd5e. The windows load on demand: `src/index.ts` loads each
+with `import()`, so its code sits in a file of its own next to the entry
+(`<name>-<hash>.js`), counted against its own budget. Design notes and
+decisions are in `docs/PLAN.md` at the repository root.
