@@ -36,6 +36,8 @@ export const FLAG = {
   deliveries: "deliveries",
   /** On a bastion actor: what the GM recorded of each room's order. */
   orderRecords: "orderRecords",
+  /** On a bastion actor: rooms held until a GM accepts or resets them. */
+  orderHolds: "orderHolds",
   ledger: "ledger",
   turn: "turn",
   /** On a bastion actor: this turn's mode, event and neglect count. */

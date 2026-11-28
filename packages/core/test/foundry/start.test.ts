@@ -49,6 +49,7 @@ function env(world = fakeWorld()) {
       facilitySizes: () => [],
       orderDays: () => undefined,
     },
+    gmIds: () => ["gm1"],
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {

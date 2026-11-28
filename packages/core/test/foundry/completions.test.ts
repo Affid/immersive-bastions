@@ -75,6 +75,7 @@ function setup(result: TurnResult, settings: Partial<ModuleSettings> = {}) {
   const hooks = hookBus();
   const deps: CompletionDeps = {
     port: world.port,
+    isGM: () => world.gm,
     settings: () => ({ ...DEFAULT_SETTINGS, ...settings }),
     onError: vi.fn(),
     serial: createSerializer(),
@@ -337,6 +338,73 @@ describe("a room awaiting payment", () => {
 
     expect(result).toEqual({ updates: {} });
     expect(fake.updates).toHaveLength(updates);
+  });
+});
+
+describe("a room the check before an advance holds", () => {
+  it("makes no progress", async () => {
+    const { world, character, facility, bastion, fake } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+    await storage.setFlag(M, `orderHolds.${facility.id}`, {
+      reason: "changed",
+      costGp: 50,
+      at: 1,
+    });
+    const updates = fake.updates.length;
+
+    const result = await bastion.advanceTurn(facility);
+
+    expect(result).toEqual({ updates: {} });
+    expect(fake.updates).toHaveLength(updates);
+  });
+});
+
+describe("completing orders on a player's client", () => {
+  it("is refused, with a notice", async () => {
+    const { world, facility, bastion, fake } = setup(CRAFTED);
+    world.gm = false;
+    const updates = fake.updates.length;
+
+    const result = await bastion.advanceTurn(facility);
+
+    expect(result).toEqual({ updates: {} });
+    expect(fake.updates).toHaveLength(updates);
+    expect(world.notices[0]?.message).toBe("immersive-bastions.holds.gmOnly");
+  });
+});
+
+describe("the check before an advance", () => {
+  it("runs on the active GM's client before any room moves", async () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const calls: string[] = [];
+    const bastion = {
+      advanceTurn: vi.fn((_f: FacilityItem, _o?: AdvanceOptions) =>
+        Promise.resolve({}),
+      ),
+      advanceAllFacilities: vi.fn((_a: unknown, _o?: AdvanceOptions) => {
+        calls.push("advance");
+        return Promise.resolve({});
+      }),
+    };
+    installCompletions(bastion, hookBus(), {
+      port: world.port,
+      isGM: () => true,
+      audit: () => {
+        calls.push("audit");
+        return Promise.resolve();
+      },
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+    });
+
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+    world.gm = false;
+    await bastion.advanceAllFacilities(character, { duration: 7 });
+
+    expect(calls).toEqual(["audit", "advance", "advance"]);
   });
 });
 

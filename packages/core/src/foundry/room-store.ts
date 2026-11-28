@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { LockedBatch } from "../domain/completion.ts";
+import { readHold, type OrderHold } from "../domain/order-hold.ts";
 import { readOrderRecord, type OrderRecord } from "../domain/order-record.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
 import { findBastionActor } from "./bastion-actor.ts";
@@ -77,6 +78,13 @@ export function orderRecordOf(
   return readOrderRecord(roomValue(bastion, FLAG.orderRecords, facilityId));
 }
 
+export function holdOf(
+  bastion: FlagDocument | undefined,
+  facilityId: string,
+): OrderHold | undefined {
+  return readHold(roomValue(bastion, FLAG.orderHolds, facilityId));
+}
+
 /**
  * What the room's recruit order brings in, as the GM's client recorded it
  * when the order was issued; the facility's own flag isn't trusted.
@@ -94,6 +102,8 @@ export function recruitOf(
 /** What holds a room, read once. */
 export interface RoomHold {
   readonly awaitingPayment: boolean;
+  /** Held by the check before each advance, until a GM decides. */
+  readonly held: boolean;
   readonly locked: LockedBatch | undefined;
   readonly pending: readonly PendingDelivery[];
 }
@@ -102,6 +112,7 @@ export function roomHold(facility: FacilityItem, port: FoundryPort): RoomHold {
   const bastion = bastionOfRoom(facility, port);
   return {
     awaitingPayment: awaitsPayment(bastion, facility.id),
+    held: holdOf(bastion, facility.id) !== undefined,
     locked: lockedOf(bastion, facility.id),
     pending: pendingOf(bastion, facility.id),
   };
@@ -175,6 +186,21 @@ export function setOrderRecord(
   );
 }
 
+export function setHold(
+  bastion: FlagDocument,
+  facilityId: string,
+  hold: OrderHold,
+): Promise<unknown> {
+  return bastion.setFlag(MODULE_ID, path(FLAG.orderHolds, facilityId), hold);
+}
+
+export function clearHold(
+  bastion: FlagDocument,
+  facilityId: string,
+): Promise<unknown> {
+  return bastion.unsetFlag(MODULE_ID, path(FLAG.orderHolds, facilityId));
+}
+
 export function clearOrderRecord(
   bastion: FlagDocument,
   facilityId: string,
@@ -193,5 +219,6 @@ export function forgetRoomRecords(
     [gone(FLAG.lockedResults)]: null,
     [gone(FLAG.deliveries)]: null,
     [gone(FLAG.orderRecords)]: null,
+    [gone(FLAG.orderHolds)]: null,
   });
 }

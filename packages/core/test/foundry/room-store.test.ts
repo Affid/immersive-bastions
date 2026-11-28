@@ -156,6 +156,7 @@ describe("roomHold", () => {
     const real = facility as unknown as FacilityItem;
     expect(roomHold(real, world.port)).toEqual({
       awaitingPayment: false,
+      held: false,
       locked: undefined,
       pending: [],
     });

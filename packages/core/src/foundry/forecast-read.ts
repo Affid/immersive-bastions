@@ -58,7 +58,7 @@ export function readFacility(
     name: facility.name,
     special: system.type.value !== "basic",
     disabled: system.disabled,
-    awaitingPayment: hold.awaitingPayment,
+    awaitingPayment: hold.awaitingPayment || hold.held,
     lockedResults: hold.locked !== undefined,
     progress: { value, max, order },
     craft: system.craft.item

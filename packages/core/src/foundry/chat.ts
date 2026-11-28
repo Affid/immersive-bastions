@@ -7,6 +7,7 @@ import { flag, FLAG, readLedger } from "./flags.ts";
 import { lockedOf } from "./room-store.ts";
 import { buttonsHtml, escapeHtml, type CardButton } from "./html.ts";
 import { refusalText } from "./gm-refusal.ts";
+import { addHoldButtons, HOLD_CARD } from "./hold-card.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
 import type { PaymentDeps } from "./payments.ts";
@@ -143,6 +144,13 @@ export function cardButtons(
 }
 
 const OUTCOME = /^[a-z][a-z-]{0,39}$/;
+/** Outcomes that mean the request went through. */
+const DONE: ReadonlySet<string> = new Set([
+  "settled",
+  "deposited",
+  "accepted",
+  "reset",
+]);
 
 /** The GM's answer as the player reads it; true when it was settled. */
 export function tellOutcome(
@@ -156,7 +164,7 @@ export function tellOutcome(
   }
   const outcome = typeof answer.value === "string" ? answer.value : "";
   if (!OUTCOME.test(outcome)) return false;
-  const done = outcome === "settled" || outcome === "deposited";
+  const done = DONE.has(outcome);
   port.notify(done ? "info" : "warn", port.localize(`${key}.${outcome}`));
   return done;
 }
@@ -247,6 +255,13 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
     (message: ChatMessageDocument, html: HTMLElement) => {
       const entryId = flag(message, FLAG.ledgerId);
       const kind = flag(message, FLAG.card);
+      if (kind === HOLD_CARD) {
+        addHoldButtons(message, html, {
+          ...deps,
+          tell: (answer, key) => tellOutcome(answer, key, deps.port),
+        });
+        return;
+      }
       if (typeof kind !== "string" || !CARD_KINDS.includes(kind)) return;
       if (typeof entryId !== "string" || message.author?.isGM !== true) return;
       addButtons(

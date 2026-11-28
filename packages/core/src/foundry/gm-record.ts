@@ -261,6 +261,8 @@ async function writeRecord(
     ...(isRunning(room)
       ? { [`${flags}.${FLAG.orderRecords}.${issued.facility.id}`]: record }
       : {}),
+    // A new order replaces whatever the check before an advance held.
+    [`${flags}.${FLAG.orderHolds}.-=${issued.facility.id}`]: null,
   });
   return entryId;
 }

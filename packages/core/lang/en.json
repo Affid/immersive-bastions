@@ -495,6 +495,18 @@
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
         "bad-recruit": "That creature can't join the Menagerie, so {facility}'s order was cleared."
       }
+    },
+    "holds": {
+      "unrecorded": "{owner}'s {facility} runs an order that costs {gold} gp by the rules, but its cost was never recorded (issued with no GM online, or around the module). It makes no progress until you decide.",
+      "changed": "{owner}'s {facility} runs something other than the order that was recorded (another item, size or deal). By the rules it costs {gold} gp. It makes no progress until you decide.",
+      "caps": "{owner}'s {facility} runs a craft the crafting limits refuse. By the rules it costs {gold} gp. It makes no progress until you decide.",
+      "accept": "Accept and charge",
+      "reset": "Reset the order",
+      "gmOnly": "Only a GM's client completes bastion orders.",
+      "outcome": {
+        "accepted": "Accepted. The order is on the ledger at the rules' price, waiting for payment if it costs anything.",
+        "reset": "The order was cleared from the room."
+      }
     }
   }
 }

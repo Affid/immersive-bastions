@@ -43,6 +43,8 @@ import {
 } from "./gm-settle.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { CostLookups } from "./order-facts.ts";
+import { HOLD_ACTION } from "./hold-card.ts";
+import { auditBastion, holdAction, type AuditDeps } from "./order-audit.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
@@ -96,6 +98,8 @@ export interface StartEnv {
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
   /** dnd5e's numbers for pricing orders on the GM's client. */
   readonly costLookups: CostLookups;
+  /** The GM users, for cards only they see. */
+  readonly gmIds: () => readonly string[];
   readonly onError: (error: unknown) => void;
 }
 
@@ -250,6 +254,8 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     await ensureBastionActor(character, env.port);
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
+  for (const character of characters)
+    await auditBastion(character, auditDeps(env));
   await sweepPendingEvents(characters, turnDeps(env));
   for (const character of characters)
     for (const item of character.items.filter(isFacility))
@@ -313,6 +319,8 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
   const settings = () => readSettings(env.settings);
   return {
     port: env.port,
+    isGM: env.isGM,
+    audit: (actor) => auditBastion(actor, auditDeps(env)),
     settings,
     onError: env.onError,
     serial: deliveryQueue,
@@ -354,9 +362,21 @@ let startedCategories:
  * What the GM's client does on request (docs/PLAN.md 9). Registered in
  * `init`; requests wait for the module to start before they run.
  */
+/** What the check before each advance reads and who it tells. */
+function auditDeps(env: StartEnv): AuditDeps {
+  return {
+    port: env.port,
+    settings: () => readSettings(env.settings),
+    lookups: env.costLookups,
+    categoryOf: (item) => startedCategories?.(item),
+    gmIds: env.gmIds,
+  };
+}
+
 export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   const settle = { ...paymentDeps(env), userOwns: env.canUserManage };
   return {
+    [HOLD_ACTION]: holdAction(auditDeps(env)),
     [RECORD_ACTION]: recordAction({
       ...paymentDeps(env),
       lookups: env.costLookups,

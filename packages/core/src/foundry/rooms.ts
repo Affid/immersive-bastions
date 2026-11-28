@@ -67,7 +67,7 @@ export function facilityRoomState(
   return roomState({
     built: facility.system.building?.built ?? true,
     disabled: facility.system.disabled,
-    awaitingPayment: hold.awaitingPayment,
+    awaitingPayment: hold.awaitingPayment || hold.held,
     lockedResults: hold.locked !== undefined,
     progress: facility.system.progress,
   });

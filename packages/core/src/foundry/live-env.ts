@@ -124,6 +124,7 @@ export function liveStartEnv(
     pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,
     askGm,
     costLookups: liveCostLookups(port),
+    gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
     onError,
   };
 }

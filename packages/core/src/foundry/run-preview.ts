@@ -29,7 +29,7 @@ export function busyWeeks(
   port: FoundryPort,
 ): number | null {
   const hold = roomHold(facility, port);
-  if (hold.awaitingPayment || hold.locked) return null;
+  if (hold.awaitingPayment || hold.held || hold.locked) return null;
   const { value, max } = facility.system.progress;
   const running = max ? Math.ceil(Math.max(0, max - value) / turnDays) : 0;
   return running + (facility.system.disabled ? 1 : 0);

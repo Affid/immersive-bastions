@@ -30,6 +30,7 @@ import {
   awaitsPayment,
   clearOrderRecord,
   clearPending,
+  holdOf,
   orderRecordOf,
   pendingOf,
   setLocked,
@@ -88,6 +89,10 @@ export interface HookBus {
 
 export interface CompletionDeps {
   readonly port: FoundryPort;
+  /** Only a GM's client completes orders. */
+  readonly isGM: () => boolean;
+  /** Checks a character's running orders before they move (active GM). */
+  readonly audit?: (actor: ActorDocument) => Promise<void>;
   readonly settings: () => ModuleSettings;
   readonly onError: (error: unknown) => void;
   /** Runs one character's commits one after another. */
@@ -335,11 +340,16 @@ function wrapAdvanceTurn(
   unconfirmed: Set<string>,
 ): void {
   wrapMethod(bastion, "advanceTurn", async (original, facility, options) => {
+    if (!deps.isGM()) {
+      deps.port.notify("warn", deps.port.localize(`${MODULE_ID}.holds.gmOnly`));
+      return { updates: {} };
+    }
     const character = facility.parent;
     const found = character
       ? findBastionActor(character, deps.port)
       : undefined;
-    if (awaitsPayment(found, facility.id)) return { updates: {} };
+    if (awaitsPayment(found, facility.id) || holdOf(found, facility.id))
+      return { updates: {} };
     const before = snapshot(facility);
     const result = await original(facility, options);
     const completion = completionOf(facility, result, deps.port.worldTime());
@@ -379,6 +389,8 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
     bastion,
     "advanceAllFacilities",
     async (original, actor, options) => {
+      // Before any room moves: a room the check holds makes no progress.
+      if (deps.port.isActiveGM()) await deps.audit?.(actor).catch(deps.onError);
       const result = await original(actor, options);
       if (deps.port.isActiveGM())
         await passDays(actor, options, lastDays, deps).catch(deps.onError);
