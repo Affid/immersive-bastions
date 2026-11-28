@@ -69,6 +69,10 @@ test.afterAll(async () => {
 });
 
 /** The bastion actor of the test hero, through the module's pointer. */
+/** Whether the Smithy's order waits for payment, by the bastion's ledger. */
+const WAITS = `Object.values(storage.getFlag("${M}", "ledger") ?? {}).some(
+  (e) => e.facilityId === arg.facilityId && e.source === "order" && e.status === "awaiting")`;
+
 const STORAGE = `
   const hero = game.actors.get(arg.heroId);
   const storage = game.actors.get(hero.getFlag("${M}", "bastionActor") ?? "");
@@ -94,6 +98,11 @@ test("a finished craft order is delivered into the room's container", async () =
      const f = hero.items.get(arg.facilityId);
      await f.update({ "system.progress": { value: 0, max: 7, order: "craft" },
                       "system.craft": { item: arg.swordUuid, quantity: 2 } });
+     // As if the GM's client had recorded it: set by hand, the check before
+     // the advance would hold it for the GM.
+     await storage.setFlag("${M}", "orderRecords." + f.id, { entryId: null, order: "craft",
+       craftItem: arg.swordUuid, quantity: 2, buildingSize: null, trade: null, days: 7,
+       costGp: 0, recruit: null, issuedAt: game.time.worldTime, by: game.user.id });
      await storage.setFlag("${M}", "turnRecord", { mode: "orders", eventRolled: false, idleTurns: 0 });`,
     ctx,
   );
@@ -167,11 +176,7 @@ test("an order nobody can pay for waits, makes no progress, and resumes once pai
 
   // Act: issue, then let a week pass
   await evaluate(gm.page, ISSUE, { ...ctx, gold: 80 });
-  await waitFor(
-    gm.page,
-    `return game.actors.get(arg.heroId).items.get(arg.facilityId).getFlag("${M}", "awaitingPayment") === true;`,
-    ctx,
-  );
+  await waitFor(gm.page, `${STORAGE} return ${WAITS};`, ctx);
   await evaluate(
     gm.page,
     `await dnd5e.bastion.advanceAllFacilities(game.actors.get(arg.heroId), { duration: 7 });`,
@@ -203,8 +208,8 @@ test("an order nobody can pay for waits, makes no progress, and resumes once pai
     gm.page,
     `const hero = game.actors.get(arg.heroId);
      const f = hero.items.get(arg.facilityId);
-     return hero.system.currency.gp === 20 && f.getFlag("${M}", "awaitingPayment") === undefined
-       && f.system.progress.paid === true;`,
+     const storage = game.actors.get(hero.getFlag("${M}", "bastionActor") ?? "");
+     return hero.system.currency.gp === 20 && !(${WAITS}) && f.system.progress.paid === true;`,
     ctx,
   );
 });

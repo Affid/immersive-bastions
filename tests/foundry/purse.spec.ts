@@ -153,7 +153,7 @@ test("a player back home deposits coins from the Bastion tab", async () => {
     player.page,
     `const hero = game.actors.get(arg.heroId);
      const storage = game.actors.get(hero.getFlag("${M}", "bastionActor") ?? "");
-     return storage?.isOwner === true && storage.getFlag("${M}", "presence")?.away === false;`,
+     return storage?.getFlag("${M}", "presence")?.away === false;`,
     ctx,
   );
   await openSheet(player.page);

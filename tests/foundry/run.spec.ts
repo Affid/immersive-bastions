@@ -57,7 +57,7 @@ const STATE = `
 /** Queues one craft order of the sword in the Smithy's week plan. */
 const queueSword = (gold: number) => `
   ${STATE}
-  await storage.setFlag("${M}", "weekPlan." + arg.facilityId, {
+  await hero.setFlag("${M}", "weekPlan." + arg.facilityId, {
     queue: [{ id: "q1", activityId: "dnd5eFacOrder000", order: "craft",
       config: { costs: { days: 7, gold: ${String(gold)} }, craft: { item: arg.swordUuid } },
       label: "Craft: E2E Run Sword" }],
@@ -102,7 +102,7 @@ function outcome(messagesBefore: number): Promise<Outcome> {
     return {
       sword: sword?.system.quantity ?? 0,
       paid: Object.values(storage.getFlag("${M}", "ledger") ?? {}).some((e) => e.amountGp === 10 && e.status === "paid"),
-      plan: storage.getFlag("${M}", "weekPlan")?.[arg.facilityId] ?? null,
+      plan: hero.getFlag("${M}", "weekPlan")?.[arg.facilityId] ?? null,
       turn: storage.getFlag("${M}", "turn")?.index ?? 0,
       time: game.time.worldTime,
       events: mine("event").length,
@@ -121,7 +121,9 @@ test.beforeAll(async ({ browser }) => {
     // Every die rolls 1 on this page: each Bastion Event is "All is well".
     globalThis.__e2eUniform ??= CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = () => 0.001;
-    const sword = await Item.create({ name: "E2E Run Sword", type: "weapon" });
+    // Priced so that dnd5e's rule (half the price) makes the craft 10 gp.
+    const sword = await Item.create({ name: "E2E Run Sword", type: "weapon",
+      system: { price: { value: 20, denomination: "gp" } } });
     const hero = await Actor.create({ name: "E2E Run Hero", type: "character", system: { currency: { gp: 500 } } });
     // dnd5e moves facilities with the calendar from level 5.
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Run Fighter", type: "class", system: { levels: 5 } }]);
@@ -207,8 +209,10 @@ test("an order nobody can pay for stops the run and asks", async () => {
   const left = await evaluate<{ queued: number; awaiting: boolean }>(
     gm.page,
     `${STATE}
-    return { queued: storage.getFlag("${M}", "weekPlan")?.[arg.facilityId]?.queue.length ?? 0,
-      awaiting: smithy.getFlag("${M}", "awaitingPayment") === true };`,
+    const waits = Object.values(storage.getFlag("${M}", "ledger") ?? {}).some(
+      (e) => e.facilityId === smithy.id && e.source === "order" && e.status === "awaiting");
+    return { queued: hero.getFlag("${M}", "weekPlan")?.[arg.facilityId]?.queue.length ?? 0,
+      awaiting: waits };`,
     ctx,
   );
   expect(left).toEqual({ queued: 1, awaiting: false });
@@ -221,7 +225,7 @@ test("a 21-day jump of the clock offers 3 weeks, played without moving it again"
     `${STATE}
     // Coins back and nothing queued: these weeks only Maintain.
     await hero.update({ "system.currency.gp": 500 });
-    await storage.unsetFlag("${M}", "weekPlan");
+    await hero.unsetFlag("${M}", "weekPlan");
     return { turn: storage.getFlag("${M}", "turn")?.index ?? 0 };`,
     ctx,
   );

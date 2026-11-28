@@ -45,11 +45,11 @@ const CLEAN = `
   for (const i of game.items.filter((i) => i.name.startsWith("E2E Plan"))) await i.delete();
 `;
 
-/** The hero's bastion actor and the Smithy's stored plan. */
+/** The hero, its bastion actor and the Smithy's plan, kept on the hero. */
 const STORED = `
   const hero = game.actors.get(arg.heroId);
   const storage = game.actors.get(hero.getFlag("${M}", "bastionActor") ?? "");
-  const room = storage?.getFlag("${M}", "weekPlan")?.[arg.facilityId];
+  const room = hero.getFlag("${M}", "weekPlan")?.[arg.facilityId];
 `;
 
 /** Opens the hero's sheet on its Bastion tab, on this page. */
