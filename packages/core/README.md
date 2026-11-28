@@ -17,13 +17,14 @@ Bastion Events table and its magic item tables.
 | Finished work      | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                                                                                                                                                                                                                                                                 |
 | Costs              | dnd5e's order dialog lets anyone type a cost; the module charges what dnd5e's rules say (the item's craft cost, the size table, the livestock's worth) and fixes the card and the room to match. The GM's client records it in the ledger and pays it at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. A GM's own typed numbers stand. |
 | Checks             | Before each advance, the GM's client compares every running order with what it recorded. An order it never recorded, or one changed since (another item, size or deal), makes no progress until a GM accepts it at the rules' price or resets it, from a card only GMs see.                                                                                                                                                                                                                                  |
-| Paying while away  | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion tab.                                                                                                                                                                                                                                                                                                                                               |
+| Paying while away  | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion window.                                                                                                                                                                                                                                                                                                                                            |
 | Crafting limits    | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                                                                                                                                                                                                                                                          |
 | Turns              | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                                                                                                                                                                                                     |
 | Events             | Attacks, lost hirelings, visitors, refugees, guests, treasure and criminal hirelings are applied for you; the rest come with a note.                                                                                                                                                                                                                                                                                                                                                                         |
 | Neglect            | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                                                                                                                                                                                                      |
 | Staff              | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor.                                                                                                                                                                                                                                                              |
-| Roster             | Everyone in a character's bastion, room by room, in one window: move or swap hirelings between rooms (a list, or drag and drop), never over a room's slots, and dismiss staff. It replaces dnd5e's combined defender list, which can remove the wrong defender.                                                                                                                                                                                                                                              |
+| Bastion window     | One window per character, for its owners and the GM, opened from the "Bastion" button on dnd5e's Bastion tab: Overview (the turn, Maintain, presence, the purse and Deposit, what needs attention), Rooms (each room's state, progress, next turn, staff, storage and orders, the week plan, the GM's presets), Staff (the roster) and Ledger (what is owed and paid).                                                                                                                                       |
+| Roster             | Everyone in a character's bastion, room by room, on the Bastion window's Staff tab: move or swap hirelings between rooms (a list, or drag and drop), never over a room's slots, and dismiss staff. It replaces dnd5e's combined defender list, which can remove the wrong defender.                                                                                                                                                                                                                          |
 | Menagerie          | Its recruit order opens dnd5e's Compendium Browser on creatures of challenge rating 3 or less, Large or smaller, from every source it shows. The price follows the challenge rating; the creature joins when the order completes, as a defender. Space goes by size: four Large, and four Small or Medium share one Large's space.                                                                                                                                                                           |
 | War Room           | Its recruit order adds a lieutenant (a copy of the Warrior Veteran, up to ten) or musters soldiers, on foot or mounted, into one army actor with a headcount. Each lieutenant takes a die off an attack.                                                                                                                                                                                                                                                                                                     |
 | Upkeep             | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                                                                                                                                                                                            |
@@ -43,10 +44,15 @@ Bastion Events table and its magic item tables.
    order card. The GM's client records and pays each order, so orders that
    cost something, paying, deposits, taking goods out of storage, Maintain
    and presence need a GM online; free orders don't.
-3. On the character sheet's Bastion tab, a turn panel shows this turn's
-   mode, a "Maintain this turn" button, and the owner's presence. The GM
-   also marks out of commission and walls there. Below it, the bastion's
-   purse and a Deposit form move coins from the character into the purse.
+3. On the character sheet's Bastion tab, the "Bastion" button opens the
+   Bastion window. Its Overview tab shows this turn's mode, a "Maintain
+   this turn" button and the owner's presence (the GM also marks out of
+   commission and walls there), the bastion's purse with a Deposit form
+   that moves coins from the character into it, and what needs attention.
+   The Rooms tab shows each room's state, progress, next turn, staff,
+   storage and orders; the Ledger tab what the bastion owes and has paid,
+   with Pay, Forfeit and, for the GM, Waive. Its tabs work with the arrow
+   keys, Home and End, and with screen readers.
 4. To show rooms on a map: open a region's configuration, and on its
    Appearance tab pick the facility under "Bastion room". Its "Presets"
    button opens the room's presets: arrange the room the way it should
@@ -58,7 +64,7 @@ Bastion Events table and its magic item tables.
    Show previews a state; "Show the current state" puts the room back.
    What the GM changes by hand in a room stays when its state changes:
    a room changes only what its last preset set.
-5. Below the facilities, the week plan lists each room that takes orders.
+5. On the Rooms tab, below the rooms, the week plan lists each room that takes orders.
    "Queue" opens dnd5e's order dialog and saves the choice instead of
    issuing it; arrows reorder the queue, and one order per room can
    repeat every week.
@@ -69,14 +75,14 @@ Bastion Events table and its magic item tables.
    turn, confirmation and all.
 7. "Play through weeks" in the console plays several turns at once. Pick
    the weeks, each owner's availability for the whole run (from the
-   Bastion tab), and in manual mode whether the game clock moves too; in
+   Bastion window), and in manual mode whether the game clock moves too; in
    calendar mode it always does. The preview lists each owner's orders by
    week, their cost and what can pay. When an order can't be paid for, the
    run asks: try again after a deposit, issue it waiting for payment, skip
    it this week, remove it from the plan, or stop. Weeks played stay
    played, and each character's summary card covers them.
 8. The Staff button on the Bastion tab (or under a character in the Turn
-   Console) opens the roster. Each hireling has a "Move to" list: rooms
+   Console) opens the Bastion window's Staff tab, the roster. Each hireling has a "Move to" list: rooms
    with a free slot, then swaps with the people of full rooms. Dragging a
    row onto a room does the same. Lieutenants stay in the War Room.
    Dismissing asks first; a player's dismissal needs a GM online, whose
@@ -96,8 +102,9 @@ For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
 `rollEvent(characterUuid)` (GM), `rooms(sceneUuid)`, `console()` (GM,
 opens the Turn Console), `presets(regionUuid)` (GM, opens a room's
-presets) and `roster(characterUuid)` (owner or GM, opens
-the roster).
+presets), `open(characterUuid, tab)` (owner or GM, opens the Bastion
+window, on "overview", "rooms", "staff" or "ledger" if named) and
+`roster(characterUuid)` (owner or GM, opens its Staff tab).
 
 ## Settings
 
@@ -151,7 +158,8 @@ the roster).
   rooms isn't built; a duplicated scene keeps its rooms' presets.
 - The module keeps its preset changes out of the GM's undo (Ctrl+Z)
   with an option Foundry uses itself but doesn't document.
-- Not yet: the slot table on enlarge, Teleportation
+- Not yet: a History tab, the GM's to-do list, an entry point from Tidy
+  5e's sheets, the slot table on enlarge, Teleportation
   Circle and Guildhall recruits, creatures that opt out of defending, and
   the events that need the owner's choice (extraordinary opportunity,
   request for aid).
