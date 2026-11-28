@@ -439,8 +439,9 @@ status, and asking before fast-forwarding `main`.
 
 ## 9. Risks
 
-- **Size:** the bundle is 209 kB of the 225 kB budget. This step adds
-  roughly 15 to 25 kB. I'll ask before going over.
+- **Size:** the bundle was 209 kB of the 225 kB budget, and 236 kB after
+  step 5. The owner raised the budget to 270 kB for this step
+  (2026-11-28); shrinking stays its own step.
 - **dnd5e's private bits:** livestock prices use a protected method of the
   order dialog; the module computes them the same way itself, and a
   self-check at startup compares the size table and `getCraftCost` with

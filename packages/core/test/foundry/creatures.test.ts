@@ -6,6 +6,7 @@ import {
 } from "../../src/foundry/creatures.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
+  chooseRecruit,
   characterWithFacility,
   FakeActor,
   fakeWorld,
@@ -47,8 +48,12 @@ const asFacility = (item: FakeItem): FacilityItem =>
 const defendersOf = (item: FakeItem): unknown =>
   (item.system.defenders as { value: unknown }).value;
 
-async function choose(facility: FakeItem, choice: object): Promise<void> {
-  await facility.setFlag(M, "recruit", choice);
+function choose(
+  world: FakeWorld,
+  facility: FakeItem,
+  choice: object,
+): Promise<void> {
+  return chooseRecruit(world, facility, choice);
 }
 
 const bearChoice = {
@@ -63,7 +68,7 @@ describe("recruitCreature", () => {
   it("brings the chosen creature into the Menagerie, owned like the character", async () => {
     // Arrange
     const { world, character, facility } = menagerie();
-    await choose(facility, bearChoice);
+    await choose(world, facility, bearChoice);
 
     // Act
     const outcome = await recruitCreature(
@@ -94,7 +99,7 @@ describe("recruitCreature", () => {
       return uuid;
     });
     (facility.system.defenders as { value: string[] }).value = housed;
-    await choose(facility, bearChoice);
+    await choose(world, facility, bearChoice);
 
     // Act
     const outcome = await recruitCreature(
@@ -116,7 +121,7 @@ describe("recruitCreature", () => {
     // Arrange: the choice points into a GM-only compendium
     const { world, character, facility } = menagerie();
     world.hidden.add(BEAR);
-    await choose(facility, bearChoice);
+    await choose(world, facility, bearChoice);
 
     // Act
     const outcome = await recruitCreature(
@@ -155,7 +160,7 @@ describe("recruitCreature", () => {
     // Act
     const outcomes = [];
     for (const choice of choices) {
-      if (choice) await choose(facility, choice);
+      if (choice) await choose(world, facility, choice);
       outcomes.push(
         await recruitCreature(character, asFacility(facility), world.port),
       );

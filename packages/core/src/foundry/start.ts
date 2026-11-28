@@ -33,7 +33,10 @@ import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmStateStore } from "./gm-state.ts";
+import type { GmAction } from "./gm-handlers.ts";
+import { recordAction, RECORD_ACTION } from "./gm-record.ts";
 import type { GmAnswer } from "./gm-request.ts";
+import type { CostLookups } from "./order-facts.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
@@ -85,6 +88,8 @@ export interface StartEnv {
   readonly recipients: (character: ActorDocument) => readonly string[];
   /** Asks the active GM's client to run an action (gm-request.ts). */
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
+  /** dnd5e's numbers for pricing orders on the GM's client. */
+  readonly costLookups: CostLookups;
   readonly onError: (error: unknown) => void;
 }
 
@@ -330,14 +335,40 @@ export interface StartUi {
   readonly ask?: PickDeps["ask"];
 }
 
+/** The crafting categories, made when the module starts. */
+let startedCategories:
+  ((item: CategoryItem) => MagicCategory | undefined) | undefined;
+
+/**
+ * What the GM's client does on request (docs/PLAN.md 9). Registered in
+ * `init`; requests wait for the module to start before they run.
+ */
+export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
+  return {
+    [RECORD_ACTION]: recordAction({
+      ...paymentDeps(env),
+      lookups: env.costLookups,
+      categoryOf: (item) => startedCategories?.(item),
+      userOwns: env.canUserManage,
+      message: (id) => env.messages().find((m) => m.id === id),
+    }),
+  };
+}
+
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */
 export function startModule(env: StartEnv, ui: StartUi = {}): void {
   const payment = paymentDeps(env);
   const turns = turnDeps(env);
   const categoryOf = categoryLookup(env);
+  startedCategories = categoryOf;
   const completion = completionDeps(env, turns);
   installCompletions(env.bastion, env.hooks, completion);
-  installOrderHooks(env.hooks, { ...payment, categoryOf });
+  installOrderHooks(env.hooks, {
+    ...payment,
+    categoryOf,
+    askGm: env.askGm,
+    gmOnline: env.gmOnline,
+  });
   // After the order vetoes: a refused order never reaches the picker.
   if (ui.confirm && ui.browseActor)
     installRecruitPicker(env.hooks, {

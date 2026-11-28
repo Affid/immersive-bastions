@@ -6,31 +6,15 @@ import {
   type MagicCategory,
 } from "../domain/caps.ts";
 import { orderVeto } from "../domain/gate.ts";
-import { createEntry } from "../domain/ledger.ts";
-import {
-  decideOnIssue,
-  effectiveTiming,
-  type IssueDecision,
-} from "../domain/payment.ts";
-import { findBastionActor } from "./bastion-actor.ts";
 import { candidateFrom } from "./candidate.ts";
-import { roomHold } from "./room-store.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
-import { FLAG } from "./flags.ts";
-import {
-  availableCopper,
-  ownCoinsAllowed,
-  payEntry,
-  pursesFor,
-  type PaymentDeps,
-} from "./payments.ts";
-import {
-  isFacility,
-  type ActorDocument,
-  type FacilityItem,
-  type ItemDocument,
-} from "./types.ts";
+import { RECORD_ACTION, type RecordResult } from "./gm-record.ts";
+import { refusalText } from "./gm-refusal.ts";
+import type { GmAnswer } from "./gm-request.ts";
+import type { PaymentDeps } from "./payments.ts";
+import { roomHold } from "./room-store.ts";
+import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
 
 /** dnd5e's order activity, as the hooks receive it. */
 export interface OrderActivity {
@@ -42,7 +26,10 @@ export interface OrderActivity {
 
 export interface OrderUsage {
   readonly costs?: { readonly gold?: number; readonly days?: number };
-  readonly craft?: { readonly item?: string | null };
+  readonly craft?: {
+    readonly item?: string | null;
+    readonly buyBaseItem?: boolean;
+  };
 }
 
 export interface MessageConfig {
@@ -52,13 +39,9 @@ export interface MessageConfig {
 export interface OrderDeps extends PaymentDeps {
   readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
   readonly onError: (error: unknown) => void;
-}
-
-interface Issue {
-  readonly id: string;
-  readonly decision: Exclude<IssueDecision, "free">;
-  readonly costGp: number;
-  readonly order: string;
+  /** Asks the active GM's client to run an action (gm-request.ts). */
+  readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
+  readonly gmOnline: () => boolean;
 }
 
 const T = `${MODULE_ID}.orders`;
@@ -121,49 +104,62 @@ export function capsAllow(
   return !refuses(findings);
 }
 
-async function recordIssue(
-  character: ActorDocument,
+/** Orders that always cost something by the rules. */
+const ALWAYS_COSTLY: ReadonlySet<string> = new Set([
+  "craft",
+  "build",
+  "enlarge",
+]);
+
+function costly(order: string, usage: OrderUsage): boolean {
+  return ALWAYS_COSTLY.has(order) || (usage.costs?.gold ?? 0) > 0;
+}
+
+/** Rooms a run is replaying a planned order in, on the GM's client. */
+const replaying = new Set<string>();
+
+/**
+ * Marks the room's next order as a run's replay of a plan, which the GM's
+ * client prices by the rules; the returned function clears the mark.
+ */
+export function markReplay(facilityUuid: string): () => void {
+  replaying.add(facilityUuid);
+  return () => {
+    replaying.delete(facilityUuid);
+  };
+}
+
+function isResult(value: unknown): value is RecordResult {
+  return typeof value === "object" && value !== null && "status" in value;
+}
+
+/** What the player hears once the GM's client recorded the order. */
+function tellRecorded(
+  answer: GmAnswer,
   facility: FacilityItem,
-  issue: Issue,
   deps: OrderDeps,
-): Promise<void> {
-  const bastion = findBastionActor(character, deps.port);
-  if (!bastion) {
-    deps.port.notify("warn", deps.port.localize(`${T}.noBastion`));
+): void {
+  const { port } = deps;
+  if (!answer.ok) {
+    port.notify("warn", refusalText(answer.code, port, facility.name));
     return;
   }
-  const entry = createEntry({
-    id: issue.id,
-    facilityId: facility.id,
-    source: "order",
-    order: issue.order,
-    amountGp: issue.costGp,
-    status: issue.decision === "defer" ? "locked" : "awaiting",
-    createdAt: deps.port.worldTime(),
-  });
-  // An awaiting entry freezes the room: if paying fails, the order waits.
-  await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${entry.id}`, entry);
-  if (issue.decision === "defer") return;
-  if (
-    issue.decision === "pay" &&
-    (await payEntry(character, entry.id, deps)) === "settled"
-  )
-    return;
-  deps.port.notify(
-    "info",
-    deps.port.localize(awaitingKey(bastion, deps), {
-      facility: facility.name,
-      gold: String(issue.costGp),
-    }),
-  );
+  if (!isResult(answer.value)) return;
+  const { corrected, status, costGp, days, purseOnly } = answer.value;
+  const data = { facility: facility.name, gold: String(costGp) };
+  if (corrected)
+    port.notify(
+      "info",
+      port.localize(`${T}.corrected`, { ...data, days: String(days) }),
+    );
+  if (status === "awaiting")
+    port.notify("info", port.localize(awaitingKey(purseOnly, deps), data));
 }
 
 /** Why the room waits: say so when the owner's coins were left out. */
-function awaitingKey(bastion: ActorDocument, deps: OrderDeps): string {
-  const { paymentTiming, awayPaysFromPurse } = deps.settings();
-  const purseOnly =
-    paymentTiming !== "gm" && !ownCoinsAllowed(bastion, awayPaysFromPurse);
-  return `${T}.${purseOnly ? "awaitingPaymentAway" : "awaitingPayment"}`;
+function awaitingKey(purseOnly: boolean, deps: OrderDeps): string {
+  const away = purseOnly && deps.settings().paymentTiming !== "gm";
+  return `${T}.${away ? "awaitingPaymentAway" : "awaitingPayment"}`;
 }
 
 type Listener = (...args: never[]) => unknown;
@@ -187,48 +183,24 @@ function vetoListener(deps: OrderDeps): Listener {
   };
 }
 
-/** Checks the crafting limits and decides what happens to the cost. */
+/**
+ * Checks the crafting limits, refuses a costly order with no GM online
+ * to record it, and keeps the one choice that changes the price.
+ */
 function consumptionListener(
   deps: OrderDeps,
-  issues: Map<string, Issue>,
+  choices: Map<string, boolean>,
 ): Listener {
-  return (
-    activity: OrderActivity,
-    usage: OrderUsage,
-    message: MessageConfig,
-  ) => {
+  return (activity: OrderActivity, usage: OrderUsage) => {
     const facility = facilityOf(activity);
-    const character = facility?.parent;
-    if (!facility || !character || !activity.order) return undefined;
-    issues.delete(facility.uuid);
+    if (!facility?.parent || !activity.order) return undefined;
     if (!capsAllow(facility, activity.order, usage.craft?.item, deps))
       return false;
-    const bastion = findBastionActor(character, deps.port);
-    const costGp = Math.max(0, Math.floor(usage.costs?.gold ?? 0));
-    const decision = decideOnIssue({
-      costGp,
-      timing: effectiveTiming(deps.settings().paymentTiming, activity.order),
-      availableCopper: availableCopper(
-        pursesFor(character, bastion, deps.settings().awayPaysFromPurse),
-      ),
-    });
-    if (decision === "free") return undefined;
-    if (!bastion) {
-      // Fail closed: without its bastion actor the cost can't be tracked.
-      deps.port.notify("warn", deps.port.localize(`${T}.noBastion`));
+    if (!deps.gmOnline() && costly(activity.order, usage)) {
+      deps.port.notify("warn", deps.port.localize(`${T}.needsGm`));
       return false;
     }
-    const issue: Issue = {
-      id: deps.port.randomId(),
-      decision,
-      costGp,
-      order: activity.order,
-    };
-    issues.set(facility.uuid, issue);
-    message.data.flags = {
-      ...message.data.flags,
-      [MODULE_ID]: { [FLAG.ledgerId]: issue.id },
-    };
+    choices.set(facility.uuid, usage.craft?.buyBaseItem === true);
     return undefined;
   };
 }
@@ -244,17 +216,36 @@ export function orderSettled(facilityUuid: string): Promise<void> {
   return settling.get(facilityUuid) ?? Promise.resolve();
 }
 
-/** Records the cost in the ledger once the order is saved, and settles it. */
+interface UseResults {
+  readonly message?: { readonly id?: string } | null;
+}
+
+/** Asks the GM's client to record the saved order, and tells the player. */
 function postUseListener(
   deps: OrderDeps,
-  issues: Map<string, Issue>,
+  choices: Map<string, boolean>,
 ): Listener {
-  return (activity: OrderActivity) => {
+  return (activity: OrderActivity, _usage: unknown, results?: UseResults) => {
     const facility = facilityOf(activity);
-    const issue = facility ? issues.get(facility.uuid) : undefined;
-    if (!facility?.parent || !issue) return;
-    issues.delete(facility.uuid);
-    const done = recordIssue(facility.parent, facility, issue, deps)
+    const character = facility?.parent;
+    if (!facility || !character) return;
+    const buyBaseItem = choices.get(facility.uuid) ?? false;
+    choices.delete(facility.uuid);
+    const messageId = results?.message?.id;
+    // A free order with no GM online has nothing to record now.
+    if (!messageId || !deps.gmOnline()) return;
+    const payload = {
+      characterUuid: character.uuid,
+      facilityId: facility.id,
+      messageId,
+      buyBaseItem,
+      replay: replaying.has(facility.uuid),
+    };
+    const done = deps
+      .askGm(RECORD_ACTION, payload)
+      .then((answer) => {
+        tellRecorded(answer, facility, deps);
+      })
       .catch(deps.onError)
       .finally(() => {
         if (settling.get(facility.uuid) === done)
@@ -271,8 +262,8 @@ function postUseListener(
  * saved.
  */
 export function installOrderHooks(hooks: HookBus, deps: OrderDeps): void {
-  const issues = new Map<string, Issue>();
+  const choices = new Map<string, boolean>();
   hooks.on("dnd5e.preUseActivity", vetoListener(deps));
-  hooks.on("dnd5e.preActivityConsumption", consumptionListener(deps, issues));
-  hooks.on("dnd5e.postUseActivity", postUseListener(deps, issues));
+  hooks.on("dnd5e.preActivityConsumption", consumptionListener(deps, choices));
+  hooks.on("dnd5e.postUseActivity", postUseListener(deps, choices));
 }

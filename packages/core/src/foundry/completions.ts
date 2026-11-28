@@ -28,7 +28,9 @@ import {
 } from "./flags.ts";
 import {
   awaitsPayment,
+  clearOrderRecord,
   clearPending,
+  orderRecordOf,
   pendingOf,
   setLocked,
   setPending,
@@ -197,6 +199,9 @@ async function commitPending(
       await deps.onRecruit?.(facility);
     }
   }
+  // The order is done: its record has nothing more to compare.
+  if (orderRecordOf(bastion, facility.id)?.order === pending.order)
+    await clearOrderRecord(bastion, facility.id);
   await clearPending(bastion, facility.id, pending.key);
 }
 

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { recruitDone } from "../../src/foundry/recruits.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
+  chooseRecruit,
   characterWithFacility,
   ensureStorage,
   FakeActor,
   fakeWorld,
 } from "../fakes.ts";
 
-const M = "immersive-bastions";
 const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
 
 describe("recruitDone", () => {
@@ -61,7 +61,7 @@ describe("recruitDone", () => {
         system: { traits: { size: "lg" }, details: { cr: 1 } },
       }),
     );
-    await facility.setFlag(M, "recruit", {
+    await chooseRecruit(world, facility, {
       kind: "creature",
       sourceUuid: BEAR,
       name: "Brown Bear",
@@ -86,7 +86,7 @@ describe("recruitDone", () => {
     const { facility } = characterWithFacility(world, "warRoom", {
       hirelings: { value: ["Actor.a", "Actor.b"], max: 10 },
     });
-    await facility.setFlag(M, "recruit", { kind: "lieutenant" });
+    await chooseRecruit(world, facility, { kind: "lieutenant" });
 
     await recruitDone(facility as unknown as FacilityItem, {
       port: world.port,

@@ -4,9 +4,9 @@ import {
   MENAGERIE,
   MENAGERIE_SLOTS,
 } from "../domain/menagerie.ts";
-import { readRecruitChoice } from "../domain/recruit.ts";
-import { flag, FLAG } from "./flags.ts";
+import { FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { recruitOf } from "./room-store.ts";
 import { staffData } from "./staff-data.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -84,7 +84,7 @@ export async function recruitCreature(
   facility: FacilityItem,
   port: FoundryPort,
 ): Promise<CreatureOutcome> {
-  const choice = readRecruitChoice(flag(facility, FLAG.recruit));
+  const choice = recruitOf(facility, port);
   await facility.unsetFlag(MODULE_ID, FLAG.recruit);
   if (choice?.kind !== "creature") return warn(port, "noChoice", facility);
   const source = (await port.fromUuid(

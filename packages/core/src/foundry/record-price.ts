@@ -1,0 +1,150 @@
+import { checkCraftCaps, refuses, type MagicCategory } from "../domain/caps.ts";
+import {
+  checkCreature,
+  creaturePrice,
+  MENAGERIE,
+} from "../domain/menagerie.ts";
+import {
+  correctionsFor,
+  ruleCost,
+  type Corrections,
+} from "../domain/order-cost.ts";
+import { readRecruitChoice, type RecruitChoice } from "../domain/recruit.ts";
+import type { RoomOrder } from "../domain/room-order.ts";
+import { WAR_ROOM } from "../domain/war-room.ts";
+import { candidateFrom } from "./candidate.ts";
+import type { CategoryItem } from "./categories.ts";
+import { creatureTraits } from "./creatures.ts";
+import { flag, FLAG } from "./flags.ts";
+import { gatherFacts, type CostLookups } from "./order-facts.ts";
+import type { FoundryPort } from "./port.ts";
+import type { ModuleSettings } from "./settings.ts";
+import type { ChatMessageDocument, FacilityItem } from "./types.ts";
+
+/**
+ * The GM's side of an order's price: the crafting limits checked again,
+ * a recruit's creature read from its source, and the rules' gold and
+ * days. Nothing here trusts an amount the asking client sent.
+ */
+
+export interface PriceDeps {
+  readonly port: FoundryPort;
+  readonly settings: () => ModuleSettings;
+  readonly lookups: CostLookups;
+  readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
+}
+
+/** Whether the crafting limits refuse the room's craft (fail closed). */
+export function capsRefuse(
+  facility: FacilityItem,
+  room: RoomOrder,
+  deps: PriceDeps,
+): boolean {
+  if (room.order !== "craft" || !room.craftItem) return false;
+  if (!deps.settings().enforceCaps) return false;
+  const doc = deps.port.fromUuidSync(room.craftItem);
+  const candidate = candidateFrom(doc, deps.categoryOf);
+  if (!candidate) return true;
+  const findings = checkCraftCaps(candidate, {
+    facility: facility.system.type.subtype,
+    ownerLevel: facility.parent?.system.details?.level ?? 0,
+  });
+  return refuses(findings);
+}
+
+export interface RecruitPrice {
+  readonly choice: RecruitChoice | null;
+  readonly gp?: number;
+}
+
+interface SourceActor {
+  readonly type?: unknown;
+  readonly name?: unknown;
+}
+
+/** A Menagerie creature as its source says, priced by its own CR. */
+async function creatureFrom(
+  choice: Extract<RecruitChoice, { kind: "creature" }>,
+  port: FoundryPort,
+): Promise<RecruitPrice | undefined> {
+  const source = (await port.fromUuid(choice.sourceUuid)) as
+    (SourceActor & Parameters<typeof creatureTraits>[0]) | null;
+  const traits = creatureTraits(source);
+  const refusal = checkCreature(traits, []);
+  const gp = creaturePrice(traits.cr);
+  if (source?.type !== "npc" || refusal === "cr" || refusal === "size")
+    return undefined;
+  if (gp === undefined) return undefined;
+  const name = typeof source.name === "string" ? source.name : choice.name;
+  return {
+    choice: {
+      ...choice,
+      name,
+      cr: traits.cr as number,
+      size: traits.size as string,
+    },
+    gp,
+  };
+}
+
+/**
+ * What a recruit order brings in and costs, from the choice the owner
+ * left on the facility, checked here; undefined when it doesn't hold.
+ */
+export async function recruitPrice(
+  facility: FacilityItem,
+  room: RoomOrder,
+  port: FoundryPort,
+): Promise<RecruitPrice | undefined> {
+  if (room.order !== "recruit") return { choice: null };
+  const subtype = facility.system.type.subtype;
+  const choice = readRecruitChoice(flag(facility, FLAG.recruit));
+  if (subtype === MENAGERIE)
+    return choice?.kind === "creature" ? creatureFrom(choice, port) : undefined;
+  if (subtype === WAR_ROOM)
+    return choice && choice.kind !== "creature" ? { choice } : undefined;
+  return { choice: null };
+}
+
+export interface Priced {
+  readonly costGp: number;
+  /** The room's days once the rules apply. */
+  readonly days: number;
+  readonly corrections: Corrections;
+  /** No rule (Fully Stock): the GM decides. */
+  readonly unpriced: boolean;
+}
+
+/** The gold and days the card says; a GM's own numbers stand. */
+export function typedCosts(message: ChatMessageDocument): {
+  readonly gold: number;
+  readonly days: number;
+} {
+  const costs = (
+    message.system as { costs?: { gold?: unknown; days?: unknown } }
+  ).costs;
+  const whole = (v: unknown): number =>
+    Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : 0;
+  return { gold: whole(costs?.gold), days: whole(costs?.days) };
+}
+
+/** The rules' gold and days for the room, and what the room needs fixed. */
+export async function priceByRules(
+  room: RoomOrder,
+  choices: { readonly buyBaseItem: boolean; readonly recruitGp?: number },
+  typedGold: number,
+  deps: PriceDeps,
+): Promise<Priced> {
+  const facts = await gatherFacts(
+    room,
+    choices,
+    deps.lookups,
+    deps.port.turnDays(),
+  );
+  const rule = ruleCost(room, facts);
+  const corrections = correctionsFor(room, rule, facts);
+  const days = Math.max(room.days, rule.days);
+  return rule.kind === "priced"
+    ? { costGp: rule.gold, days, corrections, unpriced: false }
+    : { costGp: typedGold, days, corrections, unpriced: true };
+}

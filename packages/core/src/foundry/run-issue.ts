@@ -13,6 +13,7 @@ import {
   type QueuedOrder,
 } from "../domain/week-plan.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { markReplay } from "./orders.ts";
 import { availableCopper, pursesFor } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { roomHold } from "./room-store.ts";
@@ -120,7 +121,13 @@ async function replay(
   if (activity?.order !== entry.order) return false;
   // dnd5e changes the usage config it's given: a copy keeps the plan intact.
   const usage = structuredClone({ ...entry.config, consume: false });
-  if (!(await activity.use(usage, { configure: false }, {}))) return false;
+  // A planned order's numbers came from the owner: the rules price it.
+  const unmark = markReplay(facility.uuid);
+  try {
+    if (!(await activity.use(usage, { configure: false }, {}))) return false;
+  } finally {
+    unmark();
+  }
   await deps.settled(facility.uuid);
   return true;
 }

@@ -9,6 +9,7 @@ import {
 } from "../../src/foundry/troops.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import {
+  chooseRecruit,
   characterWithFacility,
   FakeActor,
   fakeWorld,
@@ -76,7 +77,7 @@ describe("recruitTroops", () => {
   it("adds a lieutenant to the War Room's slots", async () => {
     // Arrange
     const { world, character, facility } = warRoom();
-    await facility.setFlag(M, "recruit", { kind: "lieutenant" });
+    await chooseRecruit(world, facility, { kind: "lieutenant" });
 
     // Act
     const outcome = await recruitTroops(
@@ -94,7 +95,7 @@ describe("recruitTroops", () => {
   it("keeps a change to the slots made while the lieutenant was being copied", async () => {
     // Arrange: someone joins the War Room during the copy
     const { world, character, facility } = warRoom();
-    await facility.setFlag(M, "recruit", { kind: "lieutenant" });
+    await chooseRecruit(world, facility, { kind: "lieutenant" });
     const port = {
       ...world.port,
       importActor: async (uuid: string, data: object) => {
@@ -117,7 +118,7 @@ describe("recruitTroops", () => {
   it("musters soldiers into one army actor with a headcount", async () => {
     // Arrange
     const { world, character, facility } = warRoom();
-    await facility.setFlag(M, "recruit", {
+    await chooseRecruit(world, facility, {
       kind: "soldiers",
       count: 40,
       mounted: true,
@@ -144,7 +145,7 @@ describe("recruitTroops", () => {
   it("refuses an eleventh lieutenant, a second army, or too many soldiers", async () => {
     // Arrange
     const full = warRoom(10);
-    await full.facility.setFlag(M, "recruit", { kind: "lieutenant" });
+    await chooseRecruit(full.world, full.facility, { kind: "lieutenant" });
     const armed = warRoom();
     const army = new FakeActor({
       name: "Army",
@@ -157,13 +158,13 @@ describe("recruitTroops", () => {
       guards: 10,
       horses: 0,
     });
-    await armed.facility.setFlag(M, "recruit", {
+    await chooseRecruit(armed.world, armed.facility, {
       kind: "soldiers",
       count: 10,
       mounted: false,
     });
     const greedy = warRoom(1);
-    await greedy.facility.setFlag(M, "recruit", {
+    await chooseRecruit(greedy.world, greedy.facility, {
       kind: "soldiers",
       count: 101,
       mounted: false,
@@ -204,7 +205,7 @@ describe("recruitTroops", () => {
       guards: 10,
       horses: 0,
     });
-    await facility.setFlag(M, "recruit", {
+    await chooseRecruit(world, facility, {
       kind: "soldiers",
       count: 5,
       mounted: false,
@@ -222,7 +223,7 @@ describe("recruitTroops", () => {
       asFacility(facility),
       world.port,
     );
-    await facility.setFlag(M, "recruit", {
+    await chooseRecruit(world, facility, {
       kind: "creature",
       sourceUuid: "Compendium.a.b.Actor.c",
       name: "x",

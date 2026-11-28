@@ -43,6 +43,12 @@ function env(world = fakeWorld()) {
     gmOnline: () => true,
     recipients: () => [],
     askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+    costLookups: {
+      craftCost: () => Promise.resolve(undefined),
+      livestockWorth: () => Promise.resolve(0),
+      facilitySizes: () => [],
+      orderDays: () => undefined,
+    },
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {

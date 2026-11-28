@@ -16,6 +16,7 @@ import { createRosterUi } from "./foundry/roster-ui.ts";
 import { registerSettings } from "./foundry/settings.ts";
 import {
   consoleEnv,
+  gmActions,
   rosterDeps,
   runnerDeps,
   startEarly,
@@ -48,7 +49,7 @@ Hooks.once("init", () => {
   extendCompendiumIndex();
   const gm = liveGmChannel(logError);
   const env = liveStartEnv(logError, gm.ask);
-  gm.install({}, () => env.port.isActiveGM());
+  gm.install(gmActions(env), () => env.port.isActiveGM());
   const { rosterUi, openRoster, turnConsole } = createUi(env);
   startEarly(env);
   installModule({

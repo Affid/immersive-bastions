@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEntry } from "../../src/domain/ledger.ts";
+import { RECORD_ACTION } from "../../src/foundry/gm-record.ts";
+import type { GmAnswer } from "../../src/foundry/gm-request.ts";
 import {
   installOrderHooks,
+  markReplay,
   orderSettled,
   type MessageConfig,
   type OrderActivity,
   type OrderDeps,
   type OrderUsage,
 } from "../../src/foundry/orders.ts";
-import { awaitsPayment, setLocked } from "../../src/foundry/room-store.ts";
+import { setLocked } from "../../src/foundry/room-store.ts";
 import {
   DEFAULT_SETTINGS,
   type ModuleSettings,
@@ -19,7 +22,6 @@ import {
   FakeItem,
   fakeWorld,
 } from "../fakes.ts";
-import type { FakeActor } from "../fakes.ts";
 
 const M = "immersive-bastions";
 type Listener = (...args: never[]) => unknown;
@@ -41,7 +43,16 @@ function hookBus() {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function setup(settings: Partial<ModuleSettings> = {}, gp = 0) {
+interface Answering {
+  readonly answer?: GmAnswer;
+  readonly gmOnline?: boolean;
+}
+
+async function setup(
+  settings: Partial<ModuleSettings> = {},
+  gp = 0,
+  answering: Answering = {},
+) {
   const world = fakeWorld();
   const { character, facility } = characterWithFacility(world);
   await character.update({ "system.currency.gp": gp });
@@ -55,6 +66,10 @@ async function setup(settings: Partial<ModuleSettings> = {}, gp = 0) {
     onError: vi.fn(),
     isGM: () => false,
     canManage: () => true,
+    askGm: vi.fn((): Promise<GmAnswer> =>
+      Promise.resolve(answering.answer ?? { ok: true }),
+    ),
+    gmOnline: () => answering.gmOnline ?? true,
   };
   installOrderHooks(hooks, deps);
   const activity: OrderActivity = {
@@ -62,7 +77,17 @@ async function setup(settings: Partial<ModuleSettings> = {}, gp = 0) {
     order: "craft",
     item: facility,
   };
-  return { world, character, facility, bastion, hooks, activity, deps };
+  const cardId = "card1" as string | null;
+  return {
+    world,
+    character,
+    facility,
+    bastion,
+    hooks,
+    activity,
+    deps,
+    cardId,
+  };
 }
 
 /** Runs an order through the three hooks as dnd5e's use() does. */
@@ -82,183 +107,186 @@ async function issue(
     ) === false
   )
     return { allowed: false, message };
-  ctx.hooks.call("dnd5e.postUseActivity", ctx.activity, usage, {});
+  ctx.hooks.call("dnd5e.postUseActivity", ctx.activity, usage, {
+    message: ctx.cardId === null ? null : { id: ctx.cardId },
+  });
   await flush();
   return { allowed: true, message };
 }
 
-const ledgerOf = (bastion: FakeActor) =>
-  Object.values(
-    (bastion.getFlag(M, "ledger") ?? {}) as Record<
-      string,
-      { status: string; amountGp: number }
-    >,
+const recorded = (value: object): GmAnswer => ({
+  ok: true,
+  value: {
+    status: "paid",
+    costGp: 200,
+    days: 10,
+    corrected: false,
+    purseOnly: false,
+    ...value,
+  },
+});
+
+describe("asking the GM to record an order", () => {
+  it("sends the ids and the base item choice, never an amount", async () => {
+    const ctx = await setup({}, 500);
+
+    await issue(ctx, {
+      costs: { gold: 0, days: 1 },
+      craft: { item: null, buyBaseItem: true },
+    });
+
+    expect(ctx.deps.askGm).toHaveBeenCalledWith(RECORD_ACTION, {
+      characterUuid: ctx.character.uuid,
+      facilityId: ctx.facility.id,
+      messageId: "card1",
+      buyBaseItem: true,
+      replay: false,
+    });
+  });
+
+  it("marks a run's replay of a planned order", async () => {
+    const ctx = await setup({}, 500);
+    const unmark = markReplay(ctx.facility.uuid);
+
+    await issue(ctx, { costs: { gold: 5 } });
+    unmark();
+    await issue(ctx, { costs: { gold: 5 } });
+
+    const calls = vi.mocked(ctx.deps.askGm).mock.calls;
+    expect(calls[0]?.[1]).toMatchObject({ replay: true });
+    expect(calls[1]?.[1]).toMatchObject({ replay: false });
+  });
+
+  it("says nothing more when the GM's client paid it as typed", async () => {
+    const ctx = await setup({}, 500, { answer: recorded({}) });
+
+    await issue(ctx, { costs: { gold: 200 } });
+
+    expect(ctx.world.notices).toEqual([]);
+  });
+
+  it("tells the player when the rules changed the numbers", async () => {
+    const ctx = await setup({}, 500, {
+      answer: recorded({ corrected: true }),
+    });
+
+    await issue(ctx, { costs: { gold: 1 } });
+
+    expect(ctx.world.notices).toContainEqual({
+      level: "info",
+      message: expect.stringContaining("orders.corrected") as string,
+    });
+  });
+
+  it.each([
+    [false, "orders.awaitingPayment "],
+    [true, "orders.awaitingPaymentAway"],
+  ])(
+    "tells the player the room waits (purse only: %s)",
+    async (purseOnly, key) => {
+      const ctx = await setup({}, 0, {
+        answer: recorded({ status: "awaiting", purseOnly }),
+      });
+
+      await issue(ctx, { costs: { gold: 200 } });
+
+      expect(ctx.world.notices[0]?.message).toContain(key);
+    },
   );
 
-describe("issuing an order with a cost", () => {
-  it("pays at once when the owner can afford it", async () => {
-    // Arrange
-    const ctx = await setup({}, 50);
+  it("passes on the GM's refusal in the player's words", async () => {
+    const ctx = await setup({}, 500, { answer: { ok: false, code: "caps" } });
 
-    // Act
-    const { allowed, message } = await issue(ctx, { costs: { gold: 20 } });
+    await issue(ctx, { costs: { gold: 200 } });
 
-    // Assert
-    expect(allowed).toBe(true);
-    const stamped = message.data.flags?.[M] as { ledgerId?: unknown };
-    expect(typeof stamped.ledgerId).toBe("string");
-    expect(ctx.character.system.currency).toMatchObject({ gp: 30 });
-    expect(ledgerOf(ctx.bastion)).toEqual([
-      expect.objectContaining({ status: "paid", amountGp: 20 }),
-    ]);
-    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(false);
+    expect(ctx.world.notices[0]).toMatchObject({ level: "warn" });
+    expect(ctx.world.notices[0]?.message).toContain("gm.refused.caps");
   });
 
-  it("waits for payment and freezes the room when the owner can't", async () => {
-    const ctx = await setup({}, 5);
+  it("reads an unknown refusal as a failure", async () => {
+    const ctx = await setup({}, 500, { answer: { ok: false, code: "odd" } });
 
-    await issue(ctx, { costs: { gold: 20 } });
+    await issue(ctx, { costs: { gold: 200 } });
 
-    expect(ctx.character.system.currency).toMatchObject({ gp: 5 });
-    expect(ledgerOf(ctx.bastion)).toEqual([
-      expect.objectContaining({ status: "awaiting" }),
-    ]);
-    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(true);
+    expect(ctx.world.notices[0]?.message).toContain("gm.refused.failed");
   });
 
-  it("records a cost to be paid on completion without taking money", async () => {
-    const ctx = await setup({ paymentTiming: "completion" }, 50);
+  it("asks nothing when dnd5e made no card", async () => {
+    const ctx = await setup({}, 500);
+    ctx.cardId = null;
 
-    await issue(ctx, { costs: { gold: 20 } });
+    await issue(ctx, { costs: { gold: 200 } });
 
-    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
-    expect(ledgerOf(ctx.bastion)).toEqual([
-      expect.objectContaining({ status: "locked" }),
-    ]);
-    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(false);
+    expect(ctx.deps.askGm).not.toHaveBeenCalled();
   });
+});
 
-  it("does nothing for a free order", async () => {
-    const ctx = await setup({}, 0);
+describe("with no GM online", () => {
+  it("refuses an order that always costs something", async () => {
+    const ctx = await setup({}, 500, { gmOnline: false });
 
-    const { message } = await issue(ctx, { costs: { gold: 0 } });
+    const { allowed } = await issue(ctx, { costs: { gold: 0 } });
 
-    expect(message.data.flags).toBeUndefined();
-    expect(ledgerOf(ctx.bastion)).toEqual([]);
-  });
-
-  it("refuses an order with a cost while the bastion isn't set up", async () => {
-    // Arrange: the GM never came online to create the bastion actor
-    const ctx = await setup({}, 50);
-    await ctx.character.unsetFlag(M, "bastionActor");
-
-    // Act
-    const { allowed } = await issue(ctx, { costs: { gold: 20 } });
-
-    // Assert
     expect(allowed).toBe(false);
-    expect(ctx.world.notices).toContainEqual({
-      level: "warn",
-      message: "immersive-bastions.orders.noBastion",
-    });
-    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
+    expect(ctx.world.notices[0]?.message).toBe(
+      "immersive-bastions.orders.needsGm",
+    );
   });
 
-  it("still lets a free order through without a bastion", async () => {
-    const ctx = await setup({}, 50);
-    await ctx.character.unsetFlag(M, "bastionActor");
+  it("refuses another order that costs something", async () => {
+    const ctx = await setup({}, 500, { gmOnline: false });
+    ctx.activity = { ...ctx.activity, order: "trade" };
+
+    const { allowed } = await issue(ctx, { costs: { gold: 30 } });
+
+    expect(allowed).toBe(false);
+  });
+
+  it("lets a free order through, with nothing to record", async () => {
+    const ctx = await setup({}, 500, { gmOnline: false });
+    ctx.activity = { ...ctx.activity, order: "research" };
 
     const { allowed } = await issue(ctx, { costs: { gold: 0 } });
 
     expect(allowed).toBe(true);
-  });
-
-  it("doesn't charge a free order for an earlier order that was cancelled", async () => {
-    // Arrange: a paid order passed the cost check, then another hook cancelled it
-    const ctx = await setup({}, 50);
-    ctx.hooks.call(
-      "dnd5e.preActivityConsumption",
-      ctx.activity,
-      { costs: { gold: 20 } },
-      { data: {} },
-    );
-
-    // Act: a free order now
-    await issue(ctx, { costs: { gold: 0 } });
-
-    // Assert
-    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
-    expect(Object.keys(ctx.bastion.getFlag(M, "ledger") ?? {})).toEqual([]);
+    expect(ctx.deps.askGm).not.toHaveBeenCalled();
   });
 });
 
 describe("orderSettled", () => {
-  it("resolves once an issued order's cost is recorded and paid", async () => {
-    // Arrange: the three hooks, without waiting afterwards
-    const ctx = await setup({}, 50);
-    const usage = { costs: { gold: 20 } };
-    ctx.hooks.call("dnd5e.preUseActivity", ctx.activity);
-    ctx.hooks.call("dnd5e.preActivityConsumption", ctx.activity, usage, {
-      data: {},
+  it("resolves once the GM's client answered", async () => {
+    let answer = (_a: GmAnswer): void => undefined;
+    const ctx = await setup({}, 500);
+    vi.mocked(ctx.deps.askGm).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const message: MessageConfig = { data: {} };
+    ctx.hooks.call("dnd5e.preActivityConsumption", ctx.activity, {}, message);
+    ctx.hooks.call(
+      "dnd5e.postUseActivity",
+      ctx.activity,
+      {},
+      {
+        message: { id: "card1" },
+      },
+    );
+    let settled = false;
+    void orderSettled(ctx.facility.uuid).then(() => {
+      settled = true;
     });
-    ctx.hooks.call("dnd5e.postUseActivity", ctx.activity, usage, {});
 
-    // Act
-    await orderSettled(ctx.facility.uuid);
+    await flush();
+    expect(settled).toBe(false);
+    answer({ ok: true });
+    await flush();
 
-    // Assert
-    expect(ledgerOf(ctx.bastion)).toEqual([
-      expect.objectContaining({ status: "paid", amountGp: 20 }),
-    ]);
+    expect(settled).toBe(true);
   });
 
   it("resolves at once for a room with nothing being settled", async () => {
-    await expect(orderSettled("Actor.x.Item.none")).resolves.toBeUndefined();
-  });
-});
-
-describe("issuing an order while the owner is away", () => {
-  const away = { away: true, canCommunicate: true };
-
-  it("pays from the bastion's purse, not the owner's coins", async () => {
-    // Arrange
-    const ctx = await setup({}, 50);
-    await ctx.bastion.update({
-      "system.currency": { pp: 0, gp: 30, ep: 0, sp: 0, cp: 0 },
-    });
-    await ctx.bastion.setFlag(M, "presence", away);
-
-    // Act
-    await issue(ctx, { costs: { gold: 20 } });
-
-    // Assert
-    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
-    expect(ctx.bastion.system.currency).toMatchObject({ gp: 10 });
-  });
-
-  it("waits, and says why, when only the owner's coins could pay", async () => {
-    // Arrange
-    const ctx = await setup({}, 50);
-    await ctx.bastion.setFlag(M, "presence", away);
-
-    // Act
-    await issue(ctx, { costs: { gold: 20 } });
-
-    // Assert
-    expect(ctx.character.system.currency).toMatchObject({ gp: 50 });
-    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(true);
-    expect(ctx.world.notices.map((n) => n.message)).toContainEqual(
-      expect.stringContaining("orders.awaitingPaymentAway"),
-    );
-  });
-
-  it("uses the owner's coins when the rule is off", async () => {
-    const ctx = await setup({ awayPaysFromPurse: false }, 50);
-    await ctx.bastion.setFlag(M, "presence", away);
-
-    await issue(ctx, { costs: { gold: 20 } });
-
-    expect(ctx.character.system.currency).toMatchObject({ gp: 30 });
+    await expect(orderSettled("Actor.x.Item.y")).resolves.toBeUndefined();
   });
 });
 

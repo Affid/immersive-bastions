@@ -4,6 +4,7 @@ import type { ConsoleUi } from "./console.ts";
 import type { ButtonDocument } from "./console-button.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import type { LiveRun } from "./run-control.ts";
+import { liveCostLookups } from "./live-costs.ts";
 import { livePort } from "./live-port.ts";
 import { escapeHtml } from "./html.ts";
 import type { AskAnswer, AskButton } from "./recruit-issue.ts";
@@ -96,8 +97,9 @@ export function liveStartEnv(
   askGm: StartEnv["askGm"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
+  const port = livePort();
   return {
-    port: livePort(),
+    port,
     hooks: g.Hooks,
     // Read when used: dnd5e creates it in its own init.
     get bastion() {
@@ -121,6 +123,7 @@ export function liveStartEnv(
       g.game.users.filter((u) => ownsOrIsGM(u, actor)).map((u) => u.id),
     pixi: () => g.PIXI as ReturnType<StartEnv["pixi"]>,
     askGm,
+    costLookups: liveCostLookups(port),
     onError,
   };
 }

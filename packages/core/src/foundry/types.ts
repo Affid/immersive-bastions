@@ -30,8 +30,19 @@ export interface FacilitySystem {
     readonly value: readonly string[];
     readonly max: number | null;
   };
-  readonly trade?: { readonly stock?: { readonly stocked?: boolean } };
-  readonly building?: { readonly built?: boolean };
+  readonly trade?: {
+    readonly stock?: { readonly stocked?: boolean };
+    /** A deal waiting for the order to complete. */
+    readonly pending?: {
+      readonly operation?: string | null;
+      readonly value?: number | null;
+      readonly creatures?: readonly string[];
+      readonly stocked?: boolean;
+    };
+  };
+  readonly building?: { readonly built?: boolean; readonly size?: string };
+  /** cramped, roomy or vast. */
+  readonly size?: string;
   readonly hirelings?: {
     readonly value: readonly string[];
     readonly max: number | null;
@@ -82,7 +93,7 @@ export interface ChatMessageDocument extends FlagDocument {
   readonly type: string;
   readonly system: unknown;
   readonly speaker: { readonly actor?: string | null };
-  readonly author?: { readonly isGM?: boolean } | null;
+  readonly author?: { readonly id?: string; readonly isGM?: boolean } | null;
   updateSource(changes: object): unknown;
 }
 

@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import type { LockedBatch } from "../domain/completion.ts";
 import { readOrderRecord, type OrderRecord } from "../domain/order-record.ts";
+import type { RecruitChoice } from "../domain/recruit.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import {
   flag,
@@ -74,6 +75,20 @@ export function orderRecordOf(
   facilityId: string,
 ): OrderRecord | undefined {
   return readOrderRecord(roomValue(bastion, FLAG.orderRecords, facilityId));
+}
+
+/**
+ * What the room's recruit order brings in, as the GM's client recorded it
+ * when the order was issued; the facility's own flag isn't trusted.
+ */
+export function recruitOf(
+  facility: FacilityItem,
+  port: FoundryPort,
+): RecruitChoice | undefined {
+  const record = orderRecordOf(bastionOfRoom(facility, port), facility.id);
+  return record?.order === "recruit"
+    ? (record.recruit ?? undefined)
+    : undefined;
 }
 
 /** What holds a room, read once. */

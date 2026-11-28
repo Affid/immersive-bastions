@@ -343,3 +343,32 @@ export function requireStorage(
   if (!storage) throw new Error("No bastion actor");
   return storage;
 }
+
+/**
+ * A recruit choice as the GM's client records it when the order is
+ * issued (the bastion's order record), and as the owner left it on the
+ * facility.
+ */
+export async function chooseRecruit(
+  world: FakeWorld,
+  facility: FakeItem,
+  choice: object,
+): Promise<void> {
+  const character = facility.parent;
+  if (!character) throw new Error("A facility without a character");
+  const bastion = await ensureStorage(world, character);
+  await bastion.setFlag("immersive-bastions", `orderRecords.${facility.id}`, {
+    entryId: null,
+    order: "recruit",
+    craftItem: null,
+    quantity: 1,
+    buildingSize: null,
+    trade: null,
+    days: 7,
+    costGp: 0,
+    recruit: choice,
+    issuedAt: 0,
+    by: "player1",
+  });
+  await facility.setFlag("immersive-bastions", "recruit", choice);
+}

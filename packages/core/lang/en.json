@@ -65,13 +65,15 @@
       "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"
     },
     "orders": {
-      "noBastion": "This character's bastion isn't set up yet, so the order's cost can't be tracked. A GM needs to be online once; then try again.",
       "awaitingPayment": "{facility} waits for {gold} gp before it starts.",
       "awaitingPaymentAway": "{facility} waits for {gold} gp before it starts. While the owner is away, costs come from the bastion's purse only.",
       "veto": {
         "awaiting-payment": "{facility} waits for its last order to be paid.",
         "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first."
-      }
+      },
+      "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
+      "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
+      "unpriced": "{facility}: dnd5e has no rule for this order's price. The player set it at {gold} gp; it waits on the ledger for you to pay or waive."
     },
     "caps": {
       "owner-level": "Hirelings craft magic items only for an owner of level {required} or higher.",
@@ -475,6 +477,24 @@
     },
     "recruit": {
       "noOrder": "The recruit order of {facility} can't be found; nothing was issued."
+    },
+    "gm": {
+      "refused": {
+        "no-gm": "This needs a GM online.",
+        "no-query": "Your user may not send requests to the GM. The GM can allow it in the permissions.",
+        "timeout": "The GM's client hasn't answered. It may still go through; look again in a moment.",
+        "failed": "The GM's client couldn't do that. The error is in its console.",
+        "malformed": "The GM's client couldn't read that request.",
+        "forbidden": "Only the character's owner or a GM may do that.",
+        "not-active-gm": "Another GM is handling requests. Try again.",
+        "missing": "That character, room or entry is gone.",
+        "no-bastion": "This character's bastion isn't set up yet. A GM needs to be online once; then try again.",
+        "no-card": "The order card is missing, so the order couldn't be recorded.",
+        "recorded": "That order is already recorded.",
+        "not-running": "{facility} doesn't run that order any more.",
+        "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
+        "bad-recruit": "That creature can't join the Menagerie, so {facility}'s order was cleared."
+      }
     }
   }
 }

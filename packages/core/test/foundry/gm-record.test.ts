@@ -1,0 +1,402 @@
+import { describe, expect, it, vi } from "vitest";
+import { readLedger } from "../../src/foundry/flags.ts";
+import type { Prepared } from "../../src/foundry/gm-handlers.ts";
+import {
+  readRecordPayload,
+  recordAction,
+  type RecordDeps,
+  type RecordResult,
+} from "../../src/foundry/gm-record.ts";
+import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
+import type { CostLookups } from "../../src/foundry/order-facts.ts";
+import { awaitsPayment, orderRecordOf } from "../../src/foundry/room-store.ts";
+import {
+  DEFAULT_SETTINGS,
+  type ModuleSettings,
+} from "../../src/foundry/settings.ts";
+import type { ChatMessageDocument } from "../../src/foundry/types.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  FakeActor,
+  FakeItem,
+  fakeWorld,
+} from "../fakes.ts";
+
+const M = "immersive-bastions";
+const SWORD = "Compendium.dnd5e.items.Item.sword";
+const PLAYER = { id: "player1", isGM: false };
+const GM = { id: "gm1", isGM: true };
+
+interface Options {
+  readonly settings?: Partial<ModuleSettings>;
+  readonly gp?: number;
+  readonly system?: object;
+  readonly card?: object;
+  readonly subtype?: string;
+}
+
+async function setup(options: Options = {}) {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(
+    world,
+    options.subtype ?? "smithy",
+    {
+      progress: { value: 0, max: 1, order: "craft", paid: false },
+      craft: { item: SWORD, quantity: 1 },
+      size: "roomy",
+      ...options.system,
+    },
+  );
+  world.documents.set(character.uuid, character);
+  world.documents.set(SWORD, {
+    type: "weapon",
+    system: {
+      rarity: "uncommon",
+      properties: ["mgc"],
+      type: { value: "simpleM" },
+    },
+  });
+  await character.update({ "system.currency.gp": options.gp ?? 0 });
+  const bastion = await ensureStorage(world, character);
+  const card = Object.assign(
+    new FakeItem({
+      name: "card",
+      type: "bastionOrder",
+      system: { order: "craft", costs: { gold: 0, days: 1 }, ...options.card },
+    }),
+    { speaker: { actor: character.id }, author: { id: "player1" } },
+  );
+  const craftCost = vi.fn(() => Promise.resolve({ gold: 200, days: 10 }));
+  const lookups: CostLookups = {
+    craftCost,
+    livestockWorth: () => Promise.resolve(40),
+    facilitySizes: () => [
+      { key: "cramped", days: 20, gold: 500 },
+      { key: "roomy", days: 45, gold: 1000 },
+      { key: "vast", days: 125, gold: 3000 },
+    ],
+    orderDays: () => undefined,
+  };
+  const deps: RecordDeps = {
+    port: world.port,
+    settings: () => ({ ...DEFAULT_SETTINGS, ...options.settings }),
+    messages: () => [card as unknown as ChatMessageDocument],
+    isGM: () => true,
+    canManage: () => true,
+    onError: vi.fn(),
+    lookups,
+    categoryOf: () => "armaments",
+    userOwns: (userId, actor) => actor.ownership[userId] === 3,
+    message: (id) =>
+      id === card.id ? (card as unknown as ChatMessageDocument) : undefined,
+  };
+  const payload = {
+    characterUuid: character.uuid,
+    facilityId: facility.id,
+    messageId: card.id,
+    buyBaseItem: false,
+    replay: false,
+  };
+  return {
+    world,
+    character,
+    facility,
+    bastion,
+    card,
+    deps,
+    payload,
+    craftCost,
+  };
+}
+
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
+async function record(
+  ctx: Ctx,
+  caller = PLAYER,
+  payload: unknown = ctx.payload,
+): Promise<GmAnswer> {
+  const prepared = recordAction(ctx.deps)(payload, caller);
+  return "run" in prepared ? prepared.run() : prepared;
+}
+
+const valueOf = (answer: GmAnswer): RecordResult => {
+  if (!answer.ok) throw new Error(`refused: ${answer.code}`);
+  return answer.value as RecordResult;
+};
+
+describe("readRecordPayload", () => {
+  it("reads a request and drops anything else", () => {
+    const raw = {
+      characterUuid: "Actor.abc",
+      facilityId: "f1",
+      messageId: "m1",
+      buyBaseItem: true,
+      extra: 1,
+    };
+    expect(readRecordPayload(raw)).toEqual({
+      characterUuid: "Actor.abc",
+      facilityId: "f1",
+      messageId: "m1",
+      buyBaseItem: true,
+      replay: false,
+    });
+  });
+
+  it.each([
+    null,
+    { characterUuid: "Scene.x", facilityId: "f", messageId: "m" },
+    { characterUuid: "Actor.a", facilityId: "f.1", messageId: "m" },
+    { characterUuid: "Actor.a", facilityId: "f" },
+  ])("refuses %j", (raw) => {
+    expect(readRecordPayload(raw)).toBeUndefined();
+  });
+});
+
+describe("recording a player's order", () => {
+  it("charges the rules' cost and days, whatever was typed", async () => {
+    const ctx = await setup({ gp: 500 });
+    const result = valueOf(await record(ctx));
+    expect(result).toEqual({
+      status: "paid",
+      costGp: 200,
+      days: 10,
+      corrected: true,
+      purseOnly: false,
+    });
+    expect(ctx.facility.system.progress).toMatchObject({ max: 10 });
+    expect(ctx.card.system.costs).toMatchObject({ gold: 200, days: 10 });
+    expect(ctx.card.getFlag(M, "recorded")).toBe(true);
+    expect(ctx.character.system.currency).toMatchObject({ gp: 300 });
+    const [entry] = Object.values(readLedger(ctx.bastion));
+    expect(entry).toMatchObject({ amountGp: 200, status: "paid" });
+    expect(ctx.card.getFlag(M, "ledgerId")).toBe(entry?.id);
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      order: "craft",
+      craftItem: SWORD,
+      days: 10,
+      costGp: 200,
+      entryId: entry?.id,
+      by: "player1",
+    });
+  });
+
+  it("asks dnd5e for the cost with the base item as chosen", async () => {
+    const ctx = await setup({ gp: 500 });
+    await record(ctx, PLAYER, { ...ctx.payload, buyBaseItem: true });
+    expect(ctx.craftCost).toHaveBeenCalledWith(SWORD, true);
+  });
+
+  it("leaves the room waiting when nobody can pay", async () => {
+    const ctx = await setup();
+    expect(valueOf(await record(ctx)).status).toBe("awaiting");
+    expect(awaitsPayment(ctx.bastion, ctx.facility.id)).toBe(true);
+  });
+
+  it("defers the cost when it's paid on completion", async () => {
+    const ctx = await setup({ settings: { paymentTiming: "completion" } });
+    expect(valueOf(await record(ctx)).status).toBe("deferred");
+    const [entry] = Object.values(readLedger(ctx.bastion));
+    expect(entry?.status).toBe("locked");
+  });
+
+  it("records a free order without a ledger entry", async () => {
+    const ctx = await setup({
+      system: {
+        progress: { value: 0, max: 7, order: "research", paid: false },
+      },
+      card: { order: "research", costs: { gold: 90, days: 7 } },
+    });
+    const result = valueOf(await record(ctx));
+    expect(result).toMatchObject({
+      status: "free",
+      costGp: 0,
+      corrected: true,
+    });
+    expect(readLedger(ctx.bastion)).toEqual({});
+    expect(ctx.card.system.costs).toMatchObject({ gold: 0 });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.entryId).toBeNull();
+  });
+
+  it("charges an instant enlarge without keeping a record", async () => {
+    const ctx = await setup({
+      gp: 5000,
+      system: {
+        progress: { value: 0, max: null, order: "", paid: false },
+        size: "vast",
+      },
+      card: { order: "enlarge", costs: { gold: 0, days: 0 } },
+    });
+    const result = valueOf(await record(ctx));
+    expect(result).toMatchObject({ status: "paid", costGp: 2000 });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+
+  it("lowers a livestock sale to the creatures' worth", async () => {
+    const ctx = await setup({
+      system: {
+        progress: { value: 0, max: 7, order: "trade", paid: false },
+        trade: {
+          pending: {
+            operation: "sell",
+            value: 9000,
+            creatures: ["Actor.cow"],
+            stocked: false,
+          },
+        },
+      },
+      card: { order: "trade", costs: { gold: 0, days: 7 } },
+    });
+    await record(ctx);
+    expect(ctx.facility.system.trade).toMatchObject({
+      pending: { value: 40 },
+    });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.trade?.value).toBe(40);
+  });
+
+  it("leaves Fully Stock to the GM, at the typed price", async () => {
+    const ctx = await setup({
+      gp: 1000,
+      system: {
+        progress: { value: 0, max: 7, order: "trade", paid: false },
+        trade: { pending: { operation: "buy", value: null, stocked: true } },
+      },
+      card: { order: "trade", costs: { gold: 150, days: 7 } },
+    });
+    const result = valueOf(await record(ctx));
+    expect(result).toMatchObject({ status: "awaiting", costGp: 150 });
+    expect(ctx.world.notices).toContainEqual(
+      expect.objectContaining({
+        level: "warn",
+        message: expect.stringContaining("orders.unpriced") as string,
+      }),
+    );
+  });
+});
+
+describe("a GM's own orders", () => {
+  it("keep the numbers the GM typed", async () => {
+    const ctx = await setup({ gp: 500, card: { costs: { gold: 5, days: 1 } } });
+    const result = valueOf(await record(ctx, GM));
+    expect(result).toMatchObject({ costGp: 5, days: 1, corrected: false });
+    expect(ctx.facility.system.progress).toMatchObject({ max: 1 });
+  });
+
+  it("are priced by the rules when a run replays a plan", async () => {
+    const ctx = await setup({ gp: 500, card: { costs: { gold: 5, days: 1 } } });
+    const answer = await record(ctx, GM, { ...ctx.payload, replay: true });
+    expect(valueOf(answer).costGp).toBe(200);
+  });
+});
+
+describe("refusing a record", () => {
+  it("refuses a malformed request", async () => {
+    const ctx = await setup();
+    expect(await record(ctx, PLAYER, { x: 1 })).toEqual(refused("malformed"));
+  });
+
+  it("refuses a player who doesn't own the character", async () => {
+    const ctx = await setup();
+    const other = { id: "player2", isGM: false };
+    expect(await record(ctx, other)).toEqual(refused("forbidden"));
+  });
+
+  it("refuses another player's card", async () => {
+    const ctx = await setup();
+    Object.assign(ctx.card, { author: { id: "player2" } });
+    expect(await record(ctx)).toEqual(refused("forbidden"));
+  });
+
+  it("refuses a card that isn't an order card of this character", async () => {
+    const ctx = await setup();
+    Object.assign(ctx.card, { speaker: { actor: "someone" } });
+    expect(await record(ctx)).toEqual(refused("no-card"));
+    const missing = { ...ctx.payload, messageId: "gone" };
+    expect(await record(ctx, PLAYER, missing)).toEqual(refused("no-card"));
+  });
+
+  it("records one card once, even when asked twice at once", async () => {
+    const ctx = await setup({ gp: 500 });
+    const first = recordAction(ctx.deps)(ctx.payload, PLAYER) as Prepared;
+    const second = recordAction(ctx.deps)(ctx.payload, PLAYER) as Prepared;
+    await first.run();
+    expect(await second.run()).toEqual(refused("recorded"));
+    expect(Object.keys(readLedger(ctx.bastion))).toHaveLength(1);
+  });
+
+  it("refuses an order the room doesn't run", async () => {
+    const ctx = await setup({ card: { order: "harvest" } });
+    expect(await record(ctx)).toEqual(refused("not-running"));
+  });
+
+  it("refuses without a bastion, a facility or a character", async () => {
+    const ctx = await setup();
+    await ctx.character.setFlag(M, "bastionActor", "gone");
+    expect(await record(ctx)).toEqual(refused("no-bastion"));
+    const noRoom = { ...ctx.payload, facilityId: "gone" };
+    expect(await record(ctx, PLAYER, noRoom)).toEqual(refused("missing"));
+    const npc = new FakeActor({ name: "x", type: "npc" });
+    ctx.world.documents.set(npc.uuid, npc);
+    const notHero = { ...ctx.payload, characterUuid: npc.uuid };
+    expect(await record(ctx, PLAYER, notHero)).toEqual(refused("missing"));
+  });
+
+  it("clears a craft the limits refuse", async () => {
+    const ctx = await setup();
+    ctx.world.documents.set(SWORD, {
+      type: "weapon",
+      system: { rarity: "legendary", properties: ["mgc"] },
+    });
+    expect(await record(ctx)).toEqual(refused("caps"));
+    expect(ctx.facility.system.progress).toMatchObject({
+      order: "",
+      max: null,
+    });
+  });
+});
+
+describe("recording a Menagerie recruit", () => {
+  const WOLF = "Compendium.dnd5e.monsters.Actor.wolf";
+
+  async function menagerie(cr: number) {
+    const ctx = await setup({
+      gp: 5000,
+      subtype: "menagerie",
+      system: { progress: { value: 0, max: 7, order: "recruit", paid: false } },
+      card: { order: "recruit", costs: { gold: 1, days: 7 } },
+    });
+    ctx.world.documents.set(WOLF, {
+      type: "npc",
+      name: "Wolf",
+      system: { traits: { size: "med" }, details: { cr } },
+    });
+    await ctx.facility.setFlag(M, "recruit", {
+      kind: "creature",
+      sourceUuid: WOLF,
+      name: "Cheap Wolf",
+      size: "tiny",
+      cr: 0,
+    });
+    return ctx;
+  }
+
+  it("prices the creature by its source's challenge rating", async () => {
+    const ctx = await menagerie(2);
+    const result = valueOf(await record(ctx));
+    expect(result.costGp).toBeGreaterThan(1);
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.recruit).toEqual({
+      kind: "creature",
+      sourceUuid: WOLF,
+      name: "Wolf",
+      size: "med",
+      cr: 2,
+    });
+  });
+
+  it("clears the order when the source is beyond the rules", async () => {
+    const ctx = await menagerie(9);
+    expect(await record(ctx)).toEqual(refused("bad-recruit"));
+    expect(ctx.facility.system.progress).toMatchObject({ order: "" });
+  });
+});
