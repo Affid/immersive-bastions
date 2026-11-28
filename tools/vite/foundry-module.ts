@@ -86,9 +86,11 @@ export function foundryModuleConfig(packageDir: string): UserConfig {
       // Doc comments stay in the source maps' sources; licences and
       // bundler annotations stay in the code.
       rolldownOptions: {
-        // The entry exports nothing of its own, so it may export what its
-        // on-demand chunks share with it; otherwise Rolldown moves that
-        // code into a third file, loaded at startup all the same.
+        // The entry exports nothing of its own, so it may export what it
+        // shares with an on-demand chunk; otherwise Rolldown moves that
+        // code into an extra file, loaded at startup all the same. Code
+        // the entry shares with several chunks still gets such a file,
+        // which the size check counts with the entry.
         preserveEntrySignatures: "allow-extension",
         output: {
           comments: { legal: true, annotation: true, jsdoc: false },

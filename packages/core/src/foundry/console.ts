@@ -127,6 +127,7 @@ function runOpener(env: ConsoleEnv): WindowOpener<(jump?: Jump) => void> {
       const { run } = env;
       if (!env.isGM() || !base || !run) return;
       use((make) => {
+        if (!env.isGM()) return;
         made ??= make(base, run);
         made.open(jump);
       });
@@ -149,6 +150,7 @@ function consoleOpener(
       if (!env.isGM() || !base) return false;
       // Asked for now; the window opens once its chunk is there.
       use((make) => {
+        if (!env.isGM()) return;
         made ??= make(base, deps);
         made.open();
       });

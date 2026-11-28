@@ -376,6 +376,20 @@ describe("checkChunkSizes", () => {
     await expect(checkChunkSizes(mod())).rejects.toThrow(/EISDIR/);
   });
 
+  it("stops on a built file that imports a file outside dist", async () => {
+    // Arrange: the outside file exists, so only its place is wrong.
+    await chunks(1000, {
+      "immersive-bastions.js": 'import("./lazy-AbCd1234.js");\n',
+      "lazy-AbCd1234.js": 'import "../outside.js";\n',
+    });
+    await writeFile(join(dir, "outside.js"), "export {};\n");
+
+    // Act and assert
+    await expect(checkChunkSizes(mod())).rejects.toThrow(
+      /outside\.js is outside dist/,
+    );
+  });
+
   it("has no chunks to check before the build", async () => {
     await chunks(1000, {});
 

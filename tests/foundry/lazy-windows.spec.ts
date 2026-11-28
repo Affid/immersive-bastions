@@ -39,24 +39,34 @@ const CLEAN = `
   for (const a of game.actors.filter((a) => a.name.startsWith("E2E Lazy"))) await a.delete();
 `;
 
-/** The windows' chunks a page fetches from now on, by name, in order. */
-function recordChunks(page: Page): string[] {
-  const names: string[] = [];
-  page.on("request", (request) => {
-    const name = CHUNK.exec(new URL(request.url()).pathname)?.[1];
-    if (name) names.push(name);
-  });
-  return names;
+interface Fetched {
+  /** The windows' chunks, by name, in order. */
+  readonly chunks: string[];
+  /** Each address the module's entry was fetched from. */
+  readonly entries: string[];
 }
 
-/** Loads the page again, recording the chunks it fetches from the start. */
-async function reloadRecording(page: Page): Promise<string[]> {
-  const names = recordChunks(page);
+/** What a page fetches of the module from now on. */
+function recordFetches(page: Page): Fetched {
+  const fetched: Fetched = { chunks: [], entries: [] };
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    const name = CHUNK.exec(pathname)?.[1];
+    if (name) fetched.chunks.push(name);
+    if (pathname.endsWith(`/modules/${M}/${M}.js`))
+      fetched.entries.push(request.url());
+  });
+  return fetched;
+}
+
+/** Loads the page again, recording what it fetches from the start. */
+async function reloadRecording(page: Page): Promise<Fetched> {
+  const fetched = recordFetches(page);
   await page.reload();
   await page.waitForFunction(
     () => (globalThis as { game?: { ready?: boolean } }).game?.ready === true,
   );
-  return names;
+  return fetched;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -82,7 +92,7 @@ test.afterAll(async () => {
 
 test("a player's page loads no chunk until the Bastion window opens, and never a GM window", async () => {
   // Arrange
-  const chunks = await reloadRecording(player.page);
+  const { chunks, entries } = await reloadRecording(player.page);
   const startup = [...chunks];
 
   // Act
@@ -100,12 +110,15 @@ test("a player's page loads no chunk until the Bastion window opens, and never a
     player.page.locator(`#${M}-bastion-${ctx.heroId}`),
   ).toBeVisible();
   expect(chunks).toEqual(["bastion-window-chunk"]);
+  // The chunk imports the entry from the address the page loaded it from,
+  // so the entry runs once and the chunk shares its state.
+  expect(new Set(entries).size).toBe(1);
   expect(player.errors).toEqual([]);
 });
 
 test("a chunk that fails to load is reported, the next open works, and a chunk is fetched once", async () => {
   // Arrange: the console's chunk can't be fetched, once.
-  const chunks = await reloadRecording(gm.page);
+  const { chunks } = await reloadRecording(gm.page);
   await gm.page.route(CONSOLE_CHUNK, (route) => route.abort());
   const before = gm.errors.length;
 

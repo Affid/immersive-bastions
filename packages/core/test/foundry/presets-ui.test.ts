@@ -185,6 +185,21 @@ describe("createPresetsUi", () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
+  it("opens nothing for a user who stopped being a GM while the chunk loaded", async () => {
+    // Arrange
+    const options = { gm: true };
+    const { ui, region } = setup(options);
+
+    // Act
+    const opened = ui.open(region.uuid);
+    options.gm = false;
+    await settle();
+
+    // Assert
+    expect(opened).toBe(true);
+    expect(FakeApplication.instances).toHaveLength(0);
+  });
+
   it("opens nothing for a room deleted while the chunk loaded", async () => {
     // Arrange
     const { ui, world, region } = setup();

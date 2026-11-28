@@ -72,7 +72,7 @@ export function createPresetsUi(env: PresetsUiEnv): PresetsUi {
       // Asked for now; the window opens once its chunk is there.
       use((make) => {
         const room = roomOf(env.deps, uuid);
-        if (!room) return;
+        if (!env.isGM() || !room) return;
         windows ??= make(base, env.deps);
         windows.open(room.region, room.scene);
       });

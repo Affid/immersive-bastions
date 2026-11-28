@@ -128,6 +128,22 @@ describe("the Turn Console", () => {
     expect(load.console).not.toHaveBeenCalled();
   });
 
+  it("opens no console for a user who stopped being a GM while it loaded", async () => {
+    // Arrange
+    const roles = { gm: true, enabled: true };
+    const { env } = setup(roles);
+    const turnConsole = createConsole(env);
+
+    // Act
+    const opened = turnConsole.open();
+    roles.gm = false;
+    await settle();
+
+    // Assert
+    expect(opened).toBe(true);
+    expect(FakeApplication.count).toBe(0);
+  });
+
   it("loads the console's chunk once for opens made while it loads", async () => {
     // Arrange
     const { env, load } = setup();
@@ -276,7 +292,8 @@ describe("the run window", () => {
     } = {},
     loaders: Loaders = {},
   ) {
-    const ctx = setup({ gm: true, enabled: options.enabled ?? true }, loaders);
+    const roles = { gm: true, enabled: options.enabled ?? true };
+    const ctx = setup(roles, loaders);
     const world = fakeWorld();
     world.gm = options.activeGM ?? true;
     const { character } = characterWithFacility(world);
@@ -311,7 +328,7 @@ describe("the run window", () => {
     };
     const turnConsole = createConsole(env);
     turnConsole.install();
-    return { ...ctx, turnConsole, renders, runError };
+    return { ...ctx, roles, turnConsole, renders, runError };
   }
 
   /** A console loader that keeps what each console window was made with. */
@@ -351,6 +368,19 @@ describe("the run window", () => {
     expect(runRenders).toHaveLength(1);
     expect(runRenders[0]).toContain(`value="4"`);
     expect(runRenders[0]).not.toContain("run.jump.passed");
+  });
+
+  it("opens no run window for a user who stopped being a GM while it loaded", async () => {
+    // Arrange
+    const { call, renders, roles } = await runSetup();
+
+    // Act
+    jump(call);
+    roles.gm = false;
+    await settle();
+
+    // Assert
+    expect(renders).toHaveLength(0);
   });
 
   it("offers to play the missed weeks after a clock jump, already filled in", async () => {

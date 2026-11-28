@@ -46,6 +46,25 @@ describe("lazyUse", () => {
     expect(seen).toHaveBeenCalledExactlyOnceWith("windows");
   });
 
+  it("reports a failed load once, however many uses waited for it", async () => {
+    // Arrange
+    const failed = vi.fn();
+    const use = lazyUse(
+      () => Promise.reject(new Error("offline")),
+      failed,
+      vi.fn(),
+    );
+
+    // Act
+    use(vi.fn());
+    use(vi.fn());
+    use(vi.fn());
+    await settle();
+
+    // Assert
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
   it("passes an error thrown while using the value to onError, not as a failed load", async () => {
     // Arrange
     const error = new Error("render failed");

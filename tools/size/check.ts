@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, join, relative } from "node:path";
+import { basename, isAbsolute, join, relative } from "node:path";
 import { readWorkers } from "../assets/workers.ts";
 import type { ModulePackage } from "../workspace.ts";
 import { type FileImports, readImports } from "./imports.ts";
@@ -57,10 +57,26 @@ const VITE_HASH = /(?<=.)-[\w-]{8}$/;
 const isMissing = (error: unknown): boolean =>
   error instanceof Error && "code" in error && error.code === "ENOENT";
 
-/** Reads and parses each file once per check. */
-function cachedReader(): Reader {
+/** Whether `path` lies inside the folder `root`. */
+const isInside = (root: string, path: string): boolean => {
+  const rel = relative(root, path);
+  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+};
+
+/**
+ * Reads and parses each file of the module's `dist` once per check; a
+ * built file that imports one from elsewhere stops the check.
+ */
+function cachedReader(mod: ModulePackage): Reader {
+  const dist = join(mod.dir, "dist");
   const cache = new Map<string, Promise<Loaded | undefined>>();
   return (path) => {
+    if (!isInside(dist, path))
+      return Promise.reject(
+        new Error(
+          `${relative(mod.dir, path)} is outside dist: a built file imports it`,
+        ),
+      );
     const cached = cache.get(path);
     if (cached !== undefined) return cached;
     const loaded = readFile(path, "utf8").then(
@@ -229,7 +245,7 @@ export async function checkEntrySize(mod: ModulePackage): Promise<SizeResult> {
   const key = "entryBudgetBytes";
   const budget = await readBudget(mod.dir, key);
   const entry = entryFile(mod);
-  const bytes = await loadedBytes(cachedReader(), join(mod.dir, entry));
+  const bytes = await loadedBytes(cachedReader(mod), join(mod.dir, entry));
   const problem = sizeProblem("entry", key, budget, bytes, entry);
   return { id: mod.id, bytes, budget, problem };
 }
@@ -267,7 +283,7 @@ async function chunkResult(
 export async function checkChunkSizes(
   mod: ModulePackage,
 ): Promise<readonly SizeResult[]> {
-  const read = cachedReader();
+  const read = cachedReader(mod);
   const entryFiles = await staticClosure(read, join(mod.dir, entryFile(mod)));
   if (entryFiles === undefined) return [];
   const { chunks, nonLiteral } = await findChunks(read, entryFiles);
@@ -295,7 +311,7 @@ export async function checkWorkerSizes(
   if (workers.length === 0) return [];
   const key = "workerBudgetBytes";
   const budget = await readBudget(mod.dir, key);
-  const read = cachedReader();
+  const read = cachedReader(mod);
   return Promise.all(
     workers.map(async (worker) => {
       const file = `dist/${worker.path}`;

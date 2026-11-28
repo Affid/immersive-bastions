@@ -11,8 +11,9 @@ import type { FoundryPort } from "./port.ts";
 export type LazyUse<T> = (fn: (value: T) => void) => void;
 
 /**
- * `load` runs on the first use. A failed load goes to `failed`; an error
- * thrown by `fn` goes to `onError`, since the load itself worked.
+ * `load` runs on the first use. A failed load goes to `failed`, once
+ * however many uses waited for it; an error thrown by `fn` goes to
+ * `onError`, since the load itself worked.
  */
 export function lazyUse<T>(
   load: () => Promise<T>,
@@ -23,16 +24,21 @@ export function lazyUse<T>(
   const get = (): Promise<T> =>
     (loading ??= load().catch((error: unknown) => {
       loading = undefined;
+      failed(error);
       throw error;
     }));
   return (fn) => {
-    get().then((value) => {
-      try {
-        fn(value);
-      } catch (error) {
-        onError(error);
-      }
-    }, failed);
+    get().then(
+      (value) => {
+        try {
+          fn(value);
+        } catch (error) {
+          onError(error);
+        }
+      },
+      // Reported once, above, for every use that waited.
+      () => undefined,
+    );
   };
 }
 
