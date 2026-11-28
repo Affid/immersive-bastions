@@ -16,6 +16,7 @@
     "verified": "14.370"
   },
   "esmodules": ["immersive-bastions.js"],
+  "styles": ["immersive-bastions.css"],
   "languages": [
     {
       "lang": "en",

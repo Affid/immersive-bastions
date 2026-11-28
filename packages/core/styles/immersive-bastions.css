@@ -1,0 +1,49 @@
+/*
+ * Immersive Bastions: styles for the module's windows (the room presets
+ * window and the Bastion window). Scoped to the module's classes, and
+ * built only on Foundry's and dnd5e's theme variables, so light and dark
+ * both follow the user's colour scheme. States are words with a symbol,
+ * never colour alone.
+ */
+
+.immersive-bastions-window .window-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+}
+
+.immersive-bastions-window .ib-section {
+  border: 1px solid var(--color-border, #999);
+  border-radius: 4px;
+  padding: 0.5rem;
+}
+
+.immersive-bastions-window .ib-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.immersive-bastions-window .ib-grow {
+  flex: 1;
+}
+
+.immersive-bastions-window .ib-muted {
+  color: var(--color-text-subtle, #777);
+}
+
+.immersive-bastions-window .ib-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.immersive-bastions-window button:focus-visible,
+.immersive-bastions-window [tabindex]:focus-visible {
+  outline: 2px solid var(--color-border-highlight, #ff6400);
+  outline-offset: 1px;
+}
