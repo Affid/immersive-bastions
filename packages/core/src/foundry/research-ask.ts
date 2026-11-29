@@ -71,18 +71,28 @@ export function installResearchAsk(
   hooks: HookBus,
   deps: ResearchAskDeps,
 ): void {
-  hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
-    const facility = facilityOf(activity);
-    if (!facility || !activity.order) return undefined;
-    if (!asksNote(facility.system.type.subtype, activity.order))
-      return undefined;
-    // A run replays a queued order with its note already saved.
-    if (takePass(facility) || isReplaying(facility.uuid)) return undefined;
-    if (asking.has(facility.uuid)) return false;
-    asking.add(facility.uuid);
-    askAndIssue(activity, facility, deps)
-      .catch(deps.onError)
-      .finally(() => asking.delete(facility.uuid));
-    return false;
-  });
+  hooks.on(
+    "dnd5e.preUseActivity",
+    (
+      activity: RecruitActivity,
+      _usage: unknown,
+      dialog?: { readonly configure?: boolean },
+    ) => {
+      const facility = facilityOf(activity);
+      if (!facility || !activity.order) return undefined;
+      if (!asksNote(facility.system.type.subtype, activity.order))
+        return undefined;
+      // A use without dnd5e's dialog (a macro, another module) isn't asked:
+      // its research waits for the GM with no topic.
+      if (dialog?.configure === false) return undefined;
+      // A run replays a queued order with its note already saved.
+      if (takePass(facility) || isReplaying(facility.uuid)) return undefined;
+      if (asking.has(facility.uuid)) return false;
+      asking.add(facility.uuid);
+      askAndIssue(activity, facility, deps)
+        .catch(deps.onError)
+        .finally(() => asking.delete(facility.uuid));
+      return false;
+    },
+  );
 }

@@ -59,9 +59,19 @@ function setup(
     },
     deps,
   );
-  const fire = () =>
-    listeners.map((fn) => fn(activity)).find((r) => r === false);
-  return { world, facility, use, askNote, deps, fire, passedThrough };
+  const fireWith = (dialog?: object) =>
+    listeners.map((fn) => fn(activity, {}, dialog)).find((r) => r === false);
+  const fire = () => fireWith();
+  return {
+    world,
+    facility,
+    use,
+    askNote,
+    deps,
+    fire,
+    fireWith,
+    passedThrough,
+  };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -155,6 +165,18 @@ describe("asking before research at a lore room", () => {
     // Assert
     expect(ctx.use).toHaveBeenCalled();
     expect(noteOf(ctx.facility)).toBeUndefined();
+  });
+
+  it("lets a use without dnd5e's dialog through unasked", () => {
+    // Arrange
+    const ctx = setup();
+
+    // Act
+    const results = ctx.fireWith({ configure: false });
+
+    // Assert
+    expect(results).toBeUndefined();
+    expect(ctx.askNote).not.toHaveBeenCalled();
   });
 
   it("leaves other rooms and orders to dnd5e", () => {

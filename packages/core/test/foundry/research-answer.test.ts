@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ResearchRequest } from "../../src/domain/research-requests.ts";
-import { answerResearch } from "../../src/foundry/research-answer.ts";
+import {
+  answerResearch,
+  TRINKET_FILTERS,
+} from "../../src/foundry/research-answer.ts";
 import {
   characterWithFacility,
   ensureStorage,
@@ -165,5 +168,22 @@ describe("refusing an answer", () => {
     expect(unknown).toEqual({ ok: false, code: "missing" });
     expect(wrong).toEqual({ ok: false, code: "malformed" });
     expect(Object.keys(waiting(ctx))).toEqual(["r1"]);
+  });
+});
+
+describe("TRINKET_FILTERS", () => {
+  it("locks dnd5e's browser to Common physical items", () => {
+    expect(TRINKET_FILTERS.filters.locked).toEqual({
+      documentClass: "Item",
+      types: new Set([
+        "weapon",
+        "equipment",
+        "consumable",
+        "tool",
+        "loot",
+        "container",
+      ]),
+      additional: { rarity: { common: 1, _blank: -1 } },
+    });
   });
 });

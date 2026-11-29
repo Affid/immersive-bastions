@@ -161,11 +161,22 @@ export async function answerResearch(
   return act({ owned, request, deps }, answer);
 }
 
-/** dnd5e's Compendium Browser for the trinket: Common items, not mundane. */
+/**
+ * dnd5e's Compendium Browser for the trinket: Common physical items, not
+ * mundane ones. Without the item types locked, the browser lists none.
+ */
 export const TRINKET_FILTERS = Object.freeze({
   filters: {
     locked: {
       documentClass: "Item",
+      types: new Set([
+        "weapon",
+        "equipment",
+        "consumable",
+        "tool",
+        "loot",
+        "container",
+      ]),
       additional: { rarity: { common: 1, _blank: -1 } },
     },
   },

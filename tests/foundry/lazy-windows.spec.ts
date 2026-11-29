@@ -9,13 +9,13 @@ import { joinWorld, type Visitor } from "./world.ts";
 const M = "immersive-bastions";
 const CONSOLE = `#${M}-console`;
 /**
- * A window's chunk, the event choices' dialogs, or the GM's services
- * (which a GM's page loads at startup, with those dialogs), or the slot
- * table's rules they share with the slot table window: `<name>-<hash>.js`
- * next to the module's entry.
+ * A window's chunk, the event choices' or outcomes' dialogs, or the GM's
+ * services (which a GM's page loads at startup, with the event dialogs),
+ * or a file chunks share (the slot table's rules, the research list):
+ * `<name>-<hash>.js` next to the module's entry.
  */
 const CHUNK =
-  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|gm-services|slot-table-setting|event-ask)-[\w-]{8}\.js$/;
+  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|gm-services|slot-table-setting|event-ask|outcome-ask|research-list)-[\w-]{8}\.js$/;
 const CONSOLE_CHUNK = `**/modules/${M}/console-window-*.js`;
 
 interface Ctx {
@@ -114,7 +114,8 @@ test("a player's page loads no chunk until the Bastion window opens, and never a
   await expect(
     player.page.locator(`#${M}-bastion-${ctx.heroId}`),
   ).toBeVisible();
-  expect(chunks).toEqual(["bastion-window-chunk"]);
+  // The window's chunk, then the research list it shares with GM code.
+  expect(chunks).toEqual(["bastion-window-chunk", "research-list"]);
   // The chunk imports the entry from the address the page loaded it from,
   // so the entry runs once and the chunk shares its state.
   expect(new Set(entries).size).toBe(1);
