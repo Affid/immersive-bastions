@@ -38,7 +38,8 @@ export type CapsFinding =
   | { readonly code: "owner-crafts" }
   | { readonly code: "scroll-level"; readonly allowed: number }
   | { readonly code: "scroll-list"; readonly allowed: readonly string[] }
-  | { readonly code: "scroll-only" };
+  | { readonly code: "scroll-only" }
+  | { readonly code: "no-magic" };
 
 const MAGIC_CATEGORY: Readonly<Record<string, MagicCategory>> = {
   smithy: "armaments",
@@ -46,6 +47,9 @@ const MAGIC_CATEGORY: Readonly<Record<string, MagicCategory>> = {
   arcaneStudy: "arcana",
   sacristy: "relics",
 };
+
+/** Craft rooms whose options hold no magic items (M6 part 4). */
+const NO_MAGIC: ReadonlySet<string> = new Set(["laboratory", "sanctuary"]);
 
 const ALLOWED_RARITIES: readonly string[] = ["common", "uncommon"];
 const MAGIC_ITEM_LEVEL = 9;
@@ -94,6 +98,8 @@ export function checkCraftCaps(
   context: CapsContext,
 ): readonly CapsFinding[] {
   if (context.facility === "scriptorium") return scrollFindings(item);
+  if (item.isMagic && NO_MAGIC.has(context.facility))
+    return [{ code: "no-magic" }];
   const required = facilityCategory(context.facility);
   if (required === undefined || !item.isMagic) return [];
   return magicItemFindings(item, required, context.ownerLevel);

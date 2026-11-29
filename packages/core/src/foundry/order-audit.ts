@@ -57,6 +57,7 @@ interface RoomPrice {
   readonly costGp: number | null;
   readonly recruit: RecruitChoice | null;
   readonly capsRefused: boolean;
+  readonly unlisted: boolean;
   /** What the room needs set to follow the rules. */
   readonly corrections: Corrections;
 }
@@ -68,8 +69,15 @@ async function priceRoom(
 ): Promise<RoomPrice> {
   const capsRefused = capsRefuse(facility, room, deps);
   const recruit = await recruitPrice(facility, room, deps.port);
+  const unlisted = false;
   if (!recruit)
-    return { costGp: null, recruit: null, capsRefused, corrections: {} };
+    return {
+      costGp: null,
+      recruit: null,
+      capsRefused,
+      unlisted,
+      corrections: {},
+    };
   const choices = {
     buyBaseItem: false,
     ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
@@ -79,6 +87,7 @@ async function priceRoom(
     costGp: priced.unpriced ? null : priced.costGp,
     recruit: recruit.choice,
     capsRefused,
+    unlisted,
     corrections: priced.corrections,
   };
 }
@@ -150,6 +159,7 @@ async function auditFacility(
     held,
     costGp: 1,
     capsRefused: false,
+    unlisted: false,
   });
   if (quick.kind === "idle") {
     if (record) await clearOrderRecord(bastion, facility.id);

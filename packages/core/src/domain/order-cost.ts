@@ -4,6 +4,7 @@
  * from dnd5e's own numbers (looked up beforehand and passed in as facts)
  * and never takes an amount a player's client sends.
  */
+import type { Recipe } from "./room-crafts.ts";
 import type { RoomOrder, TradeState } from "./room-order.ts";
 
 /** A Theater's Empower: 14 days of rehearsal (M6 part 3). */
@@ -29,10 +30,20 @@ export interface CostFacts {
   readonly livestockGp?: number;
   /** A Menagerie creature's price by challenge rating. */
   readonly recruitGp?: number;
+  /** The room's own recipe for the crafted item (M6 part 4). */
+  readonly recipe?: Recipe;
+  /** The rules' number for the harvested item (M6 part 4). */
+  readonly harvestQuantity?: number;
 }
 
 export type RuleCost =
-  | { readonly kind: "priced"; readonly gold: number; readonly days: number }
+  | {
+      readonly kind: "priced";
+      readonly gold: number;
+      readonly days: number;
+      /** The days are set exactly, lower as well as higher (recipes). */
+      readonly exact?: true;
+    }
   /** No rule (Fully Stock) or facts missing: the GM decides. */
   | { readonly kind: "unpriced"; readonly days: number };
 
@@ -41,7 +52,9 @@ export interface Cost {
   readonly days: number;
 }
 
-const priced = (gold: number, days: number): RuleCost => ({
+type PricedCost = Extract<RuleCost, { readonly kind: "priced" }>;
+
+const priced = (gold: number, days: number): PricedCost => ({
   kind: "priced",
   gold: Math.max(0, Math.floor(gold)),
   days: Math.max(0, Math.floor(days)),
@@ -80,12 +93,28 @@ function fromCost(cost: Cost | undefined, days: number): RuleCost {
   return cost ? priced(cost.gold, cost.days) : { kind: "unpriced", days };
 }
 
+/** A room's own recipe: its gold, or half the price, in its own days. */
+function recipeCost(recipe: Recipe, facts: CostFacts): RuleCost {
+  const gold = recipe.gold === "half-price" ? facts.craft?.gold : recipe.gold;
+  if (gold === undefined) return { kind: "unpriced", days: recipe.days };
+  return { ...priced(gold, recipe.days), exact: true };
+}
+
+/** The room's days once the rules apply. */
+export function daysAfter(room: RoomOrder, rule: RuleCost): number {
+  return rule.kind === "priced" && rule.exact
+    ? rule.days
+    : Math.max(room.days, rule.days);
+}
+
 /** The rules' gold and days for what the room now runs. */
 export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
   const turn = facts.turnDays;
   switch (room.order) {
     case "craft":
-      return fromCost(facts.craft, turn);
+      return facts.recipe
+        ? recipeCost(facts.recipe, facts)
+        : fromCost(facts.craft, turn);
     case "harvest":
       return priced(0, turn);
     case "build":
@@ -115,6 +144,8 @@ export interface Corrections {
   readonly salePrice?: number;
   /** A deal dnd5e saved for a trade that has none (the Gaming Hall). */
   readonly clearTrade?: boolean;
+  /** A harvest's quantity, set to the rules' number. */
+  readonly quantity?: number;
 }
 
 const hasDeal = (trade: TradeState | null): boolean =>
@@ -133,14 +164,26 @@ function salePrice(room: RoomOrder, facts: CostFacts): number | undefined {
   return (trade.value ?? 0) > worth ? worth : undefined;
 }
 
+function harvestQuantity(
+  room: RoomOrder,
+  facts: CostFacts,
+): number | undefined {
+  const wanted = facts.harvestQuantity;
+  if (room.order !== "harvest" || wanted === undefined) return undefined;
+  return wanted === room.quantity ? undefined : wanted;
+}
+
 export function correctionsFor(
   room: RoomOrder,
   rule: RuleCost,
   facts: CostFacts,
 ): Corrections {
   const price = salePrice(room, facts);
+  const days = daysAfter(room, rule);
+  const quantity = harvestQuantity(room, facts);
   return {
-    ...(rule.days > room.days ? { days: rule.days } : {}),
+    ...(days === room.days ? {} : { days }),
+    ...(quantity === undefined ? {} : { quantity }),
     ...(price === undefined ? {} : { salePrice: price }),
     ...(room.freeTrade && hasDeal(room.trade) ? { clearTrade: true } : {}),
   };

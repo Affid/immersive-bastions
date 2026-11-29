@@ -166,3 +166,23 @@ describe("checkCraftCaps for facilities without rules here", () => {
     ).toEqual([]);
   });
 });
+
+describe("checkCraftCaps in rooms that make no magic items", () => {
+  it.each(["laboratory", "sanctuary"])(
+    "refuses a magic item in the %s",
+    (facility) => {
+      expect(checkCraftCaps(plusOne, { facility, ownerLevel: 20 })).toEqual([
+        { code: "no-magic" },
+      ]);
+    },
+  );
+
+  it("leaves ordinary items and other rooms alone", () => {
+    expect(
+      checkCraftCaps(longsword, { facility: "laboratory", ownerLevel: 1 }),
+    ).toEqual([]);
+    expect(
+      checkCraftCaps(plusOne, { facility: "myForge", ownerLevel: 1 }),
+    ).toEqual([]);
+  });
+});

@@ -1,11 +1,14 @@
+import { isWorkshopTool, type WorkshopTool } from "./tool-crafts.ts";
+
 /**
- * Room modes (docs/PLAN.md 8.6, M6 part 2): the Training Area's trainer,
- * the Pub's drinks on tap, the Archive's reference books and the
- * Sanctum's beneficiary. Facility
- * flags the owner writes, so every read is checked. Drinks change once
- * per bastion turn; books are picked once, more when the room is Vast;
- * the trainer counts as recorded with the Empower order. A GM changes
- * any of them at any time.
+ * Room modes (docs/PLAN.md 8.6, M6 parts 2 to 4): the Training Area's
+ * trainer, the Pub's drinks on tap, the Archive's reference books, the
+ * Sanctum's beneficiary, the Workshop's tools and the Garden's types.
+ * Facility flags the owner writes, so every read is checked. Drinks
+ * change once per bastion turn; books and tools are picked once, more
+ * when the room is Vast; a Garden's type is picked once, then changed
+ * by its Change order; the trainer counts as recorded with the Empower
+ * order. A GM changes any of them at any time.
  */
 export const TRAINERS = ["battle", "skills", "unarmed", "weapon"] as const;
 export type Trainer = (typeof TRAINERS)[number];
@@ -45,6 +48,10 @@ const oneOf =
 export const isTrainer = oneOf(TRAINERS);
 export const isDrink = oneOf(DRINKS);
 export const isBook = oneOf(BOOKS);
+
+export const GARDEN_TYPES = ["decorative", "food", "herb", "poison"] as const;
+export type GardenType = (typeof GARDEN_TYPES)[number];
+export const isGardenType = oneOf(GARDEN_TYPES);
 
 export function drinkSlots(size: string): number {
   return size === VAST ? 2 : 1;
@@ -164,4 +171,81 @@ export function afterPour(
   return poured.drinks.includes(drink)
     ? poured
     : { turn, drinks: [...poured.drinks, drink] };
+}
+
+export function toolSlots(size: string): number {
+  return size === VAST ? 9 : 6;
+}
+
+export function readWorkshopTools(
+  raw: unknown,
+  size: string,
+): readonly WorkshopTool[] {
+  return Array.isArray(raw)
+    ? distinct(raw as unknown[], isWorkshopTool, toolSlots(size))
+    : [];
+}
+
+/**
+ * Tools fit the room's slots; the owner only adds to those picked, while
+ * slots are free; a GM may change them (the books' pattern).
+ */
+export function canSaveTools(
+  stored: readonly WorkshopTool[],
+  next: readonly WorkshopTool[],
+  size: string,
+  isGM: boolean,
+): boolean {
+  const slots = toolSlots(size);
+  if (next.length === 0 || next.length > slots) return false;
+  if (new Set(next).size !== next.length) return false;
+  if (isGM) return true;
+  return stored.length < slots && stored.every((tool) => next.includes(tool));
+}
+
+/** A Vast Garden is two gardens, of the same type or two. */
+export function gardenSlots(size: string): number {
+  return size === VAST ? 2 : 1;
+}
+
+export function readGardenTypes(
+  raw: unknown,
+  size: string,
+): readonly GardenType[] {
+  if (!Array.isArray(raw)) return [];
+  const kept = (raw as unknown[]).slice(0, 20).filter(isGardenType);
+  return Object.freeze(kept.slice(0, gardenSlots(size)));
+}
+
+/**
+ * The owner picks types for empty slots only, keeping those picked; after
+ * that only a Change order or a GM changes them.
+ */
+export function canPickGarden(
+  stored: readonly GardenType[],
+  next: readonly GardenType[],
+  size: string,
+  isGM: boolean,
+): boolean {
+  if (next.length === 0 || next.length > gardenSlots(size)) return false;
+  if (isGM) return true;
+  return (
+    next.length > stored.length && stored.every((type, i) => next[i] === type)
+  );
+}
+
+/** The types once a Change order turns one slot into `type`. */
+export function changeGarden(
+  stored: readonly GardenType[],
+  slot: number,
+  type: GardenType,
+  size: string,
+): readonly GardenType[] | undefined {
+  if (!Number.isSafeInteger(slot) || slot < 0) return undefined;
+  if (slot >= gardenSlots(size) || slot > stored.length) return undefined;
+  return Object.freeze(
+    stored
+      .map((t, i) => (i === slot ? type : t))
+      .concat(slot === stored.length ? [type] : []),
+  );
 }

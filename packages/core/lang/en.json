@@ -204,6 +204,7 @@
       "scroll-level": "The Scriptorium scribes spells of level {allowed} or lower.",
       "scroll-list": "The Scriptorium scribes only spells on these lists: {allowed}.",
       "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls.",
+      "no-magic": "This room crafts no magic items.",
       "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
     },
     "cards": {

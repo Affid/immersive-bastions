@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   correctionsFor,
+  daysAfter,
   enlargeCost,
   ruleCost,
   type CostFacts,
@@ -288,5 +289,89 @@ describe("the Theater's rehearsals", () => {
     expect(correctionsFor(theater, ruleCost(theater, FACTS), FACTS)).toEqual({
       days: 14,
     });
+  });
+});
+
+describe("the rooms' own recipes (M6 part 4)", () => {
+  const halfPrice = { gold: "half-price", days: 7 } as const;
+
+  it("price a poison at dnd5e's craft gold, in exactly 7 days", () => {
+    const facts = {
+      ...FACTS,
+      craft: { gold: 250, days: 50 },
+      recipe: halfPrice,
+    };
+    expect(ruleCost(room({ days: 50 }), facts)).toEqual({
+      kind: "priced",
+      gold: 250,
+      days: 7,
+      exact: true,
+    });
+  });
+
+  it("can't price a half-price recipe whose item couldn't be read", () => {
+    expect(ruleCost(room(), { ...FACTS, recipe: halfPrice })).toEqual({
+      kind: "unpriced",
+      days: 7,
+    });
+  });
+
+  it("price a fixed recipe at its own gold, whatever dnd5e says", () => {
+    const facts = {
+      ...FACTS,
+      craft: { gold: 12, days: 3 },
+      recipe: { gold: 10, days: 7 },
+    };
+    expect(ruleCost(room(), facts)).toEqual({
+      kind: "priced",
+      gold: 10,
+      days: 7,
+      exact: true,
+    });
+  });
+
+  it("set the room's days exactly, down as well as up", () => {
+    const rule = { kind: "priced", gold: 0, days: 7, exact: true } as const;
+    expect(correctionsFor(room({ days: 50 }), rule, FACTS)).toEqual({
+      days: 7,
+    });
+    expect(correctionsFor(room({ days: 3 }), rule, FACTS)).toEqual({
+      days: 7,
+    });
+    expect(correctionsFor(room({ days: 7 }), rule, FACTS)).toEqual({});
+  });
+
+  it("give the room's days once the rules apply", () => {
+    const exact = { kind: "priced", gold: 0, days: 7, exact: true } as const;
+    const plain = { kind: "priced", gold: 0, days: 7 } as const;
+    expect(daysAfter(room({ days: 50 }), exact)).toBe(7);
+    expect(daysAfter(room({ days: 50 }), plain)).toBe(50);
+    expect(daysAfter(room({ days: 3 }), plain)).toBe(7);
+  });
+});
+
+describe("the harvest's number (M6 part 4)", () => {
+  const harvest = room({ order: "harvest", quantity: 1 });
+
+  it("sets the quantity to the rules' number", () => {
+    const rule = ruleCost(harvest, FACTS);
+    expect(
+      correctionsFor(harvest, rule, { ...FACTS, harvestQuantity: 100 }),
+    ).toEqual({ quantity: 100 });
+  });
+
+  it("leaves a quantity that already matches, or a room with no number", () => {
+    const rule = ruleCost(harvest, FACTS);
+    expect(
+      correctionsFor(harvest, rule, { ...FACTS, harvestQuantity: 1 }),
+    ).toEqual({});
+    expect(correctionsFor(harvest, rule, FACTS)).toEqual({});
+  });
+
+  it("only touches harvests", () => {
+    const rule = { kind: "priced", gold: 50, days: 10 } as const;
+    expect(
+      correctionsFor(room(), rule, { ...FACTS, harvestQuantity: 100 }),
+    ).toEqual({});
   });
 });

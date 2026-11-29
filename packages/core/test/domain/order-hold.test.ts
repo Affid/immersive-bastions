@@ -33,6 +33,7 @@ function input(changes: Partial<AuditInput> = {}): AuditInput {
     held: false,
     costGp: 200,
     capsRefused: false,
+    unlisted: false,
     ...changes,
   };
 }
@@ -71,6 +72,21 @@ describe("auditRoom", () => {
       kind: "hold",
       reason: "caps",
     });
+  });
+
+  it("holds a craft no tool list knows until a GM accepts it", () => {
+    expect(auditRoom(input({ unlisted: true }))).toEqual({
+      kind: "hold",
+      reason: "unlisted",
+    });
+    expect(auditRoom(input({ unlisted: true, record: RECORD }))).toEqual({
+      kind: "ok",
+    });
+  });
+
+  it("reads an unlisted hold back", () => {
+    const hold = { reason: "unlisted", costGp: 5, at: 10 };
+    expect(readHold(hold)).toEqual(hold);
   });
 
   it("holds an order the rules can't price", () => {

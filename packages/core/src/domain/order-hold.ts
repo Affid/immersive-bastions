@@ -6,8 +6,13 @@
 import { matchesRecord, type OrderRecord } from "./order-record.ts";
 import { isRunning, type RoomOrder } from "./room-order.ts";
 
-/** "failed": the room's check itself failed, so the GM decides. */
-export type HoldReason = "unrecorded" | "changed" | "caps" | "failed";
+/**
+ * "failed": the room's check itself failed, so the GM decides.
+ * "unlisted": a craft no tool list knows (M6 part 4); a GM's Accept lets
+ * it run and remembers the item.
+ */
+export type HoldReason =
+  "unrecorded" | "changed" | "caps" | "unlisted" | "failed";
 
 /** A held room, as kept on the bastion actor. */
 export interface OrderHold {
@@ -25,6 +30,8 @@ export interface AuditInput {
   /** The rules' price of what the room runs; null when they have none. */
   readonly costGp: number | null;
   readonly capsRefused: boolean;
+  /** A craft no tool list knows, which the GM hasn't remembered. */
+  readonly unlisted: boolean;
 }
 
 export type AuditVerdict =
@@ -41,6 +48,7 @@ export function auditRoom(input: AuditInput): AuditVerdict {
   if (input.held) return { kind: "held" };
   if (record && matchesRecord(record, room)) return { kind: "ok" };
   if (input.capsRefused) return { kind: "hold", reason: "caps" };
+  if (input.unlisted) return { kind: "hold", reason: "unlisted" };
   if (input.costGp === 0) return { kind: "record" };
   return { kind: "hold", reason: record ? "changed" : "unrecorded" };
 }
@@ -49,6 +57,7 @@ const REASONS: ReadonlySet<unknown> = new Set([
   "unrecorded",
   "changed",
   "caps",
+  "unlisted",
   "failed",
 ]);
 const MAX_GOLD = 10_000_000;

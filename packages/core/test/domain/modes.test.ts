@@ -11,6 +11,13 @@ import {
   readPoured,
   readBeneficiary,
   readTrainer,
+  canPickGarden,
+  canSaveTools,
+  changeGarden,
+  gardenSlots,
+  readGardenTypes,
+  readWorkshopTools,
+  toolSlots,
 } from "../../src/domain/modes.ts";
 
 describe("readTrainer", () => {
@@ -134,5 +141,102 @@ describe("readBeneficiary", () => {
     expect(readBeneficiary("Actor.a.Item.b")).toBeUndefined();
     expect(readBeneficiary("Compendium.x.y.Actor.z")).toBeUndefined();
     expect(readBeneficiary(null)).toBeUndefined();
+  });
+});
+
+describe("the Workshop's tools", () => {
+  it("gives six tools, nine when Vast", () => {
+    expect(toolSlots("roomy")).toBe(6);
+    expect(toolSlots("vast")).toBe(9);
+  });
+
+  it("reads distinct artisan's tools, no more than the slots", () => {
+    const raw = ["carpenter", "smith", "carpenter", "mason", 5, "tinker"];
+    expect(readWorkshopTools(raw, "roomy")).toEqual([
+      "carpenter",
+      "mason",
+      "tinker",
+    ]);
+    const many = [
+      "carpenter",
+      "cobbler",
+      "glassblower",
+      "jeweler",
+      "leatherworker",
+      "mason",
+      "painter",
+    ];
+    expect(readWorkshopTools(many, "roomy")).toHaveLength(6);
+    expect(readWorkshopTools("carpenter", "roomy")).toEqual([]);
+  });
+
+  it("lets the owner only add to the tools while slots are free", () => {
+    expect(canSaveTools([], ["carpenter"], "roomy", false)).toBe(true);
+    expect(canSaveTools(["carpenter"], ["mason"], "roomy", false)).toBe(false);
+    expect(
+      canSaveTools(["carpenter"], ["carpenter", "mason"], "roomy", false),
+    ).toBe(true);
+    const six = [
+      "carpenter",
+      "cobbler",
+      "glassblower",
+      "jeweler",
+      "leatherworker",
+      "mason",
+    ] as const;
+    expect(canSaveTools(six, [...six], "roomy", false)).toBe(false);
+    expect(canSaveTools(six, [...six, "potter"], "vast", false)).toBe(true);
+  });
+
+  it("refuses empty, repeated or too many tools, even from a GM", () => {
+    expect(canSaveTools([], [], "roomy", true)).toBe(false);
+    expect(canSaveTools([], ["mason", "mason"], "roomy", true)).toBe(false);
+    const seven = [
+      "carpenter",
+      "cobbler",
+      "glassblower",
+      "jeweler",
+      "leatherworker",
+      "mason",
+      "painter",
+    ] as const;
+    expect(canSaveTools([], [...seven], "roomy", true)).toBe(false);
+    expect(canSaveTools(["carpenter"], ["mason"], "roomy", true)).toBe(true);
+  });
+});
+
+describe("the Garden's types", () => {
+  it("gives a Vast Garden two types, which may be the same", () => {
+    expect(gardenSlots("roomy")).toBe(1);
+    expect(gardenSlots("vast")).toBe(2);
+    expect(readGardenTypes(["herb", "herb"], "vast")).toEqual(["herb", "herb"]);
+  });
+
+  it("reads known types only, no more than the slots", () => {
+    expect(readGardenTypes(["food", "herb"], "roomy")).toEqual(["food"]);
+    expect(readGardenTypes(["roses", "poison"], "vast")).toEqual(["poison"]);
+    expect(readGardenTypes(undefined, "vast")).toEqual([]);
+  });
+
+  it("lets the owner fill empty slots only; a GM changes any", () => {
+    expect(canPickGarden([], ["food"], "roomy", false)).toBe(true);
+    expect(canPickGarden(["food"], ["herb"], "roomy", false)).toBe(false);
+    expect(canPickGarden(["food"], ["food", "herb"], "vast", false)).toBe(true);
+    expect(canPickGarden(["food"], ["herb"], "roomy", true)).toBe(true);
+    expect(canPickGarden([], [], "roomy", true)).toBe(false);
+    expect(canPickGarden([], ["food", "herb"], "roomy", true)).toBe(false);
+  });
+
+  it("changes one slot for a Change order", () => {
+    expect(changeGarden(["food", "herb"], 1, "poison", "vast")).toEqual([
+      "food",
+      "poison",
+    ]);
+    expect(changeGarden(["food"], 0, "decorative", "roomy")).toEqual([
+      "decorative",
+    ]);
+    expect(changeGarden([], 0, "herb", "roomy")).toEqual(["herb"]);
+    expect(changeGarden(["food"], 1, "herb", "roomy")).toBeUndefined();
+    expect(changeGarden(["food"], 2, "herb", "vast")).toBeUndefined();
   });
 });
