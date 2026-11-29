@@ -132,7 +132,10 @@
             "drinks": "A drink on tap at {room}",
             "books": "A reference book of {room}"
           },
-          "pour": "Pour {drink}"
+          "pour": "Pour {drink}",
+          "meditating": "Meditating: {days} of 7 days",
+          "meditate": "Meditate (Fortify Self)",
+          "stop": "Stop meditating"
         }
       },
       "ledger": {
@@ -972,7 +975,11 @@
         "noTrainer": "The training at {room} is done, but no trainer was chosen, so nobody gains a benefit.",
         "trainingsFull": "Too many trainings wait for an answer, so the one at {room} wasn't kept.",
         "trained": "{names} trained at {room} with the {trainer}; the benefit lasts 7 days.",
-        "trainingLapsed": "Nobody said who trained at {room} in time, so nobody gains the benefit."
+        "trainingLapsed": "Nobody said who trained at {room} in time, so nobody gains the benefit.",
+        "meditating": "{name} begins to meditate in {room}: 7 days without leaving the bastion.",
+        "stopped": "{name} stops meditating.",
+        "voided": "{name} was away from the bastion, so the meditation is lost.",
+        "fortified": "{name} finishes 7 days of meditation: advantage on {saves} saving throws for 7 days."
       },
       "name": {
         "drink": {
@@ -1027,6 +1034,14 @@
       "panel": {
         "trainings": "Trainings waiting for an answer",
         "item": "{room}: {trainer}"
+      },
+      "ability": {
+        "str": "Strength",
+        "dex": "Dexterity",
+        "con": "Constitution",
+        "int": "Intelligence",
+        "wis": "Wisdom",
+        "cha": "Charisma"
       }
     }
   }

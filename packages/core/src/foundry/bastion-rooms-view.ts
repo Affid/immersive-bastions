@@ -1,8 +1,8 @@
 import { MODULE_ID } from "../constants.ts";
 import { GUILDS, type Guild } from "../domain/guild.ts";
 import type { ResearchNote } from "../domain/research.ts";
-import type { ModeCard } from "./room-modes.ts";
-import { modeHtml } from "./room-modes-view.ts";
+import type { MeditationCard, ModeCard } from "./room-modes.ts";
+import { meditationHtml, modeHtml } from "./room-modes-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { escapeHtml } from "./html.ts";
 import { statusMark } from "./map-overlay.ts";
@@ -60,6 +60,8 @@ export interface RoomCard {
   readonly research?: ResearchNote;
   /** The room's mode: trainer, drinks or books (M6 part 2). */
   readonly modes?: ModeCard;
+  /** Fortify Self on a Meditation Chamber (M6 part 2). */
+  readonly meditation?: MeditationCard;
 }
 
 export interface RoomsAccess {
@@ -219,6 +221,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     `<p>${escapeHtml(room.outcome)}</p>`,
     researchHtml(room, l),
     modeHtml(room, l),
+    meditationHtml(room, l),
     visitHtml(room, l),
     guildHtml(room, l),
     staffText(room, l),

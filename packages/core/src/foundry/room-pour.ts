@@ -42,3 +42,21 @@ export async function pourDrink(
   });
   tellOutcome(answer, `${MODULE_ID}.benefits.outcome`, deps.port);
 }
+
+const ACTIONS: ReadonlySet<string> = new Set(["meditate", "stop"]);
+
+/** Meditate or Stop on the chamber's card, through the GM's client. */
+export async function askBenefit(
+  character: ActorDocument,
+  roomId: string,
+  action: string,
+  deps: PourDeps,
+): Promise<void> {
+  if (!ACTIONS.has(action)) return;
+  const answer = await deps.askGm(BENEFIT_ACTION, {
+    characterUuid: character.uuid,
+    action,
+    facilityId: roomId,
+  });
+  tellOutcome(answer, `${MODULE_ID}.benefits.outcome`, deps.port);
+}

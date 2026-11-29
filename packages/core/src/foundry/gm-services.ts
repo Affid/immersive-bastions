@@ -11,7 +11,9 @@ import { liveDrawImplement, liveLoreJournals } from "./live-journal.ts";
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { outcomeDone } from "./outcome-done.ts";
 import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
-import { answerBenefit, type BenefitDeps } from "./benefit-answer.ts";
+import { answerBenefit } from "./benefit-answer.ts";
+import type { BenefitDeps } from "./benefit-common.ts";
+import { passMeditation } from "./meditation.ts";
 import { closeDueTrainings } from "./training-close.ts";
 import { liveWeaponName } from "./live-weapons.ts";
 import {
@@ -97,6 +99,8 @@ export const gmServices = Object.freeze({
     deps: Omit<BenefitDeps, "weaponName">,
   ): Promise<GmAnswer> =>
     answerBenefit(owned, raw, caller, { ...deps, weaponName: liveWeaponName }),
+  /** Before an advance: Fortify Self's days, its void or its benefit. */
+  passMeditation,
   /** At a turn's end: training choices of an earlier turn lapse. */
   closeTrainings: closeDueTrainings,
   /** A research card's buttons, drawn for a GM (8.6). */

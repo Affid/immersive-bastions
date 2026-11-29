@@ -14,15 +14,21 @@ import { isWeapon, weaponCategory } from "../domain/weapons.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import { PUB } from "../domain/research.ts";
-import { applyBenefit, type EffectTarget } from "./benefit-effects.ts";
-import { cardData, plainName, type CircleDeps } from "./circle.ts";
+import { applyBenefit } from "./benefit-effects.ts";
+import {
+  absent,
+  drinkerOf,
+  roomOf,
+  tell,
+  type BenefitDeps,
+  type DrinkerDoc,
+} from "./benefit-common.ts";
+import { startMeditation, stopMeditation } from "./meditation.ts";
+import { plainName } from "./circle.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import type { GmStateStore } from "./gm-state.ts";
 import { drinksOf, TRAINING_AREA } from "./mode-read.ts";
-import { presenceOf } from "./turn-engine.ts";
-import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * A request for a benefit (docs/PLAN.md 8.6, M6 part 2), on the active
@@ -31,46 +37,9 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
  * at the bastion. Each benefit is checked against the room, its mode and
  * the character it goes to, applied, and told on a card.
  */
-export interface BenefitDeps extends CircleDeps {
-  readonly gm: GmStateStore;
-  /** A base weapon's name, for a Weapon Expert's effect. */
-  readonly weaponName?: (key: string) => string;
-}
-
 const T = `${MODULE_ID}.benefits`;
 
 type Pour = Extract<BenefitAnswer, { action: "pour" }>;
-
-interface DrinkerDoc extends EffectTarget {
-  readonly type?: string;
-  readonly system?: {
-    readonly attributes?: {
-      readonly senses?: { readonly ranges?: { readonly darkvision?: unknown } };
-    };
-  };
-}
-
-function roomOf(
-  owned: Owned,
-  id: string,
-  subtype: string,
-): FacilityItem | undefined {
-  const room = owned.character.items.get(id);
-  return isFacility(room) && room.system.type.subtype === subtype
-    ? room
-    : undefined;
-}
-
-const absent = (owned: Owned, caller: Caller, deps: BenefitDeps): boolean => {
-  if (caller.isGM) return false;
-  const presence = presenceOf(owned.bastion, deps);
-  return presence.away || presence.outOfCommission;
-};
-
-function drinkerOf(uuid: string, deps: BenefitDeps): DrinkerDoc | undefined {
-  const actor = deps.port.fromUuidSync(uuid) as DrinkerDoc | undefined;
-  return actor?.type === "character" ? actor : undefined;
-}
 
 async function pour(
   owned: Owned,
@@ -198,18 +167,6 @@ async function train(
   return { ok: true, value: "trained" };
 }
 
-/** A card from the room to the owners and the GMs. */
-export async function tell(
-  character: ActorDocument,
-  room: FacilityItem,
-  line: string,
-  deps: CircleDeps,
-): Promise<void> {
-  await deps.port.createChatMessage(
-    cardData(character, room.name, [line], deps, "benefit"),
-  );
-}
-
 export async function answerBenefit(
   owned: Owned,
   raw: unknown,
@@ -220,5 +177,7 @@ export async function answerBenefit(
   if (!answer) return refused("malformed");
   if (answer.action === "pour") return pour(owned, answer, caller, deps);
   if (answer.action === "train") return train(owned, answer, deps);
-  return refused("malformed");
+  if (answer.action === "meditate")
+    return startMeditation(owned, answer.facilityId, caller, deps);
+  return stopMeditation(owned, answer.facilityId, deps);
 }

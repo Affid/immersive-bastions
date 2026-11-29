@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { pourDrink, type PourDeps } from "../../src/foundry/room-pour.ts";
+import {
+  askBenefit,
+  pourDrink,
+  type PourDeps,
+} from "../../src/foundry/room-pour.ts";
 import { characterWithFacility, fakeWorld, FakeActor } from "../fakes.ts";
 
 function setup(picked: string | null = "Actor.x") {
@@ -63,5 +67,24 @@ describe("pourDrink", () => {
     await pourDrink(closed.character, closed.facility.id, "ale", closed.deps);
     expect(closed.deps.askGm).not.toHaveBeenCalled();
     expect(closed.askDrinker).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("askBenefit", () => {
+  it("asks the GM's client to start or stop Fortify Self", async () => {
+    // Arrange
+    const ctx = setup();
+
+    // Act
+    await askBenefit(ctx.character, ctx.facility.id, "meditate", ctx.deps);
+    await askBenefit(ctx.character, ctx.facility.id, "fly", ctx.deps);
+
+    // Assert
+    expect(ctx.deps.askGm).toHaveBeenCalledTimes(1);
+    expect(ctx.deps.askGm).toHaveBeenCalledWith("benefitAction", {
+      characterUuid: ctx.character.uuid,
+      action: "meditate",
+      facilityId: ctx.facility.id,
+    });
   });
 });

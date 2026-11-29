@@ -2,8 +2,8 @@ import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
-import { modeCard, saveMode } from "./room-modes.ts";
-import { pourDrink } from "./room-pour.ts";
+import { meditationCard, modeCard, saveMode } from "./room-modes.ts";
+import { askBenefit, pourDrink } from "./room-pour.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
@@ -110,9 +110,13 @@ function modeField(
   character: ActorDocument,
   bastion: ActorDocument | undefined,
   deps: RoomsDeps,
-): Pick<RoomCard, "modes"> {
+): Pick<RoomCard, "modes" | "meditation"> {
   const modes = modeCard(facility, character, bastion, deps);
-  return modes ? { modes } : {};
+  const meditation = meditationCard(facility, character, bastion, deps);
+  return {
+    ...(modes ? { modes } : {}),
+    ...(meditation ? { meditation } : {}),
+  };
 }
 
 /** The running research's note: as recorded, else the room's own. */
@@ -237,7 +241,7 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour]",
+      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
@@ -253,6 +257,13 @@ function wireCards(
       saveMode(panel, character, data.ibRoomMode, app, deps).catch(
         deps.onError,
       );
+    else if (data.ibRoomMeditate || data.ibRoomStop)
+      askBenefit(
+        character,
+        data.ibRoomMeditate ?? data.ibRoomStop ?? "",
+        data.ibRoomMeditate ? "meditate" : "stop",
+        deps,
+      ).catch(deps.onError);
     else if (data.ibRoomPour)
       pourDrink(character, data.ibRoomPour, data.ibDrink ?? "", deps).catch(
         deps.onError,

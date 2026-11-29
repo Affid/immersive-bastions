@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
+  meditationCard,
   modeCard,
   saveMode,
   type ModeDeps,
 } from "../../src/foundry/room-modes.ts";
-import { modeHtml } from "../../src/foundry/room-modes-view.ts";
+import { meditationHtml, modeHtml } from "../../src/foundry/room-modes-view.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
@@ -332,5 +333,59 @@ describe("pouring from the Pub's card", () => {
     );
     expect(html).toContain('data-ib-room-pour="r1" data-ib-drink="spider"');
     expect(html).toContain('data-ib-drink="positive"');
+  });
+});
+
+describe("Fortify Self on the chamber's card", () => {
+  it("offers Meditate to an owner at the bastion, and Stop while it runs", async () => {
+    // Arrange
+    const ctx = await setup("meditationChamber");
+
+    // Act
+    const idle = meditationCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    await ctx.bastion.setFlag(M, "meditation", {
+      facilityId: ctx.facility.id,
+      days: 3,
+      startedAt: 1,
+    });
+    const going = meditationCard(
+      ctx.real,
+      ctx.character,
+      ctx.bastion,
+      ctx.deps,
+    );
+
+    // Assert
+    expect(idle).toEqual({ canStart: true, canStop: false });
+    expect(going).toEqual({ days: 3, canStart: false, canStop: true });
+  });
+
+  it("offers nothing to start while the owner is away, nor in another room", async () => {
+    const away = await setup("meditationChamber");
+    await away.bastion.setFlag(M, "presence", { away: true });
+    expect(
+      meditationCard(away.real, away.character, away.bastion, away.deps),
+    ).toEqual({ canStart: false, canStop: false });
+    const pub = await setup("pub");
+    expect(
+      meditationCard(pub.real, pub.character, pub.bastion, pub.deps),
+    ).toBeUndefined();
+  });
+
+  it("draws the days and the buttons", () => {
+    const room = { id: "c1", name: "Chamber" };
+    expect(
+      meditationHtml(
+        { ...room, meditation: { canStart: true, canStop: false } },
+        l,
+      ),
+    ).toContain('data-ib-room-meditate="c1"');
+    const going = meditationHtml(
+      { ...room, meditation: { days: 3, canStart: false, canStop: true } },
+      l,
+    );
+    expect(going).toContain("&quot;days&quot;:&quot;3&quot;");
+    expect(going).toContain('data-ib-room-stop="c1"');
+    expect(meditationHtml(room, l)).toBe("");
   });
 });

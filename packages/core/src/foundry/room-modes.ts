@@ -12,10 +12,17 @@ import {
   readTrainer,
 } from "../domain/modes.ts";
 import { ARCHIVE, PUB } from "../domain/research.ts";
+import { readMeditation } from "../domain/fortify.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { FLAG } from "./flags.ts";
+import { flag, FLAG } from "./flags.ts";
 import type { GmStateStore } from "./gm-state.ts";
-import { booksOf, drinksOf, TRAINING_AREA, trainerOf } from "./mode-read.ts";
+import {
+  booksOf,
+  drinksOf,
+  MEDITATION_CHAMBER,
+  TRAINING_AREA,
+  trainerOf,
+} from "./mode-read.ts";
 import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
@@ -181,4 +188,37 @@ export async function saveMode(
   } else if (subtype === PUB) await saveDrinks(room, picked, character, deps);
   else if (subtype === ARCHIVE) await saveBooks(room, picked, deps);
   await app.render();
+}
+
+/** Fortify Self on a Meditation Chamber's card. */
+export interface MeditationCard {
+  /** Days so far, while it runs in this room. */
+  readonly days?: number;
+  readonly canStart: boolean;
+  readonly canStop: boolean;
+}
+
+/**
+ * Meditate for an owner at the bastion (or a GM) when none runs; Stop for
+ * an owner or a GM while it runs here.
+ */
+export function meditationCard(
+  facility: FacilityItem,
+  character: ActorDocument,
+  bastion: ActorDocument | undefined,
+  deps: ModeDeps,
+): MeditationCard | undefined {
+  if (facility.system.type.subtype !== MEDITATION_CHAMBER) return undefined;
+  const gm = deps.isGM();
+  const manages = gm || deps.canManage(character);
+  const running = bastion
+    ? readMeditation(flag(bastion, FLAG.meditation))
+    : undefined;
+  const here = running?.facilityId === facility.id ? running : undefined;
+  const home = bastion !== undefined && !absent(bastion, deps);
+  return {
+    ...(here ? { days: here.days } : {}),
+    canStart: !running && (gm || (manages && home)),
+    canStop: here !== undefined && manages,
+  };
 }

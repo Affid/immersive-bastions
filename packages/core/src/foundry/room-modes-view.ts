@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { escapeHtml } from "./html.ts";
-import type { ModeCard, ModeKind } from "./room-modes.ts";
+import type { MeditationCard, ModeCard, ModeKind } from "./room-modes.ts";
 
 /** A room mode on the Rooms tab's card (docs/PLAN.md 8.6, M6 part 2). */
 type Localize = (
@@ -73,4 +73,31 @@ export function modeHtml(
   ).join("");
   const save = `<button type="button" data-ib-room-mode="${escapeHtml(room.id)}">${escapeHtml(l(`${T}.save`))}</button>`;
   return `${chosen}<div class="ib-row">${selects}${save}</div>`;
+}
+
+/** Fortify Self's days and its Meditate or Stop button. */
+export function meditationHtml(
+  room: {
+    readonly id: string;
+    readonly name: string;
+    readonly meditation?: MeditationCard;
+  },
+  l: Localize,
+): string {
+  const { meditation } = room;
+  if (!meditation) return "";
+  const id = escapeHtml(room.id);
+  const days =
+    meditation.days === undefined
+      ? ""
+      : `<p>${escapeHtml(l(`${T}.meditating`, { days: String(meditation.days) }))}</p>`;
+  const start = meditation.canStart
+    ? `<button type="button" data-ib-room-meditate="${id}">${escapeHtml(l(`${T}.meditate`))}</button>`
+    : "";
+  const stop = meditation.canStop
+    ? `<button type="button" data-ib-room-stop="${id}">${escapeHtml(l(`${T}.stop`))}</button>`
+    : "";
+  const buttons =
+    start || stop ? `<div class="ib-row">${start}${stop}</div>` : "";
+  return `${days}${buttons}`;
 }
