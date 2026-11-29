@@ -1,0 +1,238 @@
+import { describe, expect, it } from "vitest";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { answerRest } from "../../src/foundry/rest-answer.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  FakeActor,
+  type FakeWorld,
+} from "../fakes.ts";
+
+const M = "immersive-bastions";
+const PLAYER = { id: "player1", isGM: false };
+
+interface RiteEffect {
+  readonly id: string;
+  disabled: boolean;
+  getFlag(scope: string, key: string): unknown;
+}
+
+function riteEffect(kind: string, ownerUuid: string): RiteEffect {
+  return {
+    id: `e${kind}`,
+    disabled: false,
+    getFlag: (scope, key) =>
+      scope === M && key === "rite"
+        ? { kind, ownerUuid, facilityId: "f1" }
+        : undefined,
+  };
+}
+
+function withRestState(actor: FakeActor, effects: RiteEffect[] = []): void {
+  Object.assign(actor.system, {
+    attributes: { inspiration: false, hp: { value: 50, max: 80, temp: 0 } },
+    spells: {
+      spell1: { value: 1, max: 4 },
+      spell3: { value: 1, max: 3 },
+      spell6: { value: 0, max: 1 },
+    },
+  });
+  Object.assign(actor, { effects });
+}
+
+async function setup(subtypes: readonly string[] = []) {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world, "arcaneStudy");
+  for (const subtype of subtypes)
+    character.addItem({
+      name: subtype,
+      type: "facility",
+      system: {
+        type: { value: "special", subtype },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+  withRestState(character);
+  const bastion = await ensureStorage(world, character);
+  const deps = {
+    port: world.port,
+    recipients: () => ["player1", "gm1"],
+    gm: memoryGmState(),
+    picks: {},
+  };
+  const rest = (
+    kind: "short" | "long",
+    atBastion: boolean | null = true,
+    slot: number | null = null,
+    who: FakeActor = character,
+  ) =>
+    answerRest(
+      who,
+      { characterUuid: who.uuid, action: "rest", kind, atBastion, slot },
+      PLAYER,
+      deps,
+    );
+  return { world, character, facility, bastion, deps, rest };
+}
+
+const charmNames = (actor: FakeActor): string[] =>
+  actor.items.all.filter((i) => i.type === "feat").map((i) => i.name);
+
+const lastCard = (world: FakeWorld): string =>
+  (world.messages.at(-1) as { content?: string } | undefined)?.content ?? "";
+
+describe("answerRest, long rests", () => {
+  it("gives the owner each charm room's charm, once, with a card", async () => {
+    // Arrange
+    const ctx = await setup(["sanctuary"]);
+
+    // Act
+    const first = await ctx.rest("long");
+    const again = await ctx.rest("long");
+
+    // Assert
+    expect(first).toEqual({ ok: true, value: "rested" });
+    expect(again).toEqual({ ok: true, value: "rested" });
+    expect(charmNames(ctx.character)).toEqual([
+      `${M}.rests.charm.arcaneStudy.name`,
+      `${M}.rests.charm.sanctuary.name`,
+    ]);
+    expect(ctx.world.messages).toHaveLength(1);
+    expect(lastCard(ctx.world)).toContain(`${M}.rests.card.charm`);
+  });
+
+  it("gives nothing for a rest away from the bastion", async () => {
+    const ctx = await setup();
+    await ctx.rest("long", false);
+    expect(charmNames(ctx.character)).toEqual([]);
+    expect(ctx.world.messages).toEqual([]);
+  });
+
+  it("gives nothing to an owner marked away, whatever the box says", async () => {
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "presence", {
+      away: true,
+      canCommunicate: false,
+    });
+    await ctx.rest("long", true);
+    expect(charmNames(ctx.character)).toEqual([]);
+  });
+
+  it("follows presence for a rest without the dialog", async () => {
+    const ctx = await setup();
+    await ctx.rest("long", null);
+    expect(charmNames(ctx.character)).toHaveLength(1);
+  });
+
+  it("gives nothing from a shut room", async () => {
+    const ctx = await setup();
+    await ctx.facility.update({ system: { disabled: true } });
+    await ctx.rest("long");
+    expect(charmNames(ctx.character)).toEqual([]);
+  });
+});
+
+describe("answerRest, short rests", () => {
+  it("gives the Workshop's inspiration and the Sacristy's slot once per long rest", async () => {
+    // Arrange
+    const ctx = await setup(["workshop", "sacristy"]);
+
+    // Act
+    await ctx.rest("short", true, 1);
+    const spells = structuredClone(ctx.character.system.spells);
+    const inspired = (
+      ctx.character.system.attributes as { inspiration: boolean }
+    ).inspiration;
+    await ctx.character.update({
+      system: { attributes: { inspiration: false } },
+    });
+    await ctx.rest("short", true, 3);
+    const afterSecond = structuredClone(ctx.character.system.spells);
+    await ctx.rest("long");
+    await ctx.rest("short", true, 3);
+
+    // Assert
+    expect(inspired).toBe(true);
+    expect(spells).toMatchObject({
+      spell1: { value: 2 },
+      spell3: { value: 1 },
+    });
+    expect(afterSecond).toEqual(spells);
+    expect(ctx.character.system.spells).toMatchObject({ spell3: { value: 2 } });
+    expect(ctx.bastion.getFlag(M, "restMarks")).toEqual({
+      workshop: true,
+      sacristy: true,
+    });
+  });
+
+  it("takes the highest spent slot when the pick isn't spent", async () => {
+    const ctx = await setup(["sacristy"]);
+    await ctx.rest("short", true, 2);
+    expect(ctx.character.system.spells).toMatchObject({
+      spell1: { value: 1 },
+      spell3: { value: 2 },
+    });
+  });
+});
+
+describe("answerRest, rites", () => {
+  it("gives temp HP equal to the owner's level at a long rest, anywhere", async () => {
+    // Arrange
+    const ctx = await setup();
+    const friend = new FakeActor({ name: "Friend", type: "character" });
+    ctx.world.actors.push(friend);
+    ctx.world.documents.set(ctx.character.uuid, ctx.character);
+    withRestState(friend, [riteEffect("rites", ctx.character.uuid)]);
+
+    // Act
+    await ctx.rest("short", false, null, friend);
+    const afterShort = structuredClone(friend.system.attributes);
+    await ctx.rest("long", false, null, friend);
+
+    // Assert
+    expect(afterShort).toMatchObject({ hp: { temp: 0 } });
+    expect(friend.system.attributes).toMatchObject({ hp: { temp: 9 } });
+    expect(lastCard(ctx.world)).toContain(`${M}.rests.card.temp`);
+  });
+
+  it("gives the Demiplane's 5 x level only at the bastion, never lowering temp HP", async () => {
+    const ctx = await setup();
+    ctx.world.documents.set(ctx.character.uuid, ctx.character);
+    withRestState(ctx.character, [
+      riteEffect("resilience", ctx.character.uuid),
+    ]);
+    await ctx.rest("long", false);
+    const away = structuredClone(ctx.character.system.attributes);
+    await ctx.rest("long", true);
+    const home = structuredClone(ctx.character.system.attributes);
+    await ctx.character.update({
+      system: { attributes: { hp: { temp: 60 } } },
+    });
+    await ctx.rest("long", true);
+    expect(away).toMatchObject({ hp: { temp: 0 } });
+    expect(home).toMatchObject({ hp: { temp: 45 } });
+    expect(ctx.character.system.attributes).toMatchObject({ hp: { temp: 60 } });
+  });
+
+  it("ignores a disabled rite", async () => {
+    const ctx = await setup();
+    ctx.world.documents.set(ctx.character.uuid, ctx.character);
+    const effect = riteEffect("rites", ctx.character.uuid);
+    effect.disabled = true;
+    withRestState(ctx.character, [effect]);
+    await ctx.rest("long", false);
+    expect(ctx.character.system.attributes).toMatchObject({ hp: { temp: 0 } });
+  });
+});
+
+describe("answerRest, no card when nothing comes", () => {
+  it("answers rested and posts nothing", async () => {
+    const ctx = await setup();
+    const answer = await ctx.rest("short");
+    expect(answer).toEqual({ ok: true, value: "rested" });
+    expect(ctx.world.messages).toEqual([]);
+  });
+});

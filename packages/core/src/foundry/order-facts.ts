@@ -1,7 +1,7 @@
 import { GAMING_HALL } from "../domain/gaming-hall.ts";
 import type { Cost, CostFacts, FacilitySize } from "../domain/order-cost.ts";
 import type { RoomOrder, TradeState } from "../domain/room-order.ts";
-import { THEATER } from "../domain/theater.ts";
+import { THEATER } from "../domain/rest-rooms.ts";
 import type { FacilityItem } from "./types.ts";
 
 /**

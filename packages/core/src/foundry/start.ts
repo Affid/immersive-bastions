@@ -101,6 +101,8 @@ import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
+import { installRestDialog } from "./rest-dialog.ts";
+import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
@@ -557,6 +559,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     ),
     [RESEARCH_ACTION]: researchAction({ ...env, userOwns: env.canUserManage }),
     [BENEFIT_ACTION]: benefitAction({ ...env, userOwns: env.canUserManage }),
+    [REST_ACTION]: restAction({ ...env, userOwns: env.canUserManage }),
   };
 }
 
@@ -580,6 +583,8 @@ function installRequests(
     tell: (answer, key) => tellOutcome(answer, key, env.port),
     onError: env.onError,
   });
+  installRestHook(env);
+  installRestDialog(env);
   // After the order vetoes: a refused order never reaches the picker.
   if (ui.confirm && ui.browseActor)
     installRecruitPicker(env.hooks, {

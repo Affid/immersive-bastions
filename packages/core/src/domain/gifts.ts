@@ -12,7 +12,7 @@ import {
 export const GIFT_CHARMS = ["darkvision", "heroism", "vitality"] as const;
 export type GiftCharm = (typeof GIFT_CHARMS)[number];
 
-export const OBSERVATORY = "observatory";
+export { OBSERVATORY } from "./rest-rooms.ts";
 export const MAX_GIFTS = 20;
 
 const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;

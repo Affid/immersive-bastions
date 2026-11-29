@@ -1,4 +1,5 @@
 import { GIFT_CHARMS, type GiftCharm } from "./gifts.ts";
+import { FACILITY_CHARMS, type FacilityCharm } from "./rest-rooms.ts";
 import { SECONDS_PER_DAY } from "./time.ts";
 
 /**
@@ -8,14 +9,7 @@ import { SECONDS_PER_DAY } from "./time.ts";
  * last until used. The built-in items cast dnd5e's own SRD spells (same
  * ids as the Player's Handbook's) or copy dnd5e's SRD potions.
  */
-export const FACILITY_CHARMS = [
-  "arcaneStudy",
-  "sanctuary",
-  "reliquary",
-  "sanctum",
-  "observatory",
-] as const;
-export type FacilityCharm = (typeof FACILITY_CHARMS)[number];
+export { FACILITY_CHARMS, type FacilityCharm };
 export type CharmKey = FacilityCharm | GiftCharm;
 
 export const CHARM_KEYS: readonly CharmKey[] = [

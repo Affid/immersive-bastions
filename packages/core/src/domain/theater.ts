@@ -13,7 +13,7 @@ import {
  * contributor a Theater die. Unanswered, the choice lapses at the next
  * turn's end.
  */
-export const THEATER = "theater";
+export { THEATER } from "./rest-rooms.ts";
 export { REHEARSAL_DAYS } from "./order-cost.ts";
 export const MAX_THEATER = 20;
 /** More than any party; a longer list is a forged request. */

@@ -4,6 +4,7 @@ import {
   hasRestBenefit,
   ownerGrant,
   readRestMarks,
+  readRite,
   restAtBastion,
   restTempHp,
   tempAfter,
@@ -177,5 +178,25 @@ describe("hasRestBenefit and readRestMarks", () => {
       sacristy: false,
     });
     expect(readRestMarks(undefined)).toEqual(NO_MARKS);
+  });
+});
+
+describe("readRite", () => {
+  it("reads a Sanctum's or Demiplane's rite on an effect", () => {
+    const rite = {
+      kind: "rites",
+      ownerUuid: "Actor.owner1",
+      facilityId: "f1",
+    };
+    expect(readRite(rite)).toEqual(rite);
+    expect(readRite({ ...rite, kind: "resilience" })?.kind).toBe("resilience");
+  });
+
+  it("refuses anything else", () => {
+    const rite = { kind: "rites", ownerUuid: "Actor.owner1", facilityId: "f1" };
+    expect(readRite({ ...rite, kind: "boon" })).toBeUndefined();
+    expect(readRite({ ...rite, ownerUuid: "Item.x" })).toBeUndefined();
+    expect(readRite({ ...rite, facilityId: "a b" })).toBeUndefined();
+    expect(readRite(undefined)).toBeUndefined();
   });
 });

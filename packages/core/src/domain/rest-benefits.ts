@@ -1,4 +1,11 @@
-import { facilityCharmOf, type FacilityCharm } from "./charms.ts";
+import { facilityCharmOf } from "./charms.ts";
+import {
+  NO_MARKS,
+  SACRISTY,
+  WORKSHOP,
+  type FacilityCharm,
+  type RestMarks,
+} from "./rest-rooms.ts";
 import { pickSlot } from "./spell-slots.ts";
 
 /**
@@ -18,22 +25,6 @@ export interface RestRoom {
   /** Built and not shut down. */
   readonly usable: boolean;
 }
-
-/** Once-per-long-rest benefits already taken, on the bastion actor. */
-export interface RestMarks {
-  readonly workshop: boolean;
-  readonly sacristy: boolean;
-}
-
-export const NO_MARKS: RestMarks = Object.freeze({
-  workshop: false,
-  sacristy: false,
-});
-
-export const WORKSHOP = "workshop";
-export const SACRISTY = "sacristy";
-export const DEMIPLANE = "demiplane";
-export const SANCTUM = "sanctum";
 
 export interface OwnerRest {
   readonly kind: RestKind;
@@ -123,6 +114,27 @@ export interface Rite {
 }
 
 const RESILIENCE_TIMES = 5;
+const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
+const ID = /^[A-Za-z0-9]{1,64}$/;
+
+/** The module's flag on a rite's effect: whose room it came from. */
+export interface RiteFlag {
+  readonly kind: Rite["kind"];
+  readonly ownerUuid: string;
+  readonly facilityId: string;
+}
+
+export function readRite(raw: unknown): RiteFlag | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const { kind, ownerUuid, facilityId } = raw as Readonly<
+    Record<string, unknown>
+  >;
+  if (kind !== "rites" && kind !== "resilience") return undefined;
+  if (typeof ownerUuid !== "string" || !ACTOR_UUID.test(ownerUuid))
+    return undefined;
+  if (typeof facilityId !== "string" || !ID.test(facilityId)) return undefined;
+  return { kind, ownerUuid, facilityId };
+}
 
 /** The best temp HP the character's rites give on this rest; 0 for none. */
 export function restTempHp(
@@ -146,24 +158,9 @@ export function tempAfter(current: number, amount: number): number | null {
   return amount > current ? amount : null;
 }
 
-const REST_ROOMS: ReadonlySet<string> = new Set([
-  "arcaneStudy",
-  "sanctuary",
-  "reliquary",
-  SANCTUM,
-  "observatory",
-  WORKSHOP,
-  SACRISTY,
-  DEMIPLANE,
-]);
-
-/** Whether rooms of these subtypes give anything on a rest at the bastion. */
-export function hasRestBenefit(subtypes: readonly string[]): boolean {
-  return subtypes.some((s) => REST_ROOMS.has(s));
-}
-
-export function readRestMarks(raw: unknown): RestMarks {
-  if (typeof raw !== "object" || raw === null) return NO_MARKS;
-  const { workshop, sacristy } = raw as Readonly<Record<string, unknown>>;
-  return { workshop: workshop === true, sacristy: sacristy === true };
-}
+export {
+  hasRestBenefit,
+  NO_MARKS,
+  readRestMarks,
+  type RestMarks,
+} from "./rest-rooms.ts";

@@ -1123,7 +1123,22 @@
         "roll": "Theater die"
       },
       "potionMissing": "dnd5e's potion for a charm couldn't be found, so the charm was given without its effect.",
-      "pickMissing": "The charm item {uuid} couldn't be found, so the module's own charm was given. Check the Charm items in the module's settings."
+      "pickMissing": "The charm item {uuid} couldn't be found, so the module's own charm was given. Check the Charm items in the module's settings.",
+      "noGm": "No GM is online, so the bastion's rest benefits weren't applied. A GM can give them by hand.",
+      "dialog": {
+        "legend": "Bastion",
+        "atBastion": "Rested at the bastion",
+        "hint": "Charms, the Workshop's inspiration, the Sacristy's spell slot and the Demiplane's temporary hit points come only from a rest at the bastion.",
+        "slot": "Sacristy: spell slot back",
+        "level": "Level {level}"
+      },
+      "card": {
+        "room": "Bastion rest",
+        "charm": "Gained {charm}.",
+        "inspiration": "Gained Heroic Inspiration from the Workshop.",
+        "slot": "Regained a level {level} spell slot from the Sacristy.",
+        "temp": "Now has {amount} temporary hit points from the bastion's rites."
+      }
     }
   }
 }

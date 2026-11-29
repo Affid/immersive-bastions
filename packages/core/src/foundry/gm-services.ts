@@ -24,12 +24,15 @@ import { liveBrowseActor } from "./live-env.ts";
 import type { OutcomeDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
-import type { GmAnswer } from "./gm-request.ts";
 import { guildDone } from "./guild-done.ts";
 import { livePackAccess } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
+import { answerRest, type RestDeps } from "./rest-answer.ts";
+import { readCharmItemsSetting } from "./charm-items-setting.ts";
+import { readRestAction } from "../domain/rest-answer.ts";
+import { refused, type GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readSlotTableSetting } from "./slot-table-setting.ts";
@@ -108,6 +111,21 @@ export const gmServices = Object.freeze({
   removeIfSpent,
   /** Every character's charms and dice that have ended, removed. */
   sweepRestItems,
+  /** A character's finished rest (a request, M6 part 3). */
+  answerRest: (
+    character: ActorDocument,
+    raw: unknown,
+    caller: Caller,
+    deps: Omit<RestDeps, "picks"> & { readonly settings: SettingsStore },
+  ): Promise<GmAnswer> => {
+    const request = readRestAction(raw);
+    if (request?.action !== "rest" || request.characterUuid !== character.uuid)
+      return Promise.resolve(refused("malformed"));
+    return answerRest(character, request, caller, {
+      ...deps,
+      picks: readCharmItemsSetting(deps.settings),
+    });
+  },
   /** A research card's buttons, drawn for a GM (8.6). */
   researchCardButtons,
   /** Wires the GM's research buttons in a window (8.6). */
