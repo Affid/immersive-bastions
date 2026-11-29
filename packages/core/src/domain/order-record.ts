@@ -6,6 +6,7 @@
  */
 import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
 import { readNote, type ResearchNote } from "./research.ts";
+import { readTrainer, type Trainer } from "./modes.ts";
 import {
   MAKES_ITEMS,
   sameTrade,
@@ -29,6 +30,8 @@ export interface OrderRecord {
   readonly recruit: RecruitChoice | null;
   /** The owner's note for research at a lore room (8.6). */
   readonly note: ResearchNote | null;
+  /** A Training Area's trainer when its Empower order was recorded. */
+  readonly trainer: Trainer | null;
   /** World time when it was recorded. */
   readonly issuedAt: number;
   /** The user who issued it. */
@@ -40,6 +43,7 @@ export interface RecordExtra {
   readonly costGp: number;
   readonly recruit: RecruitChoice | null;
   readonly note?: ResearchNote | null;
+  readonly trainer?: Trainer | null;
   readonly issuedAt: number;
   readonly by: string;
 }
@@ -57,6 +61,7 @@ export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
     costGp: extra.costGp,
     recruit: extra.recruit,
     note: extra.note ?? null,
+    trainer: extra.trainer ?? null,
     issuedAt: extra.issuedAt,
     by: extra.by,
   };
@@ -124,6 +129,11 @@ function readRecruit(raw: unknown): RecruitChoice | null | undefined {
   return raw === null ? null : readRecruitChoice(raw);
 }
 
+/** Records made before trainers were kept have none. */
+function readRecordTrainer(raw: unknown): Trainer | null | undefined {
+  return raw === null || raw === undefined ? null : readTrainer(raw);
+}
+
 /** Records made before notes existed have none. */
 function readRecordNote(raw: unknown): ResearchNote | null | undefined {
   return raw === null || raw === undefined ? null : readNote(raw);
@@ -152,7 +162,13 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
   const trade = readTrade(raw.trade);
   const recruit = readRecruit(raw.recruit);
   const note = readRecordNote(raw.note);
-  if (trade === undefined || recruit === undefined || note === undefined)
+  const trainer = readRecordTrainer(raw.trainer);
+  if (
+    trade === undefined ||
+    recruit === undefined ||
+    note === undefined ||
+    trainer === undefined
+  )
     return undefined;
   return {
     entryId: raw.entryId as string | null,
@@ -166,6 +182,7 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
     costGp: raw.costGp as number,
     recruit,
     note,
+    trainer,
     issuedAt: raw.issuedAt as number,
     by: raw.by as string,
   };

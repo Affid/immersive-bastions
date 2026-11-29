@@ -34,6 +34,7 @@ import {
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
+import { recordedTrainer } from "./mode-read.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -120,6 +121,7 @@ async function recordFree(
       costGp: 0,
       recruit: price.recruit,
       note: researchNoteOf(facility, capped.order),
+      trainer: recordedTrainer(facility, capped.order),
       issuedAt: deps.port.worldTime(),
       by: deps.port.userId(),
     }),

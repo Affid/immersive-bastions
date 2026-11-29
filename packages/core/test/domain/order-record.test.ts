@@ -63,6 +63,7 @@ describe("recordFor", () => {
       costGp: 50,
       recruit: null,
       note: null,
+      trainer: null,
       issuedAt: 1000,
       by: "user1",
     });
@@ -269,5 +270,33 @@ describe("a research note in the record", () => {
   it("refuses a record with a broken note", () => {
     const broken = { ...recordFor(research, extra), note: { kind: "lore" } };
     expect(readOrderRecord(broken)).toBeUndefined();
+  });
+});
+
+describe("a trainer in the record", () => {
+  const empower = room({ order: "empower", craftItem: null });
+  const extra = {
+    entryId: null,
+    costGp: 0,
+    recruit: null,
+    issuedAt: 1000,
+    by: "user1",
+  };
+
+  it("keeps the trainer recorded with an Empower order", () => {
+    const kept = recordFor(empower, { ...extra, trainer: "weapon" });
+    expect(readOrderRecord(kept)?.trainer).toBe("weapon");
+  });
+
+  it("reads none from older records, and refuses an unknown trainer", () => {
+    const old = Object.fromEntries(
+      Object.entries(recordFor(empower, extra)).filter(
+        ([k]) => k !== "trainer",
+      ),
+    );
+    expect(readOrderRecord(old)?.trainer).toBeNull();
+    expect(
+      readOrderRecord({ ...recordFor(empower, extra), trainer: "magic" }),
+    ).toBeUndefined();
   });
 });

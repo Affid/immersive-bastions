@@ -1,0 +1,65 @@
+import { MODULE_ID } from "../constants.ts";
+import { escapeHtml } from "./html.ts";
+import type { ModeCard, ModeKind } from "./room-modes.ts";
+
+/** A room mode on the Rooms tab's card (docs/PLAN.md 8.6, M6 part 2). */
+type Localize = (
+  key: string,
+  data?: Readonly<Record<string, string>>,
+) => string;
+
+const T = `${MODULE_ID}.bastion.rooms.mode`;
+
+const NAMES: Readonly<Record<ModeKind, string>> = {
+  trainer: `${MODULE_ID}.modes.trainer`,
+  drinks: `${MODULE_ID}.modes.drink`,
+  books: `${MODULE_ID}.modes.book`,
+};
+
+function chosenText(modes: ModeCard, l: Localize): string {
+  const names = modes.chosen.map((c) => l(`${NAMES[modes.kind]}.${c}`));
+  if (names.length === 0) return l(`${T}.${modes.kind}None`);
+  return l(`${T}.${modes.kind}`, { names: names.join(", ") });
+}
+
+function selectHtml(
+  room: { readonly id: string; readonly name: string },
+  modes: ModeCard,
+  slot: number,
+  l: Localize,
+): string {
+  const current = modes.chosen[slot] ?? "";
+  const options = [
+    `<option value="">${escapeHtml(l(`${T}.pick`))}</option>`,
+    ...modes.options.map(
+      (o) =>
+        `<option value="${o}"${o === current ? " selected" : ""}>${escapeHtml(l(`${NAMES[modes.kind]}.${o}`))}</option>`,
+    ),
+  ].join("");
+  const label = escapeHtml(l(`${T}.label.${modes.kind}`, { room: room.name }));
+  const disabled = slot < modes.fixed ? " disabled" : "";
+  return `<select data-ib-mode-of="${escapeHtml(room.id)}" data-ib-mode-slot="${String(slot)}"${disabled} data-ib-keep aria-label="${label}">${options}</select>`;
+}
+
+export function modeHtml(
+  room: {
+    readonly id: string;
+    readonly name: string;
+    readonly modes?: ModeCard;
+  },
+  l: Localize,
+): string {
+  const { modes } = room;
+  if (!modes) return "";
+  const hint =
+    modes.kind === "books" && modes.chosen.length > 0
+      ? `<p class="ib-muted">${escapeHtml(l(`${T}.booksHint`))}</p>`
+      : "";
+  const chosen = `<p>${escapeHtml(chosenText(modes, l))}</p>${hint}`;
+  if (!modes.canChange) return chosen;
+  const selects = Array.from({ length: modes.slots }, (_, slot) =>
+    selectHtml(room, modes, slot, l),
+  ).join("");
+  const save = `<button type="button" data-ib-room-mode="${escapeHtml(room.id)}">${escapeHtml(l(`${T}.save`))}</button>`;
+  return `${chosen}<div class="ib-row">${selects}${save}</div>`;
+}

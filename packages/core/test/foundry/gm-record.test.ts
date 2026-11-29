@@ -549,6 +549,25 @@ describe("recording research at a lore room", () => {
   });
 });
 
+describe("recording a Training Area's Empower", () => {
+  it("keeps the trainer as it was when the order was recorded", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "trainingArea",
+      system: { progress: { value: 0, max: 7, order: "empower", paid: false } },
+      card: { order: "empower", costs: { gold: 0, days: 7 } },
+    });
+    await ctx.facility.setFlag(M, "trainer", "skills");
+
+    // Act
+    await record(ctx);
+    await ctx.facility.setFlag(M, "trainer", "weapon");
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.trainer).toBe("skills");
+  });
+});
+
 describe("recording a Gaming Hall's trade", () => {
   it("costs nothing and clears a Fully Stock deal", async () => {
     // Arrange

@@ -42,6 +42,7 @@ import {
 import { deletion } from "./deletion.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
+import { recordedTrainer } from "./mode-read.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -240,6 +241,7 @@ async function writeRecord(
     costGp: priced.costGp,
     recruit,
     note: researchNoteOf(issued.facility, room.order),
+    trainer: recordedTrainer(issued.facility, room.order),
     issuedAt: now,
     by: issued.caller.id,
   });

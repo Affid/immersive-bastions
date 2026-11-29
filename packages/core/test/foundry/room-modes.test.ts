@@ -1,0 +1,294 @@
+import { describe, expect, it, vi } from "vitest";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import {
+  modeCard,
+  saveMode,
+  type ModeDeps,
+} from "../../src/foundry/room-modes.ts";
+import { modeHtml } from "../../src/foundry/room-modes-view.ts";
+import type { FacilityItem } from "../../src/foundry/types.ts";
+import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+
+const M = "immersive-bastions";
+
+const l = (key: string, data?: Readonly<Record<string, string>>): string =>
+  data ? `${key}${JSON.stringify(data)}` : key;
+
+async function setup(
+  subtype: string,
+  options: {
+    gm?: boolean;
+    owner?: boolean;
+    size?: string;
+    confirm?: boolean;
+  } = {},
+) {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world, subtype, {
+    size: options.size ?? "roomy",
+  });
+  const bastion = await ensureStorage(world, character);
+  const gm = memoryGmState();
+  const deps: ModeDeps = {
+    port: world.port,
+    isGM: () => options.gm ?? false,
+    canManage: () => options.owner ?? true,
+    gm,
+    confirm: vi.fn(() => Promise.resolve(options.confirm ?? true)),
+    onError: vi.fn(),
+  };
+  const real = facility as unknown as FacilityItem;
+  return { world, character, facility, real, bastion, gm, deps };
+}
+
+/** A panel whose selects for the room show these values, in slot order. */
+function panel(values: readonly string[]) {
+  const selects = values.map((value, i) => ({
+    value,
+    dataset: { ibModeSlot: String(i) },
+  }));
+  return { querySelectorAll: () => selects } as unknown as ParentNode;
+}
+
+const app = () => ({ render: vi.fn() });
+
+describe("modeCard", () => {
+  it("offers the four trainers to the owner at any time", async () => {
+    // Arrange
+    const ctx = await setup("trainingArea");
+    await ctx.facility.setFlag(M, "trainer", "skills");
+
+    // Act
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+
+    // Assert
+    expect(card).toEqual({
+      kind: "trainer",
+      chosen: ["skills"],
+      options: ["battle", "skills", "unarmed", "weapon"],
+      slots: 1,
+      canChange: true,
+      fixed: 0,
+    });
+  });
+
+  it("lets the owner change drinks once a turn, the GM any time", async () => {
+    // Arrange
+    const owner = await setup("pub", { size: "vast" });
+    const gm = await setup("pub", { gm: true });
+    for (const ctx of [owner, gm])
+      await ctx.facility.setFlag(M, "drinks", { value: ["spider"], turn: 0 });
+
+    // Act
+    const ownerCard = modeCard(
+      owner.real,
+      owner.character,
+      owner.bastion,
+      owner.deps,
+    );
+    const gmCard = modeCard(gm.real, gm.character, gm.bastion, gm.deps);
+
+    // Assert
+    expect(ownerCard).toMatchObject({
+      kind: "drinks",
+      chosen: ["spider"],
+      slots: 2,
+      canChange: false,
+    });
+    expect(gmCard?.canChange).toBe(true);
+  });
+
+  it("fixes the owner's books once picked, and gives nobody else a choice", async () => {
+    // Arrange
+    const owner = await setup("archive", { size: "vast" });
+    await owner.facility.setFlag(M, "books", ["arcana"]);
+    const other = await setup("archive", { owner: false });
+
+    // Act / Assert
+    expect(
+      modeCard(owner.real, owner.character, owner.bastion, owner.deps),
+    ).toMatchObject({
+      kind: "books",
+      chosen: ["arcana"],
+      slots: 3,
+      canChange: true,
+      fixed: 1,
+    });
+    expect(
+      modeCard(other.real, other.character, other.bastion, other.deps)
+        ?.canChange,
+    ).toBe(false);
+  });
+
+  it("gives other rooms no mode", async () => {
+    const ctx = await setup("smithy");
+    expect(
+      modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps),
+    ).toBeUndefined();
+  });
+});
+
+describe("saveMode", () => {
+  it("saves the trainer", async () => {
+    // Arrange
+    const ctx = await setup("trainingArea");
+
+    // Act
+    await saveMode(
+      panel(["weapon"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "trainer")).toBe("weapon");
+  });
+
+  it("saves the drinks with the turn, then refuses the owner a second change", async () => {
+    // Arrange
+    const ctx = await setup("pub", { size: "vast" });
+    await ctx.gm.update(ctx.bastion.id, { turn: 4 });
+
+    // Act
+    await saveMode(
+      panel(["burden", "positive"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    await saveMode(
+      panel(["sterner", ""]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "drinks")).toEqual({
+      value: ["burden", "positive"],
+      turn: 4,
+    });
+  });
+
+  it("asks the owner before saving books, and only adds to them", async () => {
+    // Arrange
+    const ctx = await setup("archive", { size: "vast" });
+    await ctx.facility.setFlag(M, "books", ["arcana"]);
+
+    // Act
+    await saveMode(
+      panel(["history", "nature", ""]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    const dropped = ctx.facility.getFlag(M, "books");
+    await saveMode(
+      panel(["arcana", "nature", ""]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+
+    // Assert
+    expect(dropped).toEqual(["arcana"]);
+    expect(ctx.deps.confirm).toHaveBeenCalledTimes(1);
+    expect(ctx.facility.getFlag(M, "books")).toEqual(["arcana", "nature"]);
+  });
+
+  it("saves nothing for a user who can't manage the room, or a closed confirmation", async () => {
+    // Arrange
+    const other = await setup("trainingArea", { owner: false });
+    const shy = await setup("archive", { confirm: false });
+
+    // Act
+    await saveMode(
+      panel(["battle"]),
+      other.character,
+      other.facility.id,
+      app(),
+      other.deps,
+    );
+    await saveMode(
+      panel(["arcana"]),
+      shy.character,
+      shy.facility.id,
+      app(),
+      shy.deps,
+    );
+
+    // Assert
+    expect(other.facility.getFlag(M, "trainer")).toBeUndefined();
+    expect(shy.facility.getFlag(M, "books")).toBeUndefined();
+  });
+});
+
+describe("modeHtml", () => {
+  const room = { id: "r1", name: "Pub <b>" };
+
+  it("shows what is chosen, escaped, and selects for whoever may change it", () => {
+    // Act
+    const html = modeHtml(
+      {
+        ...room,
+        modes: {
+          kind: "drinks",
+          chosen: ["spider"],
+          options: ["burden", "spider"],
+          slots: 2,
+          canChange: true,
+          fixed: 0,
+        },
+      },
+      l,
+    );
+
+    // Assert
+    expect(html).toContain("immersive-bastions.modes.drink.spider");
+    expect(html).toContain('data-ib-mode-of="r1"');
+    expect(html).toContain('data-ib-mode-slot="1"');
+    expect(html).toContain('data-ib-room-mode="r1"');
+    expect(html).toContain("Pub &lt;b&gt;");
+  });
+
+  it("only shows the choice to whoever can't change it, and disables fixed books", () => {
+    const shown = modeHtml(
+      {
+        ...room,
+        modes: {
+          kind: "trainer",
+          chosen: [],
+          options: ["battle"],
+          slots: 1,
+          canChange: false,
+          fixed: 0,
+        },
+      },
+      l,
+    );
+    expect(shown).toContain("bastion.rooms.mode.trainerNone");
+    expect(shown).not.toContain("<select");
+    const books = modeHtml(
+      {
+        ...room,
+        modes: {
+          kind: "books",
+          chosen: ["arcana"],
+          options: ["arcana", "nature"],
+          slots: 3,
+          canChange: true,
+          fixed: 1,
+        },
+      },
+      l,
+    );
+    expect(books).toContain('data-ib-mode-slot="0" disabled');
+    expect(modeHtml(room, l)).toBe("");
+  });
+});

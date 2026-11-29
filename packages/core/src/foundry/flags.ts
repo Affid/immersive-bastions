@@ -75,6 +75,18 @@ export const FLAG = {
   requestId: "requestId",
   /** On a bastion actor: the id of the character's lore journal. */
   loreJournal: "loreJournal",
+  /** On a Training Area: its trainer; owners write it. */
+  trainer: "trainer",
+  /** On a Pub: its drinks on tap, `{ value, turn }`; owners write it. */
+  drinks: "drinks",
+  /** On an Archive: its reference books; owners write it. */
+  books: "books",
+  /** On a bastion actor: Training Areas' finished Empower, by id. */
+  trainings: "trainings",
+  /** On a bastion actor: the owner's Fortify Self under way. */
+  meditation: "meditation",
+  /** On a character's effect: the benefit it is, `{ slot, bastionId }`. */
+  benefit: "benefit",
   /** On a War Room: its army, `{ actorId, guards, horses }`. */
   army: "army",
   /** On a bastion actor: the hirelings left for neglect. */

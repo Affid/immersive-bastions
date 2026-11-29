@@ -478,3 +478,29 @@ describe("research on a room's card", () => {
     expect(roomsPart.html(ctx.character, ctx.deps, l)).not.toContain("Own");
   });
 });
+
+describe("a room's mode on its card", () => {
+  it("shows a Pub's drinks and saves the owner's pick", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "pub" },
+    });
+    const html = roomsPart.html(ctx.character, ctx.deps, l);
+    const box = panel();
+    const selects = [{ value: "positive", dataset: { ibModeSlot: "0" } }];
+    Object.assign(box, { querySelectorAll: () => selects });
+    roomsPart.wire(box as never, { render: vi.fn() }, ctx.character, ctx.deps);
+
+    // Act
+    box.click({ ibRoomMode: ctx.facility.id });
+    await flush();
+
+    // Assert
+    expect(html).toContain(`data-ib-room-mode="${ctx.facility.id}"`);
+    expect(ctx.facility.getFlag(M, "drinks")).toEqual({
+      value: ["positive"],
+      turn: 0,
+    });
+  });
+});

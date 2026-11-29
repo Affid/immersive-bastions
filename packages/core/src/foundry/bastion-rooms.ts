@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
+import { modeCard, saveMode } from "./room-modes.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
@@ -100,6 +101,16 @@ function guildFields(
   return { ...(guild ? { guild } : {}), ...(guildPick ? { guildPick } : {}) };
 }
 
+function modeField(
+  facility: FacilityItem,
+  character: ActorDocument,
+  bastion: ActorDocument | undefined,
+  deps: RoomsDeps,
+): Pick<RoomCard, "modes"> {
+  const modes = modeCard(facility, character, bastion, deps);
+  return modes ? { modes } : {};
+}
+
 /** The running research's note: as recorded, else the room's own. */
 function researchField(
   facility: FacilityItem,
@@ -145,6 +156,7 @@ function readCards(
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...modeField(facility, character, bastion, deps),
     };
   });
 }
@@ -221,7 +233,7 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild]",
+      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
@@ -231,6 +243,10 @@ function wireCards(
       askForSpell(character, data.ibRoomSpell, app, deps).catch(deps.onError);
     else if (data.ibRoomGuild)
       chooseGuild(panel, character, data.ibRoomGuild, app, deps).catch(
+        deps.onError,
+      );
+    else if (data.ibRoomMode)
+      saveMode(panel, character, data.ibRoomMode, app, deps).catch(
         deps.onError,
       );
   });

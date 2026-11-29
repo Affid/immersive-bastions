@@ -113,6 +113,25 @@
           "trinket": "Hunting for a trinket",
           "spiesFor": "The spies are gathering news and looking for {creature}",
           "spies": "The spies are gathering news"
+        },
+        "mode": {
+          "trainer": "Trainer: {names}",
+          "trainerNone": "No trainer chosen yet.",
+          "drinks": "On tap: {names}",
+          "drinksNone": "Nothing on tap yet.",
+          "books": "Reference books: {names}",
+          "booksNone": "No reference book chosen yet.",
+          "booksHint": "Each gives advantage on Study checks to recall lore with its skill, while you and the book are in the bastion.",
+          "pick": "Choose…",
+          "save": "Save",
+          "drinksTurn": "The drinks can change again next bastion turn.",
+          "booksTitle": "Reference books",
+          "booksConfirm": "Keep {books}? Once chosen, only the GM can change them.",
+          "label": {
+            "trainer": "Trainer of {room}",
+            "drinks": "A drink on tap at {room}",
+            "books": "A reference book of {room}"
+          }
         }
       },
       "ledger": {
@@ -907,6 +926,28 @@
         "dropped": "Dropped.",
         "picked": "The trinket is in storage.",
         "cleared": "Done: nothing found."
+      }
+    },
+    "modes": {
+      "trainer": {
+        "battle": "Battle Expert",
+        "skills": "Skills Expert",
+        "unarmed": "Unarmed Combat Expert",
+        "weapon": "Weapon Expert"
+      },
+      "drink": {
+        "burden": "Bigby's Burden",
+        "spider": "Kiss of the Spider Queen",
+        "moonlight": "Moonlight Serenade",
+        "positive": "Positive Reinforcement",
+        "sterner": "Sterner Stuff"
+      },
+      "book": {
+        "arcana": "Bigby's Handy Arcana Codex (Arcana)",
+        "history": "The Chronepsis Chronicles (History)",
+        "investigation": "Investigations of the Inquisitive (Investigation)",
+        "nature": "Material Musings on the Nature of the World (Nature)",
+        "religion": "The Old Faith and Other Religions (Religion)"
       }
     }
   }
