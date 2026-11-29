@@ -1,11 +1,11 @@
 import { MODULE_ID } from "../constants.ts";
-import { readTrainings, type Training } from "../domain/trainings.ts";
-import { flag, FLAG } from "./flags.ts";
+import type { Training } from "../domain/trainings.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
 import { chooseTrainees } from "./train-choose.ts";
+import { waitingTrainings } from "./training-read.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -27,12 +27,6 @@ type Localize = (
 ) => string;
 
 const B = `${MODULE_ID}.benefits`;
-
-export function waitingTrainings(bastion: ActorDocument): readonly Training[] {
-  return Object.values(readTrainings(flag(bastion, FLAG.trainings))).sort(
-    (a, b) => a.turn - b.turn,
-  );
-}
 
 export function trainButtonHtml(
   characterUuid: string,

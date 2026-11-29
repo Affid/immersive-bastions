@@ -18,6 +18,10 @@ export interface ConsoleViewRow extends ConsoleRow {
   readonly visits?: readonly RoomVisit[];
   /** Research waiting for the GM (docs/PLAN.md 8.6). */
   readonly research?: readonly ResearchRequest[];
+  /** Training choices waiting for the owner (M6 part 2). */
+  readonly trainings?: number;
+  /** Fortify Self under way (M6 part 2). */
+  readonly meditation?: { readonly room: string; readonly days: number };
 }
 
 export interface ConsoleView {
@@ -140,6 +144,18 @@ function researchList(
   return `<h4>${title}</h4><ul class="ib-list">${researchItemsHtml(uuid, research, true, l)}</ul>`;
 }
 
+const benefitLines = (row: ConsoleViewRow, l: Localize): string[] => [
+  ...counted(row.trainings ?? 0, "trainings", l),
+  ...(row.meditation
+    ? [
+        l(`${T}.meditation`, {
+          room: row.meditation.room,
+          days: String(row.meditation.days),
+        }),
+      ]
+    : []),
+];
+
 const visitLines = (row: ConsoleViewRow, l: Localize): string[] =>
   (row.visits ?? []).map((v) =>
     l(`${T}.visit`, { room: v.room, days: String(v.daysLeft) }),
@@ -162,7 +178,7 @@ function rowHtml(
       : []),
     ...counted(research.length, "research", l),
   ].join(", ");
-  const lines = [...facts(f, l), ...visitLines(row, l)]
+  const lines = [...facts(f, l), ...visitLines(row, l), ...benefitLines(row, l)]
     .map((line) => `<li>${escapeHtml(line)}</li>`)
     .join("");
   return [

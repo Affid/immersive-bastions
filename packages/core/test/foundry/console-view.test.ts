@@ -290,3 +290,21 @@ describe("research waiting for the GM", () => {
     expect(consoleHtml(view(), l)).not.toContain("research");
   });
 });
+
+describe("benefits on a row", () => {
+  it("counts waiting trainings and shows a meditation's days", () => {
+    // Act
+    const html = consoleHtml(
+      view({
+        rows: [
+          { ...row(), trainings: 2, meditation: { room: "Chamber", days: 4 } },
+        ],
+      }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.trainings[count=2]`);
+    expect(html).toContain(`${T}.meditation[room=Chamber,days=4]`);
+  });
+});

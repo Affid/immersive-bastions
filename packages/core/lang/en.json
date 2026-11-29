@@ -575,7 +575,9 @@
       "run": "Play through weeks",
       "visit": "{room}: a caster visits, {days} day(s) left.",
       "choices": "Events waiting for the owner's answer: {count}.",
-      "research": "For the GM: {count}"
+      "research": "For the GM: {count}",
+      "trainings": "Trainings waiting for the owner: {count}",
+      "meditation": "Meditating in {room}: {days} of 7 days"
     },
     "plan": {
       "title": "Week plan",
@@ -1042,6 +1044,9 @@
         "int": "Intelligence",
         "wis": "Wisdom",
         "cha": "Charisma"
+      },
+      "overview": {
+        "meditating": "Meditating in {room} (Fortify Self): {days} of 7 days. Leaving the bastion voids it."
       }
     }
   }

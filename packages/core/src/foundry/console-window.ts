@@ -12,7 +12,10 @@ import {
 } from "./forecast-read.ts";
 import { roomVisits } from "./room-visits.ts";
 import { waitingResearch } from "./research-list.ts";
+import { waitingTrainings } from "./training-read.ts";
+import { meditationOf } from "./benefit-overview.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
+import type { ActorDocument } from "./types.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -107,6 +110,19 @@ function wire(
     });
 }
 
+/** What waits for the GM and the owner, and Fortify Self under way. */
+function benefitsOf(
+  character: ActorDocument,
+  bastion: ActorDocument,
+): Pick<ConsoleViewRow, "research" | "trainings" | "meditation"> {
+  const meditation = meditationOf(character, bastion);
+  return {
+    research: waitingResearch(bastion),
+    trainings: waitingTrainings(bastion).length,
+    ...(meditation ? { meditation } : {}),
+  };
+}
+
 /** A row with the casters visiting the bastion and its waiting research. */
 function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   const character = deps.port.characters().find((c) => c.uuid === row.uuid);
@@ -115,7 +131,7 @@ function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   return {
     ...row,
     visits: roomVisits(character, bastion),
-    ...(bastion ? { research: waitingResearch(bastion) } : {}),
+    ...(bastion ? benefitsOf(character, bastion) : {}),
   };
 }
 
