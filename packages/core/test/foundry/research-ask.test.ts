@@ -48,7 +48,8 @@ function setup(
   const deps: ResearchAskDeps = {
     port: world.port,
     onError: vi.fn(),
-    outcomeAsk: options.load ?? (() => Promise.resolve({ askNote })),
+    outcomeAsk:
+      options.load ?? (() => Promise.resolve({ askNote, askDrinker: vi.fn() })),
   };
   installResearchAsk(
     {

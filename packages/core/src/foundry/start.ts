@@ -76,6 +76,7 @@ import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { outcomeHooks } from "./outcome-wiring.ts";
+import { BENEFIT_ACTION, benefitAction } from "./benefit-wiring.ts";
 import {
   gmResearchCard,
   gmResearchWire,
@@ -544,6 +545,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       settings,
     ),
     [RESEARCH_ACTION]: researchAction({ ...env, userOwns: env.canUserManage }),
+    [BENEFIT_ACTION]: benefitAction({ ...env, userOwns: env.canUserManage }),
   };
 }
 

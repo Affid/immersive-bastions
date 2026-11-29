@@ -352,7 +352,11 @@ describe("queueing research at a lore room", () => {
       canManage: () => true,
       settings: () => DEFAULT_SETTINGS,
       categoryOf: () => undefined,
-      ...(withAsk ? { outcomeAsk: () => Promise.resolve({ askNote }) } : {}),
+      ...(withAsk
+        ? {
+            outcomeAsk: () => Promise.resolve({ askNote, askDrinker: vi.fn() }),
+          }
+        : {}),
     };
     const room = facility as unknown as FacilityItem;
     return { character, room, deps, askNote };

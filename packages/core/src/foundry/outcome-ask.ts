@@ -8,7 +8,7 @@ import {
 import { escapeHtml } from "./html.ts";
 import { liveForm } from "./live-form.ts";
 import type { FoundryPort } from "./port.ts";
-import type { NoteQuestion, OutcomeAsk } from "./research-ask.ts";
+import type { Choosable, NoteQuestion, OutcomeAsk } from "./research-ask.ts";
 
 /**
  * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
@@ -67,7 +67,43 @@ export async function askNote(
   return note ?? null;
 }
 
+const B = `${MODULE_ID}.benefits`;
+
+/** Picks who drinks; only a character offered counts. */
+export async function askDrinker(
+  question: {
+    readonly drink: string;
+    readonly characters: readonly Choosable[];
+  },
+  port: FoundryPort,
+  form: FormDialog,
+): Promise<string | null> {
+  const radios = question.characters
+    .map(
+      (c, i) =>
+        `<label class="checkbox"><input type="radio" name="target" value="${escapeHtml(c.uuid)}"${i === 0 ? " checked" : ""}> ${escapeHtml(c.name)}</label>`,
+    )
+    .join("");
+  const legend = escapeHtml(port.localize(`${B}.pour.who`));
+  const values = await form(
+    port.localize(`${B}.pour.title`, { drink: question.drink }),
+    `<fieldset><legend>${legend}</legend>${radios}</fieldset>`,
+    port.localize(`${B}.pour.ok`),
+  );
+  const picked = values?.target;
+  return question.characters.some((c) => c.uuid === picked)
+    ? (picked ?? null)
+    : null;
+}
+
 export const outcomeAsk: OutcomeAsk = Object.freeze({
   askNote: (question: NoteQuestion, port: FoundryPort) =>
     askNote(question, port, liveForm),
+  askDrinker: (
+    question: {
+      readonly drink: string;
+      readonly characters: readonly Choosable[];
+    },
+    port: FoundryPort,
+  ) => askDrinker(question, port, liveForm),
 });

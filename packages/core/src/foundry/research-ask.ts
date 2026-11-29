@@ -25,6 +25,12 @@ export interface NoteQuestion {
   readonly kinds: readonly NoteKind[];
 }
 
+/** A character offered in a dialog. */
+export interface Choosable {
+  readonly uuid: string;
+  readonly name: string;
+}
+
 /** The player's dialogs of M6's outcomes, in the `outcome-ask` chunk. */
 export interface OutcomeAsk {
   /** The note for a research order, or null when closed. */
@@ -32,6 +38,14 @@ export interface OutcomeAsk {
     question: NoteQuestion,
     port: FoundryPort,
   ) => Promise<ResearchNote | null>;
+  /** Who drinks a pint: one of the characters offered, or null. */
+  readonly askDrinker: (
+    question: {
+      readonly drink: string;
+      readonly characters: readonly Choosable[];
+    },
+    port: FoundryPort,
+  ) => Promise<string | null>;
 }
 
 export interface ResearchAskDeps {

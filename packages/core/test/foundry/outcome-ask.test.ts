@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { askNote, type FormDialog } from "../../src/foundry/outcome-ask.ts";
+import {
+  askDrinker,
+  askNote,
+  type FormDialog,
+} from "../../src/foundry/outcome-ask.ts";
 import { fakeWorld } from "../fakes.ts";
 
 function setup(answer: Readonly<Record<string, string>> | null) {
@@ -84,6 +88,50 @@ describe("askNote", () => {
     const { world, form } = setup(null);
     expect(
       await askNote({ room: "Library", kinds: ["lore"] }, world.port, form),
+    ).toBeNull();
+  });
+});
+
+describe("askDrinker", () => {
+  const characters = [
+    { uuid: "Actor.a", name: "Ann <b>" },
+    { uuid: "Actor.b", name: "Bo" },
+  ];
+
+  it("lists the characters to pick, escaped, and gives the one picked", async () => {
+    // Arrange
+    const { world, form } = setup({ target: "Actor.b" });
+
+    // Act
+    const picked = await askDrinker(
+      { drink: "Moonlight Serenade", characters },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(picked).toBe("Actor.b");
+    const content = form.mock.calls[0]?.[1] ?? "";
+    expect(content).toContain('value="Actor.a"');
+    expect(content).toContain("Ann &lt;b&gt;");
+  });
+
+  it("gives nothing for a closed dialog or a character not offered", async () => {
+    const closed = setup(null);
+    const forged = setup({ target: "Actor.z" });
+    expect(
+      await askDrinker(
+        { drink: "x", characters },
+        closed.world.port,
+        closed.form,
+      ),
+    ).toBeNull();
+    expect(
+      await askDrinker(
+        { drink: "x", characters },
+        forged.world.port,
+        forged.form,
+      ),
     ).toBeNull();
   });
 });

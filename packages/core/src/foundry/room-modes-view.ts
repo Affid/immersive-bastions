@@ -41,6 +41,17 @@ function selectHtml(
   return `<select data-ib-mode-of="${escapeHtml(room.id)}" data-ib-mode-slot="${String(slot)}"${disabled} data-ib-keep aria-label="${label}">${options}</select>`;
 }
 
+/** A Pour button for each drink on tap, for whoever may pour now. */
+function pourHtml(id: string, modes: ModeCard, l: Localize): string {
+  if (modes.kind !== "drinks" || !modes.pour || modes.chosen.length === 0)
+    return "";
+  const buttons = modes.chosen.map((drink) => {
+    const name = l(`${NAMES.drinks}.${drink}`);
+    return `<button type="button" data-ib-room-pour="${escapeHtml(id)}" data-ib-drink="${drink}">${escapeHtml(l(`${T}.pour`, { drink: name }))}</button>`;
+  });
+  return `<div class="ib-row">${buttons.join("")}</div>`;
+}
+
 export function modeHtml(
   room: {
     readonly id: string;
@@ -55,7 +66,7 @@ export function modeHtml(
     modes.kind === "books" && modes.chosen.length > 0
       ? `<p class="ib-muted">${escapeHtml(l(`${T}.booksHint`))}</p>`
       : "";
-  const chosen = `<p>${escapeHtml(chosenText(modes, l))}</p>${hint}`;
+  const chosen = `<p>${escapeHtml(chosenText(modes, l))}</p>${hint}${pourHtml(room.id, modes, l)}`;
   if (!modes.canChange) return chosen;
   const selects = Array.from({ length: modes.slots }, (_, slot) =>
     selectHtml(room, modes, slot, l),

@@ -3,6 +3,9 @@ import type { FoundryPort } from "./port.ts";
 
 /** The refusals the GM's client and the asking side can give. */
 const KNOWN: ReadonlySet<string> = new Set([
+  "off-tap",
+  "away",
+  "already",
   "no-gm",
   "no-query",
   "timeout",

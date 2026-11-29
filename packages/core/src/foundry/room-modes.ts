@@ -17,6 +17,7 @@ import { FLAG } from "./flags.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { booksOf, drinksOf, TRAINING_AREA, trainerOf } from "./mode-read.ts";
 import type { FoundryPort } from "./port.ts";
+import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
@@ -36,6 +37,8 @@ export interface ModeCard {
   readonly canChange: boolean;
   /** Leading slots this user can't change (an owner's books). */
   readonly fixed: number;
+  /** A Pub's drinks this user may pour now: an owner at the bastion, a GM. */
+  readonly pour?: boolean;
 }
 
 export interface ModeDeps {
@@ -48,6 +51,12 @@ export interface ModeDeps {
 }
 
 const T = `${MODULE_ID}.bastion.rooms.mode`;
+
+/** Away, or out of commission: the owner isn't at the bastion. */
+function absent(bastion: ActorDocument, deps: ModeDeps): boolean {
+  const presence = presenceOf(bastion, deps);
+  return presence.away || presence.outOfCommission;
+}
 
 const turnOf = (bastion: ActorDocument | undefined, deps: ModeDeps): number =>
   bastion ? deps.gm.get(bastion.id).turn : 0;
@@ -77,6 +86,8 @@ export function modeCard(
   }
   if (subtype === PUB) {
     const stored = drinksOf(facility);
+    const home = bastion !== undefined && !absent(bastion, deps);
+    const pour = gm || (manages && home);
     const canChange =
       manages && canChangeDrinks(stored, turnOf(bastion, deps), gm);
     const chosen = stored?.value ?? [];
@@ -87,6 +98,7 @@ export function modeCard(
       slots: drinkSlots(size),
       canChange,
       fixed: 0,
+      pour,
     };
   }
   if (subtype !== ARCHIVE) return undefined;

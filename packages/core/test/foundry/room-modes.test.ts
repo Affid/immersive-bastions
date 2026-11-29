@@ -292,3 +292,45 @@ describe("modeHtml", () => {
     expect(modeHtml(room, l)).toBe("");
   });
 });
+
+describe("pouring from the Pub's card", () => {
+  it("offers Pour to an owner at the bastion and to the GM", async () => {
+    // Arrange
+    const owner = await setup("pub");
+    const away = await setup("pub");
+    const gm = await setup("pub", { gm: true });
+    for (const ctx of [owner, away, gm])
+      await ctx.facility.setFlag(M, "drinks", { value: ["spider"], turn: 0 });
+    await away.bastion.setFlag(M, "presence", { away: true });
+    await gm.bastion.setFlag(M, "presence", { away: true });
+
+    // Act
+    const cards = [owner, away, gm].map((ctx) =>
+      modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps),
+    );
+
+    // Assert
+    expect(cards.map((c) => c?.pour)).toEqual([true, false, true]);
+  });
+
+  it("draws a Pour button for each drink on tap", () => {
+    const html = modeHtml(
+      {
+        id: "r1",
+        name: "Pub",
+        modes: {
+          kind: "drinks",
+          chosen: ["spider", "positive"],
+          options: ["spider", "positive"],
+          slots: 2,
+          canChange: false,
+          fixed: 0,
+          pour: true,
+        },
+      },
+      l,
+    );
+    expect(html).toContain('data-ib-room-pour="r1" data-ib-drink="spider"');
+    expect(html).toContain('data-ib-drink="positive"');
+  });
+});

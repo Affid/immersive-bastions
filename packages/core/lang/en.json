@@ -131,7 +131,8 @@
             "trainer": "Trainer of {room}",
             "drinks": "A drink on tap at {room}",
             "books": "A reference book of {room}"
-          }
+          },
+          "pour": "Pour {drink}"
         }
       },
       "ledger": {
@@ -832,7 +833,10 @@
         "not-running": "{facility} doesn't run that order any more.",
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
         "bad-recruit": "{facility}'s recruit can't be read or isn't allowed (a creature it can't take, or no guild chosen), so its order was cleared.",
-        "busy": "The GM's client is busy with this room or with your requests. Try again in a moment."
+        "busy": "The GM's client is busy with this room or with your requests. Try again in a moment.",
+        "off-tap": "That drink isn't on tap.",
+        "away": "The owner isn't at the bastion.",
+        "already": "That is already under way."
       }
     },
     "holds": {
@@ -948,6 +952,58 @@
         "investigation": "Investigations of the Inquisitive (Investigation)",
         "nature": "Material Musings on the Nature of the World (Nature)",
         "religion": "The Old Faith and Other Religions (Religion)"
+      }
+    },
+    "benefits": {
+      "pour": {
+        "title": "Pour {drink}",
+        "who": "Who drinks?",
+        "ok": "Pour"
+      },
+      "outcome": {
+        "poured": "Poured; it lasts 24 hours.",
+        "trained": "The trainees have their benefit for 7 days.",
+        "meditating": "The meditation has begun.",
+        "stopped": "The meditation has ended."
+      },
+      "card": {
+        "poured": "{drinker} drinks {drink} at {room}; it lasts 24 hours."
+      },
+      "name": {
+        "drink": {
+          "burden": "Bigby's Burden",
+          "spider": "Kiss of the Spider Queen",
+          "moonlight": "Moonlight Serenade",
+          "positive": "Positive Reinforcement",
+          "sterner": "Sterner Stuff"
+        },
+        "training": {
+          "battle": "Training: Battle Expert",
+          "skills": "Training: Skills Expert ({detail})",
+          "unarmed": "Training: Unarmed Combat Expert",
+          "weapon": "Training: Weapon Expert ({detail})"
+        },
+        "fortify": {
+          "fortify": "Fortify Self ({detail})"
+        }
+      },
+      "text": {
+        "drink": {
+          "burden": "A pint from the bastion's pub: you grow one size larger, have advantage on Strength checks and saves, and your weapon attacks deal 1d4 more damage. Lasts 24 hours.",
+          "spider": "A pint from the bastion's pub: you climb as fast as you walk, walls and ceilings too, with your hands free. Lasts 24 hours.",
+          "moonlight": "A pint from the bastion's pub: you see in the dark to 60 feet, or 60 feet farther if you already could. Lasts 24 hours.",
+          "positive": "A pint from the bastion's pub: you resist necrotic damage. Lasts 24 hours.",
+          "sterner": "A pint from the bastion's pub: you succeed on any saving throw to avoid or end being Frightened (applied by hand). Lasts 24 hours."
+        },
+        "training": {
+          "battle": "When a weapon or an Unarmed Strike damages you, you can take a reaction to cut the damage by 1d4 (applied by hand). Lasts 7 days.",
+          "skills": "Proficiency in {detail}. Lasts 7 days.",
+          "unarmed": "Your Unarmed Strikes that deal damage deal 1d4 more bludgeoning damage (applied by hand). Lasts 7 days.",
+          "weapon": "Proficiency with {detail}, or its mastery property if you were proficient already. Lasts 7 days."
+        },
+        "fortify": {
+          "fortify": "Advantage on {detail} saving throws. Lasts 7 days."
+        }
       }
     }
   }

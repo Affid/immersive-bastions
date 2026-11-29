@@ -11,6 +11,7 @@ import { liveDrawImplement, liveLoreJournals } from "./live-journal.ts";
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { outcomeDone } from "./outcome-done.ts";
 import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
+import { answerBenefit } from "./benefit-answer.ts";
 import {
   researchCardButtons,
   wireResearchButtons,
@@ -86,6 +87,8 @@ export const gmServices = Object.freeze({
     }),
   /** A GM answers, drops or picks waiting research (a request, 8.6). */
   answerResearch,
+  /** A benefit asked for: pour, meditate, stop, train (a request, 8.6). */
+  answerBenefit,
   /** A research card's buttons, drawn for a GM (8.6). */
   researchCardButtons,
   /** Wires the GM's research buttons in a window (8.6). */

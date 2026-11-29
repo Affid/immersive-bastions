@@ -3,6 +3,8 @@ import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
 import { modeCard, saveMode } from "./room-modes.ts";
+import { pourDrink } from "./room-pour.ts";
+import type { OutcomeAsk } from "./research-ask.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
@@ -41,6 +43,8 @@ export type RoomsDeps = TurnDeps &
     ) => readonly { readonly uuid: string; readonly scene: string }[];
     /** Opens a room's presets for a GM. */
     readonly openPresets?: (regionUuid: string) => unknown;
+    /** The player's outcome dialogs (the drinker, the trainees). */
+    readonly outcomeAsk?: () => Promise<OutcomeAsk>;
   };
 
 const T = `${MODULE_ID}.bastion.rooms`;
@@ -233,7 +237,7 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode]",
+      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
@@ -247,6 +251,10 @@ function wireCards(
       );
     else if (data.ibRoomMode)
       saveMode(panel, character, data.ibRoomMode, app, deps).catch(
+        deps.onError,
+      );
+    else if (data.ibRoomPour)
+      pourDrink(character, data.ibRoomPour, data.ibDrink ?? "", deps).catch(
         deps.onError,
       );
   });
