@@ -17,7 +17,7 @@ const CONSOLE = `#${M}-console`;
  * listed.
  */
 const CHUNK =
-  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|gm-services|slot-table-setting|event-ask|outcome-ask)-[\w-]{8}\.js$/;
+  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|charm-items-window|gm-services|slot-table-setting|event-ask|outcome-ask)-[\w-]{8}\.js$/;
 const CONSOLE_CHUNK = `**/modules/${M}/console-window-*.js`;
 
 interface Ctx {
@@ -103,16 +103,20 @@ test("a player's page loads no chunk until the Bastion window opens, and never a
   const startup = [...chunks];
 
   // Act
-  const opened = await evaluate<{ bastion: boolean; console: boolean }>(
+  const opened = await evaluate<{
+    bastion: boolean;
+    console: boolean;
+    charmItems: boolean;
+  }>(
     player.page,
     `const api = game.modules.get("${M}").api.bastion;
-    return { bastion: api.open(arg.heroUuid), console: api.console() };`,
+    return { bastion: api.open(arg.heroUuid), console: api.console(), charmItems: api.charmItems() };`,
     ctx,
   );
 
   // Assert
   expect(startup).toEqual([]);
-  expect(opened).toEqual({ bastion: true, console: false });
+  expect(opened).toEqual({ bastion: true, console: false, charmItems: false });
   await expect(
     player.page.locator(`#${M}-bastion-${ctx.heroId}`),
   ).toBeVisible();
