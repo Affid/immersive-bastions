@@ -11,7 +11,7 @@ import type { FoundryPort } from "./port.ts";
 import { chooseRest, type RestChooseDeps } from "./rest-choose.ts";
 import { FLAG } from "./flags.ts";
 import { waitingRestChoices } from "./rest-read.ts";
-import type { ActorDocument } from "./types.ts";
+import { itemsOf, type ActorDocument } from "./types.ts";
 
 /**
  * Rests on the Bastion window (docs/PLAN.md 8.6, M6 part 3): the
@@ -27,20 +27,16 @@ type Localize = (
 const T = `${MODULE_ID}.rests`;
 
 function heldLines(character: ActorDocument, now: number, l: Localize) {
-  return character.items
-    .filter(() => true)
-    .flatMap((item) => {
-      const flag = readRestItemFlag(item.getFlag(MODULE_ID, FLAG.restItem));
-      if (!flag || isExpired(flag, now)) return [];
-      if (flag.kind !== "charm" || flag.expiresAt === null) return [item.name];
-      const days = Math.max(
-        0,
-        Math.ceil((flag.expiresAt - now) / SECONDS_PER_DAY),
-      );
-      return [
-        l(`${T}.panel.charmDays`, { name: item.name, days: String(days) }),
-      ];
-    });
+  return itemsOf(character).flatMap((item) => {
+    const flag = readRestItemFlag(item.getFlag(MODULE_ID, FLAG.restItem));
+    if (!flag || isExpired(flag, now)) return [];
+    if (flag.kind !== "charm" || flag.expiresAt === null) return [item.name];
+    const days = Math.max(
+      0,
+      Math.ceil((flag.expiresAt - now) / SECONDS_PER_DAY),
+    );
+    return [l(`${T}.panel.charmDays`, { name: item.name, days: String(days) })];
+  });
 }
 
 export function restPanelHtml(

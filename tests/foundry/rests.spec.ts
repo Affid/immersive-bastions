@@ -315,7 +315,8 @@ test("a short rest gives the Workshop's inspiration and the Sacristy's slot once
   await waitFor(
     gm.page,
     `${STATE} const marks = bastion.getFlag("${M}", "restMarks");
-    return marks?.workshop === false && marks?.sacristy === false;`,
+    return marks?.workshop === false && marks?.sacristy === false
+      && charms(hero) === "arcaneStudy,observatory,sanctum";`,
   );
   await evaluate(gm.page, `await game.time.advance(8 * ${DAY});`);
   await waitFor(gm.page, `${STATE} return charms(hero) === "";`);

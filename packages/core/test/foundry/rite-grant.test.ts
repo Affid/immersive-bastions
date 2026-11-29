@@ -85,8 +85,13 @@ async function setup(subtype: string, beneficiary: string | null = null) {
 describe("grantRite", () => {
   it("puts the Sanctum's 7-day rite on the recorded beneficiary, with a card", async () => {
     // Arrange
-    const friend = new FakeActor({ name: "Friend", type: "character" });
+    const friend = new FakeActor({
+      name: "Friend",
+      type: "character",
+      ownership: { default: 0, player2: 3 },
+    });
     const ctx = await setup("sanctum", friend.uuid);
+    ctx.world.actors.push(friend);
     ctx.world.documents.set(friend.uuid, friend);
     const log = withEffects(friend);
 
@@ -113,6 +118,43 @@ describe("grantRite", () => {
       },
     });
     expect(ctx.world.messages).toHaveLength(2);
+  });
+
+  it("falls back to the owner for a character no player owns", async () => {
+    const npc = new FakeActor({ name: "Npc", type: "character" });
+    const ctx = await setup("sanctum", npc.uuid);
+    ctx.world.actors.push(npc);
+    ctx.world.documents.set(npc.uuid, npc);
+    const npcLog = withEffects(npc);
+    const log = withEffects(ctx.character);
+    await grantRite(ctx.facility, ctx.deps);
+    expect(npcLog.created).toEqual([]);
+    expect(log.created).toHaveLength(1);
+  });
+
+  it("takes the rite off the earlier beneficiary when another is named", async () => {
+    // Arrange
+    const first = new FakeActor({
+      name: "First",
+      type: "character",
+      ownership: { default: 0, player2: 3 },
+    });
+    const ctx = await setup("sanctum", first.uuid);
+    ctx.world.actors.push(first);
+    ctx.world.documents.set(first.uuid, first);
+    const firstLog = withEffects(first);
+    const ownerLog = withEffects(ctx.character);
+    await grantRite(ctx.facility, ctx.deps);
+
+    // Act: the owner names nobody, so the next rite is the owner's
+    await ctx.bastion.update({
+      [`flags.${M}.orderRecords.${ctx.facility.id}.beneficiary`]: null,
+    });
+    await grantRite(ctx.facility, ctx.deps);
+
+    // Assert
+    expect(firstLog.deleted).toEqual(["e0"]);
+    expect(ownerLog.created).toHaveLength(1);
   });
 
   it("falls back to the owner when the named one isn't a character", async () => {
@@ -143,6 +185,25 @@ describe("grantRite", () => {
   });
 });
 
+describe("riteRecorder, failures", () => {
+  it("reports a failed rite instead of throwing into the recording", async () => {
+    const world = fakeWorld();
+    const onError = vi.fn();
+    const failure = new Error("chunk");
+    const record = riteRecorder({
+      services: () => Promise.reject(failure),
+      port: world.port,
+      recipients: () => [],
+      onError,
+    });
+    const room = {
+      system: { type: { subtype: "sanctum" } },
+    } as unknown as FacilityItem;
+    await expect(record(room, "empower")).resolves.toBeUndefined();
+    expect(onError).toHaveBeenCalledWith(failure);
+  });
+});
+
 describe("riteRecorder", () => {
   it("asks the GM's chunk only for a Sanctum's or Demiplane's Empower", async () => {
     const grant = vi.fn(() => Promise.resolve());
@@ -151,6 +212,7 @@ describe("riteRecorder", () => {
       services: () => Promise.resolve({ grantRite: grant } as never),
       port: world.port,
       recipients: () => [],
+      onError: vi.fn(),
     });
     const room = (subtype: string) =>
       ({ system: { type: { subtype } } }) as unknown as FacilityItem;

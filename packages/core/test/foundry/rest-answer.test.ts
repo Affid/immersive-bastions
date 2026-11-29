@@ -217,6 +217,17 @@ describe("answerRest, rites", () => {
     expect(ctx.character.system.attributes).toMatchObject({ hp: { temp: 60 } });
   });
 
+  it("ignores an expired rite", async () => {
+    const ctx = await setup();
+    ctx.world.documents.set(ctx.character.uuid, ctx.character);
+    const effect = Object.assign(riteEffect("rites", ctx.character.uuid), {
+      duration: { expired: true },
+    });
+    withRestState(ctx.character, [effect]);
+    await ctx.rest("long", false);
+    expect(ctx.character.system.attributes).toMatchObject({ hp: { temp: 0 } });
+  });
+
   it("ignores a disabled rite", async () => {
     const ctx = await setup();
     ctx.world.documents.set(ctx.character.uuid, ctx.character);

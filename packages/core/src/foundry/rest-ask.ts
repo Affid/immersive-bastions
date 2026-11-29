@@ -27,7 +27,7 @@ const T = `${MODULE_ID}.rests`;
 function charmRadios(port: FoundryPort): string {
   const radios = GIFT_CHARMS.map(
     (charm, i) =>
-      `<label class="checkbox"><input type="radio" name="charm" value="${charm}"${i === 0 ? " checked" : ""}> ${escapeHtml(port.localize(`${T}.charm.${charm}.name`))}</label>`,
+      `<label class="checkbox"><input type="radio" name="charm" value="${escapeHtml(charm)}"${i === 0 ? " checked" : ""}> ${escapeHtml(port.localize(`${T}.charm.${charm}.name`))}</label>`,
   ).join("");
   return `<fieldset><legend>${escapeHtml(port.localize(`${T}.gift.which`))}</legend>${radios}</fieldset>`;
 }

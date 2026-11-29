@@ -26,7 +26,7 @@ import {
   TRAINING_AREA,
   trainerOf,
 } from "./mode-read.ts";
-import { partyOf } from "./party.ts";
+import { choosableFor } from "./party.ts";
 import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
@@ -82,15 +82,7 @@ function ritesCard(
   deps: ModeDeps,
   manages: boolean,
 ): ModeCard {
-  const pool = deps.isGM()
-    ? deps.port
-        .characters()
-        .map((c) => ({ uuid: c.uuid, name: c.name }))
-        .sort((a, b) => a.name.localeCompare(b.name))
-    : partyOf(deps.port);
-  const people = pool.some((c) => c.uuid === character.uuid)
-    ? pool
-    : [...pool, { uuid: character.uuid, name: character.name }];
+  const people = choosableFor(character, deps.port, deps.isGM());
   const chosen = beneficiaryOf(facility);
   return {
     kind: "rites",

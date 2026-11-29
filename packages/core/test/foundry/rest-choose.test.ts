@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { REST_ACTION } from "../../src/foundry/rest-wiring.ts";
 import {
-  chooseGift,
   chooseRest,
   restChoiceButtons,
 } from "../../src/foundry/rest-choose.ts";
@@ -38,13 +37,13 @@ async function setup(options: { gm?: boolean; owner?: boolean } = {}) {
   return { world, character, bastion, deps, askGift, askGm };
 }
 
-describe("chooseGift", () => {
+describe("chooseRest for the Observatory", () => {
   it("asks the pick in the dialog and sends it to the GM's client", async () => {
     // Arrange
     const ctx = await setup();
 
     // Act
-    await chooseGift(ctx.character.uuid, "g1", ctx.deps);
+    await chooseRest("gift", ctx.character.uuid, "g1", ctx.deps);
 
     // Assert
     expect(ctx.askGift).toHaveBeenCalledWith(
@@ -66,10 +65,10 @@ describe("chooseGift", () => {
 
   it("says so when the choice is gone, and asks nothing for a stranger", async () => {
     const ctx = await setup();
-    await chooseGift(ctx.character.uuid, "nope", ctx.deps);
+    await chooseRest("gift", ctx.character.uuid, "nope", ctx.deps);
     expect(ctx.world.notices.at(-1)?.message).toBe(`${M}.rests.choice.gone`);
     const stranger = await setup({ owner: false });
-    await chooseGift(stranger.character.uuid, "g1", stranger.deps);
+    await chooseRest("gift", stranger.character.uuid, "g1", stranger.deps);
     expect(stranger.askGift).not.toHaveBeenCalled();
   });
 });

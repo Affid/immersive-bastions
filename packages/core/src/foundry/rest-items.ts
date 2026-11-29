@@ -12,7 +12,7 @@ import type { TheaterFaces } from "../domain/theater.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
-import type { ActorDocument, ItemDocument } from "./types.ts";
+import { itemsOf, type ActorDocument, type ItemDocument } from "./types.ts";
 
 /**
  * Charms and Theater dice as items (docs/PLAN.md 8.6, M6 part 3), made on
@@ -58,12 +58,10 @@ export function heldCharms(
   actor: ActorDocument,
   now: number,
 ): readonly CharmKey[] {
-  return actor.items
-    .filter(() => true)
-    .flatMap((item) => {
-      const flag = restItemOf(item);
-      return flag?.kind === "charm" && !isExpired(flag, now) ? [flag.key] : [];
-    });
+  return itemsOf(actor).flatMap((item) => {
+    const flag = restItemOf(item);
+    return flag?.kind === "charm" && !isExpired(flag, now) ? [flag.key] : [];
+  });
 }
 
 const usesOne = { targets: [{ type: "itemUses", value: "1" }] };
@@ -279,6 +277,7 @@ export async function giveTheaterDie(
   const old = target.items.filter(
     (item) => restItemOf(item)?.kind === "theaterDie",
   );
-  for (const item of old) await item.delete?.();
+  // The new die first, so a failure never leaves the character with none.
   await target.createEmbeddedDocuments("Item", [theaterDieData(faces, port)]);
+  for (const item of old) await item.delete?.();
 }

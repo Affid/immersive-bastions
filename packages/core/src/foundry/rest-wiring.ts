@@ -11,7 +11,7 @@ import type { GmStateStore } from "./gm-state.ts";
 import type { FoundryPort } from "./port.ts";
 import { readDialogChoice } from "./rest-dialog.ts";
 import type { SettingsStore } from "./settings.ts";
-import { isFacility, type ActorDocument } from "./types.ts";
+import { isFacility, type ActorDocument, itemsOf } from "./types.ts";
 
 /**
  * Rests and the bastion (docs/PLAN.md 8.6, M6 part 3, the owner's choice
@@ -45,9 +45,9 @@ function hasRite(actor: ActorDocument): boolean {
 
 function hasBastionBenefit(actor: ActorDocument): boolean {
   if (actor.getFlag(MODULE_ID, FLAG.bastionActor) === undefined) return false;
-  const subtypes = actor.items
-    .filter(() => true)
-    .flatMap((item) => (isFacility(item) ? [item.system.type.subtype] : []));
+  const subtypes = itemsOf(actor).flatMap((item) =>
+    isFacility(item) ? [item.system.type.subtype] : [],
+  );
   return hasRestBenefit(subtypes);
 }
 

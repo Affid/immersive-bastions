@@ -9,7 +9,7 @@ import { tellOutcome } from "./chat.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { escapeHtml } from "./html.ts";
-import { partyOf } from "./party.ts";
+import { choosableFor } from "./party.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Choosable, OutcomeAsk } from "./research-ask.ts";
 import { REST_ACTION } from "./rest-wiring.ts";
@@ -37,15 +37,7 @@ export function giftCandidates(
   character: ActorDocument,
   deps: Pick<RestChooseDeps, "port" | "isGM">,
 ): readonly Choosable[] {
-  const pool = deps.isGM()
-    ? deps.port
-        .characters()
-        .map((c) => ({ uuid: c.uuid, name: c.name }))
-        .sort((a, b) => a.name.localeCompare(b.name))
-    : partyOf(deps.port);
-  return pool.some((c) => c.uuid === character.uuid)
-    ? pool
-    : [...pool, { uuid: character.uuid, name: character.name }];
+  return choosableFor(character, deps.port, deps.isGM());
 }
 
 type ChoiceKind = "gift" | "theater";
@@ -118,15 +110,6 @@ export async function chooseRest(
     ...picked,
   });
   tellOutcome(answer, `${T}.outcome`, deps.port);
-}
-
-/** Asks which charm and who, and tells the GM's client. */
-export function chooseGift(
-  characterUuid: string,
-  choiceId: string,
-  deps: RestChooseDeps,
-): Promise<void> {
-  return chooseRest("gift", characterUuid, choiceId, deps);
 }
 
 const BUTTONS: Readonly<Record<ChoiceKind, readonly [string, string]>> = {

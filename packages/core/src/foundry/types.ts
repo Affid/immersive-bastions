@@ -97,6 +97,11 @@ export interface ChatMessageDocument extends FlagDocument {
   updateSource(changes: object): unknown;
 }
 
+/** An actor's items as a plain list. */
+export function itemsOf(actor: ActorDocument): ItemDocument[] {
+  return actor.items.filter(() => true);
+}
+
 export function isFacility(
   item: ItemDocument | undefined,
 ): item is FacilityItem {

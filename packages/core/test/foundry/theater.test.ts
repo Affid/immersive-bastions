@@ -103,6 +103,14 @@ describe("answerTheater", () => {
     expect(ctx.waiting()).toEqual({});
   });
 
+  it("puts the choice back when a die can't be given", async () => {
+    const ctx = await setup();
+    const failure = new Error("no die");
+    ctx.friend.createEmbeddedDocuments = () => Promise.reject(failure);
+    await expect(ctx.answer([ctx.friend.uuid], 1)).rejects.toBe(failure);
+    expect(Object.keys(ctx.waiting())).toHaveLength(1);
+  });
+
   it("gives the owner a die even when not contributing", async () => {
     const ctx = await setup(5);
     await ctx.answer([ctx.friend.uuid], 1);

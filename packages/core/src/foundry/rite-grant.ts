@@ -6,6 +6,7 @@ import type { EffectTarget } from "./benefit-effects.ts";
 import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
+import { isPlayerCharacter } from "./party.ts";
 import { orderRecordOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -13,8 +14,8 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
  * A recorded Empower at a Sanctum or Demiplane (docs/PLAN.md 8.6, M6 part
  * 3), on the active GM's client, in the GM's chunk: a 7-day Active Effect
  * marking the rite, on the recorded beneficiary (a Sanctum; the owner
- * when none is named or the named one isn't a character) or the owner (a
- * Demiplane), in place of one from the same owner. Rests read it for
+ * when none is named or the named one isn't a player character) or the
+ * owner (a Demiplane), in place of one from the same owner on anyone. Rests read it for
  * their temp HP; Foundry and dnd5e end it.
  */
 const T = `${MODULE_ID}.rests.rite`;
@@ -27,7 +28,11 @@ const ICONS = {
 type Target = EffectTarget & { readonly type?: string };
 type Kind = keyof typeof ICONS;
 
-/** A Sanctum's named character when it is one, else the owner. */
+/**
+ * A Sanctum's named character when it is a player character, else the
+ * owner: the flag is the owner's to write, so it can't put an effect on
+ * a GM's actor.
+ */
 function riteTarget(
   owner: ActorDocument,
   kind: Kind,
@@ -36,24 +41,31 @@ function riteTarget(
 ): Target {
   const named =
     kind === "rites" && beneficiary
-      ? (deps.port.fromUuidSync(beneficiary) as Target | undefined)
+      ? (deps.port.fromUuidSync(beneficiary) as
+          (Target & ActorDocument) | undefined)
       : undefined;
-  return named?.type === "character" ? named : (owner as unknown as Target);
+  const fits =
+    named?.type === "character" && isPlayerCharacter(named, deps.port);
+  return fits ? named : (owner as unknown as Target);
 }
 
-/** Removes the rite this owner put on the target before. */
+/** Removes the rite this owner's room put on anyone before: one at a time. */
 async function dropOld(
-  target: Target,
+  characters: readonly Target[],
   kind: Kind,
   ownerUuid: string,
 ): Promise<void> {
-  const old = [...target.effects].flatMap((effect) => {
-    const rite = readRite(effect.getFlag(MODULE_ID, FLAG.rite));
-    return rite?.kind === kind && rite.ownerUuid === ownerUuid
-      ? [effect.id]
-      : [];
-  });
-  if (old.length > 0) await target.deleteEmbeddedDocuments("ActiveEffect", old);
+  for (const character of characters) {
+    const effects = (character as Partial<Target>).effects ?? [];
+    const old = [...effects].flatMap((effect) => {
+      const rite = readRite(effect.getFlag(MODULE_ID, FLAG.rite));
+      return rite?.kind === kind && rite.ownerUuid === ownerUuid
+        ? [effect.id]
+        : [];
+    });
+    if (old.length > 0)
+      await character.deleteEmbeddedDocuments("ActiveEffect", old);
+  }
 }
 
 function riteData(
@@ -93,7 +105,12 @@ export async function grantRite(
   const kind: Kind =
     facility.system.type.subtype === SANCTUM ? "rites" : "resilience";
   const target = riteTarget(owner, kind, record.beneficiary, deps);
-  await dropOld(target, kind, owner.uuid);
+  const everyone = deps.port.characters() as unknown as readonly Target[];
+  await dropOld(
+    everyone.includes(target) ? everyone : [...everyone, target],
+    kind,
+    owner.uuid,
+  );
   await target.createEmbeddedDocuments("ActiveEffect", [
     riteData(facility, owner, kind, deps),
   ]);

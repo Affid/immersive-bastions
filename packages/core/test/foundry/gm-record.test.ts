@@ -602,3 +602,31 @@ describe("recording a Gaming Hall's trade", () => {
     expect(readLedger(ctx.bastion)).toEqual({});
   });
 });
+
+describe("recording a Sanctum's Empower", () => {
+  it("keeps the beneficiary, and asks for the rite after the card is marked", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "sanctum",
+      system: { progress: { value: 0, max: 7, order: "empower", paid: false } },
+      card: { order: "empower", costs: { gold: 0, days: 7 } },
+    });
+    await ctx.facility.setFlag(M, "beneficiary", "Actor.friend1");
+    const marked: boolean[] = [];
+    const rites = vi.fn(() => {
+      marked.push(ctx.card.getFlag(M, "recorded") === true);
+      return Promise.resolve();
+    });
+
+    // Act
+    const answer = await record({ ...ctx, deps: { ...ctx.deps, rites } });
+
+    // Assert
+    expect(answer.ok).toBe(true);
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.beneficiary).toBe(
+      "Actor.friend1",
+    );
+    expect(rites).toHaveBeenCalledWith(ctx.facility, "empower");
+    expect(marked).toEqual([true]);
+  });
+});

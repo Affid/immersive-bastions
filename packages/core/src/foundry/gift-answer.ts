@@ -18,7 +18,8 @@ import type { ActorDocument } from "./types.ts";
  * 3), on the active GM's client, in the GM's chunk, in the character's
  * queue: one of the three charms for the owner or a player character (a
  * GM: any character). The choice ends before the charm is given, so a
- * retried answer finds it gone rather than giving twice.
+ * retried answer finds it gone rather than giving twice; a charm that
+ * can't be given puts the choice back.
  */
 export interface GiftDeps extends CircleDeps {
   readonly picks: CharmPicks;
@@ -50,10 +51,15 @@ export async function answerGift(
   if (!choice) return refused("gone");
   const target = recipientOf(answer.targetUuid, owned, caller, deps);
   if (!target) return refused("missing");
-  await owned.bastion.update({
-    [`flags.${MODULE_ID}.${FLAG.gifts}.${choice.id}`]: deletion(),
-  });
-  const item = await giveCharm(target, answer.charm, null, deps);
+  const key = `flags.${MODULE_ID}.${FLAG.gifts}.${choice.id}`;
+  await owned.bastion.update({ [key]: deletion() });
+  const item = await giveCharm(target, answer.charm, null, deps).catch(
+    async (error: unknown) => {
+      // Not given: the choice comes back for another try.
+      await owned.bastion.update({ [key]: choice });
+      throw error;
+    },
+  );
   const line = deps.port.localize(`${T}.given`, {
     name: plainName(target.name),
     charm: item?.name ?? answer.charm,

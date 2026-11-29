@@ -28,3 +28,24 @@ export function partyOf(port: FoundryPort): readonly Choosable[] {
     .map((c) => ({ uuid: c.uuid, name: c.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/**
+ * Whom an owner may name for their bastion (the Sanctum's rites, the
+ * Observatory's charm, the Theater's contributors): the party and the
+ * owner; a GM any character.
+ */
+export function choosableFor(
+  character: { readonly uuid: string; readonly name: string },
+  port: FoundryPort,
+  gm: boolean,
+): readonly Choosable[] {
+  const pool = gm
+    ? port
+        .characters()
+        .map((c) => ({ uuid: c.uuid, name: c.name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : partyOf(port);
+  return pool.some((c) => c.uuid === character.uuid)
+    ? pool
+    : [...pool, { uuid: character.uuid, name: character.name }];
+}

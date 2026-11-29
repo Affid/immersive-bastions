@@ -124,6 +124,20 @@ describe("answerGift", () => {
     });
   });
 
+  it("puts the choice back when the charm can't be given", async () => {
+    // Arrange
+    const ctx = await waiting();
+    const failure = new Error("invalid item");
+    ctx.friend.createEmbeddedDocuments = () => Promise.reject(failure);
+
+    // Act
+    const answered = ctx.answer("darkvision", ctx.friend.uuid);
+
+    // Assert
+    await expect(answered).rejects.toBe(failure);
+    expect(Object.keys(gifts(ctx.bastion))).toHaveLength(1);
+  });
+
   it("lets the owner pick themselves", async () => {
     const ctx = await waiting();
     expect(await ctx.answer("vitality", ctx.character.uuid)).toMatchObject({

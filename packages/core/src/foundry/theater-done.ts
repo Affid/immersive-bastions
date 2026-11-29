@@ -97,8 +97,14 @@ export async function answerTheater(
   const won = performanceWins(answer.contributors.length, answer.successes);
   const faces = theaterDie(Number(owned.character.system.details?.level));
   if (won)
-    for (const holder of holders)
-      if (holder) await giveTheaterDie(holder, faces, deps.port);
+    try {
+      for (const holder of holders)
+        if (holder) await giveTheaterDie(holder, faces, deps.port);
+    } catch (error: unknown) {
+      // A retry replaces the dice already given, so none is doubled.
+      await owned.bastion.update({ [key(choice.id)]: choice });
+      throw error;
+    }
   const data = {
     room: choice.room,
     successes: String(answer.successes),

@@ -349,10 +349,11 @@ async function recordIssue(
     deps,
   );
   await forgetNote(facility);
-  await deps.rites?.(facility, corrected.order);
   await markOrdersTurn(issued.bastion);
   await markCard(issued.message, priced, entryId);
   const status = await settle(issued, decision, entryId, deps);
+  // After the books: a rite that fails can't leave the order unpaid.
+  await deps.rites?.(facility, corrected.order);
   tellGmUnpriced(issued, priced, deps);
   const result: RecordResult = {
     status,

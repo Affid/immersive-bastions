@@ -23,7 +23,7 @@ import type { GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { giveCharm, heldCharms } from "./rest-items.ts";
 import { presenceOf } from "./turn-engine.ts";
-import { isFacility, type ActorDocument } from "./types.ts";
+import { isFacility, type ActorDocument, itemsOf } from "./types.ts";
 
 /**
  * A character's finished rest (docs/PLAN.md 8.6, M6 part 3), on the active
@@ -43,6 +43,7 @@ type RestRequest = Extract<RestAction, { action: "rest" }>;
 interface RiteEffect {
   readonly disabled?: boolean;
   readonly active?: boolean;
+  readonly duration?: { readonly expired?: boolean };
   getFlag(scope: string, key: string): unknown;
 }
 
@@ -66,20 +67,18 @@ const T = `${MODULE_ID}.rests.card`;
 const MAX_SLOT = 5;
 
 function roomsOf(character: ActorDocument): readonly RestRoom[] {
-  return character.items
-    .filter(() => true)
-    .flatMap((item) =>
-      isFacility(item)
-        ? [
-            {
-              id: item.id,
-              subtype: item.system.type.subtype,
-              usable:
-                item.system.building?.built !== false && !item.system.disabled,
-            },
-          ]
-        : [],
-    );
+  return itemsOf(character).flatMap((item) =>
+    isFacility(item)
+      ? [
+          {
+            id: item.id,
+            subtype: item.system.type.subtype,
+            usable:
+              item.system.building?.built !== false && !item.system.disabled,
+          },
+        ]
+      : [],
+  );
 }
 
 function slotsOf(character: Resting): readonly SlotState[] {
@@ -133,7 +132,7 @@ async function ownerRest(
     spent: spentLevels(slotsOf(character)),
     slotPick: request.slot,
   });
-  const lines = await applyGrant(character, grant, deps);
+  // The marks first: a grant that fails midway is never given twice.
   if (
     grant.marks.workshop !== marks.workshop ||
     grant.marks.sacristy !== marks.sacristy
@@ -141,12 +140,13 @@ async function ownerRest(
     await bastion.update({
       [`flags.${MODULE_ID}.${FLAG.restMarks}`]: grant.marks,
     });
-  return lines;
+  return applyGrant(character, grant, deps);
 }
 
 function ritesOn(character: Resting, deps: RestDeps): readonly Rite[] {
   return [...(character.effects ?? [])].flatMap((effect) => {
     if (effect.disabled === true || effect.active === false) return [];
+    if (effect.duration?.expired === true) return [];
     const rite = readRite(effect.getFlag(MODULE_ID, FLAG.rite));
     if (!rite) return [];
     const owner = deps.port.fromUuidSync(rite.ownerUuid) as

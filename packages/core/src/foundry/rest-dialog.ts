@@ -11,7 +11,12 @@ import type { HookBus } from "./completions.ts";
 import { flag, FLAG, readPresence } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
-import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import {
+  isFacility,
+  type ActorDocument,
+  type FacilityItem,
+  itemsOf,
+} from "./types.ts";
 
 /**
  * dnd5e's rest dialogs, for the owner of a bastion with a rest benefit
@@ -46,9 +51,9 @@ const usable = (room: FacilityItem): boolean =>
   room.system.building?.built !== false && !room.system.disabled;
 
 function usableRooms(actor: ActorDocument): readonly FacilityItem[] {
-  return actor.items
-    .filter(() => true)
-    .flatMap((item) => (isFacility(item) && usable(item) ? [item] : []));
+  return itemsOf(actor).flatMap((item) =>
+    isFacility(item) && usable(item) ? [item] : [],
+  );
 }
 
 function spentOf(actor: ActorDocument): readonly number[] {
