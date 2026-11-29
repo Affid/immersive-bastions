@@ -180,6 +180,7 @@ the bundler's split (decision 115).
 
 ## 8. Progress
 
-| Date       | Step                                                                            |
-| ---------- | ------------------------------------------------------------------------------- |
-| 2026-11-29 | Step 1: facts checked (2); plan written; five choices answered by the owner (4) |
+| Date       | Step                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-29 | Step 1: facts checked (2); plan written; five choices answered by the owner (4)                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-11-29 | Step 2: the rules, test first: the modes read with limits, their slots by size, drinks once a turn and books only added (`domain/modes.ts`); the effects as v14 changes with dnd5e keys, Enlarged and Spider Climb copied (`domain/benefits.ts`); Fortify Self's two saves and its days (`domain/fortify.ts`); training choices, their lapse and the owner's answer (`domain/trainings.ts`); the request's payload (`domain/benefit-answer.ts`) |
