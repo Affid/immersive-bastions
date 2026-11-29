@@ -7,7 +7,8 @@ takes care of what dnd5e leaves to you.
 
 It never generates art or maps, and it ships no DMG text. With the official
 Dungeon Master's Guide module installed, it uses its facility items, its
-Bastion Events table and its magic item tables.
+Bastion Events table and its magic item tables (the Trophy Room's
+trinkets come from its Common implements).
 
 ## What it does
 
@@ -21,6 +22,8 @@ Bastion Events table and its magic item tables.
 | Crafting limits      | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Turns                | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Events               | Attacks, lost hirelings, visitors, refugees, guests and treasure are applied for you. Events that need the owner's answer wait on their card and on the Bastion window's Overview: an Extraordinary Opportunity (pay 500 gp, and another event is rolled), a Request for Aid (tick the defenders to send), a Magical Discovery (an Uncommon potion, or a scroll of a level 2 or 3 spell, picked in dnd5e's Compendium Browser) and a criminal hireling's bribe. Left unanswered to the end of the next turn they lapse, and an unpaid bribe shuts its room for a turn; a discovery waits. After an Empower order at a Meditation Chamber (Inner Peace), the next event is rolled twice and the owner picks one. |
+| Research             | The Library, Archive, Trophy Room and Pub ask what to look into when their research order is issued or queued: a topic, the Trophy Room's trinket hunt, or a creature for the Pub's spies. When the order finishes, the question becomes a page in the character's lore journal, hidden from the players until the GM writes the answer and marks it answered; the player then gets a card with a link. The trinket hunt rolls a die: on an even roll a Common implement from the DMG's table goes into the Trophy Room's storage, or the GM picks one in dnd5e's Compendium Browser.                                                                                                                           |
+| Gaming Hall          | Its trade order costs nothing and sells nothing. When it finishes, a d100 sets how many d6 the house wins, times ten in gold, into the bastion's purse.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Neglect              | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Staff                | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor. Enlarging a facility raises its slots to the GM's slot table (the rules' numbers to begin with: a Vast Pub has four hirelings, a Vast Barrack 25 defenders) and hires for the new hireling slots.                                                                                                                                                                                                                                                               |
 | Bastion window       | One window per character, for its owners and the GM, opened from the "Bastion" button on dnd5e's Bastion tab: Overview (the turn, Maintain, presence, the purse and Deposit, what needs attention), Rooms (each room's state, progress, next turn, staff, storage and orders, the week plan, the GM's presets), Staff (the roster) and Ledger (what is owed and paid).                                                                                                                                                                                                                                                                                                                                          |
@@ -125,6 +128,17 @@ Bastion Events table and its magic item tables.
     The Turn Console counts each character's waiting events. In "Play
     through weeks", a week that leaves one stops the run: the GM answers
     for the owner, leaves a discovery to them, or stops the run.
+15. Research at a Library, Archive, Trophy Room or Pub asks first: type
+    the topic (the Trophy Room can hunt for a trinket instead; the Pub's
+    spies can look for a creature you name). Queuing research in the week
+    plan asks the same, and the run uses it. When the order finishes, the
+    Overview shows the question under "Waiting for the GM". The GM sees it
+    under "For the GM" on the Overview, on the Turn Console and on its
+    card: "Write" opens the question's page in the character's lore
+    journal (in the "Bastion lore" folder), "Answered" shows the page to
+    the character's owners and sends them a card with a link, and "Drop"
+    sets it aside, hidden. A trinket for the GM to pick has "Pick" (dnd5e's
+    Compendium Browser, Common items) and "Nothing found".
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
@@ -214,9 +228,17 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
   compendium spell; whoever uses it must be able to see that spell's
   compendium.
 - `rollEvent` from a macro rolls even when this turn's event was rolled.
-- Not yet: a History tab, the GM's to-do list, an entry point from Tidy
-  5e's sheets, an army leaving on campaign, and GM confirmation of events
-  before they apply.
+- Research used without dnd5e's dialog (from a macro or another module)
+  asks nothing; it waits for the GM with no topic.
+- A research topic is a flag on the facility, which its owner can edit;
+  the GM's client keeps the copy it recorded with the order, and it only
+  ever reaches the owner's own lore journal and the GM's list.
+- The lore journal's readers are the character's owners when it was made,
+  brought up to date each time the GM marks an answer.
+- Not yet: a History tab, the rest of the facilities' outcomes (benefits,
+  rest benefits and charms, the tools' craft lists), an entry point from
+  Tidy 5e's sheets, an army leaving on campaign, and GM confirmation of
+  events before they apply.
 
 ## Inside this package
 
@@ -225,7 +247,10 @@ Foundry and dnd5e. The windows load on demand: `src/index.ts` loads each
 with `import()`, so its code sits in a file of its own next to the entry
 (`<name>-<hash>.js`), counted against its own budget. GM-only work (the
 slot table on enlarge, the Teleportation Circle, the Guildhall and the
-Bastion Events) sits in `gm-services`, which only a GM's client loads.
-The dialogs of event choices sit in `event-ask`, which a player's client
-loads on the first click. Design notes and
+Bastion Events, the outcomes of research and of the Gaming Hall, and the
+GM's research buttons) sits in `gm-services`, which only a GM's client
+loads. The dialogs of event choices sit in `event-ask`, and the research
+question in `outcome-ask`, which a player's client loads on first use;
+the research list is a small file the Bastion window, the Turn Console
+and `gm-services` share. Design notes and
 decisions are in `docs/PLAN.md` at the repository root.
