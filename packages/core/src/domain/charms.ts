@@ -1,4 +1,4 @@
-import { GIFT_CHARMS, type GiftCharm } from "./gifts.ts";
+import type { CharmKey } from "./rest-item-flag.ts";
 import { FACILITY_CHARMS, type FacilityCharm } from "./rest-rooms.ts";
 import { SECONDS_PER_DAY } from "./time.ts";
 
@@ -10,12 +10,14 @@ import { SECONDS_PER_DAY } from "./time.ts";
  * ids as the Player's Handbook's) or copy dnd5e's SRD potions.
  */
 export { FACILITY_CHARMS, type FacilityCharm };
-export type CharmKey = FacilityCharm | GiftCharm;
-
-export const CHARM_KEYS: readonly CharmKey[] = [
-  ...FACILITY_CHARMS,
-  ...GIFT_CHARMS,
-];
+export {
+  CHARM_KEYS,
+  isCharmKey,
+  isExpired,
+  readRestItemFlag,
+  type CharmKey,
+  type RestItemFlag,
+} from "./rest-item-flag.ts";
 
 export const CHARM_DAYS = 7;
 
@@ -70,7 +72,6 @@ const oneOf =
     typeof value === "string" && (list as readonly string[]).includes(value);
 
 export const isFacilityCharm = oneOf(FACILITY_CHARMS);
-export const isCharmKey = oneOf(CHARM_KEYS);
 
 /** The charm a facility subtype gives after a long rest, if any. */
 export function facilityCharmOf(subtype: string): FacilityCharm | undefined {
@@ -83,51 +84,6 @@ export function charmExpiry(key: CharmKey, now: number): number | null {
   return spec.kind === "cast" && spec.days !== null
     ? now + spec.days * SECONDS_PER_DAY
     : null;
-}
-
-/** The module's flag on a charm or a Theater die it gave. */
-export type RestItemFlag =
-  | {
-      readonly kind: "charm";
-      readonly key: CharmKey;
-      /** The room that gave it; null for a gift. */
-      readonly facilityId: string | null;
-      readonly expiresAt: number | null;
-    }
-  | { readonly kind: "theaterDie"; readonly faces: 6 | 8 | 10 };
-
-const ID = /^[A-Za-z0-9]{1,64}$/;
-const FACES = [6, 8, 10] as const;
-
-function readCharmFlag(p: Readonly<Record<string, unknown>>) {
-  const { key, facilityId, expiresAt } = p;
-  if (!isCharmKey(key)) return undefined;
-  if (
-    facilityId !== null &&
-    !(typeof facilityId === "string" && ID.test(facilityId))
-  )
-    return undefined;
-  if (
-    expiresAt !== null &&
-    !(typeof expiresAt === "number" && Number.isFinite(expiresAt))
-  )
-    return undefined;
-  return { kind: "charm", key, facilityId, expiresAt } as const;
-}
-
-export function readRestItemFlag(raw: unknown): RestItemFlag | undefined {
-  if (typeof raw !== "object" || raw === null) return undefined;
-  const p = raw as Readonly<Record<string, unknown>>;
-  if (p.kind === "charm") return readCharmFlag(p);
-  if (p.kind !== "theaterDie") return undefined;
-  const faces = FACES.find((f) => f === p.faces);
-  return faces === undefined ? undefined : { kind: "theaterDie", faces };
-}
-
-export function isExpired(flag: RestItemFlag, now: number): boolean {
-  return (
-    flag.kind === "charm" && flag.expiresAt !== null && now >= flag.expiresAt
-  );
 }
 
 /** dnd5e's item uses, as stored: spent once every use is gone. */

@@ -20,6 +20,8 @@ export interface ConsoleViewRow extends ConsoleRow {
   readonly research?: readonly ResearchRequest[];
   /** Training choices waiting for the owner (M6 part 2). */
   readonly trainings?: number;
+  /** The Observatory's and Theater's choices waiting for the owner. */
+  readonly restChoices?: number;
   /** Fortify Self under way (M6 part 2). */
   readonly meditation?: { readonly room: string; readonly days: number };
 }
@@ -146,6 +148,7 @@ function researchList(
 
 const benefitLines = (row: ConsoleViewRow, l: Localize): string[] => [
   ...counted(row.trainings ?? 0, "trainings", l),
+  ...counted(row.restChoices ?? 0, "restChoices", l),
   ...(row.meditation
     ? [
         l(`${T}.meditation`, {

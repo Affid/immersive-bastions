@@ -14,6 +14,7 @@ import { roomVisits } from "./room-visits.ts";
 import { waitingResearch } from "./research-list.ts";
 import { waitingTrainings } from "./training-read.ts";
 import { meditationOf } from "./benefit-overview.ts";
+import { waitingRestChoices } from "./rest-read.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -114,11 +115,15 @@ function wire(
 function benefitsOf(
   character: ActorDocument,
   bastion: ActorDocument,
-): Pick<ConsoleViewRow, "research" | "trainings" | "meditation"> {
+): Pick<
+  ConsoleViewRow,
+  "research" | "trainings" | "restChoices" | "meditation"
+> {
   const meditation = meditationOf(character, bastion);
   return {
     research: waitingResearch(bastion),
     trainings: waitingTrainings(bastion).length,
+    restChoices: waitingRestChoices(bastion).length,
     ...(meditation ? { meditation } : {}),
   };
 }

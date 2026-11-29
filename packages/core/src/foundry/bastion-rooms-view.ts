@@ -58,6 +58,8 @@ export interface RoomCard {
   readonly guildPick?: boolean;
   /** The note of the research the room runs (docs/PLAN.md 8.6). */
   readonly research?: ResearchNote;
+  /** The language key of what the room gives on rests (M6 part 3). */
+  readonly restNote?: string;
   /** The room's mode: trainer, drinks or books (M6 part 2). */
   readonly modes?: ModeCard;
   /** Fortify Self on a Meditation Chamber (M6 part 2). */
@@ -220,6 +222,9 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     progressHtml(room, l),
     `<p>${escapeHtml(room.outcome)}</p>`,
     researchHtml(room, l),
+    room.restNote
+      ? `<p class="ib-muted">${escapeHtml(l(room.restNote))}</p>`
+      : "",
     modeHtml(room, l),
     meditationHtml(room, l),
     visitHtml(room, l),

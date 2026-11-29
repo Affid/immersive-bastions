@@ -3,6 +3,7 @@ import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
 import { meditationCard, modeCard, saveMode } from "./room-modes.ts";
+import { restNoteKey } from "./rest-overview.ts";
 import { askBenefit, pourDrink } from "./room-pour.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
@@ -119,6 +120,11 @@ function modeField(
   };
 }
 
+function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
+  const restNote = restNoteKey(subtype);
+  return restNote ? { restNote } : {};
+}
+
 /** The running research's note: as recorded, else the room's own. */
 function researchField(
   facility: FacilityItem,
@@ -164,6 +170,7 @@ function readCards(
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...restNoteField(facility.system.type.subtype),
       ...modeField(facility, character, bastion, deps),
     };
   });

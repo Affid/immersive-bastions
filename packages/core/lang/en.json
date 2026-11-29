@@ -585,7 +585,8 @@
       "choices": "Events waiting for the owner's answer: {count}.",
       "research": "For the GM: {count}",
       "trainings": "Trainings waiting for the owner: {count}",
-      "meditation": "Meditating in {room}: {days} of 7 days"
+      "meditation": "Meditating in {room}: {days} of 7 days",
+      "restChoices": "Observatory and Theater choices waiting for the owner: {count}"
     },
     "plan": {
       "title": "Week plan",
@@ -1189,6 +1190,24 @@
           "flop": "{room}: {successes} of {count} checks succeeded, not enough. No Theater dice this time.",
           "lapsed": "{room}: nobody named the contributors in time, so no Theater dice."
         }
+      },
+      "panel": {
+        "waiting": "Waiting for the owner's answer",
+        "gift": "{room}: a charm to give.",
+        "theater": "{room}: name who contributed.",
+        "held": "Charms and Theater dice",
+        "charmDays": "{name}: {days} day(s) left"
+      },
+      "room": {
+        "arcaneStudy": "After a long rest at the bastion: the Arcane Study Charm (Identify), unless still held.",
+        "sanctuary": "After a long rest at the bastion: the Sanctuary Charm (Healing Word), unless still held.",
+        "reliquary": "After a long rest at the bastion: the Reliquary Charm (Greater Restoration), unless still held.",
+        "sanctum": "After a long rest at the bastion: the Sanctum Charm (Heal), unless still held. Empower: Fortifying Rites for 7 days.",
+        "observatory": "After a long rest at the bastion: the Observatory Charm (Contact Other Plane), unless still held. Empower: a charm from the stars on an odd roll.",
+        "workshop": "After a short rest at the bastion: Heroic Inspiration, once per long rest.",
+        "sacristy": "After a short rest at the bastion: one spent spell slot of level 5 or lower, once per long rest.",
+        "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
+        "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed."
       }
     }
   }

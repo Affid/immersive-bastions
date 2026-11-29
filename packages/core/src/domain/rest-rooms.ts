@@ -13,6 +13,10 @@ export const FACILITY_CHARMS = [
 ] as const;
 export type FacilityCharm = (typeof FACILITY_CHARMS)[number];
 
+/** The Observatory's three charms (Eldritch Discovery). */
+export const GIFT_CHARMS = ["darkvision", "heroism", "vitality"] as const;
+export type GiftCharm = (typeof GIFT_CHARMS)[number];
+
 export const WORKSHOP = "workshop";
 export const SACRISTY = "sacristy";
 export const DEMIPLANE = "demiplane";

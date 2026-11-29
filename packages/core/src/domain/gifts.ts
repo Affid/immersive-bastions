@@ -10,8 +10,9 @@ import {
  * part 3): after 7 nights a die; on odd the owner picks one of three
  * charms and who gets it. The choice never lapses.
  */
-export const GIFT_CHARMS = ["darkvision", "heroism", "vitality"] as const;
-export type GiftCharm = (typeof GIFT_CHARMS)[number];
+import { GIFT_CHARMS, type GiftCharm } from "./rest-rooms.ts";
+
+export { GIFT_CHARMS, type GiftCharm };
 
 export { OBSERVATORY } from "./rest-rooms.ts";
 export const MAX_GIFTS = MAX_ROOM_CHOICES;
