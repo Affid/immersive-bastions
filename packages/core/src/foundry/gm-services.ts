@@ -33,6 +33,7 @@ import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import { answerRest, type RestDeps } from "./rest-answer.ts";
 import { grantRite } from "./rite-grant.ts";
 import { answerGift } from "./gift-answer.ts";
+import { answerTheater, closeDueTheater } from "./theater-done.ts";
 import { readCharmItemsSetting } from "./charm-items-setting.ts";
 import { readRestAction } from "../domain/rest-answer.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
@@ -114,7 +115,9 @@ export const gmServices = Object.freeze({
   removeIfSpent,
   /** Every character's charms and dice that have ended, removed. */
   sweepRestItems,
-  /** The owner's answer to the Observatory's choice (a request). */
+  /** At a turn's end: the Theater's choices of an earlier turn lapse. */
+  closeTheater: closeDueTheater,
+  /** The owner's answer to the Observatory's or Theater's choice. */
   answerRestChoice: (
     owned: Owned,
     raw: unknown,
@@ -124,6 +127,8 @@ export const gmServices = Object.freeze({
     const answer = readRestAction(raw);
     if (answer?.characterUuid !== owned.character.uuid)
       return Promise.resolve(refused("malformed"));
+    if (answer.action === "theater")
+      return answerTheater(owned, answer, caller, deps);
     if (answer.action !== "gift") return Promise.resolve(refused("malformed"));
     return answerGift(owned, answer, caller, {
       ...deps,

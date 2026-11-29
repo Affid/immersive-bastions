@@ -60,3 +60,55 @@ export async function askGift(
   if (!question.candidates.some((c) => c.uuid === target)) return null;
   return { charm, targetUuid: target ?? "" };
 }
+
+export interface TheaterPick {
+  readonly contributors: readonly string[];
+  readonly successes: number;
+}
+
+function contributorBoxes(question: GiftQuestion): string {
+  return question.candidates
+    .map((c, i) => {
+      const checked = c.uuid === question.ticked ? " checked" : "";
+      return `<label class="checkbox"><input type="checkbox" name="who-${String(i)}" value="${escapeHtml(c.uuid)}"${checked}> ${escapeHtml(c.name)}</label>`;
+    })
+    .join("");
+}
+
+/**
+ * Who contributed to the Theater's production and how many of their DC 15
+ * Performance checks succeeded (the owner's choice 7: the table rolls);
+ * null when closed or the answer doesn't add up.
+ */
+export async function askTheater(
+  question: GiftQuestion,
+  port: FoundryPort,
+  form: FormDialog,
+): Promise<TheaterPick | null> {
+  const legend = escapeHtml(port.localize(`${T}.theater.who`));
+  const label = escapeHtml(port.localize(`${T}.theater.successes`));
+  const values = await form(
+    port.localize(`${T}.theater.title`, { room: question.room }),
+    [
+      `<p>${escapeHtml(port.localize(`${T}.theater.intro`))}</p>`,
+      `<fieldset><legend>${legend}</legend>${contributorBoxes(question)}</fieldset>`,
+      `<div class="form-group"><label for="ib-theater-successes">${label}</label><div class="form-fields"><input type="number" id="ib-theater-successes" name="successes" min="0" step="1" value="0"></div></div>`,
+    ].join(""),
+    port.localize(`${T}.theater.ok`),
+  );
+  if (!values) return null;
+  const contributors = question.candidates.flatMap((c, i) =>
+    values[`who-${String(i)}`] === c.uuid ? [c.uuid] : [],
+  );
+  const successes = Number(values.successes);
+  const fits =
+    contributors.length > 0 &&
+    Number.isInteger(successes) &&
+    successes >= 0 &&
+    successes <= contributors.length;
+  if (!fits) {
+    port.notify("warn", port.localize(`${T}.theater.invalid`));
+    return null;
+  }
+  return { contributors, successes };
+}

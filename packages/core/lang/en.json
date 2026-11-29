@@ -1173,6 +1173,22 @@
       "outcome": {
         "given": "The charm was given.",
         "rested": "Rested."
+      },
+      "theater": {
+        "title": "{room}: the performances",
+        "intro": "Tick each character who contributed (composer, director or performer), then type how many of their DC 15 Charisma (Performance) checks succeeded.",
+        "who": "Who contributed",
+        "successes": "Checks that succeeded",
+        "ok": "Send",
+        "pick": "Who performed?",
+        "invalid": "Tick at least one contributor, and give a number of successes from 0 to the number ticked.",
+        "card": {
+          "done": "{room}: the rehearsals are over. The owner names who contributed and how many Performance checks succeeded.",
+          "full": "{room}: the rehearsals are over, but too many choices wait already; answer those first.",
+          "applause": "{room}: {successes} of {count} checks succeeded. The owner and each contributor gain a Theater die (d{faces}).",
+          "flop": "{room}: {successes} of {count} checks succeeded, not enough. No Theater dice this time.",
+          "lapsed": "{room}: nobody named the contributors in time, so no Theater dice."
+        }
       }
     }
   }

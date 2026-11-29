@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { REST_ACTION } from "../../src/foundry/rest-wiring.ts";
 import {
   chooseGift,
+  chooseRest,
   restChoiceButtons,
 } from "../../src/foundry/rest-choose.ts";
 import type { OutcomeAsk } from "../../src/foundry/research-ask.ts";
@@ -137,5 +138,35 @@ describe("restChoiceButtons", () => {
       other.deps,
     );
     expect(box.html).toBe("");
+  });
+});
+
+describe("the Theater's contributors", () => {
+  it("asks who performed and sends it to the GM's client", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "theater", {
+      t1: { id: "t1", facilityId: "f1", room: "Theater", turn: 1 },
+    });
+    const askTheater = vi.fn(() =>
+      Promise.resolve({ contributors: [ctx.character.uuid], successes: 1 }),
+    );
+    const deps = {
+      ...ctx.deps,
+      outcomeAsk: () =>
+        Promise.resolve({ askTheater } as unknown as OutcomeAsk),
+    };
+
+    // Act
+    await chooseRest("theater", ctx.character.uuid, "t1", deps);
+
+    // Assert
+    expect(ctx.askGm).toHaveBeenCalledWith(REST_ACTION, {
+      characterUuid: ctx.character.uuid,
+      action: "theater",
+      choiceId: "t1",
+      contributors: [ctx.character.uuid],
+      successes: 1,
+    });
   });
 });

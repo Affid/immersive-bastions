@@ -10,7 +10,7 @@ import { liveForm } from "./live-form.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Choosable, NoteQuestion, OutcomeAsk } from "./research-ask.ts";
 import { askTrainees, type TraineeQuestion } from "./trainee-dialog.ts";
-import { askGift, type GiftQuestion } from "./rest-ask.ts";
+import { askGift, askTheater, type GiftQuestion } from "./rest-ask.ts";
 
 /**
  * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
@@ -105,6 +105,8 @@ export const outcomeAsk: OutcomeAsk = Object.freeze({
     askNote(question, port, liveForm),
   askGift: (question: GiftQuestion, port: FoundryPort) =>
     askGift(question, port, liveForm),
+  askTheater: (question: GiftQuestion, port: FoundryPort) =>
+    askTheater(question, port, liveForm),
   askDrinker: (
     question: {
       readonly drink: string;

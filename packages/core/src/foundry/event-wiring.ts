@@ -61,12 +61,14 @@ export function choiceCloser(
     queue(character.uuid, async () => {
       const gm = await env.services();
       await gm.closeChoices(character, eventDeps(env, settings));
-      // Training choices lapse at the same turn ends (M6 part 2).
-      await gm.closeTrainings(character, {
+      // Training and Theater choices lapse at the same turn ends (M6).
+      const closing = {
         port: env.port,
         recipients: env.recipients,
-        turnOf: (bastion) => env.gmState.get(bastion.id).turn,
-      });
+        turnOf: (bastion: ActorDocument) => env.gmState.get(bastion.id).turn,
+      };
+      await gm.closeTrainings(character, closing);
+      await gm.closeTheater(character, closing);
     });
 }
 

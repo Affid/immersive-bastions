@@ -360,6 +360,7 @@ describe("queueing research at a lore room", () => {
                 askDrinker: vi.fn(),
                 askTrainees: vi.fn(),
                 askGift: vi.fn(),
+                askTheater: vi.fn(),
               }),
           }
         : {}),

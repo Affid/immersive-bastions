@@ -35,7 +35,7 @@ export interface ChatDeps extends PaymentDeps {
     message: ChatMessageDocument,
     character: ActorDocument | undefined,
   ) => void;
-  /** An Observatory's card's "Pick a charm" button (rest-choose.ts). */
+  /** An Observatory's or Theater's card's button (rest-choose.ts). */
   readonly restChoice?: (
     container: Element | null,
     message: ChatMessageDocument,
@@ -65,6 +65,7 @@ const CARD_KINDS: readonly string[] = [
   "research",
   "training",
   "gift",
+  "theater",
 ];
 
 function cardData(
@@ -337,7 +338,8 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
       if (kind === "event") deps.choices?.(container, message, character);
       if (kind === "research") deps.research?.(container, message, character);
       if (kind === "training") deps.training?.(container, message, character);
-      if (kind === "gift") deps.restChoice?.(container, message, character);
+      if (kind === "gift" || kind === "theater")
+        deps.restChoice?.(container, message, character);
     },
   );
 

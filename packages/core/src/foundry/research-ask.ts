@@ -10,7 +10,7 @@ import { FLAG } from "./flags.ts";
 import { facilityOf, isReplaying } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
-import type { GiftPick, GiftQuestion } from "./rest-ask.ts";
+import type { GiftPick, GiftQuestion, TheaterPick } from "./rest-ask.ts";
 import type { Trainee } from "../domain/trainings.ts";
 import type { TraineeQuestion } from "./trainee-dialog.ts";
 import type { FacilityItem } from "./types.ts";
@@ -51,6 +51,11 @@ export interface OutcomeAsk {
     question: GiftQuestion,
     port: FoundryPort,
   ) => Promise<GiftPick | null>;
+  /** The Theater's contributors and successes; null when closed. */
+  readonly askTheater: (
+    question: GiftQuestion,
+    port: FoundryPort,
+  ) => Promise<TheaterPick | null>;
   /** Who drinks a pint: one of the characters offered, or null. */
   readonly askDrinker: (
     question: {
