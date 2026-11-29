@@ -1,5 +1,6 @@
 import {
   isChoiceId,
+  MAX_ROOM_CHOICES,
   readRoomChoices,
   type RoomChoices,
 } from "./room-choices.ts";
@@ -13,7 +14,7 @@ export const GIFT_CHARMS = ["darkvision", "heroism", "vitality"] as const;
 export type GiftCharm = (typeof GIFT_CHARMS)[number];
 
 export { OBSERVATORY } from "./rest-rooms.ts";
-export const MAX_GIFTS = 20;
+export const MAX_GIFTS = MAX_ROOM_CHOICES;
 
 const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
 

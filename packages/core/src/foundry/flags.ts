@@ -99,6 +99,10 @@ export const FLAG = {
   gifts: "gifts",
   /** On a bastion actor: the Theater's contributors to name, by id. */
   theater: "theater",
+  /** On an Observatory's card: the charm choice it is about. */
+  giftId: "giftId",
+  /** On a Theater's card: the contributors' choice it is about. */
+  theaterId: "theaterId",
   /** On a Sanctum: whom its Fortifying Rites are for; owners write it. */
   beneficiary: "beneficiary",
   /** On a character's effect: a Sanctum's or Demiplane's rites. */

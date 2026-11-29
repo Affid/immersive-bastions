@@ -103,6 +103,7 @@ import { installSlotWatch } from "./slot-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
 import { installRestDialog } from "./rest-dialog.ts";
 import { riteRecorder } from "./rite-record.ts";
+import { restChoiceButtons } from "./rest-choose.ts";
 import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
 import {
   closeBastionTurn,
@@ -299,6 +300,16 @@ export function startEarly(env: StartEnv, eventAsk?: LazyUse<EventAsk>): void {
     },
     research: gmResearchCard(env),
     training: trainingCard(env),
+    restChoice: (container, message, character) => {
+      restChoiceButtons(container, message, character, {
+        port: env.port,
+        askGm: env.askGm,
+        isGM: env.isGM,
+        canManage: (actor) => env.isGM() || env.isOwner(actor),
+        onError: env.onError,
+        ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
+      });
+    },
   });
 }
 

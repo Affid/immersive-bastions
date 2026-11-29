@@ -55,6 +55,7 @@ function setup(
           askNote,
           askDrinker: vi.fn(),
           askTrainees: vi.fn(),
+          askGift: vi.fn(),
         })),
   };
   installResearchAsk(

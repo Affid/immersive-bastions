@@ -17,6 +17,9 @@ export interface RoomChoice {
 
 export type RoomChoices = Readonly<Record<string, RoomChoice>>;
 
+/** At most this many waiting choices of one kind per bastion. */
+export const MAX_ROOM_CHOICES = 20;
+
 const MAX_ROOM = 100;
 const MAX_TURN = 1_000_000;
 const ID = /^[A-Za-z0-9]{1,64}$/;

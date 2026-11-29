@@ -1153,6 +1153,26 @@
           "text": "Runes in your Demiplane: after a long rest at the bastion, you have temporary hit points equal to five times your level ({level}). Lasts 7 days.",
           "card": "Arcane Resilience for {name}: temporary hit points after each long rest at the bastion for 7 days."
         }
+      },
+      "gift": {
+        "title": "{room}: a charm from the stars",
+        "which": "Which charm",
+        "who": "Who gets it",
+        "ok": "Give the charm",
+        "pick": "Pick a charm",
+        "card": {
+          "nothing": "{room}: seven nights under the stars, and the die shows {roll}: nothing this time.",
+          "found": "{room}: seven nights under the stars, and the die shows {roll}: an unknown power offers a charm. The owner picks which, and who gets it.",
+          "full": "{room}: a charm was offered, but too many wait already; pick those first.",
+          "given": "{name} gains {charm}."
+        }
+      },
+      "choice": {
+        "gone": "This choice was already answered, or it lapsed."
+      },
+      "outcome": {
+        "given": "The charm was given.",
+        "rested": "Rested."
       }
     }
   }

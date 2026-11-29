@@ -19,6 +19,12 @@ describe("outcomeOf", () => {
     expect(outcomeOf("gamingHall", "trade")).toBe("winnings");
   });
 
+  it("gives the Observatory's and the Theater's Empower their outcomes", () => {
+    expect(outcomeOf("observatory", "empower")).toBe("gift");
+    expect(outcomeOf("theater", "empower")).toBe("theater");
+    expect(outcomeOf("observatory", "research")).toBeUndefined();
+  });
+
   it("gives nothing to other rooms and orders", () => {
     expect(outcomeOf("storehouse", "trade")).toBeUndefined();
     expect(outcomeOf("library", "maintain")).toBeUndefined();

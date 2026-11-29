@@ -25,12 +25,14 @@ import type { OutcomeDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { guildDone } from "./guild-done.ts";
+import type { CircleDeps } from "./circle.ts";
 import { livePackAccess } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import { answerRest, type RestDeps } from "./rest-answer.ts";
 import { grantRite } from "./rite-grant.ts";
+import { answerGift } from "./gift-answer.ts";
 import { readCharmItemsSetting } from "./charm-items-setting.ts";
 import { readRestAction } from "../domain/rest-answer.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
@@ -112,6 +114,22 @@ export const gmServices = Object.freeze({
   removeIfSpent,
   /** Every character's charms and dice that have ended, removed. */
   sweepRestItems,
+  /** The owner's answer to the Observatory's choice (a request). */
+  answerRestChoice: (
+    owned: Owned,
+    raw: unknown,
+    caller: Caller,
+    deps: CircleDeps & { readonly settings: SettingsStore },
+  ): Promise<GmAnswer> => {
+    const answer = readRestAction(raw);
+    if (answer?.characterUuid !== owned.character.uuid)
+      return Promise.resolve(refused("malformed"));
+    if (answer.action !== "gift") return Promise.resolve(refused("malformed"));
+    return answerGift(owned, answer, caller, {
+      ...deps,
+      picks: readCharmItemsSetting(deps.settings),
+    });
+  },
   /** A recorded Empower's rite on its character (M6 part 3). */
   grantRite,
   /** A character's finished rest (a request, M6 part 3). */

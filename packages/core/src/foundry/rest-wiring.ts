@@ -5,6 +5,7 @@ import type { HookBus } from "./completions.ts";
 import { FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import type { LoadServices } from "./gm-services-load.ts";
+import { ownedBy } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { FoundryPort } from "./port.ts";
@@ -106,10 +107,31 @@ function restingCharacter(
   return character;
 }
 
-/** The request: a rest, by an owner of the resting character or a GM. */
+/** An answer to the Observatory's or Theater's choice, by an owner or a GM. */
+function choiceAnswer(raw: unknown, caller: Caller, env: RestEnv) {
+  const p = raw as { characterUuid?: unknown } | null;
+  const owned = ownedBy(p?.characterUuid, caller, env);
+  if (!("character" in owned)) return owned;
+  return {
+    key: owned.character.uuid,
+    run: async () =>
+      (await env.services()).answerRestChoice(owned, raw, caller, {
+        port: env.port,
+        recipients: env.recipients,
+        settings: env.settings,
+      }),
+  };
+}
+
+/**
+ * The request: a rest, by an owner of the resting character or a GM; or
+ * an answer to the Observatory's or Theater's choice (M6 part 3).
+ */
 export function restAction(env: RestEnv): GmAction {
   return (raw, caller) => {
     const p = raw as { characterUuid?: unknown; action?: unknown } | null;
+    if (p?.action === "gift" || p?.action === "theater")
+      return choiceAnswer(raw, caller, env);
     if (p?.action !== "rest") return refused("malformed");
     const character = restingCharacter(p.characterUuid, caller, env);
     if ("ok" in character) return character;
