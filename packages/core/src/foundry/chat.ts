@@ -29,6 +29,12 @@ export interface ChatDeps extends PaymentDeps {
     message: ChatMessageDocument,
     character: ActorDocument | undefined,
   ) => void;
+  /** A research card's buttons for the GM (research-buttons.ts). */
+  readonly research?: (
+    container: Element | null,
+    message: ChatMessageDocument,
+    character: ActorDocument | undefined,
+  ) => void;
 }
 
 const T = `${MODULE_ID}.cards`;
@@ -39,7 +45,13 @@ type CardKind = "locked" | "awaiting";
  * Cards that may carry pay buttons; events carry them for a bribe, and
  * upkeep cards for an army that went unfed.
  */
-const CARD_KINDS: readonly string[] = ["locked", "awaiting", "event", "upkeep"];
+const CARD_KINDS: readonly string[] = [
+  "locked",
+  "awaiting",
+  "event",
+  "upkeep",
+  "research",
+];
 
 function cardData(
   kind: CardKind,
@@ -162,6 +174,10 @@ const DONE: ReadonlySet<string> = new Set([
   "chosen",
   "sent",
   "found",
+  "answered",
+  "dropped",
+  "picked",
+  "cleared",
 ]);
 
 /** The GM's answer as the player reads it; true when it was settled. */
@@ -245,19 +261,25 @@ function characterOf(
 function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
   const flags = (changes as { flags?: Record<string, unknown> }).flags;
   const ours = flags?.[MODULE_ID] as
-    { ledger?: object; eventChoices?: object } | undefined;
-  const entries = new Set(Object.keys(ours?.ledger ?? {}));
-  const choices = new Set(Object.keys(ours?.eventChoices ?? {}));
-  if (entries.size === 0 && choices.size === 0) return;
-  for (const message of deps.messages()) {
-    const entryId = flag(message, FLAG.ledgerId);
-    const choiceId = flag(message, FLAG.choiceId);
+    | { ledger?: object; eventChoices?: object; researchRequests?: object }
+    | undefined;
+  const changed = new Set([
+    ...Object.keys(ours?.ledger ?? {}),
+    ...Object.keys(ours?.eventChoices ?? {}),
+    ...Object.keys(ours?.researchRequests ?? {}),
+  ]);
+  if (changed.size === 0) return;
+  const named = (message: ChatMessageDocument, key: string): boolean => {
+    const id = flag(message, key);
+    return typeof id === "string" && changed.has(id);
+  };
+  for (const message of deps.messages())
     if (
-      (typeof entryId === "string" && entries.has(entryId)) ||
-      (typeof choiceId === "string" && choices.has(choiceId))
+      named(message, FLAG.ledgerId) ||
+      named(message, FLAG.choiceId) ||
+      named(message, FLAG.requestId)
     )
       deps.rerender(message);
-  }
 }
 
 /**
@@ -286,6 +308,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
       if (typeof entryId === "string")
         addButtons(container, character, entryId, kind, deps);
       if (kind === "event") deps.choices?.(container, message, character);
+      if (kind === "research") deps.research?.(container, message, character);
     },
   );
 

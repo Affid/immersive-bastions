@@ -259,3 +259,34 @@ describe("consoleHtml", () => {
     expect(html).toContain(`${T}.outcome.locked`);
   });
 });
+
+describe("research waiting for the GM", () => {
+  it("counts it on the row and lists it with the GM's buttons", () => {
+    // Arrange
+    const research = [
+      {
+        id: "r1",
+        kind: "lore" as const,
+        facilityId: "f1",
+        room: "Library",
+        topic: "Vecna",
+        pageUuid: "JournalEntry.j.JournalEntryPage.p",
+        turn: 1,
+        at: 1,
+      },
+    ];
+
+    // Act
+    const html = consoleHtml(view({ rows: [{ ...row(), research }] }), l);
+
+    // Assert
+    expect(html).toContain(`${T}.research[count=1]`);
+    expect(html).toContain(`${M}.research.panel.gm`);
+    expect(html).toContain('data-ib-research="answered"');
+    expect(html).toContain('data-ib-character="Actor.hero"');
+  });
+
+  it("shows nothing when none waits", () => {
+    expect(consoleHtml(view(), l)).not.toContain("research");
+  });
+});

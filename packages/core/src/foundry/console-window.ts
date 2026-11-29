@@ -11,6 +11,7 @@ import {
   type ForecastDeps,
 } from "./forecast-read.ts";
 import { roomVisits } from "./room-visits.ts";
+import { waitingResearch } from "./research-list.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
@@ -51,6 +52,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly openRoster?: (characterUuid: string) => void;
   /** Opens a character's Bastion window; absent when it isn't available. */
   readonly openBastion?: (characterUuid: string) => void;
+  /** Wires the GM's buttons for waiting research (docs/PLAN.md 8.6). */
+  readonly wireResearch?: (root: ParentNode) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -96,6 +99,7 @@ function wire(
       const uuid = button.dataset.ibRoster;
       if (uuid) deps.openRoster?.(uuid);
     });
+  deps.wireResearch?.(content as unknown as ParentNode);
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
@@ -103,12 +107,16 @@ function wire(
     });
 }
 
-/** A row with the casters visiting the character's bastion. */
+/** A row with the casters visiting the bastion and its waiting research. */
 function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   const character = deps.port.characters().find((c) => c.uuid === row.uuid);
   if (!character) return row;
   const bastion = findBastionActor(character, deps.port);
-  return { ...row, visits: roomVisits(character, bastion) };
+  return {
+    ...row,
+    visits: roomVisits(character, bastion),
+    ...(bastion ? { research: waitingResearch(bastion) } : {}),
+  };
 }
 
 /** What the console shows now, and which windows its buttons open. */

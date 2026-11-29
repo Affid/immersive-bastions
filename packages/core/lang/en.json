@@ -107,7 +107,13 @@
         "chooseGuild": "Choose guild",
         "chooseGuildIn": "Choose the guild of {room}",
         "guildTitle": "Choose a guild",
-        "guildConfirm": "Make the {guild} the guild of {room}? Only a GM can change it later."
+        "guildConfirm": "Make the {guild} the guild of {room}? Only a GM can change it later.",
+        "research": {
+          "lore": "Researching: {topic}",
+          "trinket": "Hunting for a trinket",
+          "spiesFor": "The spies are gathering news and looking for {creature}",
+          "spies": "The spies are gathering news"
+        }
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -545,7 +551,8 @@
       },
       "run": "Play through weeks",
       "visit": "{room}: a caster visits, {days} day(s) left.",
-      "choices": "Events waiting for the owner's answer: {count}."
+      "choices": "Events waiting for the owner's answer: {count}.",
+      "research": "For the GM: {count}"
     },
     "plan": {
       "title": "Week plan",
@@ -871,7 +878,35 @@
         "found": "The trinket hunt found {item} (rolled {roll}). It is in {room}'s storage.",
         "pick": "The trinket hunt found a Common implement (rolled {roll}). The GM picks it.",
         "winnings": "The house won {gold} gp this week (d100: {roll}, then {formula}). It is in the bastion's purse.",
-        "winningsNoPurse": "The house won {gold} gp this week (d100: {roll}, then {formula}). The GM hands it out."
+        "winningsNoPurse": "The house won {gold} gp this week (d100: {roll}, then {formula}). The GM hands it out.",
+        "answered": "The GM answered the research at {room}: {link}",
+        "answeredGone": "The GM answered the research at {room}; its page is gone.",
+        "dropped": "The GM set aside the research at {room}.",
+        "picked": "The GM picked {item} as the trinket from {room}. It is in storage.",
+        "noTrinket": "The trinket hunt at {room} found nothing after all."
+      },
+      "item": "{room}: {what}",
+      "what": {
+        "lore": "a question with no topic",
+        "spies": "the spies' report",
+        "trinket": "a trinket to pick"
+      },
+      "button": {
+        "write": "Write",
+        "answered": "Answered",
+        "drop": "Drop",
+        "pick": "Pick",
+        "nothing": "Nothing found"
+      },
+      "panel": {
+        "gm": "For the GM",
+        "owner": "Waiting for the GM"
+      },
+      "outcome": {
+        "answered": "Answered. The owners can read the page now.",
+        "dropped": "Dropped.",
+        "picked": "The trinket is in storage.",
+        "cleared": "Done: nothing found."
       }
     }
   }

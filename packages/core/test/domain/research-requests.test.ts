@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_REQUESTS,
+  answerFits,
   hasRoomFor,
+  readResearchAnswer,
   readRequests,
   requestOf,
   type ResearchRequest,
@@ -102,5 +104,62 @@ describe("requestOf and hasRoomFor", () => {
     );
     expect(hasRoomFor(readRequests({}))).toBe(true);
     expect(hasRoomFor(readRequests(full))).toBe(false);
+  });
+});
+
+describe("readResearchAnswer", () => {
+  const base = {
+    characterUuid: "Actor.abc",
+    requestId: "r1",
+    action: "answered",
+  };
+
+  it("reads each action, and a pick's compendium item", () => {
+    expect(readResearchAnswer(base)).toEqual(base);
+    expect(readResearchAnswer({ ...base, action: "drop" })?.action).toBe(
+      "drop",
+    );
+    expect(
+      readResearchAnswer({
+        ...base,
+        action: "pick",
+        uuid: "Compendium.dnd5e.equipment24.Item.abc",
+      }),
+    ).toEqual({
+      ...base,
+      action: "pick",
+      uuid: "Compendium.dnd5e.equipment24.Item.abc",
+    });
+    expect(readResearchAnswer({ ...base, action: "nothing" })?.action).toBe(
+      "nothing",
+    );
+  });
+
+  it("refuses what doesn't read", () => {
+    expect(readResearchAnswer(null)).toBeUndefined();
+    expect(
+      readResearchAnswer({ ...base, action: "constructor" }),
+    ).toBeUndefined();
+    expect(
+      readResearchAnswer({ ...base, requestId: "bad id" }),
+    ).toBeUndefined();
+    expect(
+      readResearchAnswer({ ...base, characterUuid: "Item.x" }),
+    ).toBeUndefined();
+    expect(readResearchAnswer({ ...base, action: "pick" })).toBeUndefined();
+    expect(
+      readResearchAnswer({ ...base, action: "pick", uuid: "Item.world" }),
+    ).toBeUndefined();
+  });
+});
+
+describe("answerFits", () => {
+  it("answers or drops a question, picks or clears a trinket", () => {
+    expect(answerFits("lore", "answered")).toBe(true);
+    expect(answerFits("spies", "drop")).toBe(true);
+    expect(answerFits("trinket", "pick")).toBe(true);
+    expect(answerFits("trinket", "nothing")).toBe(true);
+    expect(answerFits("lore", "pick")).toBe(false);
+    expect(answerFits("trinket", "answered")).toBe(false);
   });
 });

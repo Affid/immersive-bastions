@@ -12,6 +12,8 @@ import {
   type FakeActor,
 } from "../fakes.ts";
 
+const M = "immersive-bastions";
+
 const l = (key: string, data?: Readonly<Record<string, string>>): string =>
   data ? `${key}${JSON.stringify(data)}` : key;
 
@@ -426,5 +428,53 @@ describe("the Guildhall's guild on its card", () => {
 
     expect(hall.getFlag("immersive-bastions", "guild")).toBeUndefined();
     expect(deps.onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("research on a room's card", () => {
+  it("shows the recorded note while research runs, else the room's own", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "library" },
+      "system.progress": { value: 1, max: 7, order: "research", paid: false },
+    });
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "Own",
+    });
+
+    // Act
+    const before = roomsPart.html(ctx.character, ctx.deps, l);
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, {
+      entryId: null,
+      order: "research",
+      craftItem: null,
+      quantity: 1,
+      buildingSize: null,
+      size: "",
+      trade: null,
+      days: 7,
+      costGp: 0,
+      recruit: null,
+      note: { kind: "lore", topic: "Recorded" },
+      issuedAt: 1,
+      by: "player1",
+    });
+    const after = roomsPart.html(ctx.character, ctx.deps, l);
+
+    // Assert
+    expect(before).toContain("Own");
+    expect(after).toContain("Recorded");
+    expect(after).not.toContain("Own");
+  });
+
+  it("shows nothing when the room runs another order", async () => {
+    const ctx = await setup();
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "Own",
+    });
+    expect(roomsPart.html(ctx.character, ctx.deps, l)).not.toContain("Own");
   });
 });

@@ -71,6 +71,8 @@ export const FLAG = {
   researchNote: "researchNote",
   /** On a bastion actor: research waiting for the GM, by id (8.6). */
   researchRequests: "researchRequests",
+  /** On a research card: the request it is about. */
+  requestId: "requestId",
   /** On a bastion actor: the id of the character's lore journal. */
   loreJournal: "loreJournal",
   /** On a War Room: its army, `{ actorId, guards, horses }`. */

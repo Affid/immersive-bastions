@@ -17,7 +17,11 @@ import type { ActorDocument } from "./types.ts";
  * their cards (docs/PLAN.md 8.7, 8.9), and Inner Peace while it waits for
  * the next event.
  */
-export type ChoicePanelDeps = TurnDeps & Pick<ChoiceDeps, "eventAsk">;
+export type ChoicePanelDeps = TurnDeps &
+  Pick<ChoiceDeps, "eventAsk"> & {
+    /** Wires the GM's research buttons, from the GM's chunk (8.6). */
+    readonly wireResearch?: (root: ParentNode) => void;
+  };
 
 type Localize = (
   key: string,

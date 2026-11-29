@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
+import { recordedNote, researchNoteOf } from "./research-note.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
@@ -99,6 +100,18 @@ function guildFields(
   return { ...(guild ? { guild } : {}), ...(guildPick ? { guildPick } : {}) };
 }
 
+/** The running research's note: as recorded, else the room's own. */
+function researchField(
+  facility: FacilityItem,
+  bastion: ActorDocument | undefined,
+): Pick<RoomCard, "research"> {
+  if (facility.system.progress.order !== "research") return {};
+  const note =
+    (bastion ? recordedNote(facility, bastion) : null) ??
+    researchNoteOf(facility, "research");
+  return note ? { research: note } : {};
+}
+
 function readCards(
   character: ActorDocument,
   deps: RoomsDeps,
@@ -131,6 +144,7 @@ function readCards(
       storage: containerOf(character, facility, deps) !== undefined,
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
+      ...researchField(facility, bastion),
     };
   });
 }

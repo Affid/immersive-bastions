@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { GUILDS, type Guild } from "../domain/guild.ts";
+import type { ResearchNote } from "../domain/research.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { escapeHtml } from "./html.ts";
 import { statusMark } from "./map-overlay.ts";
@@ -53,6 +54,8 @@ export interface RoomCard {
   readonly guild?: Guild;
   /** Whether this user may choose the Guildhall's guild now. */
   readonly guildPick?: boolean;
+  /** The note of the research the room runs (docs/PLAN.md 8.6). */
+  readonly research?: ResearchNote;
 }
 
 export interface RoomsAccess {
@@ -188,6 +191,21 @@ function buttonsHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     : "";
 }
 
+/** What the room's running research looks into. */
+function researchHtml(room: RoomCard, l: Localize): string {
+  const note = room.research;
+  if (!note) return "";
+  const text =
+    note.kind === "lore"
+      ? l(`${T}.research.lore`, { topic: note.topic })
+      : note.kind === "trinket"
+        ? l(`${T}.research.trinket`)
+        : note.creature
+          ? l(`${T}.research.spiesFor`, { creature: note.creature })
+          : l(`${T}.research.spies`);
+  return `<p>${escapeHtml(text)}</p>`;
+}
+
 function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   return [
     `<li class="ib-section ib-room">`,
@@ -195,6 +213,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     `<p>${escapeHtml(stateText(room, l))}</p>`,
     progressHtml(room, l),
     `<p>${escapeHtml(room.outcome)}</p>`,
+    researchHtml(room, l),
     visitHtml(room, l),
     guildHtml(room, l),
     staffText(room, l),

@@ -5,6 +5,8 @@ import type { ConsoleRow } from "./forecast-read.ts";
 import { outcomeText } from "./outcome-text.ts";
 import { escapeHtml } from "./html.ts";
 import type { RoomVisit } from "./room-visits.ts";
+import type { ResearchRequest } from "../domain/research-requests.ts";
+import { researchItemsHtml } from "./research-list.ts";
 
 type Localize = (
   key: string,
@@ -14,6 +16,8 @@ type Localize = (
 /** A character's row, with the casters visiting its bastion. */
 export interface ConsoleViewRow extends ConsoleRow {
   readonly visits?: readonly RoomVisit[];
+  /** Research waiting for the GM (docs/PLAN.md 8.6). */
+  readonly research?: readonly ResearchRequest[];
 }
 
 export interface ConsoleView {
@@ -125,6 +129,17 @@ function rowButtons(row: ConsoleRow, which: RowButtons, l: Localize): string {
     : "";
 }
 
+/** "For the GM": the character's waiting research, with its buttons. */
+function researchList(
+  uuid: string,
+  research: readonly ResearchRequest[],
+  l: Localize,
+): string {
+  if (research.length === 0) return "";
+  const title = escapeHtml(l(`${MODULE_ID}.research.panel.gm`));
+  return `<h4>${title}</h4><ul class="ib-list">${researchItemsHtml(uuid, research, true, l)}</ul>`;
+}
+
 const visitLines = (row: ConsoleViewRow, l: Localize): string[] =>
   (row.visits ?? []).map((v) =>
     l(`${T}.visit`, { room: v.room, days: String(v.daysLeft) }),
@@ -139,11 +154,13 @@ function rowHtml(
   const name = `<strong>${escapeHtml(row.name)}</strong>`;
   const f = row.forecast;
   if (!f) return `<p>${name}: ${escapeHtml(l(`${T}.noBastion`))}</p>`;
+  const research = row.research ?? [];
   const summary = [
     l(`${T}.turn.${f.mode}`),
     ...(f.presence.away || f.presence.outOfCommission
       ? [l(`${T}.presence.${presenceKey(f.presence)}`)]
       : []),
+    ...counted(research.length, "research", l),
   ].join(", ");
   const lines = [...facts(f, l), ...visitLines(row, l)]
     .map((line) => `<li>${escapeHtml(line)}</li>`)
@@ -153,6 +170,7 @@ function rowHtml(
     `<summary>${name}: ${escapeHtml(summary)}</summary>`,
     `<ul style="${FACTS}">${lines}</ul>`,
     rowButtons(row, which, l),
+    researchList(row.uuid, research, l),
     roomsTable(f.rooms, l),
     `</details>`,
   ].join("");

@@ -10,6 +10,12 @@ import { liveScrollMaker } from "./live-scroll.ts";
 import { liveDrawImplement, liveLoreJournals } from "./live-journal.ts";
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { outcomeDone } from "./outcome-done.ts";
+import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
+import {
+  researchCardButtons,
+  wireResearchButtons,
+} from "./research-buttons.ts";
+import { liveBrowseActor } from "./live-env.ts";
 import type { OutcomeDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
@@ -78,6 +84,14 @@ export const gmServices = Object.freeze({
       packAccess: livePackAccess,
       makeScroll: liveScrollMaker,
     }),
+  /** A GM answers, drops or picks waiting research (a request, 8.6). */
+  answerResearch,
+  /** A research card's buttons, drawn for a GM (8.6). */
+  researchCardButtons,
+  /** Wires the GM's research buttons in a window (8.6). */
+  wireResearchButtons,
+  /** The GM picks the Trophy Room's trinket in dnd5e's browser. */
+  browseTrinket: (): Promise<string | null> => liveBrowseActor(TRINKET_FILTERS),
   /** An event's entry was paid or waived: its choice ends. */
   eventSettled,
   /** A run's stop: the GM answers the choices a week left. */

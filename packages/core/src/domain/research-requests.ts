@@ -109,3 +109,40 @@ export function requestOf(
 export function hasRoomFor(requests: ResearchRequests): boolean {
   return Object.keys(requests).length < MAX_REQUESTS;
 }
+
+/** What a GM does with a waiting request. */
+export type ResearchVerb = "answered" | "drop" | "pick" | "nothing";
+
+export interface ResearchAnswer {
+  readonly characterUuid: string;
+  readonly requestId: string;
+  readonly action: ResearchVerb;
+  /** A pick's compendium item. */
+  readonly uuid?: string;
+}
+
+const VERBS: readonly ResearchVerb[] = ["answered", "drop", "pick", "nothing"];
+const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
+const COMPENDIUM_ITEM = /^Compendium\.[A-Za-z0-9._-]{1,200}$/;
+
+/** The GM's request, as sent; undefined when it doesn't read. */
+export function readResearchAnswer(raw: unknown): ResearchAnswer | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { characterUuid, requestId, action, uuid } = raw;
+  if (typeof characterUuid !== "string" || !ACTOR_UUID.test(characterUuid))
+    return undefined;
+  if (!isId(requestId) || !VERBS.includes(action as ResearchVerb))
+    return undefined;
+  const verb = action as ResearchVerb;
+  if (verb !== "pick") return { characterUuid, requestId, action: verb };
+  return typeof uuid === "string" && COMPENDIUM_ITEM.test(uuid)
+    ? { characterUuid, requestId, action: verb, uuid }
+    : undefined;
+}
+
+/** Questions are answered or dropped; a trinket is picked or not found. */
+export function answerFits(kind: RequestKind, action: ResearchVerb): boolean {
+  return kind === "trinket"
+    ? action === "pick" || action === "nothing"
+    : action === "answered" || action === "drop";
+}

@@ -76,6 +76,12 @@ import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { outcomeHooks } from "./outcome-wiring.ts";
+import {
+  gmResearchCard,
+  gmResearchWire,
+  RESEARCH_ACTION,
+  researchAction,
+} from "./research-wiring.ts";
 import { installResearchAsk, type OutcomeAsk } from "./research-ask.ts";
 import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
@@ -246,6 +252,7 @@ export function consoleEnv(
       onError: env.onError,
       ...(openRoster ? { openRoster } : {}),
       ...(openBastion ? { openBastion } : {}),
+      wireResearch: gmResearchWire(env),
     },
     ...(run
       ? {
@@ -280,6 +287,7 @@ export function startEarly(env: StartEnv, eventAsk?: LazyUse<EventAsk>): void {
         choiceDeps(env, eventAsk),
       );
     },
+    research: gmResearchCard(env),
   });
 }
 
@@ -448,7 +456,10 @@ let startedCategories:
 /** What every tab of the Bastion window needs. */
 export type BastionDeps = RoomsDeps &
   RosterWindowDeps &
-  Pick<ChoiceDeps, "eventAsk">;
+  Pick<ChoiceDeps, "eventAsk"> & {
+    /** Wires the GM's research buttons (docs/PLAN.md 8.6). */
+    readonly wireResearch?: (root: ParentNode) => void;
+  };
 
 /** What the entry gives the Bastion window; its chunk adds the spell picker. */
 export type BastionWindowDeps = Omit<BastionDeps, keyof SpellPicker>;
@@ -469,6 +480,7 @@ export function bastionWindowDeps(
     ...(openPresets ? { openPresets } : {}),
     ...(eventAsk ? { eventAsk } : {}),
     ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
+    wireResearch: gmResearchWire(env),
   };
 }
 
@@ -531,6 +543,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       { ...env, userOwns: env.canUserManage },
       settings,
     ),
+    [RESEARCH_ACTION]: researchAction({ ...env, userOwns: env.canUserManage }),
   };
 }
 

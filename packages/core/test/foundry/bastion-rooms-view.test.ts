@@ -204,3 +204,26 @@ describe("roomsHtml", () => {
     );
   });
 });
+
+describe("a room's running research", () => {
+  it("names the topic, the trinket hunt or the spies' creature, escaped", () => {
+    // Arrange
+    const rooms: RoomCard[] = [
+      { ...forge, id: "a", research: { kind: "lore", topic: "Vecna <b>" } },
+      { ...forge, id: "b", research: { kind: "trinket" } },
+      { ...forge, id: "c", research: { kind: "spies", creature: "Strahd" } },
+      { ...forge, id: "d", research: { kind: "spies", creature: "" } },
+    ];
+
+    // Act
+    const html = roomsHtml(rooms, { canManage: true, isGM: false }, l);
+
+    // Assert
+    expect(html).toContain(
+      esc(`${T}.research.lore{"topic":"Vecna &lt;b&gt;"}`),
+    );
+    expect(html).toContain(`${T}.research.trinket`);
+    expect(html).toContain(esc(`${T}.research.spiesFor{"creature":"Strahd"}`));
+    expect(html).toContain(`${T}.research.spies<`);
+  });
+});
