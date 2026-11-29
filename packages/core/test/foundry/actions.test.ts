@@ -136,6 +136,7 @@ describe("console", () => {
     expect(actions.presets("Scene.s.Region.r")).toBe(false);
     expect(actions.open("Actor.any")).toBe(false);
     expect(actions.slotTable()).toBe(false);
+    expect(actions.charmItems()).toBe(false);
   });
 
   it("opens a character's roster and a room's presets through their openers", () => {
@@ -201,5 +202,29 @@ describe("console", () => {
     expect(forGm).toBe(true);
     expect(forPlayer).toBe(false);
     expect(openSlotTable).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("api.bastion.charmItems", () => {
+  it("asks the charm items opener", () => {
+    const world = fakeWorld();
+    const openCharmItems = vi.fn(() => true);
+    const actions = createActions(() => ({
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      rollEvent: vi.fn(() => Promise.resolve()),
+      askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+      isGM: () => true,
+      isOwner: () => true,
+      gm: memoryGmState(),
+      serial: createSerializer(),
+      canManage: () => true,
+      canUserManage: () => true,
+      recipients: () => [],
+      openCharmItems,
+    }));
+    expect(actions.charmItems()).toBe(true);
+    expect(openCharmItems).toHaveBeenCalledTimes(1);
   });
 });

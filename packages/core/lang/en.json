@@ -64,6 +64,11 @@
         "name": "Slots when a facility is enlarged",
         "label": "Slot table",
         "hint": "dnd5e changes only a facility's size when it is enlarged. The slot table gives the hireling and defender slots it then gets; slots never go down, and an empty cell keeps the room's count."
+      },
+      "charmItemsMenu": {
+        "name": "Charm items",
+        "label": "Charm items",
+        "hint": "The items given as the bastion's charms. Each charm uses the module's own item unless you pick another one, such as a charm from another module or your own."
       }
     },
     "bastion": {
@@ -1050,6 +1055,75 @@
       "overview": {
         "meditating": "Meditating in {room} (Fortify Self): {days} of 7 days. Leaving the bastion voids it."
       }
+    },
+    "charmItems": {
+      "title": "Charm items",
+      "intro": "Drop an item on a row, or paste its UUID, to give it instead of the module's own charm. The module still marks the copy, gives it one use if it has none, and removes it once used or, for a room's charm, after 7 days. An empty row uses the module's own item.",
+      "heads": {
+        "charm": "Charm",
+        "item": "Item UUID",
+        "now": "Now",
+        "actions": "Clear"
+      },
+      "placeholder": "Drop an item or paste its UUID",
+      "field": "Item for {charm}",
+      "clear": "Use the module's own {charm}",
+      "builtIn": "The module's own",
+      "missing": "Missing: the module's own is given",
+      "invalid": "Each row needs an item's UUID (a compendium or world item), or nothing.",
+      "spellMissing": "{item} (for {charm}) casts a spell that can't be found; it won't cast until that spell's module is active.",
+      "save": "Save",
+      "reset": "Reset to the module's own",
+      "cancel": "Cancel",
+      "saved": "Charm items saved.",
+      "failed": "The charm items couldn't be saved (the error is in the console).",
+      "confirm": {
+        "title": "Use the module's own charms?",
+        "text": "Every charm goes back to the module's own item. Charms characters hold now stay as they are."
+      }
+    },
+    "rests": {
+      "charm": {
+        "arcaneStudy": {
+          "name": "Arcane Study Charm",
+          "text": "Cast Identify once without a spell slot or Material components. Lasts 7 days or until used; not gained again while you have it."
+        },
+        "sanctuary": {
+          "name": "Sanctuary Charm",
+          "text": "Cast Healing Word once without a spell slot. Lasts 7 days or until used; not gained again while you have it."
+        },
+        "reliquary": {
+          "name": "Reliquary Charm",
+          "text": "Cast Greater Restoration once without a spell slot or Material components. Lasts 7 days or until used; not gained again while you have it."
+        },
+        "sanctum": {
+          "name": "Sanctum Charm",
+          "text": "Cast Heal once without a spell slot. Lasts 7 days or until used; not gained again while you have it."
+        },
+        "observatory": {
+          "name": "Observatory Charm",
+          "text": "Cast Contact Other Plane once without a spell slot. Lasts 7 days or until used; not gained again while you have it."
+        },
+        "darkvision": {
+          "name": "Charm of Darkvision",
+          "text": "Cast Darkvision without a spell slot, three times; then the charm is gone."
+        },
+        "heroism": {
+          "name": "Charm of Heroism",
+          "text": "As a Magic action, gain a Potion of Heroism's benefit once; then the charm is gone."
+        },
+        "vitality": {
+          "name": "Charm of Vitality",
+          "text": "As a Magic action, gain a Potion of Vitality's benefit once; then the charm is gone."
+        }
+      },
+      "theaterDie": {
+        "name": "Theater Die (d{faces})",
+        "text": "Roll it and add the number to one D20 Test you make, right after rolling the d20; then it is spent. A new Theater die replaces this one.",
+        "roll": "Theater die"
+      },
+      "potionMissing": "dnd5e's potion for a charm couldn't be found, so the charm was given without its effect.",
+      "pickMissing": "The charm item {uuid} couldn't be found, so the module's own charm was given. Check the Charm items in the module's settings."
     }
   }
 }

@@ -29,6 +29,7 @@ describe("registerSettings", () => {
       "immersive-bastions.bastionState",
       "immersive-bastions.categoryOverrides",
       "immersive-bastions.slotTable",
+      "immersive-bastions.charmItems",
       "immersive-bastions.enforceCaps",
       "immersive-bastions.autoStaff",
       "immersive-bastions.autoMaintain",

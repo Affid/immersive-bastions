@@ -5,7 +5,9 @@
  * and never takes an amount a player's client sends.
  */
 import type { RoomOrder, TradeState } from "./room-order.ts";
-import { REHEARSAL_DAYS } from "./theater.ts";
+
+/** A Theater's Empower: 14 days of rehearsal (M6 part 3). */
+export const REHEARSAL_DAYS = 14;
 
 /** One size in dnd5e's facility size table, in the table's order. */
 export interface FacilitySize {

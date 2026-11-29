@@ -87,8 +87,14 @@ export function registerSettings(store: SettingsStore): void {
       choices: choices(key),
       default: DEFAULT_SETTINGS[key],
     });
-  // Kept out of the settings list; the slot table has a window of its own.
-  for (const key of ["bastionState", "categoryOverrides", "slotTable"])
+  // Kept out of the settings list; the slot table and charm items have
+  // windows of their own.
+  for (const key of [
+    "bastionState",
+    "categoryOverrides",
+    "slotTable",
+    "charmItems",
+  ])
     store.register(MODULE_ID, key, {
       scope: "world",
       config: false,

@@ -91,6 +91,18 @@ export const FLAG = {
   meditation: "meditation",
   /** On a character's effect: the benefit it is, `{ slot, bastionId }`. */
   benefit: "benefit",
+  /** On a charm or Theater die the module gave: what it is (M6 part 3). */
+  restItem: "restItem",
+  /** On a bastion actor: once-per-long-rest benefits taken. */
+  restMarks: "restMarks",
+  /** On a bastion actor: the Observatory's charms to pick, by id. */
+  gifts: "gifts",
+  /** On a bastion actor: the Theater's contributors to name, by id. */
+  theater: "theater",
+  /** On a Sanctum: whom its Fortifying Rites are for; owners write it. */
+  beneficiary: "beneficiary",
+  /** On a character's effect: a Sanctum's or Demiplane's rites. */
+  rite: "rite",
   /** On a War Room: its army, `{ actorId, guards, horses }`. */
   army: "army",
   /** On a bastion actor: the hirelings left for neglect. */

@@ -1,5 +1,5 @@
 import type { ApplicationBase } from "./console-window.ts";
-import { lazyUse } from "./lazy-load.ts";
+import { createGmWindowUi, type GmWindowUi } from "./gm-window-ui.ts";
 import type {
   SlotTableWindow,
   SlotTableWindowDeps,
@@ -18,35 +18,15 @@ export type MakeSlotTableWindow = (
 ) => SlotTableWindow;
 
 export interface SlotTableUiEnv {
-  /** Foundry's window class, once Foundry has loaded it. */
   readonly applicationBase: () => ApplicationBase | undefined;
   readonly isGM: () => boolean;
   readonly deps: SlotTableWindowDeps;
-  /** Loads the window's maker from its chunk, on the first open. */
   readonly load: () => Promise<MakeSlotTableWindow>;
-  /** A chunk that failed to load, reported to the user. */
   readonly failed: (error: unknown) => void;
 }
 
-export interface SlotTableUi {
-  /** Opens the slot table for a GM; false otherwise, and nothing loads. */
-  readonly open: () => boolean;
-}
+export type SlotTableUi = GmWindowUi;
 
 export function createSlotTableUi(env: SlotTableUiEnv): SlotTableUi {
-  let shown: SlotTableWindow | undefined;
-  const use = lazyUse(env.load, env.failed, env.deps.onError);
-  return {
-    open: () => {
-      const base = env.applicationBase();
-      if (!env.isGM() || !base) return false;
-      // Asked for now; the window opens once its chunk is there.
-      use((make) => {
-        if (!env.isGM()) return;
-        shown ??= make(base, env.deps);
-        shown.open();
-      });
-      return true;
-    },
-  };
+  return createGmWindowUi(env);
 }

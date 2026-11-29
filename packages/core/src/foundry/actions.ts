@@ -37,6 +37,8 @@ export interface BastionActions {
   open(characterUuid: string, tab?: string): boolean;
   /** GM only: opens the slot table; false when it can't open. */
   slotTable(): boolean;
+  /** GM only: opens the charm items; false when it can't open. */
+  charmItems(): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
@@ -51,6 +53,8 @@ export interface ActionDeps extends TurnDeps {
   readonly openBastion?: (characterUuid: string, tab?: string) => boolean;
   /** Opens the slot table for a GM. */
   readonly openSlotTable?: () => boolean;
+  /** Opens the charm items for a GM. */
+  readonly openCharmItems?: () => boolean;
 }
 
 function characterFrom(
@@ -95,5 +99,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
     open: (uuid: string, tab?: string) =>
       deps().openBastion?.(uuid, tab) ?? false,
     slotTable: () => deps().openSlotTable?.() ?? false,
+    charmItems: () => deps().openCharmItems?.() ?? false,
   });
 }

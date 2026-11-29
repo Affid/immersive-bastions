@@ -14,7 +14,7 @@ import {
  * turn's end.
  */
 export const THEATER = "theater";
-export const REHEARSAL_DAYS = 14;
+export { REHEARSAL_DAYS } from "./order-cost.ts";
 export const MAX_THEATER = 20;
 /** More than any party; a longer list is a forged request. */
 export const MAX_CONTRIBUTORS = 12;

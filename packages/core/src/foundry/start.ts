@@ -100,6 +100,7 @@ import {
 import { installSheetControls } from "./sheet-controls.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
+import { installRestItemWatch } from "./rest-items-watch.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
@@ -397,6 +398,7 @@ function listenForDocuments(env: StartEnv): void {
     ).catch(onError);
   });
   installSlotWatch(env);
+  installRestItemWatch(env);
 }
 
 function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {

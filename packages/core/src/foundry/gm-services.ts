@@ -29,6 +29,7 @@ import { guildDone } from "./guild-done.ts";
 import { livePackAccess } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
+import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readSlotTableSetting } from "./slot-table-setting.ts";
@@ -103,6 +104,10 @@ export const gmServices = Object.freeze({
   passMeditation,
   /** At a turn's end: training choices of an earlier turn lapse. */
   closeTrainings: closeDueTrainings,
+  /** A charm or Theater die the module gave, removed once spent (M6 part 3). */
+  removeIfSpent,
+  /** Every character's charms and dice that have ended, removed. */
+  sweepRestItems,
   /** A research card's buttons, drawn for a GM (8.6). */
   researchCardButtons,
   /** Wires the GM's research buttons in a window (8.6). */
