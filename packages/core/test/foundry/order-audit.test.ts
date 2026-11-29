@@ -457,6 +457,7 @@ describe("research recorded late", () => {
       kind: "lore",
       topic: "The Hand of Vecna",
     });
+    expect(ctx.facility.getFlag(M, "researchNote")).toBeUndefined();
   });
 
   it("clears a Gaming Hall's Fully Stock deal when it records it", async () => {

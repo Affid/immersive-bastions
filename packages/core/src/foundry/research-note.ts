@@ -41,3 +41,12 @@ export function recordedNote(
   const record = orderRecordOf(bastion, facility.id);
   return record?.order === "research" ? record.note : null;
 }
+
+/**
+ * Once the GM's client has recorded an order, the room's note is spent:
+ * a later research used without the question can't reuse it.
+ */
+export async function forgetNote(facility: FacilityItem): Promise<void> {
+  if (flag(facility, FLAG.researchNote) === undefined) return;
+  await facility.update(noteUpdate(undefined));
+}

@@ -41,7 +41,7 @@ import {
 } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
-import { researchNoteOf } from "./research-note.ts";
+import { forgetNote, researchNoteOf } from "./research-note.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -343,6 +343,7 @@ async function recordIssue(
     recruit.choice,
     deps,
   );
+  await forgetNote(facility);
   await markOrdersTurn(issued.bastion);
   await markCard(issued.message, priced, entryId);
   const status = await settle(issued, decision, entryId, deps);

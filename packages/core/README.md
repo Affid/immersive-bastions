@@ -233,8 +233,14 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
 - A research topic is a flag on the facility, which its owner can edit;
   the GM's client keeps the copy it recorded with the order, and it only
   ever reaches the owner's own lore journal and the GM's list.
-- The lore journal's readers are the character's owners when it was made,
-  brought up to date each time the GM marks an answer.
+- The lore journal's readers are the character's owners. Owners added
+  later can read it once the GM marks an answer; someone who stops owning
+  the character keeps reading it until the GM changes the journal's
+  ownership.
+- A facility's type is its owner's to edit, so a room made into a Gaming
+  Hall wins as a real one does, and one made into a Trophy Room hunts for
+  trinkets, as a Guildhall made by hand collects a guild's payouts. A trade
+  the GM's client recorded with a cost or a deal wins nothing.
 - Not yet: a History tab, the rest of the facilities' outcomes (benefits,
   rest benefits and charms, the tools' craft lists), an entry point from
   Tidy 5e's sheets, an army leaving on campaign, and GM confirmation of

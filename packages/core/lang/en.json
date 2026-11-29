@@ -878,12 +878,12 @@
         "found": "The trinket hunt found {item} (rolled {roll}). It is in {room}'s storage.",
         "pick": "The trinket hunt found a Common implement (rolled {roll}). The GM picks it.",
         "winnings": "The house won {gold} gp this week (d100: {roll}, then {formula}). It is in the bastion's purse.",
-        "winningsNoPurse": "The house won {gold} gp this week (d100: {roll}, then {formula}). The GM hands it out.",
         "answered": "The GM answered the research at {room}: {link}",
         "answeredGone": "The GM answered the research at {room}; its page is gone.",
         "dropped": "The GM set aside the research at {room}.",
         "picked": "The GM picked {item} as the trinket from {room}. It is in storage.",
-        "noTrinket": "The trinket hunt at {room} found nothing after all."
+        "noTrinket": "The trinket hunt at {room} found nothing after all.",
+        "winningsUnrecorded": "{room}: the GM's client has no record of a week of gambling at no cost, so it rolled no winnings. The GM decides."
       },
       "item": "{room}: {what}",
       "what": {

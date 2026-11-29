@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hasOutcome, outcomeOf } from "../../src/domain/outcomes.ts";
 import {
   WINNINGS_TIMES,
+  isFreeTrade,
   winningsDice,
   winningsFormula,
 } from "../../src/domain/gaming-hall.ts";
@@ -51,5 +52,33 @@ describe("winningsFormula", () => {
     expect(WINNINGS_TIMES).toBe(10);
     expect(winningsFormula(63)).toBe("2d6 * 10");
     expect(winningsFormula(99)).toBe("10d6 * 10");
+  });
+});
+
+describe("isFreeTrade", () => {
+  const none = { operation: null, value: null, creatures: [], stocked: false };
+  const record = { order: "trade", costGp: 0, trade: none };
+
+  it("is a recorded trade with no gold and no deal", () => {
+    expect(isFreeTrade(record)).toBe(true);
+    expect(isFreeTrade({ ...record, trade: null })).toBe(true);
+  });
+
+  it("is not a costly trade, a deal, another order or no record", () => {
+    expect(isFreeTrade({ ...record, costGp: 50 })).toBe(false);
+    expect(
+      isFreeTrade({ ...record, trade: { ...none, operation: "buy" } }),
+    ).toBe(false);
+    expect(isFreeTrade({ ...record, trade: { ...none, stocked: true } })).toBe(
+      false,
+    );
+    expect(isFreeTrade({ ...record, trade: { ...none, value: 5 } })).toBe(
+      false,
+    );
+    expect(
+      isFreeTrade({ ...record, trade: { ...none, creatures: ["Actor.a"] } }),
+    ).toBe(false);
+    expect(isFreeTrade({ ...record, order: "research" })).toBe(false);
+    expect(isFreeTrade(undefined)).toBe(false);
   });
 });

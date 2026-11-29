@@ -31,19 +31,28 @@ export const IMPLEMENTS_COMMON =
 
 const g = (): JournalGlobals => globalThis as unknown as JournalGlobals;
 
-async function loreFolder(): Promise<FolderLike | undefined> {
-  const found = g().game.folders.find(
-    (f) =>
-      f.type === "JournalEntry" && f.getFlag(MODULE_ID, FOLDER_FLAG) === true,
-  );
-  return (
-    found ??
-    g().Folder.create({
+/** The folder being made, so two journals made at once share it. */
+let making: Promise<FolderLike | undefined> | undefined;
+
+function makeFolder(): Promise<FolderLike | undefined> {
+  making ??= g()
+    .Folder.create({
       name: g().game.i18n.localize(`${MODULE_ID}.research.folder`),
       type: "JournalEntry",
       flags: { [MODULE_ID]: { [FOLDER_FLAG]: true } },
     })
+    .finally(() => {
+      making = undefined;
+    });
+  return making;
+}
+
+function loreFolder(): Promise<FolderLike | undefined> {
+  const found = g().game.folders.find(
+    (f) =>
+      f.type === "JournalEntry" && f.getFlag(MODULE_ID, FOLDER_FLAG) === true,
   );
+  return found ? Promise.resolve(found) : makeFolder();
 }
 
 export const liveLoreJournals: LoreJournals = Object.freeze({

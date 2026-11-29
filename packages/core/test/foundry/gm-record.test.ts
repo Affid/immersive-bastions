@@ -523,6 +523,8 @@ describe("recording research at a lore room", () => {
       kind: "lore",
       topic: "The Crown of Horns",
     });
+    // A later use without the question can't reuse it.
+    expect(ctx.facility.getFlag(M, "researchNote")).toBeUndefined();
   });
 
   it("keeps no note of another room's kind, or for another room", async () => {

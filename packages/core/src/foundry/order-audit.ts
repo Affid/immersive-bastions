@@ -33,7 +33,7 @@ import {
 } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
-import { researchNoteOf } from "./research-note.ts";
+import { forgetNote, researchNoteOf } from "./research-note.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -124,6 +124,7 @@ async function recordFree(
       by: deps.port.userId(),
     }),
   );
+  await forgetNote(facility);
   const charge = peaceCharge(facility, capped.order);
   if (Object.keys(charge).length > 0) await bastion.update(charge);
 }

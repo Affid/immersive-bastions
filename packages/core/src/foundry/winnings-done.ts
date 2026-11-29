@@ -1,9 +1,10 @@
 import { MODULE_ID } from "../constants.ts";
-import { winningsFormula } from "../domain/gaming-hall.ts";
+import { isFreeTrade, winningsFormula } from "../domain/gaming-hall.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { addGold } from "./delivery.ts";
-import type { FacilityItem } from "./types.ts";
+import { orderRecordOf } from "./room-store.ts";
+import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
  * A Gaming Hall's finished trade (docs/PLAN.md 8.6), on the active GM's
@@ -13,26 +14,36 @@ import type { FacilityItem } from "./types.ts";
  */
 const T = `${MODULE_ID}.research`;
 
+/** The d100, then the band's dice; the gold goes into the purse. */
+async function win(
+  bastion: ActorDocument,
+  room: string,
+  deps: CircleDeps,
+): Promise<string> {
+  const d100 = (await deps.port.roll("1d100")).total;
+  const formula = winningsFormula(d100);
+  const gold = (await deps.port.roll(formula)).total;
+  await addGold(bastion, gold);
+  return deps.port.localize(`${T}.card.winnings`, {
+    room,
+    roll: String(d100),
+    formula,
+    gold: String(gold),
+  });
+}
+
 export async function winningsDone(
   facility: FacilityItem,
   deps: CircleDeps,
 ): Promise<void> {
   const character = facility.parent;
   if (!character) return;
-  const d100 = (await deps.port.roll("1d100")).total;
-  const formula = winningsFormula(d100);
-  const gold = (await deps.port.roll(formula)).total;
   const bastion = findBastionActor(character, deps.port);
-  if (bastion) await addGold(bastion, gold);
-  const line = deps.port.localize(
-    `${T}.card.${bastion ? "winnings" : "winningsNoPurse"}`,
-    {
-      room: plainName(facility.name),
-      roll: String(d100),
-      formula,
-      gold: String(gold),
-    },
-  );
+  const room = plainName(facility.name);
+  const line =
+    bastion && isFreeTrade(orderRecordOf(bastion, facility.id))
+      ? await win(bastion, room, deps)
+      : deps.port.localize(`${T}.card.winningsUnrecorded`, { room });
   await deps.port.createChatMessage(
     cardData(character, facility.name, [line], deps, "winnings"),
   );

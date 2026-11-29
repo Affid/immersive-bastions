@@ -3,12 +3,30 @@ import type { FacilityItem } from "../../src/foundry/types.ts";
 import { winningsDone } from "../../src/foundry/winnings-done.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
-async function setup(withBastion = true) {
+const M = "immersive-bastions";
+const NO_DEAL = { operation: null, value: null, creatures: [], stocked: false };
+
+async function setup(record: object | null = {}) {
   const world = fakeWorld();
   const { character, facility } = characterWithFacility(world, "gamingHall");
-  const bastion = withBastion
-    ? await ensureStorage(world, character)
-    : undefined;
+  const bastion = await ensureStorage(world, character);
+  if (record)
+    await bastion.setFlag(M, `orderRecords.${facility.id}`, {
+      entryId: null,
+      order: "trade",
+      craftItem: null,
+      quantity: 1,
+      buildingSize: null,
+      size: "vast",
+      trade: NO_DEAL,
+      days: 7,
+      costGp: 0,
+      recruit: null,
+      note: null,
+      issuedAt: 1,
+      by: "player1",
+      ...record,
+    });
   const deps = { port: world.port, recipients: () => ["player1", "gm1"] };
   return {
     world,
@@ -17,6 +35,9 @@ async function setup(withBastion = true) {
     deps,
   };
 }
+
+const lastCard = (ctx: Awaited<ReturnType<typeof setup>>): string =>
+  JSON.stringify(ctx.world.messages.at(-1));
 
 describe("the Gaming Hall's winnings", () => {
   it("rolls the band's dice and puts the gold in the bastion's purse", async () => {
@@ -28,24 +49,27 @@ describe("the Gaming Hall's winnings", () => {
     await winningsDone(ctx.facility, ctx.deps);
 
     // Assert: 51-85 is 2d6 x 10
-    expect(ctx.bastion?.system.currency?.gp).toBe(90);
-    const card = JSON.stringify(ctx.world.messages.at(-1));
-    expect(card).toContain("research.card.winnings");
-    expect(card).toContain("&quot;gold&quot;:&quot;90&quot;");
-    expect(card).toContain("2d6 * 10");
+    expect(ctx.bastion.system.currency?.gp).toBe(90);
+    expect(lastCard(ctx)).toContain("research.card.winnings");
+    expect(lastCard(ctx)).toContain("&quot;gold&quot;:&quot;90&quot;");
+    expect(lastCard(ctx)).toContain("2d6 * 10");
   });
 
-  it("tells the GM to hand it out when there is no bastion actor", async () => {
-    // Arrange
-    const ctx = await setup(false);
-    ctx.world.rolls.push([99], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  it("pays nothing for a trade the GM's client didn't record as free", async () => {
+    // Arrange: none recorded, a costly one, one with a deal
+    const contexts = await Promise.all([
+      setup(null),
+      setup({ costGp: 300 }),
+      setup({ trade: { ...NO_DEAL, operation: "buy", value: 300 } }),
+    ]);
 
     // Act
-    await winningsDone(ctx.facility, ctx.deps);
+    for (const ctx of contexts) await winningsDone(ctx.facility, ctx.deps);
 
     // Assert
-    const card = JSON.stringify(ctx.world.messages.at(-1));
-    expect(card).toContain("research.card.winningsNoPurse");
-    expect(card).toContain("&quot;gold&quot;:&quot;100&quot;");
+    for (const ctx of contexts) {
+      expect(ctx.bastion.system.currency?.gp ?? 0).toBe(0);
+      expect(lastCard(ctx)).toContain("research.card.winningsUnrecorded");
+    }
   });
 });

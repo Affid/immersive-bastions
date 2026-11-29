@@ -112,3 +112,19 @@ describe("liveDrawImplement", () => {
     expect(await liveDrawImplement()).toBeUndefined();
   });
 });
+
+describe("the lore folder made for two journals at once", () => {
+  it("is made once", async () => {
+    // Arrange
+    const { folderCreate } = stub({});
+
+    // Act
+    await Promise.all([
+      liveLoreJournals.create({ name: "A", ownership: {} }),
+      liveLoreJournals.create({ name: "B", ownership: {} }),
+    ]);
+
+    // Assert
+    expect(folderCreate).toHaveBeenCalledTimes(1);
+  });
+});
