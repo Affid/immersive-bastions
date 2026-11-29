@@ -349,7 +349,13 @@
         "send": "Send defenders",
         "potion": "Pick a potion",
         "scroll": "Pick a spell scroll",
-        "take": "Take: {event}"
+        "take": "Take: {event}",
+        "leave": "Leave it to the owner",
+        "stop": "Stop the run"
+      },
+      "run": {
+        "title": "The run stopped for an event",
+        "text": "{owner}: {event} waits for an answer. Answer for the owner, or stop the run; a stopped run leaves the choice open until the end of the next turn."
       }
     },
     "rooms": {

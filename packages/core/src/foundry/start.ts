@@ -211,6 +211,11 @@ export function runnerDeps(env: StartEnv, live: LiveRun): RunnerDeps {
     advanceClock: live.advanceClock,
     recordTurn: live.recordTurn,
     delay: live.delay,
+    settleChoices: async (characters, since) =>
+      (await env.services()).runChoices(characters, since, {
+        ...choiceDeps(env),
+        choose: live.choose,
+      }),
   };
 }
 

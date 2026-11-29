@@ -23,6 +23,14 @@ import type { ActorDocument, ChatMessageDocument } from "./types.ts";
 
 export type RunnerDeps = Omit<WeekDeps, "ask" | "timePassage" | "waitUntil"> & {
   readonly delay: (ms: number) => Promise<void>;
+  /**
+   * After a week: the GM answers the event choices it left, made since
+   * each character's turn count at its start (docs/PLAN.md 8.7).
+   */
+  readonly settleChoices?: (
+    characters: readonly ActorDocument[],
+    since: ReadonlyMap<string, number>,
+  ) => Promise<"go" | "stop">;
 };
 
 /** What a run needs from the running Foundry and dnd5e. */
@@ -95,6 +103,19 @@ function ownersOf(request: RunRequest, deps: RunnerDeps): readonly RunOwner[] {
       : "present";
     return [{ character: found, availability }];
   });
+}
+
+/** Each owner's turn count in the GM's state, before a week plays. */
+function turnsOf(
+  owners: readonly RunOwner[],
+  deps: RunnerDeps,
+): ReadonlyMap<string, number> {
+  return new Map(
+    owners.map(({ character }) => {
+      const bastion = findBastionActor(character, deps.port);
+      return [character.uuid, bastion ? deps.gm.get(bastion.id).turn : 0];
+    }),
+  );
 }
 
 function append(
@@ -200,10 +221,14 @@ async function playRun(
     for (let week = 1; week <= weeks; week += 1) {
       if (ui.stopRequested()) return { kind: "stopped", weeks: played };
       ui.progress(week, weeks);
+      const since = turnsOf(owners, deps);
       const result = await playWeek(week, ctx, weekDeps);
       records = append(records, result.records);
       if (result.stop) return { kind: "stopped", weeks: played };
       played = week;
+      const characters = owners.map((o) => o.character);
+      if ((await deps.settleChoices?.(characters, since)) === "stop")
+        return { kind: "stopped", weeks: played };
     }
     return { kind: "done", weeks: played };
   } catch (error: unknown) {

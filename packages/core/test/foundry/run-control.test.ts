@@ -204,6 +204,39 @@ describe("a run", () => {
     expect(result).toEqual({ kind: "stopped", weeks: 0 });
   });
 
+  it("asks the GM about the choices each week leaves, from the turn it began", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.deps.gm.update(ctx.bastion.id, { turn: 7 });
+    const settleChoices = vi.fn(() => Promise.resolve("go" as const));
+    const runner = createRunner({ ...ctx.deps, settleChoices });
+
+    // Act
+    const result = await runner.run(ctx.request({ weeks: 2 }), ctx.ui);
+
+    // Assert
+    expect(result).toEqual({ kind: "done", weeks: 2 });
+    expect(settleChoices).toHaveBeenCalledTimes(2);
+    expect(settleChoices).toHaveBeenCalledWith(
+      [ctx.character],
+      new Map([[ctx.character.uuid, 7]]),
+    );
+  });
+
+  it("stops when the GM stops at a choice, keeping the week played", async () => {
+    // Arrange
+    const ctx = await setup();
+    const settleChoices = vi.fn(() => Promise.resolve("stop" as const));
+    const runner = createRunner({ ...ctx.deps, settleChoices });
+
+    // Act
+    const result = await runner.run(ctx.request(), ctx.ui);
+
+    // Assert
+    expect(result).toEqual({ kind: "stopped", weeks: 1 });
+    expect(ctx.deps.advanceFacilities).toHaveBeenCalledOnce();
+  });
+
   it("fails on an error, still posting the weeks played", async () => {
     // Arrange: the second week's turn fails
     const { runner, ui, request, deps, summaries } = await setup();
