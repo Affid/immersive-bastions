@@ -20,7 +20,7 @@ describe("readChoices", () => {
   it("keeps every well-formed kind", () => {
     // Arrange
     const raw = {
-      a: { id: "a", kind: "aid", turn: 1, messageId: "m1" },
+      a: { id: "a", kind: "aid", turn: 1 },
       b: { id: "b", kind: "discovery", turn: 1 },
       c: { id: "c", kind: "opportunity", turn: 2, ledgerId: "e1" },
       d: { id: "d", kind: "bribe", turn: 2, ledgerId: "e2", facilityId: "f1" },
@@ -38,7 +38,6 @@ describe("readChoices", () => {
     // Assert
     expect(Object.keys(read)).toEqual(["a", "b", "c", "d", "e"]);
     expect(read.e?.events).toEqual(["attack", "treasure"]);
-    expect(read.a?.messageId).toBe("m1");
   });
 
   it("drops entries that are malformed or miss what their kind needs", () => {
@@ -59,7 +58,7 @@ describe("readChoices", () => {
         turn: 1,
         events: ["attack", "party"],
       },
-      badMessage: { id: "badMessage", kind: "aid", turn: 1, messageId: 5 },
+      badLedger: { id: "badLedger", kind: "aid", turn: 1, ledgerId: 5 },
       text: "not a choice",
     };
 

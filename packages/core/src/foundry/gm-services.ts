@@ -1,6 +1,7 @@
 import { rollBastionEvent } from "./bastion-events.ts";
 import { circleDone, endVisits, passVisits } from "./circle.ts";
 import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
+import { closeDueChoices } from "./event-close.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -43,6 +44,8 @@ export const gmServices = Object.freeze({
   guildDone,
   /** Rolls a character's Bastion Event and applies it (docs/PLAN.md 8.7). */
   rollEvent: rollBastionEvent,
+  /** At a turn's end: choices made in an earlier turn lapse. */
+  closeChoices: closeDueChoices,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

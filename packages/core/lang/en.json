@@ -273,6 +273,39 @@
         "extraordinary-opportunity": "An extraordinary opportunity: the owner may pay 500 gp to take it, and the GM then rolls another event. Declining costs nothing.",
         "magical-discovery": "The hirelings discover an Uncommon potion or scroll of the owner's choice, at no cost. The GM adds it.",
         "request-for-aid": "Someone asks for help. The owner may send defenders: roll 1d6 each; 10 or more solves it for a 1d6 x 100 gp reward, less halves the reward and one defender dies."
+      },
+      "opportunity": {
+        "offer": "An extraordinary opportunity comes the bastion's way. Pay {gold} gp to take it, and another event is rolled, which can be any event. Declining costs nothing."
+      },
+      "discovery": {
+        "offer": "The hirelings find or make an Uncommon magic item: pick a potion, or a spell of level 2 or 3 for a scroll. It goes into the bastion's storage at no cost."
+      },
+      "aid": {
+        "offer": "Someone nearby asks the bastion for help. Send any of your {count} defender(s): each rolls a die, and a total of 10 or more earns the full reward. Below that the reward is halved and one defender sent is killed. Or decline.",
+        "none": "Someone nearby asks the bastion for help, but it has no defenders to send."
+      },
+      "peace": {
+        "title": "Inner Peace",
+        "offer": "Inner Peace: the event was rolled twice, {first} and {second}. Pick the one that happens."
+      },
+      "choices": {
+        "full": "This bastion already has as many open choices as it can hold; the GM resolves this one by hand."
+      },
+      "lapse": {
+        "title": "Choices left unanswered",
+        "opportunity": "The extraordinary opportunity passed; nothing was paid.",
+        "aid": "Nobody was sent to help.",
+        "peace": "Inner Peace: the first roll, {event}, happens.",
+        "bribe": "The bribe wasn't paid: a hireling of {facility} was arrested and is replaced at no cost.",
+        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost."
+      },
+      "decline": {
+        "title": "Choice declined",
+        "opportunity": "The extraordinary opportunity was declined; nothing was paid.",
+        "aid": "The request for aid was declined; nobody was sent.",
+        "discovery": "The magical discovery was left behind.",
+        "bribe": "The bribe was refused: a hireling of {facility} was arrested and is replaced at no cost.",
+        "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost."
       }
     },
     "rooms": {

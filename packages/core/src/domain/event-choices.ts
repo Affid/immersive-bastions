@@ -14,8 +14,6 @@ export interface EventChoice {
   readonly kind: ChoiceKind;
   /** The GM's turn count when it was made. */
   readonly turn: number;
-  /** The event card that offers it. */
-  readonly messageId?: string;
   /** The ledger entry an opportunity or a bribe is paid through. */
   readonly ledgerId?: string;
   /** The room whose hireling a bribe keeps. */
@@ -82,7 +80,6 @@ function readChoice(key: string, v: unknown): EventChoice | undefined {
     KINDS.includes(kind) &&
     Number.isInteger(v.turn) &&
     (v.turn as number) >= 0 &&
-    optionalId(v.messageId) &&
     optionalId(v.ledgerId) &&
     optionalId(v.facilityId) &&
     hasWhatItNeeds(kind, v);
@@ -92,7 +89,6 @@ function readChoice(key: string, v: unknown): EventChoice | undefined {
     id: key,
     kind,
     turn: v.turn as number,
-    ...(isId(v.messageId) ? { messageId: v.messageId } : {}),
     ...(isId(v.ledgerId) ? { ledgerId: v.ledgerId } : {}),
     ...(isId(v.facilityId) ? { facilityId: v.facilityId } : {}),
     ...(kind === "peace" && events ? { events } : {}),

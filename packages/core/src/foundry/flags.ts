@@ -53,6 +53,10 @@ export const FLAG = {
   defenderActor: "defenderActor",
   /** On a bastion actor: the Teleportation Circle's visiting casters, by room. */
   visits: "visits",
+  /** On a bastion actor: events waiting for the owner's answer, by id. */
+  eventChoices: "eventChoices",
+  /** On a bastion actor: true while Inner Peace waits for the next event. */
+  innerPeace: "innerPeace",
   /** On a staff actor: "hireling", "defender", "lieutenant", "creature" or "army". */
   role: "role",
   /** On a staff actor: "departed" (dismissed) or "dead". */

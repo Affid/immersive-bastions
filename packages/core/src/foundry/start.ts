@@ -25,7 +25,7 @@ import {
   type CompletionDeps,
   type HookBus,
 } from "./completions.ts";
-import { eventRoller } from "./event-wiring.ts";
+import { choiceCloser, eventRoller } from "./event-wiring.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
@@ -363,7 +363,14 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
     settings,
     onError: env.onError,
     serial: characterQueue,
-    onTurn: (actor) => closeBastionTurn(actor, turns),
+    onTurn: async (actor) => {
+      await choiceCloser(
+        env,
+        settings,
+        characterQueue,
+      )(actor).catch(env.onError);
+      await closeBastionTurn(actor, turns);
+    },
     onAdvance: (actor, days) =>
       characterQueue(actor.uuid, () =>
         chargeUpkeep(actor, days, {

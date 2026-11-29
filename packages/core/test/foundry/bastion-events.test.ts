@@ -276,7 +276,10 @@ describe("rollBastionEvent", () => {
   });
 
   it("offers a criminal hireling's bribe as a ledger entry on the card", async () => {
-    const { world, character, bastion, deps } = await setup();
+    const { world, character, facility, bastion, deps } = await setup();
+    await facility.update({
+      "system.hirelings": { value: ["Actor.h1"], max: 1 },
+    });
     world.rolls.push([57], [2]);
 
     await rollBastionEvent(character, deps);
