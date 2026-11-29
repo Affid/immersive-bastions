@@ -125,7 +125,8 @@
           "paid": "Paid",
           "waived": "Waived",
           "forfeited": "Forfeited",
-          "refunded": "Refunded"
+          "refunded": "Refunded",
+          "declined": "Declined"
         },
         "source": {
           "order": "Order",

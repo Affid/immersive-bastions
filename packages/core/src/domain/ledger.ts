@@ -3,7 +3,14 @@
  * through `transition`, which allows the moves in TRANSITIONS.
  */
 export type LedgerStatus =
-  "awaiting" | "locked" | "paid" | "waived" | "forfeited" | "refunded";
+  | "awaiting"
+  | "locked"
+  | "paid"
+  | "waived"
+  | "forfeited"
+  | "refunded"
+  /** An event's cost the owner didn't take on (an opportunity, a bribe). */
+  | "declined";
 
 /** Where an entry comes from; "service" is a visitor's work, paid at once. */
 export type LedgerSource = "order" | "upkeep" | "bribe" | "event" | "service";
@@ -28,12 +35,13 @@ export type Ledger = Readonly<Record<string, LedgerEntry>>;
 const STARTING: readonly LedgerStatus[] = ["awaiting", "locked"];
 
 const TRANSITIONS: Readonly<Record<LedgerStatus, readonly LedgerStatus[]>> = {
-  awaiting: ["paid", "waived", "refunded"],
+  awaiting: ["paid", "waived", "refunded", "declined"],
   locked: ["paid", "waived", "forfeited"],
   paid: ["refunded"],
   waived: [],
   forfeited: [],
   refunded: [],
+  declined: [],
 };
 
 const OPEN: readonly LedgerStatus[] = ["awaiting", "locked"];

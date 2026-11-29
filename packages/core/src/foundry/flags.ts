@@ -99,6 +99,7 @@ const STATUSES: readonly LedgerStatus[] = [
   "waived",
   "forfeited",
   "refunded",
+  "declined",
 ];
 
 function isEntry(value: unknown): value is LedgerEntry {

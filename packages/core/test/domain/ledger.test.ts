@@ -57,6 +57,7 @@ describe("transition", () => {
     ["awaiting", "paid"],
     ["awaiting", "waived"],
     ["awaiting", "refunded"],
+    ["awaiting", "declined"],
     ["locked", "paid"],
     ["locked", "waived"],
     ["locked", "forfeited"],
@@ -75,11 +76,15 @@ describe("transition", () => {
     ["locked", "refunded"],
     ["waived", "paid"],
     ["forfeited", "paid"],
+    ["locked", "declined"],
+    ["declined", "paid"],
   ] as const)("refuses %s to %s", (from, to) => {
     const start =
       from === "waived" || from === "forfeited"
         ? transition(entry({ status: "locked" }), from, 150)
-        : entry({ status: from });
+        : from === "declined"
+          ? transition(entry(), from, 150)
+          : entry({ status: from });
 
     expect(() => transition(start, to, 200)).toThrow(
       `A ledger entry can't go from "${from}" to "${to}"`,

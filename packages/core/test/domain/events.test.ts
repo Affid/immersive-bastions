@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_REDRAWS,
+  afterRedraw,
+  aidDice,
   attackDice,
   eventForResult,
   eventForRoll,
@@ -172,5 +175,36 @@ describe("isEventKind", () => {
     expect(isEventKind("all-is-well")).toBe(true);
     expect(isEventKind("dragon")).toBe(false);
     expect(isEventKind(7)).toBe(false);
+  });
+});
+
+describe("aidDice", () => {
+  it("rolls a d6 for each defender sent", () => {
+    expect(aidDice(3, false)).toEqual({ count: 3, faces: 6 });
+  });
+
+  it("rolls d8s instead with a stocked Armory", () => {
+    expect(aidDice(2, true)).toEqual({ count: 2, faces: 8 });
+  });
+
+  it("refuses to send nobody", () => {
+    expect(() => aidDice(0, false)).toThrow("Send at least one defender");
+  });
+});
+
+describe("afterRedraw", () => {
+  it("keeps any event but Extraordinary Opportunity", () => {
+    expect(afterRedraw("attack", 1)).toBe("attack");
+    expect(afterRedraw("treasure", 1)).toBe("treasure");
+  });
+
+  it("asks for another draw when Extraordinary Opportunity comes up again", () => {
+    expect(afterRedraw("extraordinary-opportunity", 1)).toBeUndefined();
+  });
+
+  it(`gives up after ${String(MAX_REDRAWS)} draws: all is well`, () => {
+    expect(afterRedraw("extraordinary-opportunity", MAX_REDRAWS)).toBe(
+      "all-is-well",
+    );
   });
 });

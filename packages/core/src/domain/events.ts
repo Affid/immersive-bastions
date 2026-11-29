@@ -129,6 +129,36 @@ export function resolveAttack(
 }
 
 const AID_TARGET = 10;
+const ARMORY_FACES = 8;
+const PLAIN_FACES = 6;
+
+/**
+ * Request for Aid's dice: one per defender sent, d8s instead of d6s while
+ * the Armory is stocked (it is then used up).
+ */
+export function aidDice(
+  sent: number,
+  armoryStocked: boolean,
+): { readonly count: number; readonly faces: 6 | 8 } {
+  if (!Number.isInteger(sent) || sent < 1)
+    throw new Error("Send at least one defender");
+  return { count: sent, faces: armoryStocked ? ARMORY_FACES : PLAIN_FACES };
+}
+
+/** Draws an Extraordinary Opportunity's reroll may take before giving up. */
+export const MAX_REDRAWS = 20;
+
+/**
+ * Extraordinary Opportunity's reroll: any event but itself stands; itself
+ * means draw again (undefined), and after MAX_REDRAWS draws all is well.
+ */
+export function afterRedraw(
+  kind: EventKind,
+  draws: number,
+): EventKind | undefined {
+  if (kind !== "extraordinary-opportunity") return kind;
+  return draws >= MAX_REDRAWS ? "all-is-well" : undefined;
+}
 
 /** One d6 per defender sent, and the 1d6 for the reward (times 100 gp). */
 export function requestForAid(
