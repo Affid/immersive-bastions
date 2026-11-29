@@ -48,7 +48,8 @@ export const plainName = (name: string): string =>
 
 /**
  * A card from the room, whispered to the owners and the GMs; lines
- * escaped, the names in them made plain by the caller.
+ * escaped, the names in them made plain by the caller. `extra` adds to
+ * the card's module flags (a research request's id).
  */
 export function cardData(
   character: ActorDocument,
@@ -56,6 +57,7 @@ export function cardData(
   lines: readonly string[],
   deps: CircleDeps,
   kind = "circle",
+  extra: Readonly<Record<string, string>> = {},
 ): object {
   const body = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   return {
@@ -63,7 +65,7 @@ export function cardData(
     whisper: [...deps.recipients(character)],
     content: `<div class="immersive-bastions-card">${body}</div>`,
     flags: {
-      [MODULE_ID]: { [FLAG.card]: kind, actorUuid: character.uuid },
+      [MODULE_ID]: { [FLAG.card]: kind, actorUuid: character.uuid, ...extra },
     },
   };
 }

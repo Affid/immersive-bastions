@@ -75,6 +75,7 @@ import { auditBastion, holdAction, type AuditDeps } from "./order-audit.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
+import { outcomeHooks } from "./outcome-wiring.ts";
 import { installResearchAsk, type OutcomeAsk } from "./research-ask.ts";
 import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
@@ -409,6 +410,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
       ),
     beforeAdvance: visitsBeforeAdvance(env, characterQueue),
     readyForRecruit: (facility) => readyForRecruit(facility, env.services),
+    ...outcomeHooks(env),
     onRecruit: (facility) =>
       recruitDone(facility, {
         port: env.port,

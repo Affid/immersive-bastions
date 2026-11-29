@@ -1,0 +1,38 @@
+import { outcomeOf } from "../domain/outcomes.ts";
+import type { CompletionDeps } from "./completions.ts";
+import type { GmStateStore } from "./gm-state.ts";
+import type { LoadServices } from "./gm-services-load.ts";
+import type { FoundryPort } from "./port.ts";
+import type { ActorDocument } from "./types.ts";
+
+/**
+ * Orders with an outcome of their own (docs/PLAN.md 8.6) run from the
+ * GM's chunk: the entry only hands them what they need.
+ */
+export interface OutcomeEnv {
+  readonly port: FoundryPort;
+  readonly services: LoadServices;
+  readonly gmState: GmStateStore;
+  readonly recipients: (character: ActorDocument) => readonly string[];
+}
+
+export function outcomeHooks(
+  env: OutcomeEnv,
+): Pick<CompletionDeps, "onOutcome" | "readyForOutcome"> {
+  return {
+    readyForOutcome: async () => {
+      await env.services();
+    },
+    onOutcome: async (facility, order) => {
+      const kind = outcomeOf(facility.system.type.subtype, order);
+      if (!kind) return;
+      await (
+        await env.services()
+      ).outcomeDone(facility, kind, {
+        port: env.port,
+        recipients: env.recipients,
+        turnOf: (bastion) => env.gmState.get(bastion.id).turn,
+      });
+    },
+  };
+}

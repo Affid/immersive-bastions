@@ -7,7 +7,8 @@ import {
 } from "../domain/research.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
-import type { FacilityItem } from "./types.ts";
+import { orderRecordOf } from "./room-store.ts";
+import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
  * The owner's note for research at a lore room (docs/PLAN.md 8.6), as the
@@ -30,4 +31,13 @@ export function noteUpdate(
   note: ResearchNote | undefined,
 ): Readonly<Record<string, unknown>> {
   return { [`flags.${MODULE_ID}.${FLAG.researchNote}`]: note ?? deletion() };
+}
+
+/** The note the GM's client recorded for the room's research, if any. */
+export function recordedNote(
+  facility: FacilityItem,
+  bastion: ActorDocument,
+): ResearchNote | null {
+  const record = orderRecordOf(bastion, facility.id);
+  return record?.order === "research" ? record.note : null;
 }

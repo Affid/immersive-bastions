@@ -7,6 +7,10 @@ import { eventAsk } from "./event-ask.ts";
 import { eventSettled } from "./event-settled.ts";
 import { runChoices, type RunChoiceDeps } from "./run-choices.ts";
 import { liveScrollMaker } from "./live-scroll.ts";
+import { liveDrawImplement, liveLoreJournals } from "./live-journal.ts";
+import type { OutcomeKind } from "../domain/outcomes.ts";
+import { outcomeDone } from "./outcome-done.ts";
+import type { OutcomeDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -47,6 +51,17 @@ export const gmServices = Object.freeze({
   endVisits,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
+  /** A lore room's research or the Gaming Hall's winnings (8.6). */
+  outcomeDone: (
+    facility: FacilityItem,
+    kind: OutcomeKind,
+    deps: Omit<OutcomeDeps, "journals" | "drawImplement">,
+  ): Promise<void> =>
+    outcomeDone(facility, kind, {
+      ...deps,
+      journals: liveLoreJournals,
+      drawImplement: liveDrawImplement,
+    }),
   /** Rolls a character's Bastion Event and applies it (docs/PLAN.md 8.7). */
   rollEvent: rollBastionEvent,
   /** At a turn's end: choices made in an earlier turn lapse. */

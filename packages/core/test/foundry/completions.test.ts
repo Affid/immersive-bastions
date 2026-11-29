@@ -803,3 +803,101 @@ describe("the turn's chat card", () => {
     expect(other.updateSource).not.toHaveBeenCalled();
   });
 });
+
+describe("an order with an outcome of its own", () => {
+  async function finished(
+    subtype: string,
+    order: string,
+    ready: () => Promise<void> = () => Promise.resolve(),
+  ) {
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, subtype);
+    const storage = await ensureStorage(world, character);
+    await storage.setFlag(M, "deliveries", {
+      [facility.id]: {
+        done: {
+          order,
+          items: [],
+          gold: 0,
+          completedAt: 5,
+          before: { value: 0, max: null, order: "" },
+          confirmed: true,
+          delivered: 0,
+        },
+      },
+    });
+    const seen: string[] = [];
+    const onOutcome = vi.fn((_f: unknown, o: string) => {
+      seen.push(o);
+      return Promise.resolve();
+    });
+    const deps: CompletionDeps = {
+      port: world.port,
+      isGM: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      onError: vi.fn(),
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+      readyForOutcome: ready,
+      onOutcome,
+    };
+    return { world, character, facility, deps, onOutcome, seen };
+  }
+
+  it("runs a lore room's research outcome once, then forgets the record", async () => {
+    // Arrange
+    const ctx = await finished("library", "research");
+
+    // Act
+    await resumeDeliveries([ctx.character], ctx.deps);
+    await resumeDeliveries([ctx.character], ctx.deps);
+
+    // Assert
+    expect(ctx.seen).toEqual(["research"]);
+    expect(pendingIn(ctx.world, ctx.facility)).toEqual([]);
+  });
+
+  it("runs the Gaming Hall's winnings", async () => {
+    const ctx = await finished("gamingHall", "trade");
+    await resumeDeliveries([ctx.character], ctx.deps);
+    expect(ctx.seen).toEqual(["trade"]);
+  });
+
+  it("runs nothing for an order without one", async () => {
+    const ctx = await finished("smithy", "research");
+    await resumeDeliveries([ctx.character], ctx.deps);
+    expect(ctx.onOutcome).not.toHaveBeenCalled();
+    expect(pendingIn(ctx.world, ctx.facility)).toEqual([]);
+  });
+
+  it("waits, unmarked, while the GM's chunk fails to load", async () => {
+    // Arrange
+    const failure = new Error("chunk failed");
+    const ctx = await finished("library", "research", () =>
+      Promise.reject(failure),
+    );
+
+    // Act
+    await resumeDeliveries([ctx.character], ctx.deps);
+
+    // Assert
+    expect(ctx.onOutcome).not.toHaveBeenCalled();
+    expect(ctx.deps.onError).toHaveBeenCalledWith(failure);
+    expect(pendingIn(ctx.world, ctx.facility)).toEqual([
+      expect.objectContaining({ key: "done", delivered: 0 }),
+    ]);
+  });
+
+  it("is marked before it runs, so a failure never runs it twice", async () => {
+    // Arrange
+    const ctx = await finished("library", "research");
+    ctx.onOutcome.mockRejectedValueOnce(new Error("journal failed"));
+
+    // Act
+    await resumeDeliveries([ctx.character], ctx.deps).catch(() => undefined);
+    await resumeDeliveries([ctx.character], ctx.deps).catch(() => undefined);
+
+    // Assert
+    expect(ctx.onOutcome).toHaveBeenCalledTimes(1);
+  });
+});

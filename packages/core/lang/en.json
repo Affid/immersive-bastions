@@ -849,7 +849,30 @@
         "spies": "Spies' report"
       },
       "ok": "Research",
-      "noTopic": "Give a topic to research."
+      "noTopic": "Give a topic to research.",
+      "journal": "Bastion lore: {name}",
+      "folder": "Bastion lore",
+      "page": {
+        "title": "{room}: research",
+        "topic": "Research at {room} into: {topic}",
+        "noTopic": "Research at {room}; no topic was given.",
+        "facts": "Up to three true facts {name} didn't know.",
+        "legend": "What a Legend Lore spell would reveal.",
+        "spies": "The spies of {room} report important events within 10 miles of the bastion over the past week.",
+        "creature": "They also looked for {creature}: where it is, if within 50 miles and not hidden by magic, and where it was that week.",
+        "answer": "The GM's answer"
+      },
+      "card": {
+        "lore": "The research into \"{topic}\" is done. The GM answers in {name}'s lore journal.",
+        "noTopic": "The research is done, with no topic given. The GM answers in {name}'s lore journal.",
+        "spies": "The spies' week is done. The GM answers in {name}'s lore journal.",
+        "full": "Too many questions are waiting for the GM, so this one wasn't kept. Answer or drop some first.",
+        "nothing": "The trinket hunt found nothing (rolled {roll}).",
+        "found": "The trinket hunt found {item} (rolled {roll}). It is in {room}'s storage.",
+        "pick": "The trinket hunt found a Common implement (rolled {roll}). The GM picks it.",
+        "winnings": "The house won {gold} gp this week (d100: {roll}, then {formula}). It is in the bastion's purse.",
+        "winningsNoPurse": "The house won {gold} gp this week (d100: {roll}, then {formula}). The GM hands it out."
+      }
     }
   }
 }

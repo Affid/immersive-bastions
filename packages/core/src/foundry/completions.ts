@@ -38,6 +38,7 @@ import {
   setPendingField,
 } from "./room-store.ts";
 import { wrapMethod } from "./method-wrap.ts";
+import { hasOutcome } from "../domain/outcomes.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Serializer } from "./serial.ts";
 import type { ModuleSettings } from "./settings.ts";
@@ -110,6 +111,10 @@ export interface CompletionDeps {
   readonly onRecruit?: (facility: FacilityItem) => Promise<void>;
   /** What a recruit needs loaded first; if it fails, the record waits. */
   readonly readyForRecruit?: (facility: FacilityItem) => Promise<void>;
+  /** An order with an outcome of its own finished (docs/PLAN.md 8.6). */
+  readonly onOutcome?: (facility: FacilityItem, order: string) => Promise<void>;
+  /** What an outcome needs loaded first (the GM's chunk). */
+  readonly readyForOutcome?: (facility: FacilityItem) => Promise<void>;
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -164,29 +169,72 @@ function owedOnCompletion(
   );
 }
 
+/** A finished order's own work: what it needs loaded, then the work. */
+interface OnceWork {
+  readonly ready?: ((facility: FacilityItem) => Promise<void>) | undefined;
+  readonly run: () => Promise<void>;
+}
+
 /**
- * Recruits once, on the active GM's client; false while the record must
- * wait (another client, or what the recruit needs failed to load, which
- * is reported and tried again at the next start).
+ * Runs a finished order's own work once (a recruit, an outcome), on the
+ * active GM's client; false while the record must wait (another client,
+ * or what the work needs failed to load, which is reported and tried
+ * again at the next start).
  */
-async function recruitOnce(
+async function runOnce(
   facility: FacilityItem,
   bastion: ActorDocument,
   pending: PendingDelivery,
+  work: OnceWork,
   deps: CompletionDeps,
 ): Promise<boolean> {
   if (!deps.port.isActiveGM()) return false;
   if (pending.delivered !== 0) return true;
   try {
-    await deps.readyForRecruit?.(facility);
+    await work.ready?.(facility);
   } catch (error: unknown) {
     deps.onError(error);
     return false;
   }
-  // Marked first, so a resumed record never recruits twice.
+  // Marked first, so a resumed record never runs it twice.
   await setPendingField(bastion, facility.id, pending.key, "delivered", 1);
-  await deps.onRecruit?.(facility);
+  await work.run();
   return true;
+}
+
+function recruitWork(facility: FacilityItem, deps: CompletionDeps): OnceWork {
+  return {
+    ready: deps.readyForRecruit,
+    run: async () => {
+      await deps.onRecruit?.(facility);
+    },
+  };
+}
+
+/** An outcome that fails is reported; it is marked done, never run twice. */
+function outcomeWork(
+  facility: FacilityItem,
+  order: string,
+  deps: CompletionDeps,
+): OnceWork {
+  return {
+    ready: deps.readyForOutcome,
+    run: async () => {
+      await deps.onOutcome?.(facility, order).catch(deps.onError);
+    },
+  };
+}
+
+/** The finished order's own work, if it has some. */
+function workFor(
+  facility: FacilityItem,
+  order: string,
+  deps: CompletionDeps,
+): OnceWork | undefined {
+  if (order === "recruit") return recruitWork(facility, deps);
+  return hasOutcome(facility.system.type.subtype, order)
+    ? outcomeWork(facility, order, deps)
+    : undefined;
 }
 
 /** Delivers or locks one pending record, then forgets it. */
@@ -227,12 +275,9 @@ async function commitPending(
     const waived = transition(owed, "waived", deps.port.worldTime());
     await bastion.setFlag(MODULE_ID, `${FLAG.ledger}.${waived.id}`, waived);
   }
-  // Only the active GM creates staff; the record waits for it otherwise.
-  if (
-    pending.order === "recruit" &&
-    !(await recruitOnce(facility, bastion, pending, deps))
-  )
-    return;
+  // Only the active GM recruits or runs outcomes; the record waits for it.
+  const work = workFor(facility, pending.order, deps);
+  if (work && !(await runOnce(facility, bastion, pending, work, deps))) return;
   // The order is done: its record has nothing more to compare.
   if (orderRecordOf(bastion, facility.id)?.order === pending.order)
     await clearOrderRecord(bastion, facility.id);
