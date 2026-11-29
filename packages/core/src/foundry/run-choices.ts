@@ -1,9 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import {
-  choicesSince,
-  type ChoiceKind,
-  type EventChoice,
-} from "../domain/event-choices.ts";
+import type { ChoiceKind, EventChoice } from "../domain/event-choices.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import {
   choiceTitle,
@@ -80,20 +76,18 @@ function label(action: RunAction, next: Next, deps: RunChoiceDeps): string {
   return port.localize(`${T}.buttons.${key}`);
 }
 
+/** The oldest new choice: not open before the week, nor left to the owner. */
 function nextChoice(
   characters: readonly ActorDocument[],
-  since: ReadonlyMap<string, number>,
-  left: ReadonlySet<string>,
+  skip: ReadonlySet<string>,
   deps: RunChoiceDeps,
 ): Next | undefined {
   for (const character of characters) {
     const bastion = findBastionActor(character, deps.port);
     if (!bastion) continue;
-    const open = choicesSince(
-      readEventChoices(bastion),
-      since.get(character.uuid) ?? 0,
-    );
-    const choice = open.find((c) => !left.has(c.id));
+    const choice = Object.values(readEventChoices(bastion))
+      .filter((c) => !skip.has(c.id))
+      .sort((a, b) => a.turn - b.turn)[0];
     if (choice) return { character, bastion, choice };
   }
   return undefined;
@@ -152,12 +146,12 @@ function question(next: Next, deps: RunChoiceDeps) {
 
 export async function runChoices(
   characters: readonly ActorDocument[],
-  since: ReadonlyMap<string, number>,
+  before: ReadonlySet<string>,
   deps: RunChoiceDeps,
 ): Promise<"go" | "stop"> {
-  const left = new Set<string>();
+  const skip = new Set(before);
   for (let asks = 0; asks < MAX_ASKS; asks += 1) {
-    const next = nextChoice(characters, since, left, deps);
+    const next = nextChoice(characters, skip, deps);
     if (!next) return "go";
     const { title, content, buttons } = question(next, deps);
     const action = (await deps.choose(
@@ -168,7 +162,7 @@ export async function runChoices(
     const offered = buttons.some((b) => b.action === action);
     if (action === null || action === "stop" || !offered) return "stop";
     if (action === "leave") {
-      left.add(next.choice.id);
+      skip.add(next.choice.id);
       continue;
     }
     const reply = await answer(next, action, deps);

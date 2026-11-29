@@ -3,7 +3,7 @@ import {
   readAnswer,
   type ChoiceAnswer,
 } from "../domain/choice-answer.ts";
-import type { EventChoice } from "../domain/event-choices.ts";
+import { choiceOf, type EventChoice } from "../domain/event-choices.ts";
 import { absentRefusal, type Presence } from "../domain/turn-mode.ts";
 import { sendAid } from "./aid-send.ts";
 import { applyRolledEvent } from "./bastion-events.ts";
@@ -119,7 +119,7 @@ export async function answerChoice(
     const absent = absentRefusal(deps.presence(owned.bastion));
     if (absent) return said(absent);
   }
-  const choice = readEventChoices(owned.bastion)[request.choiceId];
+  const choice = choiceOf(readEventChoices(owned.bastion), request.choiceId);
   if (!choice) return said("gone");
   if (!answerFits(choice.kind, request.answer.how)) return said("wrong-answer");
   return said(await run(owned, choice, request.answer, caller, deps));

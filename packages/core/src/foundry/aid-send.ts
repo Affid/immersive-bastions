@@ -78,7 +78,13 @@ export async function sendAid(
   const { character, bastion } = owned;
   const { port } = deps;
   const sent = sentSlots(owned, answer, port);
-  if (!sent || answer.mercenaries > readGuests(bastion).mercenaries)
+  // No more than the event found: a room's list is the owner's to edit.
+  const counted = choice.defenders ?? Number.POSITIVE_INFINITY;
+  if (
+    !sent ||
+    answer.mercenaries > readGuests(bastion).mercenaries ||
+    sentCount(answer) > counted
+  )
     return "changed";
   const armory = stockedArmory(specialFacilities(character));
   const { count, faces } = aidDice(sentCount(answer), armory !== undefined);

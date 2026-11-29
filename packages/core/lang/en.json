@@ -282,7 +282,8 @@
         "request-for-aid": "Someone asks for help. The owner may send defenders: roll 1d6 each; 10 or more solves it for a 1d6 x 100 gp reward, less halves the reward and one defender dies."
       },
       "opportunity": {
-        "offer": "An extraordinary opportunity comes the bastion's way. Pay {gold} gp to take it, and another event is rolled, which can be any event. Declining costs nothing."
+        "offer": "An extraordinary opportunity comes the bastion's way. Pay {gold} gp to take it, and another event is rolled, which can be any event. Declining costs nothing.",
+        "rerollFailed": "The opportunity was paid, but its new event couldn't be rolled (the error is in the console). Roll one by hand with the module's rollEvent."
       },
       "discovery": {
         "offer": "The hirelings find or make an Uncommon magic item: pick a potion, or a spell of level 2 or 3 for a scroll. It goes into the bastion's storage at no cost.",

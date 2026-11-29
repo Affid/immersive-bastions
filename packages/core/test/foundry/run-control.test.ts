@@ -204,10 +204,12 @@ describe("a run", () => {
     expect(result).toEqual({ kind: "stopped", weeks: 0 });
   });
 
-  it("asks the GM about the choices each week leaves, from the turn it began", async () => {
-    // Arrange
+  it("asks the GM about the choices each week leaves, not those open before", async () => {
+    // Arrange: a choice open since before the run
     const ctx = await setup();
-    await ctx.deps.gm.update(ctx.bastion.id, { turn: 7 });
+    await ctx.bastion.setFlag(M, "eventChoices", {
+      old: { id: "old", kind: "aid", turn: 1 },
+    });
     const settleChoices = vi.fn(() => Promise.resolve("go" as const));
     const runner = createRunner({ ...ctx.deps, settleChoices });
 
@@ -219,7 +221,7 @@ describe("a run", () => {
     expect(settleChoices).toHaveBeenCalledTimes(2);
     expect(settleChoices).toHaveBeenCalledWith(
       [ctx.character],
-      new Map([[ctx.character.uuid, 7]]),
+      new Set(["old"]),
     );
   });
 

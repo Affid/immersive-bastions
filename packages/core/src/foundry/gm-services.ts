@@ -68,10 +68,10 @@ export const gmServices = Object.freeze({
   /** A run's stop: the GM answers the choices a week left. */
   runChoices: (
     characters: readonly ActorDocument[],
-    since: ReadonlyMap<string, number>,
+    before: ReadonlySet<string>,
     deps: Omit<RunChoiceDeps, "ask">,
   ): Promise<"go" | "stop"> =>
-    runChoices(characters, since, { ...deps, ask: eventAsk }),
+    runChoices(characters, before, { ...deps, ask: eventAsk }),
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

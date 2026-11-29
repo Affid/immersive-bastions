@@ -88,7 +88,10 @@ describe("events that wait for the owner's choice", () => {
 
     // Assert
     const choiceId = card(world).flags[M]?.choiceId as string;
-    expect(choices(bastion)[choiceId]).toMatchObject({ kind: "aid" });
+    expect(choices(bastion)[choiceId]).toMatchObject({
+      kind: "aid",
+      defenders: 2,
+    });
     expect(card(world).content).toContain(
       `${M}.events.aid.offer {&quot;count&quot;:&quot;2&quot;}`,
     );

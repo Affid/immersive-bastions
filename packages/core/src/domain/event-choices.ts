@@ -20,6 +20,8 @@ export interface EventChoice {
   readonly facilityId?: string;
   /** Inner Peace's two draws; the first applies when nobody picks. */
   readonly events?: readonly [EventKind, EventKind];
+  /** Request for Aid: the defenders the bastion had when it was rolled. */
+  readonly defenders?: number;
 }
 
 /** Keyed by choice id, as stored in the bastion actor's flags. */
@@ -27,9 +29,6 @@ export type EventChoices = Readonly<Record<string, EventChoice>>;
 
 /** At most this many open at once; more are left unread or refused. */
 export const MAX_CHOICES = 20;
-
-/** What a choice left unanswered comes to at its deadline. */
-export type Lapse = "decline" | "first" | "arrest";
 
 const KINDS: readonly ChoiceKind[] = [
   "opportunity",
@@ -39,13 +38,8 @@ const KINDS: readonly ChoiceKind[] = [
   "bribe",
 ];
 
-const LAPSES: Readonly<Record<ChoiceKind, Lapse | undefined>> = {
-  opportunity: "decline",
-  aid: "decline",
-  discovery: undefined,
-  peace: "first",
-  bribe: "arrest",
-};
+/** A Magical Discovery waits until picked; every other choice lapses. */
+const NEVER_LAPSES: ReadonlySet<ChoiceKind> = new Set(["discovery"]);
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
 
@@ -70,6 +64,11 @@ function hasWhatItNeeds(kind: ChoiceKind, v: Record<string, unknown>): boolean {
   if (kind === "opportunity") return isId(v.ledgerId);
   if (kind === "bribe") return isId(v.ledgerId) && isId(v.facilityId);
   if (kind === "peace") return readEvents(v.events) !== undefined;
+  if (kind === "aid")
+    return (
+      v.defenders === undefined ||
+      (Number.isInteger(v.defenders) && (v.defenders as number) >= 1)
+    );
   return true;
 }
 
@@ -92,6 +91,9 @@ function readChoice(key: string, v: unknown): EventChoice | undefined {
     ...(isId(v.ledgerId) ? { ledgerId: v.ledgerId } : {}),
     ...(isId(v.facilityId) ? { facilityId: v.facilityId } : {}),
     ...(kind === "peace" && events ? { events } : {}),
+    ...(kind === "aid" && typeof v.defenders === "number"
+      ? { defenders: v.defenders }
+      : {}),
   });
 }
 
@@ -128,21 +130,14 @@ export function dueChoices(
   turn: number,
 ): readonly EventChoice[] {
   return Object.values(choices)
-    .filter((c) => c.turn < turn && LAPSES[c.kind] !== undefined)
+    .filter((c) => c.turn < turn && !NEVER_LAPSES.has(c.kind))
     .sort(byTurn);
 }
 
-/** The choices made in turn `turn` or later, oldest first (a run's week). */
-export function choicesSince(
+/** The open choice with this id; nothing for a name every object has. */
+export function choiceOf(
   choices: EventChoices,
-  turn: number,
-): readonly EventChoice[] {
-  return Object.values(choices)
-    .filter((c) => c.turn >= turn)
-    .sort(byTurn);
-}
-
-/** What an unanswered choice comes to; undefined: it never lapses. */
-export function lapseOf(kind: ChoiceKind): Lapse | undefined {
-  return LAPSES[kind];
+  id: string,
+): EventChoice | undefined {
+  return Object.hasOwn(choices, id) ? choices[id] : undefined;
 }

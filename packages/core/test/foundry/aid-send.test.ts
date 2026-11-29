@@ -138,6 +138,27 @@ describe("sending defenders for a Request for Aid", () => {
     expect(ctx.world.messages).toEqual([]);
   });
 
+  it("refuses more defenders than the bastion had when the event was rolled", async () => {
+    // Arrange: one defender counted at the roll; the room lists two now
+    const ctx = await answerFixture();
+    await openChoice(ctx.bastion, {
+      id: "a",
+      kind: "aid",
+      turn: 4,
+      defenders: 1,
+    });
+
+    // Act
+    const reply = await answer(ctx, "a", {
+      how: "send",
+      picks: [slot(ctx, 0), slot(ctx, 1)],
+    });
+
+    // Assert
+    expect(reply).toEqual(said("changed"));
+    expect(ctx.world.messages).toEqual([]);
+  });
+
   it("refuses more mercenaries than the bastion hosts", async () => {
     // Arrange
     const ctx = await withAid();

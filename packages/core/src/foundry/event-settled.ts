@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../constants.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { applyRolledEvent } from "./bastion-events.ts";
 import { deletion } from "./deletion.ts";
@@ -27,6 +28,15 @@ export async function eventSettled(
   if (!choice || (status !== "paid" && status !== "waived")) return;
   await bastion.update({ [choiceKey(choice.id)]: deletion() });
   if (choice.kind !== "opportunity") return;
-  const kind = await redrawEvent(deps);
-  await applyRolledEvent(kind, character, bastion, deps);
+  try {
+    const kind = await redrawEvent(deps);
+    await applyRolledEvent(kind, character, bastion, deps);
+  } catch (error: unknown) {
+    // Paid, and its choice gone: the GM rolls by hand (api.rollEvent).
+    deps.port.notify(
+      "error",
+      deps.port.localize(`${MODULE_ID}.events.opportunity.rerollFailed`),
+    );
+    throw error;
+  }
 }

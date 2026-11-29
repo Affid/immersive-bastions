@@ -35,7 +35,9 @@ export interface Applied {
 const T = `${MODULE_ID}.events`;
 const OPPORTUNITY_GP = 500;
 
-type ChoiceExtra = Partial<Pick<EventChoice, "ledgerId" | "facilityId">> & {
+type ChoiceExtra = Partial<
+  Pick<EventChoice, "ledgerId" | "facilityId" | "defenders">
+> & {
   readonly events?: readonly [EventKind, EventKind];
 };
 
@@ -134,7 +136,9 @@ async function aid(
     defenderSlots(specialFacilities(character), deps.port).length +
     readGuests(bastion).mercenaries;
   if (count === 0) return { lines: [deps.port.localize(`${T}.aid.none`)] };
-  const choiceId = await writeChoice(bastion, "aid", deps);
+  const choiceId = await writeChoice(bastion, "aid", deps, {
+    defenders: count,
+  });
   if (!choiceId) return full("request-for-aid", deps.port);
   const line = deps.port.localize(`${T}.aid.offer`, { count: String(count) });
   return { lines: [line], choiceId };

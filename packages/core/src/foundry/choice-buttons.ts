@@ -1,5 +1,9 @@
 import { MODULE_ID } from "../constants.ts";
-import type { ChoiceKind, EventChoice } from "../domain/event-choices.ts";
+import {
+  choiceOf,
+  type ChoiceKind,
+  type EventChoice,
+} from "../domain/event-choices.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import { EVENT_ANSWER_ACTION } from "./event-wiring.ts";
@@ -159,7 +163,7 @@ export function wireChoiceButtons(
   for (const button of root.querySelectorAll<HTMLButtonElement>(
     "[data-ib-choice]",
   )) {
-    const choice = choices[button.dataset.ibChoiceId ?? ""];
+    const choice = choiceOf(choices, button.dataset.ibChoiceId ?? "");
     const action = button.dataset.ibChoice as ChoiceAction;
     if (!choice || !BUTTONS[choice.kind].includes(action)) continue;
     button.addEventListener("click", () => {
@@ -178,7 +182,9 @@ export function addChoiceButtons(
   const choiceId = flag(message, FLAG.choiceId);
   if (!container || !character || typeof choiceId !== "string") return;
   const bastion = findBastionActor(character, deps.port);
-  const choice = bastion ? readEventChoices(bastion)[choiceId] : undefined;
+  const choice = bastion
+    ? choiceOf(readEventChoices(bastion), choiceId)
+    : undefined;
   if (!choice) return;
   container.insertAdjacentHTML(
     "beforeend",

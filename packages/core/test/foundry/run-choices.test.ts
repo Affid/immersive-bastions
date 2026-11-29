@@ -52,7 +52,12 @@ async function setup(
     choose,
     ask,
   };
-  const since = new Map([[character.uuid, 4]]);
+  // Choices of turn 3 or before were open before the week.
+  const since = new Set(
+    Object.values(choices)
+      .filter((c) => (c.turn as number) <= 3)
+      .map((c) => c.id),
+  );
   return { world, character, bastion, deps, ask, choose, askGm, since };
 }
 

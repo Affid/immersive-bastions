@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_CHOICES,
   addChoice,
-  choicesSince,
+  choiceOf,
   dueChoices,
-  lapseOf,
   readChoices,
   type EventChoice,
 } from "../../src/domain/event-choices.ts";
@@ -38,6 +37,24 @@ describe("readChoices", () => {
     // Assert
     expect(Object.keys(read)).toEqual(["a", "b", "c", "d", "e"]);
     expect(read.e?.events).toEqual(["attack", "treasure"]);
+  });
+
+  it("keeps the defenders a Request for Aid counted when it was rolled", () => {
+    // Arrange
+    const raw = {
+      a: { id: "a", kind: "aid", turn: 1, defenders: 3 },
+      b: { id: "b", kind: "aid", turn: 1, defenders: 0 },
+      c: { id: "c", kind: "aid", turn: 1, defenders: 2.5 },
+      d: { id: "d", kind: "discovery", turn: 1, defenders: 3 },
+    };
+
+    // Act
+    const read = readChoices(raw);
+
+    // Assert
+    expect(read.a?.defenders).toBe(3);
+    expect(Object.keys(read)).toEqual(["a", "d"]);
+    expect(read.d?.defenders).toBeUndefined();
   });
 
   it("drops entries that are malformed or miss what their kind needs", () => {
@@ -156,31 +173,18 @@ describe("dueChoices", () => {
   });
 });
 
-describe("choicesSince", () => {
-  it("lists the choices made in or after a turn, oldest first", () => {
-    // Arrange
-    const choices = {
-      before: choice({ id: "before", turn: 1 }),
-      later: choice({ id: "later", turn: 3 }),
-      during: choice({ id: "during", turn: 2 }),
-    };
+describe("choiceOf", () => {
+  it("finds an open choice by its id", () => {
+    const choices = readChoices({ a: { id: "a", kind: "aid", turn: 1 } });
 
-    // Act
-    const since = choicesSince(choices, 2);
-
-    // Assert
-    expect(since.map((c) => c.id)).toEqual(["during", "later"]);
+    expect(choiceOf(choices, "a")?.kind).toBe("aid");
   });
-});
 
-describe("lapseOf", () => {
-  it.each([
-    ["opportunity", "decline"],
-    ["aid", "decline"],
-    ["peace", "first"],
-    ["bribe", "arrest"],
-    ["discovery", undefined],
-  ] as const)("a %s left unanswered: %s", (kind, lapse) => {
-    expect(lapseOf(kind)).toBe(lapse);
+  it("finds nothing under a name every object has", () => {
+    const choices = readChoices({ a: { id: "a", kind: "aid", turn: 1 } });
+
+    expect(choiceOf(choices, "constructor")).toBeUndefined();
+    expect(choiceOf(choices, "toString")).toBeUndefined();
+    expect(choiceOf(choices, "nothing")).toBeUndefined();
   });
 });

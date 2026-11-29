@@ -9,6 +9,7 @@ import {
 } from "../domain/run.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
+import { readEventChoices } from "./event-choices-read.ts";
 import { FLAG } from "./flags.ts";
 import type { RunOwner, StopInfo } from "./run-issue.ts";
 import { summaryCardData } from "./run-summary.ts";
@@ -24,12 +25,12 @@ import type { ActorDocument, ChatMessageDocument } from "./types.ts";
 export type RunnerDeps = Omit<WeekDeps, "ask" | "timePassage" | "waitUntil"> & {
   readonly delay: (ms: number) => Promise<void>;
   /**
-   * After a week: the GM answers the event choices it left, made since
-   * each character's turn count at its start (docs/PLAN.md 8.7).
+   * After a week: the GM answers the event choices it left, those not
+   * among the choices open before it (docs/PLAN.md 8.7).
    */
   readonly settleChoices?: (
     characters: readonly ActorDocument[],
-    since: ReadonlyMap<string, number>,
+    before: ReadonlySet<string>,
   ) => Promise<"go" | "stop">;
 };
 
@@ -105,15 +106,15 @@ function ownersOf(request: RunRequest, deps: RunnerDeps): readonly RunOwner[] {
   });
 }
 
-/** Each owner's turn count in the GM's state, before a week plays. */
-function turnsOf(
+/** The owners' open event choices, by id, before a week plays. */
+function openChoiceIds(
   owners: readonly RunOwner[],
   deps: RunnerDeps,
-): ReadonlyMap<string, number> {
-  return new Map(
-    owners.map(({ character }) => {
+): ReadonlySet<string> {
+  return new Set(
+    owners.flatMap(({ character }) => {
       const bastion = findBastionActor(character, deps.port);
-      return [character.uuid, bastion ? deps.gm.get(bastion.id).turn : 0];
+      return bastion ? Object.keys(readEventChoices(bastion)) : [];
     }),
   );
 }
@@ -221,13 +222,13 @@ async function playRun(
     for (let week = 1; week <= weeks; week += 1) {
       if (ui.stopRequested()) return { kind: "stopped", weeks: played };
       ui.progress(week, weeks);
-      const since = turnsOf(owners, deps);
+      const before = openChoiceIds(owners, deps);
       const result = await playWeek(week, ctx, weekDeps);
       records = append(records, result.records);
       if (result.stop) return { kind: "stopped", weeks: played };
       played = week;
       const characters = owners.map((o) => o.character);
-      if ((await deps.settleChoices?.(characters, since)) === "stop")
+      if ((await deps.settleChoices?.(characters, before)) === "stop")
         return { kind: "stopped", weeks: played };
     }
     return { kind: "done", weeks: played };

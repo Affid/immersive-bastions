@@ -114,10 +114,13 @@ describe("answering an event choice: decline and take", () => {
     expect(Object.keys(choicesOf(ctx.bastion))).toEqual(["p"]);
   });
 
-  it("says a choice that is gone is gone", async () => {
+  it("says a choice that is gone is gone, whatever its name", async () => {
     const ctx = await answerFixture();
 
     expect(await answer(ctx, "nothing", { how: "decline" })).toEqual(
+      said("gone"),
+    );
+    expect(await answer(ctx, "constructor", { how: "decline" })).toEqual(
       said("gone"),
     );
   });

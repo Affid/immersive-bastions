@@ -54,6 +54,30 @@ describe("eventSettled", () => {
     },
   );
 
+  it("tells the GM when the new roll fails, and passes the error on", async () => {
+    // Arrange: the table can't be read, nor the module's own d100
+    const ctx = await answerFixture();
+    await settled(ctx, "event", "paid");
+    await openChoice(ctx.bastion, {
+      id: "o",
+      kind: "opportunity",
+      turn: 4,
+      ledgerId: "e1",
+    });
+    const failure = new Error("no dice");
+    const deps = {
+      ...ctx.deps,
+      port: { ...ctx.deps.port, roll: () => Promise.reject(failure) },
+    };
+
+    // Act / Assert
+    await expect(eventSettled(ctx.character, "e1", deps)).rejects.toBe(failure);
+    expect(ctx.world.notices.at(-1)).toEqual({
+      level: "error",
+      message: `${M}.events.opportunity.rerollFailed`,
+    });
+  });
+
   it("keeps the hireling once a bribe is paid: the choice ends, nothing is rolled", async () => {
     // Arrange
     const ctx = await answerFixture();
