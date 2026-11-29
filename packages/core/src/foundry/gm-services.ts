@@ -1,3 +1,4 @@
+import { rollBastionEvent } from "./bastion-events.ts";
 import { circleDone, endVisits, passVisits } from "./circle.ts";
 import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
 import type { Caller } from "./gm-handlers.ts";
@@ -40,6 +41,8 @@ export const gmServices = Object.freeze({
   endVisits,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
+  /** Rolls a character's Bastion Event and applies it (docs/PLAN.md 8.7). */
+  rollEvent: rollBastionEvent,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

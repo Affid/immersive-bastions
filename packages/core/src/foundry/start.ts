@@ -25,7 +25,7 @@ import {
   type CompletionDeps,
   type HookBus,
 } from "./completions.ts";
-import { rollBastionEvent } from "./bastion-events.ts";
+import { eventRoller } from "./event-wiring.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
@@ -68,7 +68,6 @@ import { chargeUpkeep } from "./upkeep.ts";
 import {
   CIRCLE_CAST_ACTION,
   circleCastAction,
-  visitsAttacked,
   visitsBeforeAdvance,
 } from "./visit-watch.ts";
 import { installSheetControls } from "./sheet-controls.ts";
@@ -162,14 +161,7 @@ export function turnDeps(env: StartEnv): TurnDeps {
     port: env.port,
     settings,
     onError: env.onError,
-    rollEvent: (character) =>
-      rollBastionEvent(character, {
-        port: env.port,
-        settings,
-        walled: (bastion) => env.gmState.get(bastion.id).walled,
-        onAttack: visitsAttacked(env),
-        onError: env.onError,
-      }),
+    rollEvent: eventRoller(env, settings),
     gm: env.gmState,
     serial: turnQueue,
     isGM: env.isGM,

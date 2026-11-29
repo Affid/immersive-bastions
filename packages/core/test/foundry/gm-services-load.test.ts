@@ -2,14 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { servicesLoader } from "../../src/foundry/gm-services-load.ts";
 import type { GmServices } from "../../src/foundry/gm-services.ts";
 
-const services: GmServices = Object.freeze({
+/** Only its identity matters here: the loader never calls a service. */
+const services = Object.freeze({
   applySlots: vi.fn(() => Promise.resolve()),
-  circleDone: vi.fn(() => Promise.resolve()),
-  passVisits: vi.fn(() => Promise.resolve()),
-  endVisits: vi.fn(() => Promise.resolve()),
-  guildDone: vi.fn(() => Promise.resolve()),
-  circleCast: vi.fn(() => Promise.resolve({ ok: true as const })),
-});
+}) as unknown as GmServices;
 
 describe("servicesLoader", () => {
   it("loads once and shares the services with every later call", async () => {
