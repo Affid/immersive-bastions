@@ -21,6 +21,7 @@ const calm: BastionForecast = {
   unpaid: { count: 0, totalGp: 0 },
   locked: 0,
   undelivered: 0,
+  choices: 0,
   rooms: [],
 };
 

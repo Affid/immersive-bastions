@@ -23,6 +23,12 @@ export interface ChatDeps extends PaymentDeps {
   readonly rerender: (message: ChatMessageDocument) => void;
   /** Asks the active GM's client to run an action (gm-request.ts). */
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
+  /** An event card's buttons for its open choice (choice-buttons.ts). */
+  readonly choices?: (
+    container: Element | null,
+    message: ChatMessageDocument,
+    character: ActorDocument | undefined,
+  ) => void;
 }
 
 const T = `${MODULE_ID}.cards`;
@@ -152,6 +158,10 @@ const DONE: ReadonlySet<string> = new Set([
   "reset",
   "taken",
   "cast",
+  "declined",
+  "chosen",
+  "sent",
+  "found",
 ]);
 
 /** The GM's answer as the player reads it; true when it was settled. */
@@ -228,19 +238,24 @@ function characterOf(
 }
 
 /**
- * Draws again the cards of ledger entries that changed. The entry of a
- * new order is written just after its card, and payments made elsewhere
- * change what each client's card should offer.
+ * Draws again the cards of ledger entries and event choices that
+ * changed. The entry of a new order is written just after its card, and
+ * payments and answers made elsewhere change what each card offers.
  */
 function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
   const flags = (changes as { flags?: Record<string, unknown> }).flags;
-  const ledger = (flags?.[MODULE_ID] as { ledger?: object } | undefined)
-    ?.ledger;
-  if (!ledger) return;
-  const changed = new Set(Object.keys(ledger));
+  const ours = flags?.[MODULE_ID] as
+    { ledger?: object; eventChoices?: object } | undefined;
+  const entries = new Set(Object.keys(ours?.ledger ?? {}));
+  const choices = new Set(Object.keys(ours?.eventChoices ?? {}));
+  if (entries.size === 0 && choices.size === 0) return;
   for (const message of deps.messages()) {
     const entryId = flag(message, FLAG.ledgerId);
-    if (typeof entryId === "string" && changed.has(entryId))
+    const choiceId = flag(message, FLAG.choiceId);
+    if (
+      (typeof entryId === "string" && entries.has(entryId)) ||
+      (typeof choiceId === "string" && choices.has(choiceId))
+    )
       deps.rerender(message);
   }
 }
@@ -265,14 +280,12 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
         return;
       }
       if (typeof kind !== "string" || !CARD_KINDS.includes(kind)) return;
-      if (typeof entryId !== "string" || message.author?.isGM !== true) return;
-      addButtons(
-        html.querySelector(".immersive-bastions-card"),
-        characterOf(message, deps),
-        entryId,
-        kind,
-        deps,
-      );
+      if (message.author?.isGM !== true) return;
+      const container = html.querySelector(".immersive-bastions-card");
+      const character = characterOf(message, deps);
+      if (typeof entryId === "string")
+        addButtons(container, character, entryId, kind, deps);
+      if (kind === "event") deps.choices?.(container, message, character);
     },
   );
 

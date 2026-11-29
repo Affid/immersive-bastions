@@ -78,6 +78,7 @@ function facts(f: BastionForecast, l: Localize): readonly string[] {
       : []),
     ...counted(f.locked, "locked", l),
     ...counted(f.undelivered, "undelivered", l),
+    ...counted(f.choices, "choices", l),
   ];
 }
 

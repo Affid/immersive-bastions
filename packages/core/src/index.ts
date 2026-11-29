@@ -14,7 +14,8 @@ import {
 } from "./foundry/live-env.ts";
 import { liveGmChannel } from "./foundry/live-gm.ts";
 import { servicesLoader } from "./foundry/gm-services-load.ts";
-import { loadFailure } from "./foundry/lazy-load.ts";
+import type { EventAsk } from "./foundry/choice-buttons.ts";
+import { lazyUse, loadFailure, type LazyUse } from "./foundry/lazy-load.ts";
 import { createBastionUi } from "./foundry/bastion-ui.ts";
 import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
@@ -60,11 +61,12 @@ function createBastionWindowUi(
   env: StartEnv,
   openPresets: (regionUuid: string) => unknown,
   failed: LoadFailed,
+  eventAsk: LazyUse<EventAsk>,
 ) {
   return createBastionUi<BastionWindowDeps>({
     hooks: env.hooks,
     applicationBase: liveConsoleUi().applicationBase,
-    deps: bastionWindowDeps(env, liveConfirm, openPresets),
+    deps: bastionWindowDeps(env, liveConfirm, openPresets, eventAsk),
     load: async () =>
       (await import("./foundry/bastion-window-chunk.ts")).bastionWindows,
     failed,
@@ -86,14 +88,14 @@ function createTurnConsole(setup: ConsoleSetup, failed: LoadFailed) {
 }
 
 /** The windows: the run, the roster, the presets and the Turn Console. */
-function createUi(env: StartEnv) {
+function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
   const failed = loadFailure(env.port, logError);
   const presetsUi = createPresetsWindowUi(env, failed);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
-  const bastionUi = createBastionWindowUi(env, openPresets, failed);
+  const bastionUi = createBastionWindowUi(env, openPresets, failed, eventAsk);
   const openBastion = (uuid: string, tab?: string): boolean =>
     bastionUi.open(uuid, tab);
   // The roster is the Bastion window's Staff tab.
@@ -154,8 +156,14 @@ Hooks.once("init", () => {
   );
   const env = liveStartEnv(logError, gm.ask, services);
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
-  const ui = createUi(env);
-  startEarly(env);
+  // Event choices' dialogs load on the first click (docs/PLAN.md 8.7).
+  const eventAsk = lazyUse(
+    async () => (await import("./foundry/event-ask.ts")).eventAsk,
+    loadFailure(env.port, logError),
+    logError,
+  );
+  const ui = createUi(env, eventAsk);
+  startEarly(env, eventAsk);
   installModule({
     game,
     hooks: Hooks,

@@ -1,12 +1,16 @@
 import type { EventKind } from "../domain/events.ts";
 import { absentRefusal } from "../domain/turn-mode.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { tellOutcome } from "./chat.ts";
+import type { ChoiceDeps, EventAsk } from "./choice-buttons.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import type { CloseDeps } from "./event-close.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
 import type { SettleDeps } from "./gm-settle.ts";
 import type { GmStateStore } from "./gm-state.ts";
+import type { LazyUse } from "./lazy-load.ts";
+import type { FoundryPort } from "./port.ts";
 import type { Serializer } from "./serial.ts";
 import type { ModuleSettings } from "./settings.ts";
 import { presenceOf } from "./turn-engine.ts";
@@ -113,5 +117,28 @@ export function settleHooks(
         entryId,
         eventDeps(env, settings),
       ),
+  };
+}
+
+/** Who answers event choices on this client, and how. */
+export interface ChoiceEnv {
+  readonly port: FoundryPort;
+  readonly isGM: () => boolean;
+  readonly isOwner: (character: ActorDocument) => boolean;
+  readonly askGm: ChoiceDeps["askGm"];
+  readonly onError: (error: unknown) => void;
+}
+
+export function choiceDeps(
+  env: ChoiceEnv,
+  eventAsk?: LazyUse<EventAsk>,
+): ChoiceDeps {
+  return {
+    port: env.port,
+    canManage: (character) => env.isGM() || env.isOwner(character),
+    askGm: env.askGm,
+    tell: (answer, key) => tellOutcome(answer, key, env.port),
+    onError: env.onError,
+    ...(eventAsk ? { eventAsk } : {}),
   };
 }

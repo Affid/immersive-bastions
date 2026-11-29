@@ -91,6 +91,22 @@ describe("cards of changed ledger entries", () => {
     expect(deps.rerender).toHaveBeenCalledWith(messages[1]);
   });
 
+  it("are drawn again when the event choice they offer changes", () => {
+    // Arrange
+    const { deps, messages, update } = setup();
+    const choiceCard = {
+      getFlag: (_s: string, k: string) => (k === "choiceId" ? "c7" : undefined),
+    } as unknown as ChatMessageDocument;
+    messages.push(choiceCard);
+
+    // Act
+    update({ flags: { [M]: { eventChoices: { c7: null } } } });
+
+    // Assert
+    expect(deps.rerender).toHaveBeenCalledOnce();
+    expect(deps.rerender).toHaveBeenCalledWith(choiceCard);
+  });
+
   it("are left alone by other actor updates", () => {
     const { deps, update } = setup();
 

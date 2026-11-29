@@ -1,6 +1,11 @@
 import { MODULE_ID } from "../constants.ts";
 import { alertsHtml, alertsOf, visitAlerts } from "./bastion-alerts.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import {
+  choicesPanelHtml,
+  wireChoicesPanel,
+  type ChoicePanelDeps,
+} from "./bastion-choices.ts";
 import type { TabPart } from "./bastion-window.ts";
 import {
   depositPanelHtml,
@@ -10,7 +15,6 @@ import {
 import { readForecast } from "./forecast-read.ts";
 import { escapeHtml } from "./html.ts";
 import { roomVisits } from "./room-visits.ts";
-import type { TurnDeps } from "./turn-engine.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
 
 /**
@@ -18,7 +22,7 @@ import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
  * turn panel, the purse with Deposit, and what needs attention. The first
  * two used to sit on dnd5e's Bastion tab.
  */
-export const overviewPart: TabPart<TurnDeps> = {
+export const overviewPart: TabPart<ChoicePanelDeps> = {
   tab: "overview",
   html: (character, deps, l) => {
     const bastion = findBastionActor(character, deps.port);
@@ -27,6 +31,7 @@ export const overviewPart: TabPart<TurnDeps> = {
     return [
       turnPanelHtml(panelState(character, bastion, deps), l),
       depositPanelHtml(depositState(character, bastion, deps), l),
+      choicesPanelHtml(character, bastion, deps, l),
       alertsHtml(
         [
           ...alertsOf(readForecast(character, deps)),
@@ -39,5 +44,6 @@ export const overviewPart: TabPart<TurnDeps> = {
   wire: (panel, app, character, deps) => {
     wirePanel(panel, app, character, deps);
     wireDeposit(panel, app, character, deps);
+    wireChoicesPanel(panel, character, deps);
   },
 };

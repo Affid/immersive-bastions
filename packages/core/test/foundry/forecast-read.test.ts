@@ -163,6 +163,9 @@ describe("readForecast", () => {
         createdAt: 0,
       },
     });
+    await bastion.setFlag(M, "eventChoices", {
+      d: { id: "d", kind: "discovery", turn: 1 },
+    });
     await deps.gm.update(bastion.id, { turn: 4, rolledFor: 4 });
 
     // Act
@@ -175,6 +178,7 @@ describe("readForecast", () => {
       eventRolled: true,
       rollsEvent: false,
       unpaid: { count: 1, totalGp: 30 },
+      choices: 1,
     });
     expect(forecast?.rooms).toHaveLength(1);
   });

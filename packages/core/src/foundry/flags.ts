@@ -83,6 +83,8 @@ export const FLAG = {
   source: "sourceUuid",
   /** On an order card: its ledger entry. */
   ledgerId: "ledgerId",
+  /** On an event card: the open choice its buttons answer. */
+  choiceId: "choiceId",
   /** On an order card: the GM's client recorded it. */
   recorded: "recorded",
   /** On the module's own chat messages: what kind they are. */

@@ -26,7 +26,14 @@ import {
   type HookBus,
 } from "./completions.ts";
 import {
+  addChoiceButtons,
+  type ChoiceDeps,
+  type EventAsk,
+} from "./choice-buttons.ts";
+import type { LazyUse } from "./lazy-load.ts";
+import {
   choiceCloser,
+  choiceDeps,
   EVENT_ANSWER_ACTION,
   eventAnswerAction,
   eventRoller,
@@ -251,11 +258,19 @@ export function consoleEnv(
  * What must listen before the chat log first draws its messages, which
  * happens before `ready`; called at `init`.
  */
-export function startEarly(env: StartEnv): void {
+export function startEarly(env: StartEnv, eventAsk?: LazyUse<EventAsk>): void {
   installChatCards(env.hooks, {
     ...paymentDeps(env),
     rerender: env.rerender,
     askGm: env.askGm,
+    choices: (container, message, character) => {
+      addChoiceButtons(
+        container,
+        message,
+        character,
+        choiceDeps(env, eventAsk),
+      );
+    },
   });
 }
 
@@ -421,7 +436,9 @@ let startedCategories:
   ((item: CategoryItem) => MagicCategory | undefined) | undefined;
 
 /** What every tab of the Bastion window needs. */
-export type BastionDeps = RoomsDeps & RosterWindowDeps;
+export type BastionDeps = RoomsDeps &
+  RosterWindowDeps &
+  Pick<ChoiceDeps, "eventAsk">;
 
 /** What the entry gives the Bastion window; its chunk adds the spell picker. */
 export type BastionWindowDeps = Omit<BastionDeps, keyof SpellPicker>;
@@ -431,6 +448,7 @@ export function bastionWindowDeps(
   env: StartEnv,
   confirm: RosterWindowDeps["confirm"],
   openPresets?: (regionUuid: string) => unknown,
+  eventAsk?: LazyUse<EventAsk>,
 ): BastionWindowDeps {
   return {
     ...turnDeps(env),
@@ -439,6 +457,7 @@ export function bastionWindowDeps(
     categoryOf: (item) => startedCategories?.(item),
     boundRegions: (uuid) => linkedRegions(env.presetSource.scenes(), uuid),
     ...(openPresets ? { openPresets } : {}),
+    ...(eventAsk ? { eventAsk } : {}),
   };
 }
 

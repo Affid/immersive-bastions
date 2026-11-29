@@ -136,6 +136,11 @@
           "service": "Service"
         },
         "buttonFor": "{action}: {room}"
+      },
+      "choices": {
+        "title": "Events waiting for an answer",
+        "waiting": "{event}: waiting for your answer.",
+        "peace": "Inner Peace: the next Bastion Event is rolled twice, and you pick one."
       }
     },
     "delivery": {
@@ -281,7 +286,11 @@
       },
       "discovery": {
         "offer": "The hirelings find or make an Uncommon magic item: pick a potion, or a spell of level 2 or 3 for a scroll. It goes into the bastion's storage at no cost.",
-        "found": "{item} goes into the bastion's general storage."
+        "found": "{item} goes into the bastion's general storage.",
+        "confirm": {
+          "potion": "Put {item} into the bastion's storage? You can pick only once.",
+          "scroll": "Have a scroll of {item} made for the bastion's storage? You can pick only once."
+        }
       },
       "aid": {
         "offer": "Someone nearby asks the bastion for help. Send any of your {count} defender(s): each rolls a die, and a total of 10 or more earns the full reward. Below that the reward is halved and one defender sent is killed. Or decline.",
@@ -291,7 +300,10 @@
         "halved": "The problem is solved, but it costs: the reward is halved to {gold} gp, which goes into the bastion's purse.",
         "killed": "{name} was killed helping.",
         "defender": "A defender",
-        "mercenary": "A guest mercenary"
+        "mercenary": "A guest mercenary",
+        "pick": "Defenders to send",
+        "noneLeft": "The bastion has no defenders left to send.",
+        "pickOne": "Tick at least one defender to send."
       },
       "peace": {
         "title": "Inner Peace",
@@ -330,6 +342,14 @@
         "not-scroll": "Pick a spell of level 2 or 3 for an Uncommon scroll.",
         "no-scroll": "dnd5e couldn't make a scroll from that spell.",
         "source": "Pick an item from a compendium you can see but not change."
+      },
+      "buttons": {
+        "decline": "Decline",
+        "refuse": "Refuse the bribe",
+        "send": "Send defenders",
+        "potion": "Pick a potion",
+        "scroll": "Pick a spell scroll",
+        "take": "Take: {event}"
       }
     },
     "rooms": {
@@ -517,7 +537,8 @@
         "locked": "Finished work waits for payment, so it takes no new orders."
       },
       "run": "Play through weeks",
-      "visit": "{room}: a caster visits, {days} day(s) left."
+      "visit": "{room}: a caster visits, {days} day(s) left.",
+      "choices": "Events waiting for the owner's answer: {count}."
     },
     "plan": {
       "title": "Week plan",

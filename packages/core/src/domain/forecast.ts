@@ -152,6 +152,8 @@ export interface BastionInput {
   readonly facilities: readonly FacilityInput[];
   /** The length of a bastion turn. */
   readonly days: number;
+  /** Events waiting for the owner's answer (docs/PLAN.md 8.7). */
+  readonly choices?: number;
 }
 
 export interface BastionForecast {
@@ -170,6 +172,8 @@ export interface BastionForecast {
   /** Rooms holding finished work until it's paid for. */
   readonly locked: number;
   readonly undelivered: number;
+  /** Events waiting for the owner's answer. */
+  readonly choices: number;
   readonly rooms: readonly RoomForecast[];
 }
 
@@ -194,6 +198,7 @@ export function forecastBastion(input: BastionInput): BastionForecast {
     idleTurns: closed.next.idleTurns,
     neglect: closed.neglect,
     abandoned: input.abandoned,
+    choices: input.choices ?? 0,
     unpaid: {
       count: open.length,
       totalGp: open.reduce((sum, e) => sum + e.amountGp, 0),

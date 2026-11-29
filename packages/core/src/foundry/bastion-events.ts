@@ -48,7 +48,7 @@ export async function applyRolledEvent(
       [FLAG.card]: "event",
       event: kind,
       ...(applied.ledgerId ? { [FLAG.ledgerId]: applied.ledgerId } : {}),
-      ...(applied.choiceId ? { choiceId: applied.choiceId } : {}),
+      ...(applied.choiceId ? { [FLAG.choiceId]: applied.choiceId } : {}),
     }),
   );
   if (kind === "attack") await deps.onAttack?.(character, bastion);

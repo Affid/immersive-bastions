@@ -50,7 +50,7 @@ export async function offerPeace(
   await deps.port.createChatMessage(
     eventCardData(character, deps.port.localize(`${T}.title`), [line], {
       [FLAG.card]: "event",
-      choiceId,
+      [FLAG.choiceId]: choiceId,
     }),
   );
   return true;

@@ -33,6 +33,7 @@ const forecast = (patch: Partial<BastionForecast> = {}): BastionForecast => ({
   unpaid: { count: 0, totalGp: 0 },
   locked: 0,
   undelivered: 0,
+  choices: 0,
   rooms: [],
   ...patch,
 });
@@ -156,6 +157,7 @@ describe("consoleHtml", () => {
           unpaid: { count: 2, totalGp: 80 },
           locked: 1,
           undelivered: 1,
+          choices: 2,
         }),
       }),
     ];
@@ -170,6 +172,7 @@ describe("consoleHtml", () => {
     expect(html).toContain(`${T}.unpaid[count=2,gold=80]`);
     expect(html).toContain(`${T}.locked[count=1]`);
     expect(html).toContain(`${T}.undelivered[count=1]`);
+    expect(html).toContain(`${T}.choices[count=2]`);
   });
 
   it("leaves out what doesn't apply", () => {
@@ -181,6 +184,7 @@ describe("consoleHtml", () => {
     expect(html).not.toContain(`${T}.undelivered`);
     expect(html).not.toContain(`${T}.neglect`);
     expect(html).not.toContain(`${T}.eventRolled`);
+    expect(html).not.toContain(`${T}.choices`);
   });
 
   it.each([

@@ -5,6 +5,7 @@ import {
   type FacilityInput,
   type TradeInput,
 } from "../domain/forecast.ts";
+import { readEventChoices } from "./event-choices-read.ts";
 import { findBastionActor, hasFacilities } from "./bastion-actor.ts";
 import { readLedger, readTurnRecord } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
@@ -100,6 +101,7 @@ export function readForecast(
       .length,
     facilities: facilities.map((f) => readFacility(f, deps.port)),
     days: deps.port.turnDays(),
+    choices: Object.keys(readEventChoices(bastion)).length,
   });
 }
 
