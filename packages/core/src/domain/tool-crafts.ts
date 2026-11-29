@@ -34,8 +34,6 @@ export interface CraftItem {
   readonly subtype: string;
   /** `system.type.baseItem` of a weapon or armour. */
   readonly baseItem: string;
-  /** A focus kind the caller found by uuid (`CONFIG.DND5E.focusTypes`). */
-  readonly focus?: FocusKind;
 }
 
 interface ToolList {
@@ -207,7 +205,7 @@ export function canonicalId(identifier: string): string {
 }
 
 export function focusOf(item: CraftItem): FocusKind | undefined {
-  return item.focus ?? FOCUS_IDS.get(canonicalId(item.identifier));
+  return FOCUS_IDS.get(canonicalId(item.identifier));
 }
 
 const isArmor = (item: CraftItem): boolean =>

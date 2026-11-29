@@ -83,6 +83,10 @@ export const FLAG = {
   drinks: "drinks",
   /** On an Archive: its reference books; owners write it. */
   books: "books",
+  /** On a Workshop: its artisan's tools; owners write it (M6 part 4). */
+  workshopTools: "workshopTools",
+  /** On a Garden: its type, two when Vast; owners write it (M6 part 4). */
+  gardenTypes: "gardenTypes",
   /** On a bastion actor: Training Areas' finished Empower, by id. */
   trainings: "trainings",
   /** On a bastion actor: the drinks each Pub poured this turn, by room. */

@@ -10,7 +10,11 @@ import {
 } from "../../src/foundry/gm-record.ts";
 import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
 import type { CostLookups } from "../../src/foundry/order-facts.ts";
-import { awaitsPayment, orderRecordOf } from "../../src/foundry/room-store.ts";
+import {
+  awaitsPayment,
+  holdOf,
+  orderRecordOf,
+} from "../../src/foundry/room-store.ts";
 import {
   DEFAULT_SETTINGS,
   type ModuleSettings,
@@ -87,6 +91,7 @@ async function setup(options: Options = {}) {
     isGM: () => true,
     canManage: () => true,
     onError: vi.fn(),
+    gmIds: () => ["gm1"],
     lookups,
     categoryOf: () => "armaments",
     userOwns: (userId, actor) => actor.ownership[userId] === 3,
@@ -628,5 +633,122 @@ describe("recording a Sanctum's Empower", () => {
     );
     expect(rites).toHaveBeenCalledWith(ctx.facility, "empower");
     expect(marked).toEqual([true]);
+  });
+});
+
+describe("room crafts at recording (M6 part 4)", () => {
+  const WIDGET = "Item.widget";
+
+  async function crafting(uuid: string, doc: object, options: Options = {}) {
+    const ctx = await setup({
+      gp: 500,
+      ...options,
+      system: {
+        progress: { value: 0, max: 60, order: "craft", paid: false },
+        craft: { item: uuid, quantity: 1 },
+        size: "roomy",
+        ...options.system,
+      },
+    });
+    ctx.world.documents.set(uuid, doc);
+    return ctx;
+  }
+
+  const widget = {
+    type: "loot",
+    uuid: WIDGET,
+    system: { identifier: "widget", type: { value: "gear" } },
+  };
+
+  it("holds an item no tool list knows, with a card for the GMs", async () => {
+    const ctx = await crafting(WIDGET, widget);
+    expect(await record(ctx)).toEqual(refused("unlisted"));
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      reason: "unlisted",
+      costGp: 200,
+    });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+    expect(ctx.facility.system.progress).toMatchObject({ order: "craft" });
+    const card = ctx.world.messages.at(-1) as { whisper?: string[] };
+    expect(card.whisper).toEqual(["gm1"]);
+  });
+
+  it("records an unknown item a GM orders, as the GM's numbers stand", async () => {
+    const ctx = await crafting(WIDGET, widget);
+    expect((await record(ctx, GM)).ok).toBe(true);
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+
+  it("refuses another tool's item and clears the room", async () => {
+    const rope = {
+      type: "consumable",
+      system: { identifier: "rope", type: { value: "trinket" } },
+    };
+    const ctx = await crafting("Item.rope", rope);
+    expect(await record(ctx)).toEqual(refused("caps"));
+    expect(ctx.facility.system.progress).toMatchObject({ order: "" });
+  });
+
+  it("prices a Laboratory poison at half price in exactly 7 days", async () => {
+    const torpor = {
+      type: "consumable",
+      system: { identifier: "torpor", type: { value: "poison" } },
+    };
+    const ctx = await crafting("Item.torpor", torpor, {
+      subtype: "laboratory",
+    });
+    ctx.craftCost.mockResolvedValue({ gold: 300, days: 60 });
+    const result = valueOf(await record(ctx));
+    expect(result).toMatchObject({ costGp: 300, days: 7 });
+    expect(ctx.facility.system.progress).toMatchObject({ max: 7 });
+  });
+
+  it("gives the Arcane Study's focus for free in 7 days", async () => {
+    const crystal = {
+      type: "equipment",
+      system: { identifier: "crystal", type: { value: "trinket" } },
+    };
+    const ctx = await crafting("Item.crystal", crystal, {
+      subtype: "arcaneStudy",
+    });
+    ctx.craftCost.mockResolvedValue({ gold: 5, days: 1 });
+    const result = valueOf(await record(ctx));
+    expect(result).toMatchObject({ status: "free", costGp: 0, days: 7 });
+  });
+
+  it("sets a Garden's harvest to the rules' number", async () => {
+    const rations = {
+      type: "consumable",
+      system: { identifier: "rations", type: { value: "food" } },
+    };
+    const ctx = await crafting("Item.rations", rations, {
+      subtype: "garden",
+      card: { order: "harvest" },
+      system: {
+        progress: { value: 0, max: 7, order: "harvest", paid: false },
+      },
+    });
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    expect((await record(ctx)).ok).toBe(true);
+    expect(ctx.facility.system.craft).toMatchObject({ quantity: 100 });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      quantity: 100,
+    });
+  });
+
+  it("refuses a harvest the Garden's type doesn't give", async () => {
+    const perfume = {
+      type: "loot",
+      system: { identifier: "perfume", type: { value: "gear" } },
+    };
+    const ctx = await crafting("Item.perfume", perfume, {
+      subtype: "garden",
+      card: { order: "harvest" },
+      system: {
+        progress: { value: 0, max: 7, order: "harvest", paid: false },
+      },
+    });
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    expect(await record(ctx)).toEqual(refused("caps"));
   });
 });

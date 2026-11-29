@@ -12,18 +12,32 @@ import {
 } from "../domain/menagerie.ts";
 import {
   correctionsFor,
+  daysAfter,
   ruleCost,
   type Corrections,
 } from "../domain/order-cost.ts";
 import { readRecruitChoice, type RecruitChoice } from "../domain/recruit.ts";
-import type { RoomOrder, TradeState } from "../domain/room-order.ts";
+import {
+  MAKES_ITEMS,
+  type RoomOrder,
+  type TradeState,
+} from "../domain/room-order.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
 import { creatureTraits } from "./creatures.ts";
 import { flag, FLAG } from "./flags.ts";
-import { gatherFacts, type CostLookups } from "./order-facts.ts";
+import {
+  gatherFacts,
+  type CostLookups,
+  type PriceChoices,
+} from "./order-facts.ts";
 import type { FoundryPort } from "./port.ts";
+import {
+  roomVerdict,
+  runningVerdict,
+  type RoomVerdict,
+} from "./room-craft-check.ts";
 import type { ModuleSettings } from "./settings.ts";
 import type { ChatMessageDocument, FacilityItem } from "./types.ts";
 
@@ -40,15 +54,11 @@ export interface PriceDeps {
   readonly categoryOf: (item: CategoryItem) => MagicCategory | undefined;
 }
 
-/** Whether the crafting limits refuse the room's craft (fail closed). */
-export function capsRefuse(
+function magicRefuses(
   facility: FacilityItem,
-  room: RoomOrder,
+  doc: unknown,
   deps: PriceDeps,
 ): boolean {
-  if (room.order !== "craft" || !room.craftItem) return false;
-  if (!deps.settings().enforceCaps) return false;
-  const doc = deps.port.fromUuidSync(room.craftItem);
   const candidate = candidateFrom(doc, deps.categoryOf);
   if (!candidate) return true;
   const findings = checkCraftCaps(candidate, {
@@ -56,6 +66,32 @@ export function capsRefuse(
     ownerLevel: facility.parent?.system.details?.level ?? 0,
   });
   return refuses(findings);
+}
+
+/**
+ * Whether the crafting limits refuse the room's craft or harvest (fail
+ * closed): the magic item rules, then the room's own lists (M6 part 4).
+ */
+export function capsRefuse(
+  facility: FacilityItem,
+  room: RoomOrder,
+  deps: PriceDeps,
+): boolean {
+  if (!MAKES_ITEMS.has(room.order) || !room.craftItem) return false;
+  const settings = deps.settings();
+  if (!settings.enforceCaps) return false;
+  const doc = deps.port.fromUuidSync(room.craftItem);
+  if (room.order === "craft" && magicRefuses(facility, doc, deps)) return true;
+  return roomVerdict(facility, room.order, doc, settings).kind === "refused";
+}
+
+/** The room's verdict on what it runs, for the unlisted hold and pricing. */
+export function craftRules(
+  facility: FacilityItem,
+  room: RoomOrder,
+  deps: PriceDeps,
+): RoomVerdict {
+  return runningVerdict(facility, room, deps.settings(), deps.port);
 }
 
 export interface RecruitPrice {
@@ -143,7 +179,7 @@ export function typedCosts(message: ChatMessageDocument): {
 /** The rules' gold and days for the room, and what the room needs fixed. */
 export async function priceByRules(
   room: RoomOrder,
-  choices: { readonly buyBaseItem: boolean; readonly recruitGp?: number },
+  choices: PriceChoices,
   typedGold: number,
   deps: PriceDeps,
 ): Promise<Priced> {
@@ -155,7 +191,7 @@ export async function priceByRules(
   );
   const rule = ruleCost(room, facts);
   const corrections = correctionsFor(room, rule, facts);
-  const days = Math.max(room.days, rule.days);
+  const days = daysAfter(room, rule);
   return rule.kind === "priced"
     ? { costGp: rule.gold, days, corrections, unpriced: false }
     : { costGp: typedGold, days, corrections, unpriced: true };
@@ -197,17 +233,19 @@ const NO_DEAL_UPDATE = Object.freeze({
 });
 
 /**
- * Raises short days, lowers a too-dear livestock sale and clears a deal a
- * free trade can't have, as the rules say; the room as corrected.
+ * Sets the rules' days, lowers a too-dear livestock sale, clears a deal a
+ * free trade can't have and sets a harvest's number, as the rules say;
+ * the room as corrected.
  */
 export async function correctRoom(
   facility: FacilityItem,
   room: RoomOrder,
   corrections: Corrections,
 ): Promise<RoomOrder> {
-  const { days, salePrice, clearTrade } = corrections;
+  const { days, salePrice, clearTrade, quantity } = corrections;
   const update = {
     ...(days === undefined ? {} : { "system.progress.max": days }),
+    ...(quantity === undefined ? {} : { "system.craft.quantity": quantity }),
     ...(salePrice === undefined
       ? {}
       : { "system.trade.pending.value": salePrice }),
@@ -217,6 +255,7 @@ export async function correctRoom(
   return {
     ...room,
     days: days ?? room.days,
+    quantity: quantity ?? room.quantity,
     trade: clearTrade ? NO_DEAL : tradeAfter(room.trade, salePrice),
   };
 }

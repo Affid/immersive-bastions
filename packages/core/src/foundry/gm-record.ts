@@ -13,6 +13,8 @@ import { flag, FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { roomOrderOf } from "./order-facts.ts";
+import { holdRoom } from "./hold-room.ts";
+import { craftChoices, type RoomVerdict } from "./room-craft-check.ts";
 import { openOrderEntries } from "./room-store.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
 import {
@@ -24,6 +26,7 @@ import {
 } from "./payments.ts";
 import {
   capsRefuse,
+  craftRules,
   correctRoom,
   priceByRules,
   recruitPrice,
@@ -90,6 +93,8 @@ export interface RecordDeps extends PaymentDeps, PriceDeps {
   readonly message: (id: string) => ChatMessageDocument | undefined;
   /** A recorded Empower's rite, put on its character (M6 part 3). */
   readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
+  /** The GMs, who get the card of an item no tool list knows. */
+  readonly gmIds: () => readonly string[];
 }
 
 export type RecordStatus = "free" | "paid" | "awaiting" | "deferred";
@@ -173,13 +178,18 @@ async function clearRoom(facility: FacilityItem): Promise<void> {
   });
 }
 
+/** A GM's own order, not a run's replay: the GM's numbers stand. */
+const gmOwn = (issued: Issued): boolean =>
+  issued.caller.isGM && !issued.payload.replay;
+
 async function priceOf(
   issued: Issued,
   recruit: RecruitPrice,
+  rules: RoomVerdict,
   deps: RecordDeps,
 ): Promise<Priced> {
   const typed = typedCosts(issued.message);
-  if (issued.caller.isGM && !issued.payload.replay)
+  if (gmOwn(issued))
     return {
       costGp: typed.gold,
       days: issued.room.days,
@@ -189,6 +199,7 @@ async function priceOf(
   const choices = {
     buyBaseItem: issued.payload.buyBaseItem,
     ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
+    ...craftChoices(rules),
   };
   const priced = await priceByRules(issued.room, choices, typed.gold, deps);
   return rolledDays(recruit.choice, priced, deps.port);
@@ -320,6 +331,27 @@ function inQueue(queued: Issued): Issued | string {
   return room ? { ...queued, room } : "not-running";
 }
 
+/**
+ * A craft no tool list knows isn't recorded: the room is held at the
+ * rules' price, and the GMs get a card to accept or reset it (M6 part 4).
+ */
+async function holdUnlisted(
+  issued: Issued,
+  deps: RecordDeps,
+): Promise<GmAnswer> {
+  const choices = { buyBaseItem: issued.payload.buyBaseItem };
+  const typed = typedCosts(issued.message);
+  const priced = await priceByRules(issued.room, choices, typed.gold, deps);
+  await holdRoom(
+    issued.facility,
+    issued.bastion,
+    "unlisted",
+    priced.costGp,
+    deps,
+  );
+  return refused("unlisted");
+}
+
 async function recordIssue(
   queued: Issued,
   deps: RecordDeps,
@@ -337,7 +369,10 @@ async function recordIssue(
     await clearRoom(facility);
     return refused("bad-recruit");
   }
-  const priced = await priceOf(issued, recruit, deps);
+  const rules = craftRules(facility, room, deps);
+  if (rules.kind === "unlisted" && !gmOwn(issued))
+    return holdUnlisted(issued, deps);
+  const priced = await priceOf(issued, recruit, rules, deps);
   const corrected = await correctRoom(facility, room, priced.corrections);
   const decision = decide(issued, priced, deps);
   const entryId = await writeRecord(

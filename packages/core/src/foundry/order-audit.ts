@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { createEntry, transition, type LedgerEntry } from "../domain/ledger.ts";
 import type { Corrections } from "../domain/order-cost.ts";
-import { auditRoom, type HoldReason } from "../domain/order-hold.ts";
+import { auditRoom } from "../domain/order-hold.ts";
 import { recordFor } from "../domain/order-record.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
 import type { RoomOrder } from "../domain/room-order.ts";
@@ -11,11 +11,13 @@ import { peaceCharge } from "./inner-peace-charge.ts";
 import { FLAG } from "./flags.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import { holdCardData } from "./hold-card.ts";
+import { holdRoom } from "./hold-room.ts";
+import { craftChoices, rememberKey } from "./room-craft-check.ts";
 import { roomOrderOf } from "./order-facts.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
 import {
   capsRefuse,
+  craftRules,
   correctRoom,
   priceByRules,
   recruitPrice,
@@ -28,7 +30,6 @@ import {
   lockedOf,
   openOrderEntries,
   orderRecordOf,
-  setHold,
   setOrderRecord,
 } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
@@ -50,6 +51,8 @@ export interface AuditDeps extends PriceDeps {
   readonly onError: (error: unknown) => void;
   /** A recorded Empower's rite, put on its character (M6 part 3). */
   readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
+  /** Accept on an unlisted item remembers it for rooms of the type. */
+  readonly remember?: (key: string, subtype: string) => Promise<void>;
 }
 
 interface RoomPrice {
@@ -69,7 +72,8 @@ async function priceRoom(
 ): Promise<RoomPrice> {
   const capsRefused = capsRefuse(facility, room, deps);
   const recruit = await recruitPrice(facility, room, deps.port);
-  const unlisted = false;
+  const rules = craftRules(facility, room, deps);
+  const unlisted = rules.kind === "unlisted";
   if (!recruit)
     return {
       costGp: null,
@@ -81,6 +85,7 @@ async function priceRoom(
   const choices = {
     buyBaseItem: false,
     ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
+    ...craftChoices(rules),
   };
   const priced = await priceByRules(room, choices, 0, deps);
   return {
@@ -90,20 +95,6 @@ async function priceRoom(
     unlisted,
     corrections: priced.corrections,
   };
-}
-
-async function holdRoom(
-  facility: FacilityItem,
-  bastion: ActorDocument,
-  reason: HoldReason,
-  costGp: number,
-  deps: AuditDeps,
-): Promise<void> {
-  const hold = { reason, costGp, at: deps.port.worldTime() };
-  await setHold(bastion, facility.id, hold);
-  await deps.port.createChatMessage(
-    holdCardData(facility, hold, deps.port, deps.gmIds()),
-  );
 }
 
 /**
@@ -260,10 +251,26 @@ function waiveEarlier(
   );
 }
 
+/**
+ * An item no tool list knows, accepted by a GM, is remembered for rooms
+ * of this type first, so the check after the Accept finds it allowed.
+ */
+async function rememberAccepted(
+  facility: FacilityItem,
+  room: RoomOrder,
+  deps: AuditDeps,
+): Promise<void> {
+  if (!deps.remember || !room.craftItem) return;
+  const key = rememberKey(deps.port.fromUuidSync(room.craftItem));
+  if (key) await deps.remember(key, facility.system.type.subtype);
+}
+
 /** Accept: the room's order is recorded at the rules' price, to be paid. */
 async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const { facility, bastion } = held;
   const room = roomOrderOf(facility);
+  if (holdOf(bastion, facility.id)?.reason === "unlisted")
+    await rememberAccepted(facility, room, deps);
   const price = await priceRoom(facility, room, deps);
   const costGp = price.costGp ?? holdOf(bastion, facility.id)?.costGp ?? 0;
   const now = deps.port.worldTime();

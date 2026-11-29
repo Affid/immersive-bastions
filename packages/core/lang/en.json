@@ -207,6 +207,43 @@
       "no-magic": "This room crafts no magic items.",
       "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
     },
+    "crafts": {
+      "unlisted": "{facility}: no tool list knows this item, so the order waits for the GM to accept it.",
+      "elsewhere": "{facility} can't make this. It is made with: {makers}.",
+      "notHarvest": "{facility} doesn't harvest this. It harvests: {yields}.",
+      "noTools": "{facility} has no tools picked yet. Pick them on the Rooms tab of the Bastion window.",
+      "noType": "{facility} has no type picked yet. Pick it on the Rooms tab of the Bastion window.",
+      "tools": {
+        "alchemist": "Alchemist's Supplies",
+        "brewer": "Brewer's Supplies",
+        "calligrapher": "Calligrapher's Supplies",
+        "carpenter": "Carpenter's Tools",
+        "cartographer": "Cartographer's Tools",
+        "cobbler": "Cobbler's Tools",
+        "cook": "Cook's Utensils",
+        "disg": "Disguise Kit",
+        "glassblower": "Glassblower's Tools",
+        "herb": "Herbalism Kit",
+        "jeweler": "Jeweler's Tools",
+        "leatherworker": "Leatherworker's Tools",
+        "mason": "Mason's Tools",
+        "painter": "Painter's Supplies",
+        "pois": "Poisoner's Kit",
+        "potter": "Potter's Tools",
+        "smith": "Smith's Tools",
+        "tinker": "Tinker's Tools",
+        "weaver": "Weaver's Tools",
+        "woodcarver": "Woodcarver's Tools"
+      },
+      "rooms": {
+        "laboratory": "a Laboratory",
+        "arcaneStudy": "an Arcane Study",
+        "sanctuary": "a Sanctuary",
+        "sacristy": "a Sacristy",
+        "garden": "a Garden's harvest",
+        "greenhouse": "a Greenhouse's harvest"
+      }
+    },
     "cards": {
       "locked": {
         "text": "{facility} finished its work: {count} item(s) wait for payment of {gold} gp."
@@ -847,6 +884,7 @@
         "recorded": "That order is already recorded.",
         "not-running": "{facility} doesn't run that order any more.",
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
+        "unlisted": "No tool list knows that item, so {facility}'s order waits for the GM to accept it.",
         "bad-recruit": "{facility}'s recruit can't be read or isn't allowed (a creature it can't take, or no guild chosen), so its order was cleared.",
         "busy": "The GM's client is busy with this room or with your requests. Try again in a moment.",
         "off-tap": "That drink isn't on tap.",
@@ -858,6 +896,7 @@
       "unrecorded": "{owner}'s {facility} runs an order that costs {gold} gp by the rules, but its cost was never recorded (issued with no GM online, or around the module). It makes no progress until you decide.",
       "changed": "{owner}'s {facility} runs something other than the order that was recorded (another item, size or deal). By the rules it costs {gold} gp. It makes no progress until you decide.",
       "caps": "{owner}'s {facility} runs a craft the crafting limits refuse. By the rules it costs {gold} gp. It makes no progress until you decide.",
+      "unlisted": "{owner}'s {facility} crafts an item no tool list knows. By the rules it costs {gold} gp. Accept lets it run and lets rooms of this type make it from now on; Reset clears the order. It makes no progress until you decide.",
       "accept": "Accept and charge",
       "reset": "Reset the order",
       "gmOnly": "Only a GM's client completes bastion orders.",

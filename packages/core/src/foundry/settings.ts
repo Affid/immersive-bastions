@@ -1,6 +1,10 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import type { DeliveryTarget } from "../domain/completion.ts";
+import {
+  readCraftAllowed,
+  type CraftAllowed,
+} from "../domain/craft-allowed.ts";
 import type { PaymentTiming } from "../domain/payment.ts";
 import type { OverlayVisibility } from "./rooms.ts";
 
@@ -21,6 +25,8 @@ export interface ModuleSettings {
   readonly autoStaff: boolean;
   /** While the owner is away, costs come from the bastion's purse only. */
   readonly awayPaysFromPurse: boolean;
+  /** Items no tool list knows that a GM accepted, by room type. */
+  readonly craftAllowed: CraftAllowed;
   /** Rooms on the map take their state's preset on their own. */
   readonly applyPresets: boolean;
 }
@@ -40,6 +46,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   autoStaff: true,
   awayPaysFromPurse: true,
   applyPresets: true,
+  craftAllowed: {},
 });
 
 const BOOLEAN_SETTINGS = [
@@ -58,6 +65,9 @@ export interface SettingsStore {
 }
 
 const T = `${MODULE_ID}.settings`;
+
+/** The hidden world setting of items a GM accepted (M6 part 4). */
+export const CRAFT_ALLOWED_SETTING = "craftAllowed";
 
 const CHOICES = {
   paymentTiming: ["issue", "completion", "gm"],
@@ -94,6 +104,7 @@ export function registerSettings(store: SettingsStore): void {
     "categoryOverrides",
     "slotTable",
     "charmItems",
+    CRAFT_ALLOWED_SETTING,
   ])
     store.register(MODULE_ID, key, {
       scope: "world",
@@ -158,6 +169,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     autoStaff: readBoolean(store, "autoStaff"),
     awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
     applyPresets: readBoolean(store, "applyPresets"),
+    craftAllowed: readCraftAllowed(store.get(MODULE_ID, CRAFT_ALLOWED_SETTING)),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(
       store.get(MODULE_ID, "overlayVisibility"),

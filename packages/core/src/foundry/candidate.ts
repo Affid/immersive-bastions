@@ -1,4 +1,5 @@
 import type { CraftCandidate, MagicCategory } from "../domain/caps.ts";
+import type { CraftItem } from "../domain/tool-crafts.ts";
 import type { CategoryItem } from "./categories.ts";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -38,6 +39,36 @@ function sourceOf(doc: Record<string, unknown>): string | undefined {
   return text(core?.sourceId) || undefined;
 }
 
+/** Whether dnd5e counts the item magical: `mgc`, or any rarity. */
+export function isMagicDoc(doc: unknown): boolean {
+  if (!isRecord(doc) || !isRecord(doc.system)) return false;
+  const { system } = doc;
+  return hasProperty(system.properties, "mgc") || text(system.rarity) !== "";
+}
+
+/**
+ * An item as the tool lists see it (M6 part 4); undefined for anything
+ * that isn't an item with system data. A world item with no identifier
+ * of its own takes dnd5e's, made from its name.
+ */
+export function craftItemOf(doc: unknown): CraftItem | undefined {
+  if (!isRecord(doc) || !isRecord(doc.system)) return undefined;
+  const { system } = doc;
+  const type = isRecord(system.type) ? system.type : {};
+  return {
+    identifier: text(system.identifier) || text(doc.identifier),
+    type: text(doc.type),
+    kind: text(type.value),
+    subtype: text(type.subtype),
+    baseItem: text(type.baseItem),
+  };
+}
+
+/** The compendium item an item was made from, if any. */
+export function itemSource(doc: unknown): string | undefined {
+  return isRecord(doc) ? sourceOf(doc) : undefined;
+}
+
 /** What the category lookup needs to know about an item. */
 export function categoryItemOf(doc: unknown): CategoryItem | undefined {
   if (!isRecord(doc) || !isRecord(doc.system)) return undefined;
@@ -65,7 +96,7 @@ export function candidateFrom(
   if (!info || !isRecord(doc) || !isRecord(doc.system)) return undefined;
   const system = doc.system;
   const rarity = text(system.rarity);
-  const isMagic = hasProperty(system.properties, "mgc") || rarity !== "";
+  const isMagic = isMagicDoc(doc);
   const level = spellLevel(doc);
   const isScroll = info.type === "consumable" && info.subtype === "scroll";
   const category = isMagic ? categoryOf(info) : undefined;

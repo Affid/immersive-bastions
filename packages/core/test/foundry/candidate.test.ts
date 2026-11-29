@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { candidateFrom, categoryItemOf } from "../../src/foundry/candidate.ts";
+import {
+  candidateFrom,
+  categoryItemOf,
+  craftItemOf,
+  isMagicDoc,
+} from "../../src/foundry/candidate.ts";
 
 const noCategory = () => undefined;
 
@@ -102,5 +107,44 @@ describe("categoryItemOf", () => {
     expect(
       categoryItemOf({ ...fromStats, _stats: {} })?.sourceUuid,
     ).toBeUndefined();
+  });
+});
+
+describe("craftItemOf (M6 part 4)", () => {
+  it("reads what the tool lists match on", () => {
+    expect(
+      craftItemOf({
+        type: "weapon",
+        system: {
+          identifier: "longsword",
+          type: { value: "martialM", baseItem: "longsword" },
+        },
+      }),
+    ).toEqual({
+      identifier: "longsword",
+      type: "weapon",
+      kind: "martialM",
+      subtype: "",
+      baseItem: "longsword",
+    });
+  });
+
+  it("falls back on dnd5e's identifier made from the name", () => {
+    const item = { type: "loot", identifier: "rope", system: { type: {} } };
+    expect(craftItemOf(item)?.identifier).toBe("rope");
+  });
+
+  it("is undefined for anything but an item with system data", () => {
+    expect(craftItemOf(null)).toBeUndefined();
+    expect(craftItemOf({ type: "loot" })).toBeUndefined();
+  });
+});
+
+describe("isMagicDoc", () => {
+  it("counts the magical property or any rarity", () => {
+    expect(isMagicDoc({ system: { properties: ["mgc"] } })).toBe(true);
+    expect(isMagicDoc({ system: { rarity: "common" } })).toBe(true);
+    expect(isMagicDoc({ system: { properties: [] } })).toBe(false);
+    expect(isMagicDoc(null)).toBe(false);
   });
 });

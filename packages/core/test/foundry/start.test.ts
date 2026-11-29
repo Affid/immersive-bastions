@@ -38,7 +38,7 @@ function env(world = fakeWorld()) {
       },
     },
     bastion: bastion,
-    settings: { register: vi.fn(), get: vi.fn() },
+    settings: { register: vi.fn(), get: vi.fn(), set: vi.fn() },
     messages: () => [],
     isGM: () => true,
     isOwner: () => false,

@@ -397,6 +397,100 @@ describe("the crafting limits", () => {
   });
 });
 
+describe("the rooms' own lists (M6 part 4)", () => {
+  function withDoc(
+    ctx: Awaited<ReturnType<typeof setup>>,
+    uuid: string,
+    type: string,
+    system: object,
+  ): string {
+    ctx.world.documents.set(uuid, new FakeItem({ name: uuid, type, system }));
+    return uuid;
+  }
+
+  const warned = (ctx: Awaited<ReturnType<typeof setup>>, key: string) =>
+    ctx.world.notices.some(
+      (n) => n.level === "warn" && n.message.includes(key),
+    );
+
+  it("let the Smithy make Caltrops and refuse Rope, naming the tool", async () => {
+    const ctx = await setup({}, 50);
+    const caltrops = withDoc(ctx, "Item.caltrops", "consumable", {
+      identifier: "caltrops",
+    });
+    const rope = withDoc(ctx, "Item.rope", "consumable", {
+      identifier: "rope",
+    });
+
+    expect((await issue(ctx, { craft: { item: caltrops } })).allowed).toBe(
+      true,
+    );
+    expect((await issue(ctx, { craft: { item: rope } })).allowed).toBe(false);
+    expect(warned(ctx, "crafts.elsewhere")).toBe(true);
+  });
+
+  it("let an item no list knows go on, telling the player the GM decides", async () => {
+    const ctx = await setup({}, 50);
+    const widget = withDoc(ctx, "Item.widget", "loot", {
+      identifier: "widget",
+    });
+
+    expect((await issue(ctx, { craft: { item: widget } })).allowed).toBe(true);
+    expect(
+      ctx.world.notices.some(
+        (n) => n.level === "info" && n.message.includes("crafts.unlisted"),
+      ),
+    ).toBe(true);
+  });
+
+  it("ask a Workshop with no tools to pick them first", async () => {
+    const ctx = await setup({}, 50);
+    await ctx.facility.update({ "system.type.subtype": "workshop" });
+    const rope = withDoc(ctx, "Item.rope", "consumable", {
+      identifier: "rope",
+    });
+
+    expect((await issue(ctx, { craft: { item: rope } })).allowed).toBe(false);
+    expect(warned(ctx, "crafts.noTools")).toBe(true);
+
+    await ctx.facility.setFlag(M, "workshopTools", ["weaver"]);
+    expect((await issue(ctx, { craft: { item: rope } })).allowed).toBe(true);
+  });
+
+  it("check a harvest against the Garden's type", async () => {
+    const ctx = await setup({}, 0);
+    await ctx.facility.update({ "system.type.subtype": "garden" });
+    const harvest = { ...ctx.activity, order: "harvest" };
+    const run = { ...ctx, activity: harvest };
+    const rations = withDoc(ctx, "Item.rations", "consumable", {
+      identifier: "rations",
+    });
+
+    expect((await issue(run, { craft: { item: rations } })).allowed).toBe(
+      false,
+    );
+    expect(warned(ctx, "crafts.noType")).toBe(true);
+
+    await ctx.facility.setFlag(M, "gardenTypes", ["herb"]);
+    expect((await issue(run, { craft: { item: rations } })).allowed).toBe(
+      false,
+    );
+    expect(warned(ctx, "crafts.notHarvest")).toBe(true);
+
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    expect((await issue(run, { craft: { item: rations } })).allowed).toBe(true);
+  });
+
+  it("are skipped with the crafting caps switched off", async () => {
+    const ctx = await setup({ enforceCaps: false }, 50);
+    const rope = withDoc(ctx, "Item.rope", "consumable", {
+      identifier: "rope",
+    });
+
+    expect((await issue(ctx, { craft: { item: rope } })).allowed).toBe(true);
+  });
+});
+
 describe("other activities", () => {
   it("are left alone", async () => {
     const ctx = await setup({}, 50);

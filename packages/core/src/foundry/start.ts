@@ -51,7 +51,8 @@ import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
-import type { GmStateStore } from "./gm-state.ts";
+import type { GmStateStore, WritableSettings } from "./gm-state.ts";
+import { craftRememberer } from "./craft-remember.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import { recordAction, RECORD_ACTION } from "./gm-record.ts";
@@ -112,11 +113,7 @@ import {
   sweepPendingEvents,
   type TurnDeps,
 } from "./turn-engine.ts";
-import {
-  readCategoryOverrides,
-  readSettings,
-  type SettingsStore,
-} from "./settings.ts";
+import { readCategoryOverrides, readSettings } from "./settings.ts";
 import {
   isFacility,
   type ActorDocument,
@@ -130,7 +127,7 @@ export interface StartEnv {
   readonly port: FoundryPort;
   readonly hooks: HookBus;
   readonly bastion: BastionApi;
-  readonly settings: SettingsStore;
+  readonly settings: WritableSettings;
   readonly messages: () => readonly ChatMessageDocument[];
   readonly isGM: () => boolean;
   readonly isOwner: (actor: ActorDocument) => boolean;
@@ -520,6 +517,7 @@ function auditDeps(env: StartEnv): AuditDeps {
     gmIds: env.gmIds,
     onError: env.onError,
     rites: riteRecorder(env),
+    remember: craftRememberer(env.settings),
   };
 }
 
@@ -559,6 +557,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       userOwns: env.canUserManage,
       message: (id) => env.messages().find((m) => m.id === id),
       rites: riteRecorder(env),
+      gmIds: env.gmIds,
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),

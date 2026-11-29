@@ -485,3 +485,75 @@ describe("research recorded late", () => {
     });
   });
 });
+
+describe("items no tool list knows (M6 part 4)", () => {
+  const WIDGET = "Item.widget";
+
+  async function unlisted(): Promise<Ctx> {
+    const ctx = await setup();
+    await ctx.facility.update({ "system.craft.item": WIDGET });
+    ctx.world.documents.set(WIDGET, {
+      type: "loot",
+      uuid: WIDGET,
+      system: { identifier: "widget", type: { value: "gear" } },
+    });
+    return ctx;
+  }
+
+  async function accept(ctx: Ctx): Promise<GmAnswer> {
+    const raw = {
+      characterUuid: ctx.character.uuid,
+      facilityId: ctx.facility.id,
+      how: "accept",
+    };
+    const prepared = holdAction(ctx.deps)(raw, GM);
+    return "run" in prepared ? prepared.run() : prepared;
+  }
+
+  it("holds the room for the GM before an advance", async () => {
+    const ctx = await unlisted();
+    await auditBastion(ctx.character, ctx.deps);
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      reason: "unlisted",
+      costGp: 200,
+    });
+  });
+
+  it("remembers the item for rooms of the type when a GM accepts", async () => {
+    const ctx = await unlisted();
+    const remember = vi.fn(() => Promise.resolve());
+    const deps = { ...ctx.deps, remember };
+    await setHold(ctx.bastion, ctx.facility.id, {
+      reason: "unlisted",
+      costGp: 200,
+      at: 1,
+    });
+    const prepared = holdAction(deps)(
+      {
+        characterUuid: ctx.character.uuid,
+        facilityId: ctx.facility.id,
+        how: "accept",
+      },
+      GM,
+    );
+    const answer = "run" in prepared ? await prepared.run() : prepared;
+    expect(answer).toEqual({ ok: true, value: "accepted" });
+    expect(remember).toHaveBeenCalledWith("id:widget", "smithy");
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      craftItem: WIDGET,
+    });
+  });
+
+  it("remembers nothing when accepting another kind of hold", async () => {
+    const ctx = await unlisted();
+    const remember = vi.fn(() => Promise.resolve());
+    ctx.deps = { ...ctx.deps, remember };
+    await setHold(ctx.bastion, ctx.facility.id, {
+      reason: "unrecorded",
+      costGp: 200,
+      at: 1,
+    });
+    await accept(ctx);
+    expect(remember).not.toHaveBeenCalled();
+  });
+});

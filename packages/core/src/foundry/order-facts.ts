@@ -1,3 +1,4 @@
+import type { Recipe } from "../domain/room-crafts.ts";
 import { GAMING_HALL } from "../domain/gaming-hall.ts";
 import type { Cost, CostFacts, FacilitySize } from "../domain/order-cost.ts";
 import type { RoomOrder, TradeState } from "../domain/room-order.ts";
@@ -25,6 +26,10 @@ export interface PriceChoices {
   readonly buyBaseItem: boolean;
   /** A Menagerie creature's price, from the GM's own read of it. */
   readonly recruitGp?: number;
+  /** The room's own recipe for its craft (M6 part 4). */
+  readonly recipe?: Recipe;
+  /** The rules' number for its harvest (M6 part 4). */
+  readonly harvestQuantity?: number;
 }
 
 const MAX_CREATURES = 20;
@@ -95,5 +100,9 @@ export async function gatherFacts(
     ...(choices.recruitGp === undefined
       ? {}
       : { recruitGp: choices.recruitGp }),
+    ...(choices.recipe ? { recipe: choices.recipe } : {}),
+    ...(choices.harvestQuantity === undefined
+      ? {}
+      : { harvestQuantity: choices.harvestQuantity }),
   };
 }

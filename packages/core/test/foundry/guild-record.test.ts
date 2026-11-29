@@ -58,6 +58,7 @@ async function setup(guild: string | undefined, days = 7, typed = days) {
     canManage: () => true,
     userOwns: () => true,
     message: () => card as unknown as ChatMessageDocument,
+    gmIds: () => ["gm1"],
   };
   const auditDeps = { ...shared, gmIds: () => ["gm1"] };
   const payload = {

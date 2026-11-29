@@ -57,12 +57,6 @@ describe("focusOf", () => {
     expect(focusOf(item({ identifier: "emblem" }))).toBe("holy");
     expect(focusOf(item({ identifier: "rope" }))).toBeUndefined();
   });
-
-  it("trusts a focus kind the caller found by uuid", () => {
-    expect(focusOf(item({ identifier: "bone-orb", focus: "arcane" }))).toBe(
-      "arcane",
-    );
-  });
 });
 
 describe("toolMakes, by identifier", () => {

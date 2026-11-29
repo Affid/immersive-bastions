@@ -19,6 +19,7 @@ const KNOWN: ReadonlySet<string> = new Set([
   "recorded",
   "not-running",
   "caps",
+  "unlisted",
   "bad-recruit",
   "busy",
 ]);

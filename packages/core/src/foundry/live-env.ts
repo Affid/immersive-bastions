@@ -23,6 +23,8 @@ const INDEX_FIELDS: readonly string[] = [
   "system.rarity",
   "system.properties",
   "system.type.value",
+  "system.type.subtype",
+  "system.type.baseItem",
   "flags.dnd5e.spellLevel",
 ];
 

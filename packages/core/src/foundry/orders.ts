@@ -6,6 +6,7 @@ import {
   type MagicCategory,
 } from "../domain/caps.ts";
 import { orderVeto } from "../domain/gate.ts";
+import { MAKES_ITEMS } from "../domain/room-order.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
@@ -15,6 +16,7 @@ import { RECORD_ACTION, type RecordResult } from "./gm-record.ts";
 import { refusalText } from "./gm-refusal.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { PaymentDeps } from "./payments.ts";
+import { refusalNotice, roomVerdict } from "./room-craft-check.ts";
 import { roomHold } from "./room-store.ts";
 import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
 
@@ -69,22 +71,13 @@ function describeFinding(finding: CapsFinding, deps: CapsDeps): string {
 
 export type CapsDeps = Pick<OrderDeps, "port" | "settings" | "categoryOf">;
 
-/**
- * Refuses a craft order the DMG doesn't allow, with a notice saying why;
- * true when it may go on. Also checks orders queued for later.
- */
-export function capsAllow(
+/** The magic item limits on a craft (5.3); true when they allow it. */
+function magicAllow(
   facility: FacilityItem,
-  order: string | undefined,
-  craftItem: string | null | undefined,
+  doc: unknown,
   deps: CapsDeps,
 ): boolean {
-  const uuid = craftItem;
-  if (order !== "craft" || !uuid || !deps.settings().enforceCaps) return true;
-  const candidate = candidateFrom(
-    deps.port.fromUuidSync(uuid),
-    deps.categoryOf,
-  );
+  const candidate = candidateFrom(doc, deps.categoryOf);
   if (!candidate) {
     // Fail closed: an item the limits can't read could be anything.
     deps.port.notify(
@@ -104,6 +97,51 @@ export function capsAllow(
       describeFinding(finding, deps),
     );
   return !refuses(findings);
+}
+
+/**
+ * The room's own lists (M6 part 4): another tool's item is refused, one
+ * no list knows goes on and waits for the GM.
+ */
+function roomAllows(
+  facility: FacilityItem,
+  order: string,
+  doc: unknown,
+  deps: CapsDeps,
+): boolean {
+  const verdict = roomVerdict(facility, order, doc, deps.settings());
+  if (verdict.kind === "refused") {
+    deps.port.notify(
+      "warn",
+      refusalNotice(verdict.reason, facility, deps.port),
+    );
+    return false;
+  }
+  if (verdict.kind === "unlisted")
+    deps.port.notify(
+      "info",
+      deps.port.localize(`${MODULE_ID}.crafts.unlisted`, {
+        facility: facility.name,
+      }),
+    );
+  return true;
+}
+
+/**
+ * Refuses a craft or harvest order the DMG doesn't allow, with a notice
+ * saying why; true when it may go on. Also checks orders queued for later.
+ */
+export function capsAllow(
+  facility: FacilityItem,
+  order: string | undefined,
+  craftItem: string | null | undefined,
+  deps: CapsDeps,
+): boolean {
+  if (!order || !MAKES_ITEMS.has(order) || !craftItem) return true;
+  if (!deps.settings().enforceCaps) return true;
+  const doc = deps.port.fromUuidSync(craftItem);
+  if (order === "craft" && !magicAllow(facility, doc, deps)) return false;
+  return roomAllows(facility, order, doc, deps);
 }
 
 /** Orders that always cost something by the rules. */
