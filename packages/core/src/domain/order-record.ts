@@ -5,6 +5,7 @@
  * advance. Read with limits like every flag.
  */
 import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
+import { readNote, type ResearchNote } from "./research.ts";
 import {
   MAKES_ITEMS,
   sameTrade,
@@ -26,6 +27,8 @@ export interface OrderRecord {
   readonly days: number;
   readonly costGp: number;
   readonly recruit: RecruitChoice | null;
+  /** The owner's note for research at a lore room (8.6). */
+  readonly note: ResearchNote | null;
   /** World time when it was recorded. */
   readonly issuedAt: number;
   /** The user who issued it. */
@@ -36,6 +39,7 @@ export interface RecordExtra {
   readonly entryId: string | null;
   readonly costGp: number;
   readonly recruit: RecruitChoice | null;
+  readonly note?: ResearchNote | null;
   readonly issuedAt: number;
   readonly by: string;
 }
@@ -52,6 +56,7 @@ export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
     days: room.days,
     costGp: extra.costGp,
     recruit: extra.recruit,
+    note: extra.note ?? null,
     issuedAt: extra.issuedAt,
     by: extra.by,
   };
@@ -119,6 +124,11 @@ function readRecruit(raw: unknown): RecruitChoice | null | undefined {
   return raw === null ? null : readRecruitChoice(raw);
 }
 
+/** Records made before notes existed have none. */
+function readRecordNote(raw: unknown): ResearchNote | null | undefined {
+  return raw === null || raw === undefined ? null : readNote(raw);
+}
+
 function scalarsOk(raw: Raw): boolean {
   return (
     nullOr(raw.entryId, isId) &&
@@ -141,7 +151,9 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
   if (!isRecord(raw) || !scalarsOk(raw)) return undefined;
   const trade = readTrade(raw.trade);
   const recruit = readRecruit(raw.recruit);
-  if (trade === undefined || recruit === undefined) return undefined;
+  const note = readRecordNote(raw.note);
+  if (trade === undefined || recruit === undefined || note === undefined)
+    return undefined;
   return {
     entryId: raw.entryId as string | null,
     order: raw.order as string,
@@ -153,6 +165,7 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
     days: raw.days as number,
     costGp: raw.costGp as number,
     recruit,
+    note,
     issuedAt: raw.issuedAt as number,
     by: raw.by as string,
   };

@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAX_TOPIC,
+  asksNote,
+  cleanText,
+  noteFits,
+  noteKinds,
+  readNote,
+  trinketFound,
+} from "../../src/domain/research.ts";
+
+describe("cleanText", () => {
+  it("drops enricher and markup characters and squeezes spaces", () => {
+    // Arrange
+    const raw = "  The @UUID[x]{Crown}  of <b>Horns</b>  ";
+
+    // Act
+    const clean = cleanText(raw);
+
+    // Assert
+    expect(clean).toBe("The UUIDxCrown of bHorns/b");
+  });
+
+  it("cuts the text at the limit", () => {
+    // Arrange
+    const raw = "a".repeat(MAX_TOPIC + 50);
+
+    // Act
+    const clean = cleanText(raw);
+
+    // Assert
+    expect(clean).toHaveLength(MAX_TOPIC);
+  });
+
+  it("turns line breaks and tabs into single spaces", () => {
+    expect(cleanText("one\n\ttwo\r\nthree")).toBe("one two three");
+  });
+});
+
+describe("readNote", () => {
+  it("reads a lore topic, cleaned", () => {
+    // Arrange
+    const raw = { kind: "lore", topic: " The {Crown} of Horns " };
+
+    // Act
+    const note = readNote(raw);
+
+    // Assert
+    expect(note).toEqual({ kind: "lore", topic: "The Crown of Horns" });
+  });
+
+  it("refuses a lore note whose topic is empty once cleaned", () => {
+    expect(readNote({ kind: "lore", topic: " [] " })).toBeUndefined();
+    expect(readNote({ kind: "lore" })).toBeUndefined();
+  });
+
+  it("reads a trinket note and drops stray fields", () => {
+    expect(readNote({ kind: "trinket", topic: "x" })).toEqual({
+      kind: "trinket",
+    });
+  });
+
+  it("reads a spies note with or without a creature", () => {
+    expect(readNote({ kind: "spies", creature: " Strahd " })).toEqual({
+      kind: "spies",
+      creature: "Strahd",
+    });
+    expect(readNote({ kind: "spies" })).toEqual({
+      kind: "spies",
+      creature: "",
+    });
+  });
+
+  it("refuses unknown kinds, wrong types and forged lengths", () => {
+    expect(readNote(null)).toBeUndefined();
+    expect(readNote("lore")).toBeUndefined();
+    expect(readNote({ kind: "constructor" })).toBeUndefined();
+    expect(readNote({ kind: "lore", topic: 5 })).toBeUndefined();
+    expect(readNote({ kind: "spies", creature: 5 })).toBeUndefined();
+    expect(
+      readNote({ kind: "lore", topic: "a".repeat(MAX_TOPIC * 5) }),
+    ).toBeUndefined();
+  });
+});
+
+describe("noteKinds and asksNote", () => {
+  it("knows which rooms ask what when research is issued", () => {
+    expect(noteKinds("library")).toEqual(["lore"]);
+    expect(noteKinds("archive")).toEqual(["lore"]);
+    expect(noteKinds("trophyRoom")).toEqual(["lore", "trinket"]);
+    expect(noteKinds("pub")).toEqual(["spies"]);
+    expect(noteKinds("smithy")).toEqual([]);
+    expect(noteKinds("constructor")).toEqual([]);
+  });
+
+  it("asks only for research at those rooms", () => {
+    expect(asksNote("library", "research")).toBe(true);
+    expect(asksNote("pub", "research")).toBe(true);
+    expect(asksNote("library", "maintain")).toBe(false);
+    expect(asksNote("gamingHall", "trade")).toBe(false);
+    expect(asksNote("smithy", "research")).toBe(false);
+  });
+});
+
+describe("noteFits", () => {
+  it("accepts a note of a kind the room asks for", () => {
+    expect(noteFits("trophyRoom", { kind: "trinket" })).toBe(true);
+    expect(noteFits("archive", { kind: "lore", topic: "Vecna" })).toBe(true);
+  });
+
+  it("refuses a note of another room's kind", () => {
+    expect(noteFits("library", { kind: "trinket" })).toBe(false);
+    expect(noteFits("pub", { kind: "lore", topic: "Vecna" })).toBe(false);
+  });
+});
+
+describe("trinketFound", () => {
+  it("finds a trinket on an even face only", () => {
+    expect(trinketFound(2)).toBe(true);
+    expect(trinketFound(1)).toBe(false);
+  });
+});

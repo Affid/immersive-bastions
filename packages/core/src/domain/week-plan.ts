@@ -10,6 +10,7 @@ import {
   isQueueable,
   type OrderConfig,
 } from "./order-config.ts";
+import { readNote, type ResearchNote } from "./research.ts";
 
 export interface QueuedOrder {
   readonly id: string;
@@ -20,6 +21,8 @@ export interface QueuedOrder {
   readonly config: OrderConfig;
   /** What the owner sees, such as "Craft: Longsword". */
   readonly label: string;
+  /** Research at a lore room: the note asked when it was queued (8.6). */
+  readonly note?: ResearchNote;
 }
 
 export interface RoomPlan {
@@ -60,7 +63,9 @@ function readOrder(value: unknown): QueuedOrder | undefined {
     !config
   )
     return undefined;
-  return { id, activityId, order, config, label };
+  if (value.note === undefined) return { id, activityId, order, config, label };
+  const note = readNote(value.note);
+  return note ? { id, activityId, order, config, label, note } : undefined;
 }
 
 const listOf = (value: unknown): readonly unknown[] =>

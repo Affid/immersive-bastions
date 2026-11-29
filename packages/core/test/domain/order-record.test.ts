@@ -62,6 +62,7 @@ describe("recordFor", () => {
       days: 10,
       costGp: 50,
       recruit: null,
+      note: null,
       issuedAt: 1000,
       by: "user1",
     });
@@ -225,5 +226,48 @@ describe("readOrderRecords", () => {
       Array.from({ length: MAX_RECORDS + 5 }, (_, i) => [`f${i}`, record()]),
     );
     expect(Object.keys(readOrderRecords(raw))).toHaveLength(MAX_RECORDS);
+  });
+});
+
+describe("a research note in the record", () => {
+  const research = room({ order: "research", craftItem: null });
+  const extra = {
+    entryId: null,
+    costGp: 0,
+    recruit: null,
+    issuedAt: 1000,
+    by: "user1",
+  };
+
+  it("keeps the note the GM's client copied, and reads it back", () => {
+    // Arrange
+    const kept = recordFor(research, {
+      ...extra,
+      note: { kind: "lore", topic: "The Crown of Horns" },
+    });
+
+    // Act
+    const read = readOrderRecord(kept);
+
+    // Assert
+    expect(read?.note).toEqual({ kind: "lore", topic: "The Crown of Horns" });
+  });
+
+  it("reads a record written before notes existed as having none", () => {
+    // Arrange
+    const old = Object.fromEntries(
+      Object.entries(recordFor(research, extra)).filter(([k]) => k !== "note"),
+    );
+
+    // Act
+    const read = readOrderRecord(old);
+
+    // Assert
+    expect(read?.note).toBeNull();
+  });
+
+  it("refuses a record with a broken note", () => {
+    const broken = { ...recordFor(research, extra), note: { kind: "lore" } };
+    expect(readOrderRecord(broken)).toBeUndefined();
   });
 });

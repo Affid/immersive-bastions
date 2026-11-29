@@ -254,3 +254,47 @@ describe("planCosts", () => {
     });
   });
 });
+
+describe("a research note in the queue", () => {
+  const research = (id: string, note: unknown): QueuedOrder =>
+    ({
+      ...order(id),
+      order: "research",
+      config: { costs: { days: 7, gold: 0 } },
+      note,
+    }) as QueuedOrder;
+
+  it("keeps the note asked when the order was queued", () => {
+    // Arrange
+    const stored = {
+      f1: { queue: [research("a", { kind: "lore", topic: "Vecna" })] },
+    };
+
+    // Act
+    const { plan, dropped } = readWeekPlan(stored);
+
+    // Assert
+    expect(roomOf(plan, "f1").queue[0]?.note).toEqual({
+      kind: "lore",
+      topic: "Vecna",
+    });
+    expect(dropped).toBe(0);
+  });
+
+  it("drops a queued order whose note can't be read", () => {
+    // Arrange
+    const stored = { f1: { queue: [research("a", { kind: "lore" })] } };
+
+    // Act
+    const { plan, dropped } = readWeekPlan(stored);
+
+    // Assert
+    expect(roomOf(plan, "f1").queue).toEqual([]);
+    expect(dropped).toBe(1);
+  });
+
+  it("reads an order queued without a note as before", () => {
+    const { plan } = readWeekPlan({ f1: { queue: [order("a")] } });
+    expect(roomOf(plan, "f1").queue[0]).toEqual(order("a"));
+  });
+});

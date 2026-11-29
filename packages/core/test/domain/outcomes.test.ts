@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { hasOutcome, outcomeOf } from "../../src/domain/outcomes.ts";
+import {
+  WINNINGS_TIMES,
+  winningsDice,
+  winningsFormula,
+} from "../../src/domain/gaming-hall.ts";
+
+describe("outcomeOf", () => {
+  it("gives research at the lore rooms its outcome", () => {
+    expect(outcomeOf("library", "research")).toBe("research");
+    expect(outcomeOf("archive", "research")).toBe("research");
+    expect(outcomeOf("trophyRoom", "research")).toBe("research");
+    expect(outcomeOf("pub", "research")).toBe("research");
+  });
+
+  it("gives the Gaming Hall's trade its winnings", () => {
+    expect(outcomeOf("gamingHall", "trade")).toBe("winnings");
+  });
+
+  it("gives nothing to other rooms and orders", () => {
+    expect(outcomeOf("storehouse", "trade")).toBeUndefined();
+    expect(outcomeOf("library", "maintain")).toBeUndefined();
+    expect(outcomeOf("constructor", "research")).toBeUndefined();
+    expect(hasOutcome("smithy", "craft")).toBe(false);
+    expect(hasOutcome("pub", "research")).toBe(true);
+  });
+});
+
+describe("winningsDice", () => {
+  it("follows the four bands of the d100", () => {
+    expect(winningsDice(1)).toBe(1);
+    expect(winningsDice(50)).toBe(1);
+    expect(winningsDice(51)).toBe(2);
+    expect(winningsDice(85)).toBe(2);
+    expect(winningsDice(86)).toBe(4);
+    expect(winningsDice(95)).toBe(4);
+    expect(winningsDice(96)).toBe(10);
+    expect(winningsDice(100)).toBe(10);
+  });
+
+  it("keeps a roll off the table inside it", () => {
+    expect(winningsDice(0)).toBe(1);
+    expect(winningsDice(250)).toBe(10);
+    expect(winningsDice(Number.NaN)).toBe(1);
+  });
+});
+
+describe("winningsFormula", () => {
+  it("rolls the band's d6s times ten", () => {
+    expect(WINNINGS_TIMES).toBe(10);
+    expect(winningsFormula(63)).toBe("2d6 * 10");
+    expect(winningsFormula(99)).toBe("10d6 * 10");
+  });
+});
