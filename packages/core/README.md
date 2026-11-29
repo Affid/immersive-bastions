@@ -24,6 +24,7 @@ trinkets come from its Common implements).
 | Events               | Attacks, lost hirelings, visitors, refugees, guests and treasure are applied for you. Events that need the owner's answer wait on their card and on the Bastion window's Overview: an Extraordinary Opportunity (pay 500 gp, and another event is rolled), a Request for Aid (tick the defenders to send), a Magical Discovery (an Uncommon potion, or a scroll of a level 2 or 3 spell, picked in dnd5e's Compendium Browser) and a criminal hireling's bribe. Left unanswered to the end of the next turn they lapse, and an unpaid bribe shuts its room for a turn; a discovery waits. After an Empower order at a Meditation Chamber (Inner Peace), the next event is rolled twice and the owner picks one. |
 | Research             | The Library, Archive, Trophy Room and Pub ask what to look into when their research order is issued or queued: a topic, the Trophy Room's trinket hunt, or a creature for the Pub's spies. When the order finishes, the question becomes a page in the character's lore journal, hidden from the players until the GM writes the answer and marks it answered; the player then gets a card with a link. The trinket hunt rolls a die: on an even roll a Common implement from the DMG's table goes into the Trophy Room's storage, or the GM picks one in dnd5e's Compendium Browser.                                                                                                                           |
 | Gaming Hall          | Its trade order costs nothing and sells nothing. When it finishes, a d100 sets how many d6 the house wins, times ten in gold, into the bastion's purse.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Benefits             | The Training Area's trainer, the Pub's drinks on tap and the Archive's reference books are chosen on the room's card (drinks once a turn, books once). Pouring a drink, a finished training and Fortify Self become Active Effects on the characters, timed in hours or days so Foundry ends them: Bigby's Burden grows the drinker as Enlarge does, Kiss of the Spider Queen gives a climbing speed, Moonlight Serenade darkvision, Positive Reinforcement necrotic resistance; Skills Expert a skill and Weapon Expert a weapon's proficiency or mastery; Fortify Self advantage on two saves rolled on a d6. A new benefit replaces an older one of the same kind.                                           |
 | Neglect              | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Staff                | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor. Enlarging a facility raises its slots to the GM's slot table (the rules' numbers to begin with: a Vast Pub has four hirelings, a Vast Barrack 25 defenders) and hires for the new hireling slots.                                                                                                                                                                                                                                                               |
 | Bastion window       | One window per character, for its owners and the GM, opened from the "Bastion" button on dnd5e's Bastion tab: Overview (the turn, Maintain, presence, the purse and Deposit, what needs attention), Rooms (each room's state, progress, next turn, staff, storage and orders, the week plan, the GM's presets), Staff (the roster) and Ledger (what is owed and paid).                                                                                                                                                                                                                                                                                                                                          |
@@ -139,6 +140,18 @@ trinkets come from its Common implements).
     the character's owners and sends them a card with a link, and "Drop"
     sets it aside, hidden. A trinket for the GM to pick has "Pick" (dnd5e's
     Compendium Browser, Common items) and "Nothing found".
+16. On the Rooms tab, a Training Area's card picks its trainer, a Pub's
+    its drinks on tap (one, two when Vast; the owner can change them once
+    per bastion turn) and an Archive's its reference books (picked once;
+    the GM can change them). "Pour" next to a drink asks who drinks among
+    the player characters; the owner must be at the bastion. When a
+    Training Area's Empower order finishes, its card and the Overview ask
+    "Who trained?": tick the characters, with a skill or a weapon for
+    Skills or Weapon Expert, before the end of the next bastion turn. The
+    trainer counts as it was when the order was issued. A Meditation
+    Chamber's card has "Meditate" for Fortify Self: after 7 days at the
+    bastion its owner gets advantage on two saves for 7 days; being away
+    when the days are counted loses it, and "Stop" ends it early.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
@@ -241,10 +254,18 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
   Hall wins as a real one does, and one made into a Trophy Room hunts for
   trinkets, as a Guildhall made by hand collects a guild's payouts. A trade
   the GM's client recorded with a cost or a deal wins nothing.
-- Not yet: a History tab, the rest of the facilities' outcomes (benefits,
-  rest benefits and charms, the tools' craft lists), an entry point from
-  Tidy 5e's sheets, an army leaving on campaign, and GM confirmation of
-  events before they apply.
+- Benefits are Active Effects that end when a GM's client sees the time
+  pass; in combat an ended one stays, inactive, until the combat ends.
+- Battle Expert, Unarmed Combat Expert, Sterner Stuff and the Archive's
+  books are described on the effect or the card, not automated: dnd5e has
+  no way to apply them on its own.
+- The module can't tell who trained 8 hours a day, nor where the owner
+  meditates: the owner says who trained, and being at the bastion stands
+  for staying in the chamber. Bigby's Burden grows the token, as dnd5e
+  does for Enlarge.
+- Not yet: a History tab, rest benefits and charms, the tools' craft
+  lists, an entry point from Tidy 5e's sheets, an army leaving on
+  campaign, and GM confirmation of events before they apply.
 
 ## Inside this package
 
@@ -253,10 +274,12 @@ Foundry and dnd5e. The windows load on demand: `src/index.ts` loads each
 with `import()`, so its code sits in a file of its own next to the entry
 (`<name>-<hash>.js`), counted against its own budget. GM-only work (the
 slot table on enlarge, the Teleportation Circle, the Guildhall and the
-Bastion Events, the outcomes of research and of the Gaming Hall, and the
-GM's research buttons) sits in `gm-services`, which only a GM's client
-loads. The dialogs of event choices sit in `event-ask`, and the research
-question in `outcome-ask`, which a player's client loads on first use;
+Bastion Events, the outcomes of research, the Gaming Hall and training,
+the benefits' effects and Fortify Self, and the GM's research buttons)
+sits in `gm-services`, which only a GM's client loads. The dialogs of
+event choices sit in `event-ask`, and the research question, the drinker
+and the trainees in `outcome-ask`, which a player's client loads on first
+use;
 the research list is a small file the Bastion window, the Turn Console
 and `gm-services` share. Design notes and
 decisions are in `docs/PLAN.md` at the repository root.
