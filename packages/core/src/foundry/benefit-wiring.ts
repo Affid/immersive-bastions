@@ -65,6 +65,7 @@ export function benefitAction(env: BenefitEnv): GmAction {
           port: env.port,
           recipients: env.recipients,
           gm: env.gmState,
+          userOwns: env.userOwns,
         }),
     };
   };

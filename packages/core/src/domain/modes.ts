@@ -115,3 +115,45 @@ export function canSaveBooks(
   if (isGM) return true;
   return stored.length < slots && stored.every((book) => next.includes(book));
 }
+
+/** The different drinks the GM's client poured at a Pub in a turn. */
+export interface Poured {
+  readonly turn: number;
+  readonly drinks: readonly Drink[];
+}
+
+export function readPoured(raw: unknown): Poured | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const { turn, drinks } = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(turn) || (turn as number) < 0) return undefined;
+  if ((turn as number) > MAX_TURN || !Array.isArray(drinks)) return undefined;
+  return {
+    turn: turn as number,
+    drinks: distinct(drinks as unknown[], isDrink, DRINKS.length),
+  };
+}
+
+/**
+ * A Pub pours as many pints as asked, but no more different drinks in a
+ * turn than it has on tap, whatever the owner wrote on the room.
+ */
+export function pourFits(
+  poured: Poured | undefined,
+  turn: number,
+  drink: Drink,
+  slots: number,
+): boolean {
+  if (poured?.turn !== turn) return true;
+  return poured.drinks.includes(drink) || poured.drinks.length < slots;
+}
+
+export function afterPour(
+  poured: Poured | undefined,
+  turn: number,
+  drink: Drink,
+): Poured {
+  if (poured?.turn !== turn) return { turn, drinks: [drink] };
+  return poured.drinks.includes(drink)
+    ? poured
+    : { turn, drinks: [...poured.drinks, drink] };
+}

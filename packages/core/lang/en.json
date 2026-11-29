@@ -981,7 +981,8 @@
         "meditating": "{name} begins to meditate in {room}: 7 days without leaving the bastion.",
         "stopped": "{name} stops meditating.",
         "voided": "{name} was away from the bastion, so the meditation is lost.",
-        "fortified": "{name} finishes 7 days of meditation: advantage on {saves} saving throws for 7 days."
+        "fortified": "{name} finishes 7 days of meditation: advantage on {saves} saving throws for 7 days.",
+        "kept": "{names} kept the training benefit they already had: only their owners or the GM can replace it."
       },
       "name": {
         "drink": {
@@ -1031,7 +1032,8 @@
         "intro": "Everyone who trained there 8 hours a day for the 7 days gains the {trainer}'s benefit for 7 days.",
         "ok": "Done",
         "choose": "Who trained?",
-        "pickFor": "Pick for {name}"
+        "pickFor": "Pick for {name}",
+        "gone": "That training no longer waits for an answer."
       },
       "panel": {
         "trainings": "Trainings waiting for an answer",

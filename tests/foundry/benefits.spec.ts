@@ -115,7 +115,8 @@ test.beforeAll(async ({ browser }) => {
     if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
     const playerId = game.users.getName("Player1").id;
     const hero = await Actor.create({ name: "E2E Benefits Hero", type: "character",
-      ownership: { default: 0, [playerId]: 3 } });
+      ownership: { default: 0, [playerId]: 3 },
+      system: { attributes: { movement: { speeds: { walk: 30 } } } } });
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Benefits Fighter", type: "class", system: { levels: 13 } }]);
     const room = (name, subtype, size, order = "") => ({ name, type: "facility", system: {
       type: { value: "special", subtype }, building: { built: true }, size, order,
@@ -171,7 +172,11 @@ test("a drink goes on tap once a turn, is poured for the hero, and ends a day la
   await waitFor(
     gm.page,
     `${STATE} const e = slot("drink.spider");
-    return !!e && e.system.changes[0]?.key === "system.attributes.movement.speeds.climb";`,
+    const m = hero.system.attributes.movement;
+    const climb = Number(m.speeds?.climb ?? m.climb ?? 0);
+    const walk = Number(m.speeds?.walk ?? m.walk ?? 0);
+    globalThis.__e2eClimb = { climb, walk };
+    return !!e && climb > 0 && climb === walk;`,
   );
   await evaluate(gm.page, `await game.time.advance(86400 + 60);`);
   await waitFor(gm.page, `${STATE} return !slot("drink.spider");`);

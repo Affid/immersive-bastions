@@ -1,5 +1,5 @@
 import type { Drink, Trainer } from "./modes.ts";
-import type { TrainingSkill } from "./skills.ts";
+import type { Ability, TrainingSkill } from "./skills.ts";
 
 /**
  * The benefits as Active Effect data, mechanics only (docs/PLAN.md 8.6,
@@ -31,8 +31,7 @@ export interface Benefit {
 
 export { TRAINING_SKILLS, type TrainingSkill } from "./skills.ts";
 
-export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
-export type Ability = (typeof ABILITIES)[number];
+export { ABILITIES, type Ability } from "./skills.ts";
 
 const A_DAY = { value: 24, units: "hours" } as const;
 const A_WEEK = { value: 7, units: "days" } as const;

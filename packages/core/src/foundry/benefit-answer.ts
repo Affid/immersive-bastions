@@ -8,7 +8,14 @@ import {
   trainingBenefit,
   type TrainingPick,
 } from "../domain/benefits.ts";
-import type { Trainer } from "../domain/modes.ts";
+import {
+  afterPour,
+  drinkSlots,
+  pourFits,
+  readPoured,
+  type Drink,
+  type Trainer,
+} from "../domain/modes.ts";
 import { readTrainings, trainingOf } from "../domain/trainings.ts";
 import { isWeapon, weaponCategory } from "../domain/weapons.ts";
 import { deletion } from "./deletion.ts";
@@ -29,6 +36,7 @@ import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { drinksOf, TRAINING_AREA } from "./mode-read.ts";
+import type { FacilityItem } from "./types.ts";
 
 /**
  * A request for a benefit (docs/PLAN.md 8.6, M6 part 2), on the active
@@ -51,8 +59,10 @@ async function pour(
   if (!pub) return refused("missing");
   if (!drinksOf(pub)?.value.includes(answer.drink)) return refused("off-tap");
   if (absent(owned, caller, deps)) return refused("away");
-  const drinker = drinkerOf(answer.targetUuid, deps);
+  const drinker = drinkerOf(answer.targetUuid, caller, deps);
   if (!drinker) return refused("missing");
+  if (!(await notePour(owned, pub, answer.drink, deps)))
+    return refused("off-tap");
   const range = drinker.system?.attributes?.senses?.ranges?.darkvision;
   const darkvision = typeof range === "number" ? range : 0;
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
@@ -76,6 +86,36 @@ async function pour(
   return { ok: true, value: "poured" };
 }
 
+/**
+ * The GM's own record of the different drinks a Pub poured this turn:
+ * no more than it has on tap, whatever the owner wrote on the room.
+ * False when this drink would be one too many.
+ */
+async function notePour(
+  owned: Owned,
+  pub: FacilityItem,
+  drink: Drink,
+  deps: BenefitDeps,
+): Promise<boolean> {
+  const turn = deps.gm.get(owned.bastion.id).turn;
+  const all = flag(owned.bastion, FLAG.poured);
+  const raw =
+    typeof all === "object" && all !== null && Object.hasOwn(all, pub.id)
+      ? (all as Record<string, unknown>)[pub.id]
+      : undefined;
+  const poured = readPoured(raw);
+  if (!pourFits(poured, turn, drink, drinkSlots(pub.system.size ?? "")))
+    return false;
+  await owned.bastion.update({
+    [`flags.${MODULE_ID}.${FLAG.poured}.${pub.id}`]: afterPour(
+      poured,
+      turn,
+      drink,
+    ),
+  });
+  return true;
+}
+
 type Train = Extract<BenefitAnswer, { action: "train" }>;
 
 interface Picked {
@@ -90,11 +130,12 @@ const isAnswer = (value: readonly Picked[] | GmAnswer): value is GmAnswer =>
 function traineesOf(
   answer: Train,
   trainer: Trainer,
+  caller: Caller,
   deps: BenefitDeps,
 ): readonly Picked[] | GmAnswer {
   const picked: Picked[] = [];
   for (const trainee of answer.trainees) {
-    const actor = drinkerOf(trainee.uuid, deps);
+    const actor = drinkerOf(trainee.uuid, caller, deps);
     if (!actor) return refused("missing");
     if (trainer === "skills" && !trainee.skill) return refused("malformed");
     if (trainer === "weapon" && !isWeapon(trainee.weapon))
@@ -123,27 +164,26 @@ function proficientWith(
   return profs.has(weapon) || profs.has(weaponCategory(weapon));
 }
 
-async function train(
+/**
+ * Each trainee's effect; on a character the caller doesn't own, a live
+ * training benefit stays (only its owners or a GM replace it).
+ */
+async function applyTrainings(
+  picked: readonly Picked[],
+  trainer: Trainer,
+  room: FacilityItem,
   owned: Owned,
-  answer: Train,
+  caller: Caller,
   deps: BenefitDeps,
-): Promise<GmAnswer> {
-  const trainings = readTrainings(flag(owned.bastion, FLAG.trainings));
-  const training = trainingOf(trainings, answer.choiceId);
-  const room = training && roomOf(owned, training.facilityId, TRAINING_AREA);
-  if (!training || !room) return refused("missing");
-  const picked = traineesOf(answer, training.trainer, deps);
-  if (isAnswer(picked)) return picked;
-  // Ended first, so a repeated answer finds it gone.
-  await owned.bastion.update({
-    [`flags.${MODULE_ID}.${FLAG.trainings}.${training.id}`]: deletion(),
-  });
+): Promise<{ readonly trained: string[]; readonly kept: string[] }> {
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
     deps.port.localize(key, data);
   const source = { facilityUuid: room.uuid, bastionId: owned.bastion.id };
+  const trained: string[] = [];
+  const kept: string[] = [];
   for (const { actor, pick } of picked) {
     const benefit = trainingBenefit(
-      training.trainer,
+      trainer,
       pick,
       proficientWith(actor, pick.weapon),
     );
@@ -152,18 +192,59 @@ async function train(
       : pick.weapon
         ? (deps.weaponName?.(pick.weapon) ?? pick.weapon)
         : undefined;
-    await applyBenefit(actor, benefit, source, l, detail);
+    const keepLive =
+      !caller.isGM && deps.userOwns?.(caller.id, actor as never) !== true;
+    const applied = await applyBenefit(actor, benefit, source, l, {
+      ...(detail ? { detail } : {}),
+      keepLive,
+    });
+    (applied ? trained : kept).push(plainName(actor.name));
   }
-  await tell(
-    owned.character,
+  return { trained, kept };
+}
+
+async function train(
+  owned: Owned,
+  answer: Train,
+  caller: Caller,
+  deps: BenefitDeps,
+): Promise<GmAnswer> {
+  const trainings = readTrainings(flag(owned.bastion, FLAG.trainings));
+  const training = trainingOf(trainings, answer.choiceId);
+  const room = training && roomOf(owned, training.facilityId, TRAINING_AREA);
+  if (!training || !room) return refused("missing");
+  const picked = traineesOf(answer, training.trainer, caller, deps);
+  if (isAnswer(picked)) return picked;
+  // Ended first, so a repeated answer finds it gone.
+  await owned.bastion.update({
+    [`flags.${MODULE_ID}.${FLAG.trainings}.${training.id}`]: deletion(),
+  });
+  const { trained, kept } = await applyTrainings(
+    picked,
+    training.trainer,
     room,
-    l(`${T}.card.trained`, {
-      names: picked.map((p) => plainName(p.actor.name)).join(", "),
-      room: plainName(room.name),
-      trainer: l(`${MODULE_ID}.modes.trainer.${training.trainer}`),
-    }),
+    owned,
+    caller,
     deps,
   );
+  const l = (key: string, data?: Readonly<Record<string, string>>) =>
+    deps.port.localize(key, data);
+  const trainer = l(`${MODULE_ID}.modes.trainer.${training.trainer}`);
+  const lines = [
+    ...(trained.length > 0
+      ? [
+          l(`${T}.card.trained`, {
+            names: trained.join(", "),
+            room: plainName(room.name),
+            trainer,
+          }),
+        ]
+      : []),
+    ...(kept.length > 0
+      ? [l(`${T}.card.kept`, { names: kept.join(", ") })]
+      : []),
+  ];
+  await tell(owned.character, room, lines.join(" "), deps);
   return { ok: true, value: "trained" };
 }
 
@@ -176,7 +257,7 @@ export async function answerBenefit(
   const answer = readBenefitAnswer(raw);
   if (!answer) return refused("malformed");
   if (answer.action === "pour") return pour(owned, answer, caller, deps);
-  if (answer.action === "train") return train(owned, answer, deps);
+  if (answer.action === "train") return train(owned, answer, caller, deps);
   if (answer.action === "meditate")
     return startMeditation(owned, answer.facilityId, caller, deps);
   return stopMeditation(owned, answer.facilityId, deps);

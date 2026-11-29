@@ -17,6 +17,7 @@ function drinker(world: ReturnType<typeof fakeWorld>, darkvision = 0) {
   const actor = new FakeActor({
     name: "Friend",
     type: "character",
+    ownership: { default: 0, player2: 3 },
     system: { attributes: { senses: { ranges: { darkvision } } } },
   });
   const created: object[] = [];
@@ -134,5 +135,37 @@ describe("pouring a drink", () => {
   it("refuses a malformed request", async () => {
     const ctx = await setup();
     expect(await ctx.pour("ale")).toEqual({ ok: false, code: "malformed" });
+  });
+});
+
+describe("who may drink", () => {
+  it("refuses a character no player owns, unless a GM pours", async () => {
+    // Arrange
+    const ctx = await setup();
+    const kept = drinker(ctx.world);
+    Object.assign(kept.actor, { ownership: { default: 0, gm1: 3 } });
+
+    // Act
+    const player = await ctx.pour("moonlight", PLAYER, kept.actor.uuid);
+    const gm = await ctx.pour("moonlight", GM, kept.actor.uuid);
+
+    // Assert
+    expect(player).toEqual({ ok: false, code: "missing" });
+    expect(gm.ok).toBe(true);
+  });
+
+  it("refuses a second drink the same turn for a Pub with one on tap", async () => {
+    // Arrange
+    const ctx = await setup({ onTap: ["moonlight"] });
+
+    // Act
+    const first = await ctx.pour("moonlight");
+    const again = await ctx.pour("moonlight");
+    await ctx.facility.setFlag(M, "drinks", { value: ["positive"], turn: 0 });
+    const other = await ctx.pour("positive");
+
+    // Assert
+    expect([first.ok, again.ok]).toEqual([true, true]);
+    expect(other).toEqual({ ok: false, code: "off-tap" });
   });
 });

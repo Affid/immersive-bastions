@@ -85,6 +85,8 @@ export const FLAG = {
   books: "books",
   /** On a bastion actor: Training Areas' finished Empower, by id. */
   trainings: "trainings",
+  /** On a bastion actor: the drinks each Pub poured this turn, by room. */
+  poured: "poured",
   /** On a bastion actor: the owner's Fortify Self under way. */
   meditation: "meditation",
   /** On a character's effect: the benefit it is, `{ slot, bastionId }`. */

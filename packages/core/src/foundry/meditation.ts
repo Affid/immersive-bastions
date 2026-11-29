@@ -96,7 +96,7 @@ async function fortify(
     fortifyBenefit(saves),
     { facilityUuid: room.uuid, bastionId: bastion.id },
     say,
-    detail,
+    { detail },
   );
   await tell(
     character,

@@ -155,6 +155,7 @@ describe("chooseTrainees", () => {
     const other = await setup("skills", false);
     const ask = vi.fn(() => Promise.resolve([{ uuid: "Actor.a" }]));
     await chooseTrainees(gone.character.uuid, "t9", withDialog(gone.deps, ask));
+    expect(gone.world.notices.at(-1)?.level).toBe("warn");
     await chooseTrainees(
       other.character.uuid,
       "t1",

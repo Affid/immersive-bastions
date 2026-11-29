@@ -1,4 +1,4 @@
-import { ABILITIES, type Ability } from "./benefits.ts";
+import { ABILITIES, type Ability } from "./skills.ts";
 
 /**
  * Fortify Self (docs/PLAN.md 8.6, M6 part 2): the owner meditates in the

@@ -259,6 +259,11 @@ window, on "overview", "rooms", "staff" or "ledger" if named) and
 - Battle Expert, Unarmed Combat Expert, Sterner Stuff and the Archive's
   books are described on the effect or the card, not automated: dnd5e has
   no way to apply them on its own.
+- Drinks and training go only to player characters (the GM: any
+  character). A Pub pours as many pints as asked but no more different
+  drinks in a turn than it has on tap. Training another player's character
+  doesn't replace a training benefit it already has; only its owners or
+  the GM can.
 - The module can't tell who trained 8 hours a day, nor where the owner
   meditates: the owner says who trained, and being at the bastion stands
   for staying in the chamber. Bigby's Burden grows the token, as dnd5e

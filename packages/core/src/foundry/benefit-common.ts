@@ -3,6 +3,7 @@ import { cardData, type CircleDeps } from "./circle.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmStateStore } from "./gm-state.ts";
+import { isPlayerCharacter } from "./party.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
@@ -15,6 +16,8 @@ export interface BenefitDeps extends CircleDeps {
   readonly gm: GmStateStore;
   /** A base weapon's name, for a Weapon Expert's effect. */
   readonly weaponName?: (key: string) => string;
+  /** Whether a user owns an actor, for replacing a live benefit. */
+  readonly userOwns?: (userId: string, actor: ActorDocument) => boolean;
 }
 
 export interface DrinkerDoc extends EffectTarget {
@@ -47,12 +50,16 @@ export const absent = (
   return presence.away || presence.outOfCommission;
 };
 
+/** A player character, or for a GM any character; else nothing. */
 export function drinkerOf(
   uuid: string,
+  caller: Caller,
   deps: BenefitDeps,
 ): DrinkerDoc | undefined {
-  const actor = deps.port.fromUuidSync(uuid) as DrinkerDoc | undefined;
-  return actor?.type === "character" ? actor : undefined;
+  const actor = deps.port.fromUuidSync(uuid) as
+    (DrinkerDoc & { readonly ownership?: Record<string, number> }) | undefined;
+  if (actor?.type !== "character") return undefined;
+  return caller.isGM || isPlayerCharacter(actor, deps.port) ? actor : undefined;
 }
 
 /** A card from the room to the owners and the GMs. */

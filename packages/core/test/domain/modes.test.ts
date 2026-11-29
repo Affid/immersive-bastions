@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  afterPour,
   bookSlots,
   canChangeDrinks,
   canSaveBooks,
   drinkSlots,
+  pourFits,
   readBooks,
   readDrinks,
+  readPoured,
   readTrainer,
 } from "../../src/domain/modes.ts";
 
@@ -93,5 +96,33 @@ describe("canSaveBooks", () => {
 
   it("refuses more books than slots, even for the GM", () => {
     expect(canSaveBooks([], ["arcana", "nature"], "roomy", true)).toBe(false);
+  });
+});
+
+describe("drinks poured in a turn", () => {
+  it("allows the room's slots of different drinks a turn, any number of pints", () => {
+    // Arrange
+    const once = afterPour(undefined, 4, "spider");
+
+    // Act / Assert
+    expect(once).toEqual({ turn: 4, drinks: ["spider"] });
+    expect(pourFits(once, 4, "spider", 1)).toBe(true);
+    expect(pourFits(once, 4, "burden", 1)).toBe(false);
+    expect(pourFits(once, 4, "burden", 2)).toBe(true);
+    expect(pourFits(once, 5, "burden", 1)).toBe(true);
+    expect(afterPour(once, 4, "spider")).toEqual(once);
+    expect(afterPour(once, 5, "burden")).toEqual({
+      turn: 5,
+      drinks: ["burden"],
+    });
+  });
+
+  it("reads a record with limits", () => {
+    expect(readPoured({ turn: 2, drinks: ["spider", "ale"] })).toEqual({
+      turn: 2,
+      drinks: ["spider"],
+    });
+    expect(readPoured({ turn: -1, drinks: [] })).toBeUndefined();
+    expect(readPoured(null)).toBeUndefined();
   });
 });

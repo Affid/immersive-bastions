@@ -19,15 +19,21 @@ function trainee(
   world: ReturnType<typeof fakeWorld>,
   name: string,
   profs: readonly string[] = [],
+  owner = "player1",
+  live = false,
 ) {
   const actor = new FakeActor({
     name,
     type: "character",
+    ownership: { default: 0, [owner]: 3 },
     system: { traits: { weaponProf: { value: new Set(profs) } } },
   });
   const created: { name?: string; system?: unknown }[] = [];
+  const effects = live
+    ? [{ id: "old", getFlag: () => ({ slot: "training", bastionId: "b0" }) }]
+    : [];
   Object.assign(actor, {
-    effects: [],
+    effects,
     createEmbeddedDocuments: vi.fn((_t: string, data: readonly object[]) => {
       created.push(...(data as { name?: string }[]));
       return Promise.resolve([]);
@@ -197,6 +203,38 @@ describe("saying who trained", () => {
     expect(badWeapon).toEqual({ ok: false, code: "malformed" });
     expect(notCharacter).toEqual({ ok: false, code: "missing" });
     expect(spent).toEqual({ ok: false, code: "missing" });
+  });
+});
+
+describe("training another player's character", () => {
+  async function trainedAs(caller: { id: string; isGM: boolean }) {
+    const ctx = await setup("battle");
+    await trainingDone(ctx.real, ctx.deps);
+    const [training] = Object.values(trainingsOf(ctx.bastion));
+    const friend = trainee(ctx.world, "Friend", [], "player2", true);
+    const answer = await answerBenefit(
+      { character: ctx.character, bastion: ctx.bastion },
+      {
+        characterUuid: ctx.character.uuid,
+        action: "train",
+        choiceId: training?.id,
+        trainees: [{ uuid: friend.actor.uuid }],
+      },
+      caller,
+      { ...ctx.deps, userOwns: (userId: string) => userId === "gm1" },
+    );
+    return { answer, friend };
+  }
+
+  it("keeps the training benefit they have, unless a GM answers", async () => {
+    // Act
+    const player = await trainedAs({ id: "player1", isGM: false });
+    const gm = await trainedAs({ id: "gm1", isGM: true });
+
+    // Assert
+    expect(player.answer).toEqual({ ok: true, value: "trained" });
+    expect(player.friend.created).toEqual([]);
+    expect(gm.friend.created).toHaveLength(1);
   });
 });
 

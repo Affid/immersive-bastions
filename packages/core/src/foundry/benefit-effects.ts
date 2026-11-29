@@ -83,19 +83,24 @@ const slotOf = (effect: EffectDoc): unknown =>
   (effect.getFlag(MODULE_ID, FLAG.benefit) as { slot?: unknown } | undefined)
     ?.slot;
 
-/** Puts the benefit on the character, in place of one of the same slot. */
+/**
+ * Puts the benefit on the character, in place of one of the same slot;
+ * with `keepLive`, a live one stays and nothing is put (false).
+ */
 export async function applyBenefit(
   target: EffectTarget,
   benefit: Benefit,
   source: EffectSource,
   l: Localize,
-  detail?: string,
-): Promise<void> {
+  options: { readonly detail?: string; readonly keepLive?: boolean } = {},
+): Promise<boolean> {
   const old = [...target.effects]
     .filter((effect) => slotOf(effect) === benefit.slot)
     .map((effect) => effect.id);
+  if (old.length > 0 && options.keepLive) return false;
   if (old.length > 0) await target.deleteEmbeddedDocuments("ActiveEffect", old);
   await target.createEmbeddedDocuments("ActiveEffect", [
-    effectData(benefit, source, l, detail),
+    effectData(benefit, source, l, options.detail),
   ]);
+  return true;
 }

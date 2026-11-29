@@ -37,7 +37,11 @@ export async function chooseTrainees(
     readTrainings(flag(bastion, FLAG.trainings)),
     trainingId,
   );
-  if (!training || !deps.outcomeAsk) return;
+  if (!training) {
+    deps.port.notify("warn", deps.port.localize(`${B}.train.gone`));
+    return;
+  }
+  if (!deps.outcomeAsk) return;
   const ask = await deps.outcomeAsk();
   const trainees = await ask.askTrainees(
     {
