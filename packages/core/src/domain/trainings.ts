@@ -1,4 +1,4 @@
-import { TRAINING_SKILLS, type TrainingSkill } from "./benefits.ts";
+import { isTrainingSkill, type TrainingSkill } from "./skills.ts";
 import { readTrainer, type Trainer } from "./modes.ts";
 import { cleanText } from "./research.ts";
 
@@ -94,14 +94,11 @@ export function dueTrainings(
   return Object.values(trainings).filter((t) => t.turn < turnNow);
 }
 
-const isSkill = (value: unknown): value is TrainingSkill =>
-  (TRAINING_SKILLS as readonly unknown[]).includes(value);
-
 function readTrainee(raw: unknown): Trainee | undefined {
   if (!isRecord(raw)) return undefined;
   const { uuid, skill, weapon } = raw;
   if (typeof uuid !== "string" || !ACTOR_UUID.test(uuid)) return undefined;
-  if (skill !== undefined && !isSkill(skill)) return undefined;
+  if (skill !== undefined && !isTrainingSkill(skill)) return undefined;
   if (
     weapon !== undefined &&
     (typeof weapon !== "string" || !WEAPON.test(weapon))

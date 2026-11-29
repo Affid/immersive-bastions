@@ -29,6 +29,12 @@ export interface ChatDeps extends PaymentDeps {
     message: ChatMessageDocument,
     character: ActorDocument | undefined,
   ) => void;
+  /** A training card's "Who trained?" button (training-ask.ts). */
+  readonly training?: (
+    container: Element | null,
+    message: ChatMessageDocument,
+    character: ActorDocument | undefined,
+  ) => void;
   /** A research card's buttons for the GM (research-buttons.ts). */
   readonly research?: (
     container: Element | null,
@@ -51,6 +57,7 @@ const CARD_KINDS: readonly string[] = [
   "event",
   "upkeep",
   "research",
+  "training",
 ];
 
 function cardData(
@@ -265,12 +272,18 @@ function characterOf(
 function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
   const flags = (changes as { flags?: Record<string, unknown> }).flags;
   const ours = flags?.[MODULE_ID] as
-    | { ledger?: object; eventChoices?: object; researchRequests?: object }
+    | {
+        ledger?: object;
+        eventChoices?: object;
+        researchRequests?: object;
+        trainings?: object;
+      }
     | undefined;
   const changed = new Set([
     ...Object.keys(ours?.ledger ?? {}),
     ...Object.keys(ours?.eventChoices ?? {}),
     ...Object.keys(ours?.researchRequests ?? {}),
+    ...Object.keys(ours?.trainings ?? {}),
   ]);
   if (changed.size === 0) return;
   const named = (message: ChatMessageDocument, key: string): boolean => {
@@ -281,7 +294,8 @@ function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
     if (
       named(message, FLAG.ledgerId) ||
       named(message, FLAG.choiceId) ||
-      named(message, FLAG.requestId)
+      named(message, FLAG.requestId) ||
+      named(message, FLAG.trainingId)
     )
       deps.rerender(message);
 }
@@ -313,6 +327,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
         addButtons(container, character, entryId, kind, deps);
       if (kind === "event") deps.choices?.(container, message, character);
       if (kind === "research") deps.research?.(container, message, character);
+      if (kind === "training") deps.training?.(container, message, character);
     },
   );
 

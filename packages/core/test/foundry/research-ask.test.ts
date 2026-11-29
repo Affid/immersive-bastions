@@ -49,7 +49,13 @@ function setup(
     port: world.port,
     onError: vi.fn(),
     outcomeAsk:
-      options.load ?? (() => Promise.resolve({ askNote, askDrinker: vi.fn() })),
+      options.load ??
+      (() =>
+        Promise.resolve({
+          askNote,
+          askDrinker: vi.fn(),
+          askTrainees: vi.fn(),
+        })),
   };
   installResearchAsk(
     {

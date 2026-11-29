@@ -4,7 +4,8 @@ import { BENEFIT_ACTION } from "./benefit-wiring.ts";
 import { tellOutcome } from "./chat.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
-import type { Choosable, OutcomeAsk } from "./research-ask.ts";
+import { partyOf } from "./party.ts";
+import type { OutcomeAsk } from "./research-ask.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -16,22 +17,6 @@ export interface PourDeps {
   readonly port: FoundryPort;
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
   readonly outcomeAsk?: () => Promise<OutcomeAsk>;
-}
-
-const OWNER = 3;
-
-/** Characters a player owns: the party who might drink. */
-function partyOf(port: FoundryPort): readonly Choosable[] {
-  return port
-    .characters()
-    .filter((c) =>
-      Object.entries(c.ownership).some(
-        ([user, level]) =>
-          user !== "default" && level >= OWNER && port.isPlayer(user),
-      ),
-    )
-    .map((c) => ({ uuid: c.uuid, name: c.name }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function pourDrink(

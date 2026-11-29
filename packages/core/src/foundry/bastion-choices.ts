@@ -9,6 +9,7 @@ import {
 import { readEventChoices } from "./event-choices-read.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
+import type { OutcomeAsk } from "./research-ask.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -21,6 +22,8 @@ export type ChoicePanelDeps = TurnDeps &
   Pick<ChoiceDeps, "eventAsk"> & {
     /** Wires the GM's research buttons, from the GM's chunk (8.6). */
     readonly wireResearch?: (root: ParentNode) => void;
+    /** The player's outcome dialogs: who trained (M6 part 2). */
+    readonly outcomeAsk?: () => Promise<OutcomeAsk>;
   };
 
 type Localize = (

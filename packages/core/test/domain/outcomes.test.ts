@@ -82,3 +82,10 @@ describe("isFreeTrade", () => {
     expect(isFreeTrade(undefined)).toBe(false);
   });
 });
+
+describe("the Training Area's Empower", () => {
+  it("has the training outcome", () => {
+    expect(outcomeOf("trainingArea", "empower")).toBe("training");
+    expect(outcomeOf("meditationChamber", "empower")).toBeUndefined();
+  });
+});

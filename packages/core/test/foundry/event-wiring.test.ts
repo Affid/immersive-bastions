@@ -24,6 +24,7 @@ async function setup() {
   const services = {
     rollEvent: vi.fn(() => Promise.resolve("treasure")),
     closeChoices: vi.fn(() => Promise.resolve()),
+    closeTrainings: vi.fn(() => Promise.resolve()),
     answerChoice: vi.fn(() => Promise.resolve({ ok: true, value: "sent" })),
     eventSettled: vi.fn(() => Promise.resolve()),
   };
@@ -93,6 +94,11 @@ describe("choiceCloser", () => {
     await busy;
     await closing;
     expect(services.closeChoices).toHaveBeenCalledWith(
+      character,
+      expect.objectContaining({ port: env.port }),
+    );
+    // Training choices lapse at the same turn end.
+    expect(services.closeTrainings).toHaveBeenCalledWith(
       character,
       expect.objectContaining({ port: env.port }),
     );

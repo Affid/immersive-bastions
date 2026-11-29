@@ -1,4 +1,5 @@
 import type { Drink, Trainer } from "./modes.ts";
+import type { TrainingSkill } from "./skills.ts";
 
 /**
  * The benefits as Active Effect data, mechanics only (docs/PLAN.md 8.6,
@@ -28,8 +29,7 @@ export interface Benefit {
   readonly changes: readonly EffectChange[];
 }
 
-export const TRAINING_SKILLS = ["acr", "ath", "prf", "slt", "ste"] as const;
-export type TrainingSkill = (typeof TRAINING_SKILLS)[number];
+export { TRAINING_SKILLS, type TrainingSkill } from "./skills.ts";
 
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
 export type Ability = (typeof ABILITIES)[number];

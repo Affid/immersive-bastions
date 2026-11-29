@@ -76,7 +76,11 @@ import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { outcomeHooks } from "./outcome-wiring.ts";
-import { BENEFIT_ACTION, benefitAction } from "./benefit-wiring.ts";
+import {
+  BENEFIT_ACTION,
+  benefitAction,
+  trainingCard,
+} from "./benefit-wiring.ts";
 import {
   gmResearchCard,
   gmResearchWire,
@@ -289,6 +293,7 @@ export function startEarly(env: StartEnv, eventAsk?: LazyUse<EventAsk>): void {
       );
     },
     research: gmResearchCard(env),
+    training: trainingCard(env),
   });
 }
 

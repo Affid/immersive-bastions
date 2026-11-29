@@ -32,7 +32,7 @@ const PICKED_ONLY: ReadonlySet<string | undefined> = new Set([
 ]);
 
 function fieldsOf(form: FormLike | null | undefined): Record<string, string> {
-  const inputs = [...(form?.querySelectorAll("input") ?? [])];
+  const inputs = [...(form?.querySelectorAll("input, select") ?? [])];
   return Object.fromEntries(
     inputs
       .filter((i) => i.name !== "" && (!PICKED_ONLY.has(i.type) || i.checked))

@@ -16,7 +16,12 @@ function setup(picked: string | null = "Actor.x") {
   const deps: PourDeps = {
     port: world.port,
     askGm: vi.fn(() => Promise.resolve({ ok: true as const, value: "poured" })),
-    outcomeAsk: () => Promise.resolve({ askNote: vi.fn(), askDrinker }),
+    outcomeAsk: () =>
+      Promise.resolve({
+        askNote: vi.fn(),
+        askDrinker,
+        askTrainees: vi.fn(),
+      }),
   };
   return { world, character, facility, askDrinker, deps };
 }

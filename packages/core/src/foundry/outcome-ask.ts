@@ -9,6 +9,7 @@ import { escapeHtml } from "./html.ts";
 import { liveForm } from "./live-form.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Choosable, NoteQuestion, OutcomeAsk } from "./research-ask.ts";
+import { askTrainees, type TraineeQuestion } from "./trainee-dialog.ts";
 
 /**
  * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
@@ -97,6 +98,8 @@ export async function askDrinker(
 }
 
 export const outcomeAsk: OutcomeAsk = Object.freeze({
+  askTrainees: (question: TraineeQuestion, port: FoundryPort) =>
+    askTrainees(question, port, liveForm),
   askNote: (question: NoteQuestion, port: FoundryPort) =>
     askNote(question, port, liveForm),
   askDrinker: (

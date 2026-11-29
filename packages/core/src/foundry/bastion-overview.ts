@@ -14,6 +14,7 @@ import {
 } from "./deposit-panel.ts";
 import { readForecast } from "./forecast-read.ts";
 import { researchPanelHtml } from "./research-list.ts";
+import { trainingPanelHtml, wireTrainButtons } from "./training-list.ts";
 import { escapeHtml } from "./html.ts";
 import { roomVisits } from "./room-visits.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
@@ -34,6 +35,7 @@ export const overviewPart: TabPart<ChoicePanelDeps> = {
       depositPanelHtml(depositState(character, bastion, deps), l),
       choicesPanelHtml(character, bastion, deps, l),
       researchPanelHtml(character, bastion, deps, l),
+      trainingPanelHtml(character, bastion, deps, l),
       alertsHtml(
         [
           ...alertsOf(readForecast(character, deps)),
@@ -48,5 +50,6 @@ export const overviewPart: TabPart<ChoicePanelDeps> = {
     wireDeposit(panel, app, character, deps);
     wireChoicesPanel(panel, character, deps);
     deps.wireResearch?.(panel);
+    wireTrainButtons(panel, deps);
   },
 };

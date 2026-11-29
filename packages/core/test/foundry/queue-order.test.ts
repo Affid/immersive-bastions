@@ -354,7 +354,12 @@ describe("queueing research at a lore room", () => {
       categoryOf: () => undefined,
       ...(withAsk
         ? {
-            outcomeAsk: () => Promise.resolve({ askNote, askDrinker: vi.fn() }),
+            outcomeAsk: () =>
+              Promise.resolve({
+                askNote,
+                askDrinker: vi.fn(),
+                askTrainees: vi.fn(),
+              }),
           }
         : {}),
     };

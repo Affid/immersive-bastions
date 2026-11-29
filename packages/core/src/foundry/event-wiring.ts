@@ -58,9 +58,16 @@ export function choiceCloser(
   queue: Serializer,
 ): (character: ActorDocument) => Promise<void> {
   return (character) =>
-    queue(character.uuid, async () =>
-      (await env.services()).closeChoices(character, eventDeps(env, settings)),
-    );
+    queue(character.uuid, async () => {
+      const gm = await env.services();
+      await gm.closeChoices(character, eventDeps(env, settings));
+      // Training choices lapse at the same turn ends (M6 part 2).
+      await gm.closeTrainings(character, {
+        port: env.port,
+        recipients: env.recipients,
+        turnOf: (bastion) => env.gmState.get(bastion.id).turn,
+      });
+    });
 }
 
 /** The request that answers an open event choice. */

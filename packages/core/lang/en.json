@@ -967,7 +967,12 @@
         "stopped": "The meditation has ended."
       },
       "card": {
-        "poured": "{drinker} drinks {drink} at {room}; it lasts 24 hours."
+        "poured": "{drinker} drinks {drink} at {room}; it lasts 24 hours.",
+        "trainingDone": "The training at {room} with the {trainer} is done. Say who trained before the end of the next bastion turn.",
+        "noTrainer": "The training at {room} is done, but no trainer was chosen, so nobody gains a benefit.",
+        "trainingsFull": "Too many trainings wait for an answer, so the one at {room} wasn't kept.",
+        "trained": "{names} trained at {room} with the {trainer}; the benefit lasts 7 days.",
+        "trainingLapsed": "Nobody said who trained at {room} in time, so nobody gains the benefit."
       },
       "name": {
         "drink": {
@@ -1004,6 +1009,24 @@
         "fortify": {
           "fortify": "Advantage on {detail} saving throws. Lasts 7 days."
         }
+      },
+      "skill": {
+        "acr": "Acrobatics",
+        "ath": "Athletics",
+        "prf": "Performance",
+        "slt": "Sleight of Hand",
+        "ste": "Stealth"
+      },
+      "train": {
+        "title": "Who trained at {room}?",
+        "intro": "Everyone who trained there 8 hours a day for the 7 days gains the {trainer}'s benefit for 7 days.",
+        "ok": "Done",
+        "choose": "Who trained?",
+        "pickFor": "Pick for {name}"
+      },
+      "panel": {
+        "trainings": "Trainings waiting for an answer",
+        "item": "{room}: {trainer}"
       }
     }
   }
