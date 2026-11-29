@@ -154,7 +154,11 @@ fresh-clone check, and asking before fast-forwarding `main`.
 
 ## 6. Size
 
-Estimates: the entry gains 6 to 9 kB (lists, recipes, checks, saving the
-modes, the Garden's ask wiring), to about 307 of 320 kB; the Bastion window
-chunk 2 to 4 kB; `gm-services` 1 to 3 kB, to about 119 of 150 kB;
-`outcome-ask` 1 to 2 kB. The built file list is read after each step.
+Estimated first: the entry 6 to 9 kB, to about 307 of 320 kB. Measured
+after step 3: the entry grew 18.6 kB, to 318.7 kB (the new rule files
+with their comments, since the bundle isn't minified, and the tool lists
+now in use; no bundler split). The owner raised the entry budget to
+340 kB (2026-11-30), as decisions 107 and 136 did. Still to come: the
+Garden's ask wiring in the entry (2 to 4 kB), the modes in the Bastion
+window chunk (2 to 4 kB), the Garden's dialog in `outcome-ask` (1 to
+2 kB). The built file list is read after each step.

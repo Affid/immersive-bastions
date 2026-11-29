@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "immersiveBastions": {
-    "entryBudgetBytes": 320000,
+    "entryBudgetBytes": 340000,
     "chunkBudgetBytes": 150000,
     "styleBudgetBytes": 12000
   }
