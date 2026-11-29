@@ -136,14 +136,31 @@
             "trainer": "Trainer of {room}",
             "drinks": "A drink on tap at {room}",
             "books": "A reference book of {room}",
-            "rites": "Fortifying Rites of {room} for"
+            "rites": "Fortifying Rites of {room} for",
+            "tools": "An artisan's tool of {room}",
+            "garden": "A garden type of {room}"
           },
           "pour": "Pour {drink}",
           "meditating": "Meditating: {days} of 7 days",
           "meditate": "Meditate (Fortify Self)",
           "stop": "Stop meditating",
           "rites": "Fortifying Rites for: {names}",
-          "ritesNone": "Fortifying Rites are for the owner."
+          "ritesNone": "Fortifying Rites are for the owner.",
+          "tools": "Artisan's tools: {names}",
+          "toolsNone": "No artisan's tools chosen yet. The Workshop crafts nothing ordinary until they are.",
+          "toolsHint": "Chosen tools stay; a Vast Workshop adds three.",
+          "toolsTitle": "Artisan's tools",
+          "toolsConfirm": "Keep {names}? Once chosen, only the GM can change them.",
+          "garden": "Garden: {names}",
+          "gardenNone": "No garden type chosen yet. The Garden harvests nothing until it is.",
+          "gardenHint": "The Garden's Change order switches a type; the room is busy for its 21 days.",
+          "gardenTitle": "Garden type",
+          "gardenConfirm": "Keep {names}? After this, only the Change order or the GM changes it."
+        },
+        "makes": {
+          "tools": "Crafts with: {names}",
+          "own": "Its own items: {names}",
+          "harvests": "Harvests: {names}"
         }
       },
       "ledger": {
@@ -1006,6 +1023,12 @@
         "investigation": "Investigations of the Inquisitive (Investigation)",
         "nature": "Material Musings on the Nature of the World (Nature)",
         "religion": "The Old Faith and Other Religions (Religion)"
+      },
+      "garden": {
+        "decorative": "Decorative",
+        "food": "Food",
+        "herb": "Herb",
+        "poison": "Poison"
       }
     },
     "benefits": {

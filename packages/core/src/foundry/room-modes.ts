@@ -2,16 +2,25 @@ import { MODULE_ID } from "../constants.ts";
 import {
   BOOKS,
   DRINKS,
+  GARDEN_TYPES,
   TRAINERS,
   bookSlots,
   canChangeDrinks,
+  canPickGarden,
   canSaveBooks,
+  canSaveTools,
   drinkSlots,
+  gardenSlots,
   readBeneficiary,
   readBooks,
   readDrinks,
+  readGardenTypes,
   readTrainer,
+  readWorkshopTools,
+  toolSlots,
 } from "../domain/modes.ts";
+import { GARDEN, WORKSHOP } from "../domain/room-crafts.ts";
+import { WORKSHOP_TOOLS } from "../domain/tool-crafts.ts";
 import { SANCTUM } from "../domain/rest-rooms.ts";
 import { ARCHIVE, PUB } from "../domain/research.ts";
 import { readMeditation } from "../domain/fortify.ts";
@@ -32,13 +41,15 @@ import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
- * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 and 3):
- * the trainer, the drinks on tap, the reference books and the Sanctum's
- * "Rites for", saved on the
+ * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 to 4):
+ * the trainer, the drinks on tap, the reference books, the Sanctum's
+ * "Rites for", the Workshop's tools and the Garden's type, saved on the
  * facility by its owner (the guild's pattern) or a GM. Drinks change once
- * per bastion turn; books are picked once, more as the room grows.
+ * per bastion turn; books and tools are picked once, more as the room
+ * grows; a Garden's type is picked once, then changed by its Change order.
  */
-export type ModeKind = "trainer" | "drinks" | "books" | "rites";
+export type ModeKind =
+  "trainer" | "drinks" | "books" | "rites" | "tools" | "garden";
 
 export interface ModeCard {
   readonly kind: ModeKind;
@@ -95,6 +106,88 @@ function ritesCard(
   };
 }
 
+/** Who looks at the card: a GM, or someone who manages the character. */
+interface Viewer {
+  readonly gm: boolean;
+  readonly manages: boolean;
+}
+
+/** Books, tools and the Garden's type: the owner fills empty slots. */
+function pickedOnce(
+  kind: ModeKind,
+  chosen: readonly string[],
+  options: readonly string[],
+  slots: number,
+  viewer: Viewer,
+): ModeCard {
+  const { gm, manages } = viewer;
+  const canChange = manages && (gm || chosen.length < slots);
+  return {
+    kind,
+    chosen,
+    options,
+    slots,
+    canChange,
+    fixed: gm ? 0 : chosen.length,
+  };
+}
+
+function trainerCard(facility: FacilityItem, viewer: Viewer): ModeCard {
+  const trainer = trainerOf(facility);
+  return {
+    kind: "trainer",
+    chosen: trainer ? [trainer] : [],
+    options: TRAINERS,
+    slots: 1,
+    canChange: viewer.manages,
+    fixed: 0,
+  };
+}
+
+function drinksCard(
+  facility: FacilityItem,
+  bastion: ActorDocument | undefined,
+  viewer: Viewer,
+  deps: ModeDeps,
+): ModeCard {
+  const { gm, manages } = viewer;
+  const stored = drinksOf(facility);
+  const home = bastion !== undefined && !absent(bastion, deps);
+  return {
+    kind: "drinks",
+    chosen: stored?.value ?? [],
+    options: DRINKS,
+    slots: drinkSlots(facility.system.size ?? ""),
+    canChange: manages && canChangeDrinks(stored, turnOf(bastion, deps), gm),
+    fixed: 0,
+    pour: gm || (manages && home),
+  };
+}
+
+/** The picked-once modes: the Archive's books, Workshop tools, Garden type. */
+function pickedCard(
+  facility: FacilityItem,
+  viewer: Viewer,
+): ModeCard | undefined {
+  const subtype = facility.system.type.subtype;
+  const size = facility.system.size ?? "";
+  if (subtype === ARCHIVE)
+    return pickedOnce(
+      "books",
+      booksOf(facility),
+      BOOKS,
+      bookSlots(size),
+      viewer,
+    );
+  if (subtype === WORKSHOP) {
+    const tools = readWorkshopTools(flag(facility, FLAG.workshopTools), size);
+    return pickedOnce("tools", tools, WORKSHOP_TOOLS, toolSlots(size), viewer);
+  }
+  if (subtype !== GARDEN) return undefined;
+  const types = readGardenTypes(flag(facility, FLAG.gardenTypes), size);
+  return pickedOnce("garden", types, GARDEN_TYPES, gardenSlots(size), viewer);
+}
+
 /** The room's mode and whether this user may change it now. */
 export function modeCard(
   facility: FacilityItem,
@@ -103,45 +196,13 @@ export function modeCard(
   deps: ModeDeps,
 ): ModeCard | undefined {
   const subtype = facility.system.type.subtype;
-  const size = facility.system.size ?? "";
   const gm = deps.isGM();
-  const manages = gm || deps.canManage(character);
-  if (subtype === TRAINING_AREA) {
-    const trainer = trainerOf(facility);
-    const chosen = trainer ? [trainer] : [];
-    return {
-      kind: "trainer",
-      chosen,
-      options: TRAINERS,
-      slots: 1,
-      canChange: manages,
-      fixed: 0,
-    };
-  }
-  if (subtype === SANCTUM) return ritesCard(facility, character, deps, manages);
-  if (subtype === PUB) {
-    const stored = drinksOf(facility);
-    const home = bastion !== undefined && !absent(bastion, deps);
-    const pour = gm || (manages && home);
-    const canChange =
-      manages && canChangeDrinks(stored, turnOf(bastion, deps), gm);
-    const chosen = stored?.value ?? [];
-    return {
-      kind: "drinks",
-      chosen,
-      options: DRINKS,
-      slots: drinkSlots(size),
-      canChange,
-      fixed: 0,
-      pour,
-    };
-  }
-  if (subtype !== ARCHIVE) return undefined;
-  const chosen = booksOf(facility);
-  const slots = bookSlots(size);
-  const canChange = manages && (gm || chosen.length < slots);
-  const fixed = gm ? 0 : chosen.length;
-  return { kind: "books", chosen, options: BOOKS, slots, canChange, fixed };
+  const viewer = { gm, manages: gm || deps.canManage(character) };
+  if (subtype === TRAINING_AREA) return trainerCard(facility, viewer);
+  if (subtype === SANCTUM)
+    return ritesCard(facility, character, deps, viewer.manages);
+  if (subtype === PUB) return drinksCard(facility, bastion, viewer, deps);
+  return pickedCard(facility, viewer);
 }
 
 /** The values of the room's selects, in slot order, empty ones left out. */
@@ -196,6 +257,57 @@ async function saveBooks(
   await facility.setFlag(MODULE_ID, FLAG.books, next);
 }
 
+/** The owner confirms a pick that stays; a GM's saves at once. */
+async function confirmed(
+  kind: "tools" | "garden",
+  names: readonly string[],
+  deps: ModeDeps,
+): Promise<boolean> {
+  if (deps.isGM()) return true;
+  const l = (key: string): string => deps.port.localize(key);
+  const text = deps.port.localize(`${T}.${kind}Confirm`, {
+    names: names.join(", "),
+  });
+  return deps.confirm(l(`${T}.${kind}Title`), text);
+}
+
+async function saveTools(
+  facility: FacilityItem,
+  picked: readonly string[],
+  deps: ModeDeps,
+): Promise<void> {
+  const size = facility.system.size ?? "";
+  const next = readWorkshopTools(picked, size);
+  const stored = () =>
+    readWorkshopTools(flag(facility, FLAG.workshopTools), size);
+  const gm = deps.isGM();
+  if (!canSaveTools(stored(), next, size, gm)) return;
+  const names = next.map((t) =>
+    deps.port.localize(`${MODULE_ID}.crafts.tools.${t}`),
+  );
+  if (!(await confirmed("tools", names, deps))) return;
+  if (!canSaveTools(stored(), next, size, gm)) return;
+  await facility.setFlag(MODULE_ID, FLAG.workshopTools, next);
+}
+
+async function saveGarden(
+  facility: FacilityItem,
+  picked: readonly string[],
+  deps: ModeDeps,
+): Promise<void> {
+  const size = facility.system.size ?? "";
+  const next = readGardenTypes(picked, size);
+  const stored = () => readGardenTypes(flag(facility, FLAG.gardenTypes), size);
+  const gm = deps.isGM();
+  if (!canPickGarden(stored(), next, size, gm)) return;
+  const names = next.map((t) =>
+    deps.port.localize(`${MODULE_ID}.modes.garden.${t}`),
+  );
+  if (!(await confirmed("garden", names, deps))) return;
+  if (!canPickGarden(stored(), next, size, gm)) return;
+  await facility.setFlag(MODULE_ID, FLAG.gardenTypes, next);
+}
+
 /** Saves the mode picked on a room's card. */
 export async function saveMode(
   panel: ParentNode,
@@ -218,6 +330,8 @@ export async function saveMode(
     if (named) await room.setFlag(MODULE_ID, FLAG.beneficiary, named);
   } else if (subtype === PUB) await saveDrinks(room, picked, character, deps);
   else if (subtype === ARCHIVE) await saveBooks(room, picked, deps);
+  else if (subtype === WORKSHOP) await saveTools(room, picked, deps);
+  else if (subtype === GARDEN) await saveGarden(room, picked, deps);
   await app.render();
 }
 

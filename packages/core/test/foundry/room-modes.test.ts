@@ -457,3 +457,109 @@ describe("the Sanctum's Rites for", () => {
     expect(modeHtml(room, l)).toBe(`<p>${M}.bastion.rooms.mode.ritesNone</p>`);
   });
 });
+
+describe("the Workshop's tools and the Garden's type (M6 part 4)", () => {
+  const SIX = [
+    "carpenter",
+    "cobbler",
+    "glassblower",
+    "jeweler",
+    "leatherworker",
+    "mason",
+  ];
+
+  it("offers the eleven artisan's tools in six slots, nine when Vast", async () => {
+    const roomy = await setup("workshop");
+    const vast = await setup("workshop", { size: "vast" });
+    const card = modeCard(
+      roomy.real,
+      roomy.character,
+      roomy.bastion,
+      roomy.deps,
+    );
+    expect(card).toMatchObject({ kind: "tools", slots: 6, canChange: true });
+    expect(card?.options).toHaveLength(11);
+    const big = modeCard(vast.real, vast.character, vast.bastion, vast.deps);
+    expect(big?.slots).toBe(9);
+  });
+
+  it("saves the owner's tools once confirmed, then keeps them", async () => {
+    const ctx = await setup("workshop");
+    await saveMode(panel(SIX), ctx.character, ctx.facility.id, app(), ctx.deps);
+    expect(ctx.facility.getFlag(M, "workshopTools")).toEqual(SIX);
+    expect(ctx.deps.confirm).toHaveBeenCalledOnce();
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    expect(card).toMatchObject({ canChange: false, fixed: 6 });
+
+    await saveMode(
+      panel(["potter", ...SIX.slice(1)]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "workshopTools")).toEqual(SIX);
+  });
+
+  it("saves nothing when the owner cancels", async () => {
+    const ctx = await setup("workshop", { confirm: false });
+    await saveMode(
+      panel(["mason"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "workshopTools")).toBeUndefined();
+  });
+
+  it("lets a GM change the tools at once", async () => {
+    const ctx = await setup("workshop", { gm: true });
+    await ctx.facility.setFlag(M, "workshopTools", SIX);
+    await saveMode(
+      panel(["potter"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "workshopTools")).toEqual(["potter"]);
+    expect(ctx.deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it("lets the owner pick the Garden's type once", async () => {
+    const ctx = await setup("garden");
+    const before = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    expect(before).toMatchObject({ kind: "garden", slots: 1, canChange: true });
+    await saveMode(
+      panel(["herb"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+    await saveMode(
+      panel(["food"]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+    const after = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    expect(after?.canChange).toBe(false);
+  });
+
+  it("shows the hint once something is chosen", async () => {
+    const ctx = await setup("garden");
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    const html = modeHtml(
+      { id: "r1", name: "Garden", ...(card ? { modes: card } : {}) },
+      l,
+    );
+    expect(html).toContain("gardenHint");
+    expect(html).toContain("immersive-bastions.modes.garden.food");
+  });
+});

@@ -15,7 +15,16 @@ const NAMES: Readonly<Record<ModeKind, string>> = {
   drinks: `${MODULE_ID}.modes.drink`,
   books: `${MODULE_ID}.modes.book`,
   rites: `${MODULE_ID}.modes.rites`,
+  tools: `${MODULE_ID}.crafts.tools`,
+  garden: `${MODULE_ID}.modes.garden`,
 };
+
+/** A line under the picks: what stays, and how it changes. */
+function hintHtml(modes: ModeCard, l: Localize): string {
+  const kinds: readonly ModeKind[] = ["books", "tools", "garden"];
+  if (!kinds.includes(modes.kind) || modes.chosen.length === 0) return "";
+  return `<p class="ib-muted">${escapeHtml(l(`${T}.${modes.kind}Hint`))}</p>`;
+}
 
 /** An option's name: its label when it has one, else the mode's name. */
 const optionName = (modes: ModeCard, value: string, l: Localize): string =>
@@ -69,11 +78,7 @@ export function modeHtml(
 ): string {
   const { modes } = room;
   if (!modes) return "";
-  const hint =
-    modes.kind === "books" && modes.chosen.length > 0
-      ? `<p class="ib-muted">${escapeHtml(l(`${T}.booksHint`))}</p>`
-      : "";
-  const chosen = `<p>${escapeHtml(chosenText(modes, l))}</p>${hint}${pourHtml(room.id, modes, l)}`;
+  const chosen = `<p>${escapeHtml(chosenText(modes, l))}</p>${hintHtml(modes, l)}${pourHtml(room.id, modes, l)}`;
   if (!modes.canChange) return chosen;
   const selects = Array.from({ length: modes.slots }, (_, slot) =>
     selectHtml(room, modes, slot, l),

@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { GUILDS, type Guild } from "../domain/guild.ts";
 import type { ResearchNote } from "../domain/research.ts";
 import type { MeditationCard, ModeCard } from "./room-modes.ts";
+import { makesHtml, type RoomMakes } from "./room-makes.ts";
 import { meditationHtml, modeHtml } from "./room-modes-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { escapeHtml } from "./html.ts";
@@ -64,6 +65,8 @@ export interface RoomCard {
   readonly modes?: ModeCard;
   /** Fortify Self on a Meditation Chamber (M6 part 2). */
   readonly meditation?: MeditationCard;
+  /** What a craft or harvest room makes (M6 part 4). */
+  readonly makes?: RoomMakes;
 }
 
 export interface RoomsAccess {
@@ -226,6 +229,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
       ? `<p class="ib-muted">${escapeHtml(l(room.restNote))}</p>`
       : "",
     modeHtml(room, l),
+    makesHtml(room.makes, l),
     meditationHtml(room, l),
     visitHtml(room, l),
     guildHtml(room, l),
