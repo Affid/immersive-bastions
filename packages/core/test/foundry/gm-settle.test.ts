@@ -232,3 +232,66 @@ describe("tellOutcome", () => {
     expect(world.notices).toEqual([]);
   });
 });
+
+describe("settling an event's entry", () => {
+  it("ends its choice after a payment or a waiver", async () => {
+    // Arrange
+    const ctx = await setup();
+    const afterSettle = vi.fn(() => Promise.resolve());
+    const deps = { ...ctx.deps, afterSettle };
+    const run = async (how: string, caller: Caller) => {
+      const raw = { characterUuid: ctx.character.uuid, entryId: "e1", how };
+      const prepared = settleAction(deps)(raw, caller);
+      return "run" in prepared ? prepared.run() : prepared;
+    };
+
+    // Act
+    const paid = await run("pay", PLAYER);
+
+    // Assert
+    expect(paid).toEqual({ ok: true, value: "settled" });
+    expect(afterSettle).toHaveBeenCalledWith(ctx.character, "e1");
+  });
+
+  it("refuses an owner who can't pay this entry now, but not a GM", async () => {
+    // Arrange
+    const ctx = await setup();
+    const deps = { ...ctx.deps, payRefusal: () => "away" };
+    const run = async (caller: Caller) => {
+      const raw = {
+        characterUuid: ctx.character.uuid,
+        entryId: "e1",
+        how: "pay",
+      };
+      const prepared = settleAction(deps)(raw, caller);
+      return "run" in prepared ? prepared.run() : prepared;
+    };
+
+    // Act
+    const player = await run(PLAYER);
+
+    // Assert
+    expect(player).toEqual({ ok: true, value: "away" });
+    expect(readLedger(ctx.bastion).e1?.status).toBe("awaiting");
+    expect(await run(GM)).toEqual({ ok: true, value: "settled" });
+  });
+
+  it("doesn't end a choice when nothing was settled", async () => {
+    // Arrange
+    const ctx = await setup("awaiting", 0);
+    const afterSettle = vi.fn(() => Promise.resolve());
+    const raw = {
+      characterUuid: ctx.character.uuid,
+      entryId: "e1",
+      how: "pay",
+    };
+
+    // Act
+    const prepared = settleAction({ ...ctx.deps, afterSettle })(raw, PLAYER);
+    const answer = "run" in prepared ? await prepared.run() : prepared;
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "short" });
+    expect(afterSettle).not.toHaveBeenCalled();
+  });
+});

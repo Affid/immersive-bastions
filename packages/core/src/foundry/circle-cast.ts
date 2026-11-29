@@ -8,6 +8,7 @@ import {
   type CircleRefusal,
 } from "../domain/visit.ts";
 import { cardData, plainName, type CircleDeps } from "./circle.ts";
+import { readCompendiumItem } from "./compendium-pick.ts";
 import { FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
@@ -102,25 +103,14 @@ function visitRefusal(
   return !caller.isGM && readPresence(bastion).away ? "away" : undefined;
 }
 
-/**
- * The spell asked for: an Item of type spell straight in a compendium
- * pack (none in the world or inside an actor) that the asker sees but
- * can't change, so its level and components are as the GM let them be.
- * A GM, who owns every pack, may ask from any.
- */
+/** The spell asked for: a compendium spell the asker sees but can't change. */
 async function readSpell(
   uuid: string,
   caller: Caller,
   deps: CastDeps,
 ): Promise<Spell | "not-spell" | "source"> {
-  if (!uuid.startsWith("Compendium.")) return "source";
-  const doc = (await deps.port.fromUuid(uuid)) as
-    (Spell & { readonly documentName?: unknown }) | null;
-  if (doc?.documentName !== "Item" || doc.type !== "spell") return "not-spell";
-  if (typeof doc.pack !== "string" || doc.parent) return "source";
-  return caller.isGM || deps.packAccess(doc.pack, caller.id) === "see"
-    ? doc
-    : "source";
+  const read = await readCompendiumItem(uuid, "spell", caller, deps);
+  return read === "wrong-type" ? "not-spell" : read;
 }
 
 /** On the list by uuid, or by identifier as the browser's filter matches. */

@@ -7,6 +7,7 @@ import type { RecruitChoice } from "../domain/recruit.ts";
 import type { RoomOrder } from "../domain/room-order.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { awaitingCardData } from "./chat.ts";
+import { peaceCharge } from "./inner-peace-charge.ts";
 import { FLAG } from "./flags.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
@@ -122,6 +123,8 @@ async function recordFree(
       by: deps.port.userId(),
     }),
   );
+  const charge = peaceCharge(facility, capped.order);
+  if (Object.keys(charge).length > 0) await bastion.update(charge);
 }
 
 async function auditFacility(

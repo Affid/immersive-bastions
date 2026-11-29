@@ -25,6 +25,7 @@ import {
   removeActor,
 } from "../fakes.ts";
 
+const M = "immersive-bastions";
 const SWORD = "Compendium.dnd5e.items.Item.sword";
 const GM: Caller = { id: "gm1", isGM: true };
 
@@ -142,6 +143,20 @@ describe("auditBastion", () => {
       costGp: 0,
     });
     expect(ctx.world.messages).toEqual([]);
+  });
+
+  it("charges Inner Peace for a Meditation Chamber's Empower order recorded late", async () => {
+    // Arrange: issued with no GM online, found before the advance
+    const ctx = await setup({ order: "empower", max: 7 });
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "meditationChamber" },
+    });
+
+    // Act
+    await auditBastion(ctx.character, ctx.deps);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "innerPeace")).toBe(true);
   });
 
   it("caps an unrecorded livestock sale at the creatures' worth", async () => {

@@ -16,7 +16,7 @@ export interface Delivery {
   readonly gold: number;
 }
 
-interface Destination {
+export interface Destination {
   readonly actor: ActorDocument;
   /** The container items go into; none for the owner's own inventory. */
   readonly containerId?: string;
@@ -45,7 +45,7 @@ const quantityOf = (item: ItemDocument): number => {
   return typeof q === "number" ? q : 1;
 };
 
-async function deliverItem(
+export async function deliverItem(
   result: ItemResult,
   where: Destination,
   port: FoundryPort,

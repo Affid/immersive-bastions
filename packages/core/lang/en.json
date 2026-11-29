@@ -180,7 +180,9 @@
         "short-away": "Not enough in the bastion's purse. While the owner is away, costs come from the purse only.",
         "missing": "This was already settled.",
         "forbidden": "Only the owner or a GM can do this.",
-        "busy": "This is being settled already."
+        "busy": "This is being settled already.",
+        "away": "The owner is away and can't reach the hirelings; a GM can pay this for them.",
+        "out-of-commission": "The owner is out of commission; a GM can pay this for them."
       },
       "awaiting": {
         "text": "{facility} waits for payment of {gold} gp before it starts its order."
@@ -278,11 +280,18 @@
         "offer": "An extraordinary opportunity comes the bastion's way. Pay {gold} gp to take it, and another event is rolled, which can be any event. Declining costs nothing."
       },
       "discovery": {
-        "offer": "The hirelings find or make an Uncommon magic item: pick a potion, or a spell of level 2 or 3 for a scroll. It goes into the bastion's storage at no cost."
+        "offer": "The hirelings find or make an Uncommon magic item: pick a potion, or a spell of level 2 or 3 for a scroll. It goes into the bastion's storage at no cost.",
+        "found": "{item} goes into the bastion's general storage."
       },
       "aid": {
         "offer": "Someone nearby asks the bastion for help. Send any of your {count} defender(s): each rolls a die, and a total of 10 or more earns the full reward. Below that the reward is halved and one defender sent is killed. Or decline.",
-        "none": "Someone nearby asks the bastion for help, but it has no defenders to send."
+        "none": "Someone nearby asks the bastion for help, but it has no defenders to send.",
+        "rolled": "Rolled {dice} for the defenders sent: {rolls} (total {total}).",
+        "solved": "The problem is solved. The reward, {gold} gp, goes into the bastion's purse.",
+        "halved": "The problem is solved, but it costs: the reward is halved to {gold} gp, which goes into the bastion's purse.",
+        "killed": "{name} was killed helping.",
+        "defender": "A defender",
+        "mercenary": "A guest mercenary"
       },
       "peace": {
         "title": "Inner Peace",
@@ -306,6 +315,21 @@
         "discovery": "The magical discovery was left behind.",
         "bribe": "The bribe was refused: a hireling of {facility} was arrested and is replaced at no cost.",
         "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost."
+      },
+      "outcome": {
+        "declined": "Declined.",
+        "chosen": "Done: that event happens.",
+        "sent": "The defenders went; the result is on the card.",
+        "found": "Found, and put in the bastion's storage.",
+        "gone": "This choice was already answered or has lapsed.",
+        "wrong-answer": "That answer doesn't fit this choice.",
+        "away": "The owner is away and can't reach the hirelings; a GM can answer for them.",
+        "out-of-commission": "The owner is out of commission; a GM can answer for them.",
+        "changed": "The defenders changed since the list was drawn. Open it again.",
+        "not-potion": "That isn't an Uncommon potion.",
+        "not-scroll": "Pick a spell of level 2 or 3 for an Uncommon scroll.",
+        "no-scroll": "dnd5e couldn't make a scroll from that spell.",
+        "source": "Pick an item from a compendium you can see but not change."
       }
     },
     "rooms": {

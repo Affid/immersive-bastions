@@ -115,21 +115,15 @@ function deadCreatures(
   });
 }
 
-/** Removes `deaths` defenders picked at random: from rooms, then mercenaries. */
-export async function removeDefenders(
-  slots: readonly DefenderSlot[],
-  mercenaries: number,
-  deaths: number,
+/**
+ * Takes the dead out of their rooms; the module's own creatures among
+ * them are marked dead after, so a failed mark can't keep them in a room.
+ */
+export async function buryDefenders(
+  dead: readonly DefenderSlot[],
   port: FoundryPort,
-): Promise<number> {
-  const { dead, mercenariesLost } = pickVictims(
-    slots,
-    mercenaries,
-    deaths,
-    port,
-  );
-  // Read before the slots change; marked after, so a failed mark can't
-  // keep the dead in their rooms.
+): Promise<void> {
+  // Read before the slots change.
   const creatures = deadCreatures(dead, port);
   const facilities = [...new Set(dead.map((d) => d.facility))];
   for (const facility of facilities) {
@@ -143,6 +137,22 @@ export async function removeDefenders(
   }
   for (const creature of creatures)
     await creature.setFlag(MODULE_ID, FLAG.status, "dead");
+}
+
+/** Removes `deaths` defenders picked at random: from rooms, then mercenaries. */
+export async function removeDefenders(
+  slots: readonly DefenderSlot[],
+  mercenaries: number,
+  deaths: number,
+  port: FoundryPort,
+): Promise<number> {
+  const { dead, mercenariesLost } = pickVictims(
+    slots,
+    mercenaries,
+    deaths,
+    port,
+  );
+  await buryDefenders(dead, port);
   return mercenaries - mercenariesLost;
 }
 

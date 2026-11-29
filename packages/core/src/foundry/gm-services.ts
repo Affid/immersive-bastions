@@ -2,6 +2,9 @@ import { rollBastionEvent } from "./bastion-events.ts";
 import { circleDone, endVisits, passVisits } from "./circle.ts";
 import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
 import { closeDueChoices } from "./event-close.ts";
+import { answerChoice, type AnswerDeps } from "./event-answer.ts";
+import { eventSettled } from "./event-settled.ts";
+import { liveScrollMaker } from "./live-scroll.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -46,6 +49,20 @@ export const gmServices = Object.freeze({
   rollEvent: rollBastionEvent,
   /** At a turn's end: choices made in an earlier turn lapse. */
   closeChoices: closeDueChoices,
+  /** The owner's answer to an open event choice (a request). */
+  answerChoice: (
+    owned: Owned,
+    raw: unknown,
+    caller: Caller,
+    deps: Omit<AnswerDeps, "packAccess" | "makeScroll">,
+  ): Promise<GmAnswer> =>
+    answerChoice(owned, raw, caller, {
+      ...deps,
+      packAccess: livePackAccess,
+      makeScroll: liveScrollMaker,
+    }),
+  /** An event's entry was paid or waived: its choice ends. */
+  eventSettled,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

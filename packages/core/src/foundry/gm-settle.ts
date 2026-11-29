@@ -40,6 +40,16 @@ const GM_ONLY: ReadonlySet<SettleHow> = new Set(["waive", "disband"]);
 
 export interface SettleDeps extends PaymentDeps {
   readonly userOwns: (userId: string, actor: ActorDocument) => boolean;
+  /** Why an owner can't pay this entry now (an event's, while away). */
+  readonly payRefusal?: (
+    character: ActorDocument,
+    entryId: string,
+  ) => string | undefined;
+  /** After a payment or a waiver: the event choice it ends (8.7). */
+  readonly afterSettle?: (
+    character: ActorDocument,
+    entryId: string,
+  ) => Promise<void>;
 }
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
@@ -78,11 +88,20 @@ export function settleAction(deps: SettleDeps): GmAction {
     return {
       key: owned.character.uuid,
       run: async () => {
+        const refusal =
+          how === "pay" && !caller.isGM
+            ? deps.payRefusal?.(owned.character, entryId)
+            : undefined;
+        if (refusal) return { ok: true, value: refusal };
         const outcome = await SETTLERS[how](
           owned.character,
           entryId,
           asCaller(deps, caller),
         );
+        if (outcome === "settled" && (how === "pay" || how === "waive"))
+          await deps
+            .afterSettle?.(owned.character, entryId)
+            .catch(deps.onError);
         return { ok: true, value: outcome };
       },
     };

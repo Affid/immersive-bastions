@@ -60,10 +60,14 @@ export async function writeChoice(
     return undefined;
   await bastion.update({
     ...keys,
-    [`flags.${MODULE_ID}.${FLAG.eventChoices}.${choice.id}`]: choice,
+    [choiceKey(choice.id)]: choice,
   });
   return choice.id;
 }
+
+/** A choice's key in a bastion actor update. */
+export const choiceKey = (id: string): string =>
+  `flags.${MODULE_ID}.${FLAG.eventChoices}.${id}`;
 
 const entryKey = (entry: LedgerEntry): string =>
   `flags.${MODULE_ID}.${FLAG.ledger}.${entry.id}`;

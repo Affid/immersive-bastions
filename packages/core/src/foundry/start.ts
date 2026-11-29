@@ -25,7 +25,13 @@ import {
   type CompletionDeps,
   type HookBus,
 } from "./completions.ts";
-import { choiceCloser, eventRoller } from "./event-wiring.ts";
+import {
+  choiceCloser,
+  EVENT_ANSWER_ACTION,
+  eventAnswerAction,
+  eventRoller,
+  settleHooks,
+} from "./event-wiring.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
@@ -461,7 +467,12 @@ function auditInQueue(character: ActorDocument, env: StartEnv): Promise<void> {
  * run in `characterQueue` under the character's uuid.
  */
 export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
-  const settle = { ...paymentDeps(env), userOwns: env.canUserManage };
+  const settings = () => readSettings(env.settings);
+  const settle = {
+    ...paymentDeps(env),
+    userOwns: env.canUserManage,
+    ...settleHooks(env, settings),
+  };
   const turnsAsGm = { ...turnDeps(env), userOwns: env.canUserManage };
   return {
     [HOLD_ACTION]: holdAction(auditDeps(env)),
@@ -486,6 +497,10 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       recipients: env.recipients,
       services: env.services,
     }),
+    [EVENT_ANSWER_ACTION]: eventAnswerAction(
+      { ...env, userOwns: env.canUserManage },
+      settings,
+    ),
   };
 }
 

@@ -1,8 +1,15 @@
 import type { EventKind } from "../domain/events.ts";
+import { absentRefusal } from "../domain/turn-mode.ts";
+import { findBastionActor } from "./bastion-actor.ts";
+import { readEventChoices } from "./event-choices-read.ts";
 import type { CloseDeps } from "./event-close.ts";
+import type { GmAction } from "./gm-handlers.ts";
+import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
+import type { SettleDeps } from "./gm-settle.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { Serializer } from "./serial.ts";
 import type { ModuleSettings } from "./settings.ts";
+import { presenceOf } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 import { visitsAttacked, type VisitWatchDeps } from "./visit-watch.ts";
 
@@ -50,4 +57,61 @@ export function choiceCloser(
     queue(character.uuid, async () =>
       (await env.services()).closeChoices(character, eventDeps(env, settings)),
     );
+}
+
+/** The request that answers an open event choice. */
+export const EVENT_ANSWER_ACTION = "eventAnswer";
+
+/**
+ * Answering an event choice, on the active GM's client: who asks is
+ * checked here; the GM's chunk does the rest in the character's queue.
+ */
+export function eventAnswerAction(
+  env: EventWiring & OwnedDeps,
+  settings: () => ModuleSettings,
+): GmAction {
+  return (raw, caller) => {
+    const owned = ownedBy(
+      (raw as { characterUuid?: unknown } | null)?.characterUuid,
+      caller,
+      env,
+    );
+    if (!("character" in owned)) return owned;
+    return {
+      key: owned.character.uuid,
+      run: async () =>
+        (await env.services()).answerChoice(owned, raw, caller, {
+          ...eventDeps(env, settings),
+          presence: (bastion) => presenceOf(bastion, { gm: env.gmState }),
+        }),
+    };
+  };
+}
+
+/**
+ * What paying changes for an event's entry: an owner who can't answer
+ * can't pay it either, and a settled entry ends its choice.
+ */
+export function settleHooks(
+  env: EventWiring,
+  settings: () => ModuleSettings,
+): Pick<SettleDeps, "payRefusal" | "afterSettle"> {
+  return {
+    payRefusal: (character, entryId) => {
+      const bastion = findBastionActor(character, env.port);
+      if (!bastion) return undefined;
+      const named = Object.values(readEventChoices(bastion)).some(
+        (c) => c.ledgerId === entryId,
+      );
+      return named
+        ? absentRefusal(presenceOf(bastion, { gm: env.gmState }))
+        : undefined;
+    },
+    afterSettle: async (character, entryId) =>
+      (await env.services()).eventSettled(
+        character,
+        entryId,
+        eventDeps(env, settings),
+      ),
+  };
 }

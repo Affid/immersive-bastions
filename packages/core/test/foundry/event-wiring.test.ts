@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { createEntry } from "../../src/domain/ledger.ts";
 import {
   choiceCloser,
+  eventAnswerAction,
   eventDeps,
   eventRoller,
+  settleHooks,
 } from "../../src/foundry/event-wiring.ts";
+import { refused } from "../../src/foundry/gm-request.ts";
 import type { GmServices } from "../../src/foundry/gm-services.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
@@ -13,12 +17,15 @@ import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 async function setup() {
   const world = fakeWorld();
   const { character } = characterWithFacility(world);
+  world.documents.set(character.uuid, character);
   const bastion = await ensureStorage(world, character);
   const gmState = memoryGmState();
   await gmState.update(bastion.id, { turn: 6, walled: true });
   const services = {
     rollEvent: vi.fn(() => Promise.resolve("treasure")),
     closeChoices: vi.fn(() => Promise.resolve()),
+    answerChoice: vi.fn(() => Promise.resolve({ ok: true, value: "sent" })),
+    eventSettled: vi.fn(() => Promise.resolve()),
   };
   const env = {
     port: world.port,
@@ -27,6 +34,7 @@ async function setup() {
     recipients: () => [],
     isGM: () => true,
     onError: vi.fn(),
+    userOwns: (userId: string) => userId === "player1",
   };
   return { world, character, bastion, env, services };
 }
@@ -86,6 +94,85 @@ describe("choiceCloser", () => {
     await closing;
     expect(services.closeChoices).toHaveBeenCalledWith(
       character,
+      expect.objectContaining({ port: env.port }),
+    );
+  });
+});
+
+describe("eventAnswerAction", () => {
+  it("checks who asks, then answers in the character's queue", async () => {
+    // Arrange
+    const { character, env, services } = await setup();
+    const raw = { characterUuid: character.uuid, choiceId: "c1" };
+
+    // Act
+    const prepared = eventAnswerAction(env, settings)(raw, {
+      id: "player1",
+      isGM: false,
+    });
+
+    // Assert
+    if (!("run" in prepared)) throw new Error("refused");
+    expect(prepared.key).toBe(character.uuid);
+    expect(await prepared.run()).toEqual({ ok: true, value: "sent" });
+    expect(services.answerChoice).toHaveBeenCalled();
+  });
+
+  it("refuses a user who doesn't own the character", async () => {
+    const { character, env } = await setup();
+
+    expect(
+      eventAnswerAction(env, settings)(
+        { characterUuid: character.uuid },
+        { id: "player2", isGM: false },
+      ),
+    ).toEqual(refused("forbidden"));
+  });
+});
+
+describe("settleHooks", () => {
+  it("refuses an owner away and out of touch for an event's entry only", async () => {
+    // Arrange
+    const { character, bastion, env } = await setup();
+    await bastion.setFlag("immersive-bastions", "presence", {
+      away: true,
+      canCommunicate: false,
+    });
+    await bastion.setFlag("immersive-bastions", "eventChoices", {
+      o: { id: "o", kind: "opportunity", turn: 1, ledgerId: "e1" },
+    });
+    await bastion.setFlag(
+      "immersive-bastions",
+      "ledger.e1",
+      createEntry({
+        id: "e1",
+        facilityId: "",
+        source: "event",
+        amountGp: 500,
+        status: "awaiting",
+        createdAt: 0,
+      }),
+    );
+
+    // Act
+    const hooks = settleHooks(env, settings);
+
+    // Assert
+    expect(hooks.payRefusal?.(character, "e1")).toBe("away");
+    expect(hooks.payRefusal?.(character, "other")).toBeUndefined();
+  });
+
+  it("hands a settled entry to the GM's services", async () => {
+    // Arrange
+    const { character, env, services } = await setup();
+
+    // Act
+    await settleHooks(env, settings).afterSettle?.(character, "e1");
+
+    // Assert
+    expect(services.eventSettled).toHaveBeenCalledWith(
+      character,
+      "e1",
       expect.objectContaining({ port: env.port }),
     );
   });

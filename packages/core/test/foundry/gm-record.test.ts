@@ -221,6 +221,35 @@ describe("recording a player's order", () => {
     expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.entryId).toBeNull();
   });
 
+  it("charges Inner Peace when a Meditation Chamber's Empower order is recorded", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "meditationChamber",
+      system: { progress: { value: 0, max: 7, order: "empower", paid: false } },
+      card: { order: "empower", costs: { gold: 0, days: 7 } },
+    });
+
+    // Act
+    await record(ctx);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "innerPeace")).toBe(true);
+  });
+
+  it("charges no Inner Peace for another room's order", async () => {
+    // Arrange
+    const ctx = await setup({
+      system: { progress: { value: 0, max: 7, order: "empower", paid: false } },
+      card: { order: "empower", costs: { gold: 0, days: 7 } },
+    });
+
+    // Act
+    await record(ctx);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "innerPeace")).toBeUndefined();
+  });
+
   it("charges an instant enlarge without keeping a record", async () => {
     const ctx = await setup({
       gp: 5000,

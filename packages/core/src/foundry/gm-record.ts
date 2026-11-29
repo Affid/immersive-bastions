@@ -40,6 +40,7 @@ import {
   type FacilityItem,
 } from "./types.ts";
 import { deletion } from "./deletion.ts";
+import { peaceCharge } from "./inner-peace-charge.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -249,6 +250,7 @@ async function writeRecord(
       : {}),
     // A new order replaces whatever the check before an advance held.
     [`${flags}.${FLAG.orderHolds}.${issued.facility.id}`]: deletion(),
+    ...peaceCharge(issued.facility, room.order),
   });
   return entryId;
 }
