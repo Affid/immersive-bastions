@@ -29,6 +29,8 @@ export interface RoomOrder {
   /** Special facilities grow at once when enlarged. */
   readonly special: boolean;
   readonly trade: TradeState | null;
+  /** The Gaming Hall: its trade buys and sells nothing (docs/PLAN.md 8.6). */
+  readonly freeTrade?: boolean;
 }
 
 /** Orders whose craft item and quantity are what they make. */

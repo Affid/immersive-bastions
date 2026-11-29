@@ -16,7 +16,7 @@ import {
   type Corrections,
 } from "../domain/order-cost.ts";
 import { readRecruitChoice, type RecruitChoice } from "../domain/recruit.ts";
-import type { RoomOrder } from "../domain/room-order.ts";
+import type { RoomOrder, TradeState } from "../domain/room-order.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
@@ -181,29 +181,51 @@ export async function rolledDays(
   };
 }
 
+/** A trade with no deal, as dnd5e leaves a room that buys and sells nothing. */
+const NO_DEAL: TradeState = Object.freeze({
+  operation: null,
+  value: null,
+  creatures: Object.freeze([]),
+  stocked: false,
+});
+
+const NO_DEAL_UPDATE = Object.freeze({
+  "system.trade.pending.operation": null,
+  "system.trade.pending.stocked": false,
+  "system.trade.pending.value": null,
+  "system.trade.pending.creatures": [],
+});
+
 /**
- * Raises short days and lowers a too-dear livestock sale on the room, as
- * the rules say; the room as corrected.
+ * Raises short days, lowers a too-dear livestock sale and clears a deal a
+ * free trade can't have, as the rules say; the room as corrected.
  */
 export async function correctRoom(
   facility: FacilityItem,
   room: RoomOrder,
   corrections: Corrections,
 ): Promise<RoomOrder> {
-  const { days, salePrice } = corrections;
+  const { days, salePrice, clearTrade } = corrections;
   const update = {
     ...(days === undefined ? {} : { "system.progress.max": days }),
     ...(salePrice === undefined
       ? {}
       : { "system.trade.pending.value": salePrice }),
+    ...(clearTrade ? NO_DEAL_UPDATE : {}),
   };
   if (Object.keys(update).length > 0) await facility.update(update);
   return {
     ...room,
     days: days ?? room.days,
-    trade:
-      room.trade && salePrice !== undefined
-        ? { ...room.trade, value: salePrice }
-        : room.trade,
+    trade: clearTrade ? NO_DEAL : tradeAfter(room.trade, salePrice),
   };
+}
+
+function tradeAfter(
+  trade: TradeState | null,
+  salePrice: number | undefined,
+): TradeState | null {
+  return trade && salePrice !== undefined
+    ? { ...trade, value: salePrice }
+    : trade;
 }

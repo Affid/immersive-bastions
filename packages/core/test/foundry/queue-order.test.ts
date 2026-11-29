@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ResearchNote } from "../../src/domain/research.ts";
 import { MAX_QUEUE } from "../../src/domain/week-plan.ts";
 import {
   orderLabel,
@@ -327,5 +328,109 @@ describe("queueOrder's dialog labels", () => {
       { consume: false },
     );
     create.mockRestore();
+  });
+});
+
+describe("queueing research at a lore room", () => {
+  async function lore(
+    subtype: string,
+    note: ResearchNote | null,
+    withAsk = true,
+  ) {
+    FakeDialog.next = { costs: { days: 7, gold: 0 } };
+    FakeDialog.opened = 0;
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, subtype);
+    facility.system.activities = new Map([
+      ["research00000000", activity("research00000000", "research")],
+    ]);
+    await ensureStorage(world, character);
+    const askNote = vi.fn(() => Promise.resolve(note));
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      ...(withAsk ? { outcomeAsk: () => Promise.resolve({ askNote }) } : {}),
+    };
+    const room = facility as unknown as FacilityItem;
+    return { character, room, deps, askNote };
+  }
+
+  it("asks the note instead of dnd5e's dialog and keeps it with the order", async () => {
+    // Arrange
+    const ctx = await lore("library", { kind: "lore", topic: "Vecna" });
+
+    // Act
+    const outcome = await queueOrder(
+      ctx.character,
+      ctx.room,
+      "research00000000",
+      ctx.deps,
+    );
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(FakeDialog.opened).toBe(0);
+    const [entry] = readPlan(ctx.character).plan[ctx.room.id]?.queue ?? [];
+    expect(entry?.note).toEqual({ kind: "lore", topic: "Vecna" });
+    expect(entry?.config).toEqual({ costs: { days: 7, gold: 0 } });
+    expect(entry?.label).toContain("Vecna");
+  });
+
+  it("queues nothing when the question is closed or answered for another room", async () => {
+    // Arrange
+    const closed = await lore("library", null);
+    const wrong = await lore("library", { kind: "trinket" });
+
+    // Act
+    const a = await queueOrder(
+      closed.character,
+      closed.room,
+      "research00000000",
+      closed.deps,
+    );
+    const b = await queueOrder(
+      wrong.character,
+      wrong.room,
+      "research00000000",
+      wrong.deps,
+    );
+
+    // Assert
+    expect([a, b]).toEqual(["cancelled", "cancelled"]);
+  });
+
+  it("labels the trinket hunt and the spies' creature", async () => {
+    // Arrange
+    const trophy = await lore("trophyRoom", { kind: "trinket" });
+    const pub = await lore("pub", { kind: "spies", creature: "Strahd" });
+
+    // Act
+    await queueOrder(
+      trophy.character,
+      trophy.room,
+      "research00000000",
+      trophy.deps,
+    );
+    await queueOrder(pub.character, pub.room, "research00000000", pub.deps);
+
+    // Assert
+    const label = (c: typeof trophy) =>
+      readPlan(c.character).plan[c.room.id]?.queue[0]?.label ?? "";
+    expect(label(trophy)).toContain("immersive-bastions.research.kind.trinket");
+    expect(label(pub)).toContain("Strahd");
+  });
+
+  it("uses dnd5e's dialog, as before, when the dialogs aren't wired", async () => {
+    // Arrange
+    const ctx = await lore("library", null, false);
+
+    // Act
+    await queueOrder(ctx.character, ctx.room, "research00000000", ctx.deps);
+
+    // Assert
+    expect(FakeDialog.opened).toBe(1);
   });
 });

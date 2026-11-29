@@ -1,4 +1,5 @@
 import type { TableData } from "./categories.ts";
+import { lazyLoad, loadFailure } from "./lazy-load.ts";
 import { livePresetSource } from "./live-presets.ts";
 import type { BastionApi, HookBus } from "./completions.ts";
 import type { ConsoleUi } from "./console.ts";
@@ -102,6 +103,7 @@ export function liveStartEnv(
   onError: (error: unknown) => void,
   askGm: StartEnv["askGm"],
   services: StartEnv["services"],
+  loadOutcomeAsk?: StartEnv["outcomeAsk"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   const port = livePort();
@@ -134,6 +136,9 @@ export function liveStartEnv(
     gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
     presetSource: livePresetSource(),
     services,
+    ...(loadOutcomeAsk
+      ? { outcomeAsk: lazyLoad(loadOutcomeAsk, loadFailure(port, onError)) }
+      : {}),
     onError,
   };
 }

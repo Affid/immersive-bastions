@@ -12,15 +12,26 @@ import {
   type QueuedOrder,
 } from "../domain/week-plan.ts";
 import { MENAGERIE } from "../domain/menagerie.ts";
+import {
+  asksNote,
+  noteFits,
+  noteKinds,
+  type ResearchNote,
+} from "../domain/research.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { capsAllow, type CapsDeps } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { queueDialogOf, type UsageDialogClass } from "./queue-dialog.ts";
+import type { OutcomeAsk } from "./research-ask.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 import { editPlan, readPlan, type PlanDeps } from "./week-plan-store.ts";
 
-export type QueueDeps = PlanDeps & CapsDeps;
+export type QueueDeps = PlanDeps &
+  CapsDeps & {
+    /** The note asked before research at a lore room (8.6). */
+    readonly outcomeAsk?: () => Promise<OutcomeAsk>;
+  };
 
 export type QueueOutcome =
   | "queued"
@@ -129,6 +140,37 @@ export function orderLabel(
   return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
 }
 
+/** What a queued research order shows: its topic, the hunt or the creature. */
+function noteLabel(
+  order: string,
+  note: ResearchNote,
+  port: FoundryPort,
+): string {
+  const more =
+    note.kind === "lore"
+      ? note.topic
+      : note.kind === "trinket"
+        ? port.localize(`${MODULE_ID}.research.kind.trinket`)
+        : note.creature;
+  const label = more
+    ? `${orderName(order, port)}: ${more}`
+    : orderName(order, port);
+  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+}
+
+/** The note for research queued at a lore room; null when closed. */
+async function askQueuedNote(
+  facility: FacilityItem,
+  ask: () => Promise<OutcomeAsk>,
+  port: FoundryPort,
+): Promise<ResearchNote | null> {
+  const subtype = facility.system.type.subtype;
+  const note = await (
+    await ask()
+  ).askNote({ room: facility.name, kinds: noteKinds(subtype) }, port);
+  return note && noteFits(subtype, note) ? note : null;
+}
+
 /** dnd5e's order dialog, saying it queues; undefined when it's closed. */
 async function askDialog(
   base: UsageDialogClass,
@@ -149,11 +191,45 @@ async function askDialog(
   }
 }
 
+/** What the queued order holds, from the note or dnd5e's dialog. */
+type Chosen = Pick<QueuedOrder, "order" | "config" | "label" | "note">;
+
+/** Research at a lore room asks its note; the room's days, no gold. */
+async function chooseResearch(
+  facility: FacilityItem,
+  order: string,
+  ask: () => Promise<OutcomeAsk>,
+  port: FoundryPort,
+): Promise<Chosen | QueueOutcome> {
+  const note = await askQueuedNote(facility, ask, port);
+  if (!note) return "cancelled";
+  const config: OrderConfig = { costs: { days: port.turnDays(), gold: 0 } };
+  return { order, config, label: noteLabel(order, note, port), note };
+}
+
+async function choose(
+  facility: FacilityItem,
+  activity: ActivityLike & { order: string },
+  base: UsageDialogClass,
+  deps: QueueDeps,
+): Promise<Chosen | QueueOutcome> {
+  const { order } = activity;
+  if (deps.outcomeAsk && asksNote(facility.system.type.subtype, order))
+    return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
+  const raw = await askDialog(base, activity, deps.port);
+  if (raw === undefined) return "cancelled";
+  const config = cleanOrderConfig(raw);
+  if (!config) return "invalid";
+  if (!capsAllow(facility, order, config.craft?.item, deps)) return "refused";
+  return { order, config, label: orderLabel(order, config, deps.port) };
+}
+
 /**
- * Opens dnd5e's own order dialog for the room and saves the choice to the
- * week plan instead of issuing it: no chat card, no progress, no cost.
- * dnd5e's own checks on issuing (the same order running, a room shut
- * down) don't apply to a plan; the crafting limits do.
+ * Opens dnd5e's own order dialog for the room (or, for research at a lore
+ * room, the module's question) and saves the choice to the week plan
+ * instead of issuing it: no chat card, no progress, no cost. dnd5e's own
+ * checks on issuing (the same order running, a room shut down) don't
+ * apply to a plan; the crafting limits do.
  */
 export async function queueOrder(
   character: ActorDocument,
@@ -168,18 +244,12 @@ export async function queueOrder(
   const base = activity?.metadata?.usage?.dialog;
   if (!queueable(activity) || !base) return "not-an-order";
   if (isFull(roomOf(readPlan(character).plan, facility.id))) return "full";
-  const raw = await askDialog(base, activity, deps.port);
-  if (raw === undefined) return "cancelled";
-  const config = cleanOrderConfig(raw);
-  if (!config) return "invalid";
-  if (!capsAllow(facility, activity.order, config.craft?.item, deps))
-    return "refused";
+  const chosen = await choose(facility, activity, base, deps);
+  if (typeof chosen === "string") return chosen;
   const entry: QueuedOrder = {
     id: deps.port.randomId(),
     activityId,
-    order: activity.order,
-    config,
-    label: orderLabel(activity.order, config, deps.port),
+    ...chosen,
   };
   await editPlan(
     character,

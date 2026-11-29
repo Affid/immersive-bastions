@@ -500,3 +500,84 @@ describe("recording a Menagerie recruit", () => {
     expect(ctx.facility.system.progress).toMatchObject({ order: "" });
   });
 });
+
+describe("recording research at a lore room", () => {
+  const research = {
+    system: { progress: { value: 0, max: 7, order: "research", paid: false } },
+    card: { order: "research", costs: { gold: 0, days: 7 } },
+  };
+
+  it("copies the owner's note into the order record", async () => {
+    // Arrange
+    const ctx = await setup({ subtype: "library", ...research });
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "The {Crown} of Horns",
+    });
+
+    // Act
+    await record(ctx);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.note).toEqual({
+      kind: "lore",
+      topic: "The Crown of Horns",
+    });
+  });
+
+  it("keeps no note of another room's kind, or for another room", async () => {
+    // Arrange
+    const library = await setup({ subtype: "library", ...research });
+    await library.facility.setFlag(M, "researchNote", { kind: "trinket" });
+    const smithy = await setup({ ...research });
+    await smithy.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "Vecna",
+    });
+
+    // Act
+    await record(library);
+    await record(smithy);
+
+    // Assert
+    expect(
+      orderRecordOf(library.bastion, library.facility.id)?.note,
+    ).toBeNull();
+    expect(orderRecordOf(smithy.bastion, smithy.facility.id)?.note).toBeNull();
+  });
+});
+
+describe("recording a Gaming Hall's trade", () => {
+  it("costs nothing and clears a Fully Stock deal", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "gamingHall",
+      system: {
+        progress: { value: 0, max: 7, order: "trade", paid: false },
+        trade: {
+          stock: { max: 0, value: 0, stocked: false },
+          creatures: { max: 0, value: [] },
+          profit: 0,
+          pending: {
+            operation: "buy",
+            stocked: true,
+            value: null,
+            creatures: [],
+          },
+        },
+      },
+      card: { order: "trade", costs: { gold: 300, days: 7 } },
+    });
+
+    // Act
+    const result = valueOf(await record(ctx));
+
+    // Assert
+    expect(result.status).toBe("free");
+    expect(result.costGp).toBe(0);
+    expect(ctx.facility.system.trade).toMatchObject({
+      pending: { operation: null, stocked: false },
+    });
+    expect(readLedger(ctx.bastion)).toEqual({});
+  });
+});

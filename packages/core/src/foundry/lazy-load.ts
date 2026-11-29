@@ -20,13 +20,7 @@ export function lazyUse<T>(
   failed: (error: unknown) => void,
   onError: (error: unknown) => void,
 ): LazyUse<T> {
-  let loading: Promise<T> | undefined;
-  const get = (): Promise<T> =>
-    (loading ??= load().catch((error: unknown) => {
-      loading = undefined;
-      failed(error);
-      throw error;
-    }));
+  const get = lazyLoad(load, failed);
   return (fn) => {
     get().then(
       (value) => {
@@ -40,6 +34,24 @@ export function lazyUse<T>(
       () => undefined,
     );
   };
+}
+
+/**
+ * `load` runs on the first call; every call while it runs shares it. A
+ * failed load goes to `failed` once, rejects those calls, and is forgotten,
+ * so the next call tries again.
+ */
+export function lazyLoad<T>(
+  load: () => Promise<T>,
+  failed: (error: unknown) => void,
+): () => Promise<T> {
+  let loading: Promise<T> | undefined;
+  return () =>
+    (loading ??= load().catch((error: unknown) => {
+      loading = undefined;
+      failed(error);
+      throw error;
+    }));
 }
 
 /** A failed load: logged, and the user asked to reload the page. */

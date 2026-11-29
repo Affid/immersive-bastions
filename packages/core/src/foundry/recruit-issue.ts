@@ -55,15 +55,37 @@ function realActivity(facility: FacilityItem, id: string): Usable | undefined {
   return typeof found?.use === "function" ? (found as Usable) : undefined;
 }
 
+/** The days and gold an order chosen first is issued with. */
+export interface IssueCosts {
+  readonly days: number;
+  readonly gold: number;
+}
+
 /**
  * Issues the order without dnd5e's dialog, letting it past the picker
  * once. When another hook refuses it, the choice is cleared again.
  */
-export async function issueChosen(
+export function issueChosen(
   activity: RecruitActivity,
   facility: FacilityItem,
   choice: RecruitChoice,
-  costs: { readonly days: number; readonly gold: number },
+  costs: IssueCosts,
+  port: FoundryPort,
+): Promise<void> {
+  return issueNoted(activity, facility, FLAG.recruit, choice, costs, port);
+}
+
+/**
+ * Saves what the owner chose under `key` on the facility, then issues the
+ * order without dnd5e's dialog, past the module's pickers once; when
+ * another hook refuses it, the choice is cleared again.
+ */
+export async function issueNoted(
+  activity: RecruitActivity,
+  facility: FacilityItem,
+  key: string,
+  choice: object,
+  costs: IssueCosts,
   port: FoundryPort,
 ): Promise<void> {
   const real = realActivity(facility, activity.id);
@@ -76,7 +98,7 @@ export async function issueChosen(
     );
     return;
   }
-  await facility.setFlag(MODULE_ID, FLAG.recruit, choice);
+  await facility.setFlag(MODULE_ID, key, choice);
   passes.add(facility.uuid);
   let used: unknown;
   try {
@@ -85,7 +107,7 @@ export async function issueChosen(
     // Another hook may have refused it before the picker saw it.
     passes.delete(facility.uuid);
   }
-  if (!used) await facility.unsetFlag(MODULE_ID, FLAG.recruit);
+  if (!used) await facility.unsetFlag(MODULE_ID, key);
 }
 
 /** Takes the facility's one-time pass, if it has one. */

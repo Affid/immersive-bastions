@@ -154,7 +154,13 @@ Hooks.once("init", () => {
   const services = servicesLoader(
     async () => (await import("./foundry/gm-services.ts")).gmServices,
   );
-  const env = liveStartEnv(logError, gm.ask, services);
+  // M6's player dialogs load on first use (docs/PLAN.md 8.6).
+  const env = liveStartEnv(
+    logError,
+    gm.ask,
+    services,
+    async () => (await import("./foundry/outcome-ask.ts")).outcomeAsk,
+  );
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
   // Event choices' dialogs load on the first click (docs/PLAN.md 8.7).
   const eventAsk = lazyUse(

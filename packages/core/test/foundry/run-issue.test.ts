@@ -402,3 +402,57 @@ describe("issueOwner", () => {
     expect(activity.uses).toEqual([]);
   });
 });
+
+describe("replaying research at a lore room", () => {
+  const research = (id: string, note?: QueuedOrder["note"]): QueuedOrder => ({
+    id,
+    activityId: "craftOrder000000",
+    order: "research",
+    config: { costs: { days: 7, gold: 0 } },
+    label: `Research ${id}`,
+    ...(note ? { note } : {}),
+  });
+
+  async function library() {
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "library" },
+    });
+    Object.assign(ctx.activity, { order: "research" });
+    const seen: unknown[] = [];
+    const use = ctx.activity.use.bind(ctx.activity);
+    ctx.activity.use = (usage) => {
+      seen.push(ctx.facility.getFlag(M, "researchNote"));
+      return use(usage);
+    };
+    return { ...ctx, seen };
+  }
+
+  it("saves the queued note on the room before issuing it", async () => {
+    // Arrange
+    const ctx = await library();
+    await ctx.queue([research("a", { kind: "lore", topic: "Vecna" })]);
+
+    // Act
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(ctx.seen).toEqual([{ kind: "lore", topic: "Vecna" }]);
+  });
+
+  it("clears an old note for research queued without one", async () => {
+    // Arrange
+    const ctx = await library();
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "Old",
+    });
+    await ctx.queue([research("a")]);
+
+    // Act
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(ctx.seen).toEqual([undefined]);
+  });
+});

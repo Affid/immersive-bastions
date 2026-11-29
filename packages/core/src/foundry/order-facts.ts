@@ -1,3 +1,4 @@
+import { GAMING_HALL } from "../domain/gaming-hall.ts";
 import type { Cost, CostFacts, FacilitySize } from "../domain/order-cost.ts";
 import type { RoomOrder, TradeState } from "../domain/room-order.ts";
 import type { FacilityItem } from "./types.ts";
@@ -64,6 +65,7 @@ export function roomOrderOf(facility: FacilityItem): RoomOrder {
     size: system.size ?? "",
     special: system.type.value !== "basic",
     trade: readTrade(facility),
+    ...(system.type.subtype === GAMING_HALL ? { freeTrade: true } : {}),
   };
 }
 

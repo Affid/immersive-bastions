@@ -75,6 +75,7 @@ import { auditBastion, holdAction, type AuditDeps } from "./order-audit.ts";
 import { createSerializer, type Serializer } from "./serial.ts";
 import { widenMenagerie } from "./creatures.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
+import { installResearchAsk, type OutcomeAsk } from "./research-ask.ts";
 import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
@@ -137,6 +138,8 @@ export interface StartEnv {
   readonly presetSource: PresetSource;
   /** GM-only work, from a chunk only a GM's client loads. */
   readonly services: LoadServices;
+  /** The player's outcome dialogs, from a chunk loaded on first use. */
+  readonly outcomeAsk?: () => Promise<OutcomeAsk>;
   readonly onError: (error: unknown) => void;
 }
 
@@ -463,6 +466,7 @@ export function bastionWindowDeps(
     boundRegions: (uuid) => linkedRegions(env.presetSource.scenes(), uuid),
     ...(openPresets ? { openPresets } : {}),
     ...(eventAsk ? { eventAsk } : {}),
+    ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
   };
 }
 
@@ -556,6 +560,13 @@ function installRequests(
       confirm: ui.confirm,
       browseActor: ui.browseActor,
       ...(ui.ask ? { ask: ui.ask } : {}),
+    });
+  // After the vetoes too: research at a lore room asks its note first.
+  if (env.outcomeAsk)
+    installResearchAsk(env.hooks, {
+      port: env.port,
+      onError: env.onError,
+      outcomeAsk: env.outcomeAsk,
     });
 }
 

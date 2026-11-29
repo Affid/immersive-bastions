@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { RoomOrder } from "../../src/domain/room-order.ts";
 import {
   capsRefuse,
+  correctRoom,
   recruitPrice,
   rolledDays,
   typedCosts,
@@ -230,5 +231,34 @@ describe("typedCosts", () => {
       days: 0,
     });
     expect(typedCosts(card(undefined))).toEqual({ gold: 0, days: 0 });
+  });
+});
+
+describe("correctRoom at a Gaming Hall", () => {
+  it("clears the pending deal and returns the room without it", async () => {
+    // Arrange
+    const { facility, real } = setup("gamingHall");
+    const before = room({
+      order: "trade",
+      freeTrade: true,
+      trade: { operation: "buy", value: null, creatures: [], stocked: true },
+    });
+
+    // Act
+    const after = await correctRoom(real, before, { clearTrade: true });
+
+    // Assert
+    expect(facility.updates).toContainEqual({
+      "system.trade.pending.operation": null,
+      "system.trade.pending.stocked": false,
+      "system.trade.pending.value": null,
+      "system.trade.pending.creatures": [],
+    });
+    expect(after.trade).toEqual({
+      operation: null,
+      value: null,
+      creatures: [],
+      stocked: false,
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { lazyUse, loadFailure } from "../../src/foundry/lazy-load.ts";
+import { lazyLoad, lazyUse, loadFailure } from "../../src/foundry/lazy-load.ts";
 
 const settle = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0));
@@ -104,5 +104,42 @@ describe("loadFailure", () => {
       "error",
       "[immersive-bastions.windows.loadFailed]",
     );
+  });
+});
+
+describe("lazyLoad", () => {
+  it("loads once, however many ask while it runs or after", async () => {
+    // Arrange
+    const load = vi.fn(() => Promise.resolve("dialogs"));
+    const get = lazyLoad(load, vi.fn());
+
+    // Act
+    const values = await Promise.all([get(), get()]);
+    const later = await get();
+
+    // Assert
+    expect(load).toHaveBeenCalledTimes(1);
+    expect([...values, later]).toEqual(["dialogs", "dialogs", "dialogs"]);
+  });
+
+  it("reports a failed load once, rejects, and tries again next time", async () => {
+    // Arrange
+    const error = new TypeError("Failed to fetch dynamically imported module");
+    const load = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce("dialogs");
+    const failed = vi.fn();
+    const get = lazyLoad(load, failed);
+
+    // Act
+    const first = await Promise.allSettled([get(), get()]);
+    const second = await get();
+
+    // Assert
+    expect(first.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(failed).toHaveBeenCalledWith(error);
+    expect(second).toBe("dialogs");
   });
 });

@@ -1,0 +1,73 @@
+import { MODULE_ID } from "../constants.ts";
+import {
+  MAX_TOPIC,
+  noteFromForm,
+  type NoteKind,
+  type ResearchNote,
+} from "../domain/research.ts";
+import { escapeHtml } from "./html.ts";
+import { liveForm } from "./live-form.ts";
+import type { FoundryPort } from "./port.ts";
+import type { NoteQuestion, OutcomeAsk } from "./research-ask.ts";
+
+/**
+ * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
+ * loaded on the first use: for now, the note asked before research at a
+ * lore room. The GM's client reads the note again with limits.
+ */
+export type FormDialog = (
+  title: string,
+  content: string,
+  ok: string,
+) => Promise<Readonly<Record<string, string>> | null>;
+
+const T = `${MODULE_ID}.research`;
+
+function textField(
+  name: string,
+  label: string,
+  required: boolean,
+  port: FoundryPort,
+): string {
+  const placeholder = escapeHtml(port.localize(`${T}.${name}Hint`));
+  return `<div class="form-group"><label for="ib-research-${name}">${escapeHtml(label)}</label><div class="form-fields"><input type="text" id="ib-research-${name}" name="${name}" maxlength="${String(MAX_TOPIC)}" placeholder="${placeholder}"${required ? " required" : ""} autofocus></div></div>`;
+}
+
+function kindChoice(port: FoundryPort): string {
+  const radio = (kind: NoteKind, checked: boolean): string =>
+    `<label class="checkbox"><input type="radio" name="kind" value="${kind}"${checked ? " checked" : ""}> ${escapeHtml(port.localize(`${T}.kind.${kind}`))}</label>`;
+  const legend = escapeHtml(port.localize(`${T}.kindLegend`));
+  return `<fieldset><legend>${legend}</legend>${radio("lore", true)}${radio("trinket", false)}</fieldset>`;
+}
+
+/** The form for this room: a topic, a topic or the hunt, or a creature. */
+export function noteContent(question: NoteQuestion, port: FoundryPort): string {
+  const intro = `<p>${escapeHtml(port.localize(`${T}.intro`, { room: question.room }))}</p>`;
+  if (question.kinds.includes("spies"))
+    return `${intro}${textField("creature", port.localize(`${T}.creature`), false, port)}`;
+  const both = question.kinds.includes("trinket");
+  const topic = textField("topic", port.localize(`${T}.topic`), !both, port);
+  return both ? `${intro}${kindChoice(port)}${topic}` : `${intro}${topic}`;
+}
+
+/** Asks the note for a research order; null when closed or left empty. */
+export async function askNote(
+  question: NoteQuestion,
+  port: FoundryPort,
+  form: FormDialog,
+): Promise<ResearchNote | null> {
+  const values = await form(
+    port.localize(`${T}.title`, { room: question.room }),
+    noteContent(question, port),
+    port.localize(`${T}.ok`),
+  );
+  if (!values) return null;
+  const note = noteFromForm(values, question.kinds);
+  if (!note) port.notify("warn", port.localize(`${T}.noTopic`));
+  return note ?? null;
+}
+
+export const outcomeAsk: OutcomeAsk = Object.freeze({
+  askNote: (question: NoteQuestion, port: FoundryPort) =>
+    askNote(question, port, liveForm),
+});

@@ -834,6 +834,22 @@
     },
     "windows": {
       "loadFailed": "This window couldn't load. Reload the page and try again."
+    },
+    "research": {
+      "title": "Research at {room}",
+      "intro": "When the research at {room} finishes, the GM answers in your character's lore journal.",
+      "topic": "Topic",
+      "topicHint": "A legend, a creature, a place, a person or a famous object",
+      "creature": "A creature to look for (optional)",
+      "creatureHint": "A creature you know of, within 50 miles",
+      "kindLegend": "What to research",
+      "kind": {
+        "lore": "Look into a topic",
+        "trinket": "Hunt for a trinket",
+        "spies": "Spies' report"
+      },
+      "ok": "Research",
+      "noTopic": "Give a topic to research."
     }
   }
 }

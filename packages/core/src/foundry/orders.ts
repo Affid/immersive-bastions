@@ -131,6 +131,11 @@ export function markReplay(facilityUuid: string): () => void {
   };
 }
 
+/** Whether a run is replaying a planned order in this room now. */
+export function isReplaying(facilityUuid: string): boolean {
+  return replaying.has(facilityUuid);
+}
+
 function isResult(value: unknown): value is RecordResult {
   return typeof value === "object" && value !== null && "status" in value;
 }

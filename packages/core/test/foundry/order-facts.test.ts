@@ -161,3 +161,20 @@ describe("gatherFacts", () => {
     expect(craftCost).not.toHaveBeenCalled();
   });
 });
+
+describe("roomOrderOf at a Gaming Hall", () => {
+  it("marks its trade as buying and selling nothing", () => {
+    // Arrange
+    const hall = facility({
+      type: { value: "special", subtype: "gamingHall" },
+      progress: { value: 0, max: 7, order: "trade", paid: false },
+    });
+
+    // Act
+    const room = roomOrderOf(hall);
+
+    // Assert
+    expect(room.freeTrade).toBe(true);
+    expect(roomOrderOf(facility({}))).not.toHaveProperty("freeTrade");
+  });
+});

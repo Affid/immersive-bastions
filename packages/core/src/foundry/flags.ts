@@ -67,6 +67,12 @@ export const FLAG = {
   recruit: "recruit",
   /** On a Guildhall: its guild, one of `GUILDS`; owners write it. */
   guild: "guild",
+  /** On a lore room: the owner's note for its research order (8.6). */
+  researchNote: "researchNote",
+  /** On a bastion actor: research waiting for the GM, by id (8.6). */
+  researchRequests: "researchRequests",
+  /** On a bastion actor: the id of the character's lore journal. */
+  loreJournal: "loreJournal",
   /** On a War Room: its army, `{ actorId, guards, horses }`. */
   army: "army",
   /** On a bastion actor: the hirelings left for neglect. */

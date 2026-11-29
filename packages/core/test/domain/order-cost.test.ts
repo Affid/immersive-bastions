@@ -232,3 +232,38 @@ describe("correctionsFor", () => {
     expect(correctionsFor(sale, rule, FACTS)).toEqual({});
   });
 });
+
+describe("the Gaming Hall's trade", () => {
+  const hall = (t: TradeState | null): RoomOrder =>
+    room({ order: "trade", trade: t, freeTrade: true });
+
+  it("costs nothing, even with Fully Stock ticked", () => {
+    expect(ruleCost(hall(trade({ stocked: true })), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+    expect(ruleCost(hall(trade({ value: 500 })), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+  });
+
+  it("clears a deal dnd5e saved, and leaves an empty one alone", () => {
+    // Arrange
+    const deal = hall(trade({ stocked: true }));
+    const none = hall(trade({ operation: null }));
+
+    // Act
+    const fixDeal = correctionsFor(deal, ruleCost(deal, FACTS), FACTS);
+    const fixNone = correctionsFor(none, ruleCost(none, FACTS), FACTS);
+
+    // Assert
+    expect(fixDeal.clearTrade).toBe(true);
+    expect(fixNone.clearTrade).toBeUndefined();
+    expect(
+      correctionsFor(hall(null), ruleCost(hall(null), FACTS), FACTS),
+    ).not.toHaveProperty("clearTrade");
+  });
+});

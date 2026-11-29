@@ -93,7 +93,7 @@ export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
     case "enlarge":
       return fromCost(enlargeCost(facts.sizes, room.size, room.special), turn);
     case "trade":
-      return tradeCost(room.trade, facts);
+      return room.freeTrade ? priced(0, turn) : tradeCost(room.trade, facts);
     default:
       return priced(facts.recruitGp ?? 0, facts.orderDays ?? turn);
   }
@@ -105,7 +105,16 @@ export interface Corrections {
   readonly days?: number;
   /** A livestock sale's price, lowered to the creatures' worth. */
   readonly salePrice?: number;
+  /** A deal dnd5e saved for a trade that has none (the Gaming Hall). */
+  readonly clearTrade?: boolean;
 }
+
+const hasDeal = (trade: TradeState | null): boolean =>
+  trade !== null &&
+  (trade.operation !== null ||
+    trade.stocked ||
+    trade.value !== null ||
+    trade.creatures.length > 0);
 
 function salePrice(room: RoomOrder, facts: CostFacts): number | undefined {
   const { trade } = room;
@@ -125,5 +134,6 @@ export function correctionsFor(
   return {
     ...(rule.days > room.days ? { days: rule.days } : {}),
     ...(price === undefined ? {} : { salePrice: price }),
+    ...(room.freeTrade && hasDeal(room.trade) ? { clearTrade: true } : {}),
   };
 }

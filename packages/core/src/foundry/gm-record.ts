@@ -41,6 +41,7 @@ import {
 } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
+import { researchNoteOf } from "./research-note.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -238,6 +239,7 @@ async function writeRecord(
     entryId,
     costGp: priced.costGp,
     recruit,
+    note: researchNoteOf(issued.facility, room.order),
     issuedAt: now,
     by: issued.caller.id,
   });

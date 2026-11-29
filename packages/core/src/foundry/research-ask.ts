@@ -1,0 +1,88 @@
+import {
+  asksNote,
+  noteFits,
+  noteKinds,
+  type NoteKind,
+  type ResearchNote,
+} from "../domain/research.ts";
+import type { HookBus } from "./completions.ts";
+import { FLAG } from "./flags.ts";
+import { facilityOf, isReplaying } from "./orders.ts";
+import type { FoundryPort } from "./port.ts";
+import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
+import type { FacilityItem } from "./types.ts";
+
+/**
+ * Research at a lore room asks its note first (docs/PLAN.md 8.6): the
+ * Library's or Archive's topic, the Trophy Room's topic or trinket hunt,
+ * the Pub's creature to look for. dnd5e's own use is stopped, the dialog
+ * loads from the `outcome-ask` chunk, the note is saved on the facility,
+ * and the order is issued as the recruit pickers do (recruit-issue.ts).
+ */
+export interface NoteQuestion {
+  /** The room's name. */
+  readonly room: string;
+  readonly kinds: readonly NoteKind[];
+}
+
+/** The player's dialogs of M6's outcomes, in the `outcome-ask` chunk. */
+export interface OutcomeAsk {
+  /** The note for a research order, or null when closed. */
+  readonly askNote: (
+    question: NoteQuestion,
+    port: FoundryPort,
+  ) => Promise<ResearchNote | null>;
+}
+
+export interface ResearchAskDeps {
+  readonly port: FoundryPort;
+  readonly onError: (error: unknown) => void;
+  /** Loads the `outcome-ask` chunk. */
+  readonly outcomeAsk: () => Promise<OutcomeAsk>;
+}
+
+/** Facilities whose question is open, so a double click asks once. */
+const asking = new Set<string>();
+
+async function askAndIssue(
+  activity: RecruitActivity,
+  facility: FacilityItem,
+  deps: ResearchAskDeps,
+): Promise<void> {
+  const subtype = facility.system.type.subtype;
+  const ask = await deps.outcomeAsk();
+  const note = await ask.askNote(
+    { room: facility.name, kinds: noteKinds(subtype) },
+    deps.port,
+  );
+  if (!note || !noteFits(subtype, note)) return;
+  await issueNoted(
+    activity,
+    facility,
+    FLAG.researchNote,
+    note,
+    { days: deps.port.turnDays(), gold: 0 },
+    deps.port,
+  );
+}
+
+/** Stops research at a lore room to ask its note first. */
+export function installResearchAsk(
+  hooks: HookBus,
+  deps: ResearchAskDeps,
+): void {
+  hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
+    const facility = facilityOf(activity);
+    if (!facility || !activity.order) return undefined;
+    if (!asksNote(facility.system.type.subtype, activity.order))
+      return undefined;
+    // A run replays a queued order with its note already saved.
+    if (takePass(facility) || isReplaying(facility.uuid)) return undefined;
+    if (asking.has(facility.uuid)) return false;
+    asking.add(facility.uuid);
+    askAndIssue(activity, facility, deps)
+      .catch(deps.onError)
+      .finally(() => asking.delete(facility.uuid));
+    return false;
+  });
+}

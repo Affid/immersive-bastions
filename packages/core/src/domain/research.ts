@@ -81,3 +81,20 @@ export function readNote(raw: unknown): ResearchNote | undefined {
 export function trinketFound(face: number): boolean {
   return face % 2 === 0;
 }
+
+/**
+ * The note from the question dialog's fields: the kind picked (or the
+ * room's only one) and its text, checked as a stored note is.
+ */
+export function noteFromForm(
+  values: Readonly<Record<string, string>>,
+  kinds: readonly NoteKind[],
+): ResearchNote | undefined {
+  const kind = Object.hasOwn(values, "kind") ? values.kind : kinds[0];
+  const note = readNote({
+    kind,
+    topic: values.topic,
+    creature: values.creature,
+  });
+  return note && kinds.includes(note.kind) ? note : undefined;
+}

@@ -33,6 +33,7 @@ import {
 } from "./room-store.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
+import { researchNoteOf } from "./research-note.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -105,12 +106,11 @@ async function recordFree(
   price: RoomPrice,
   deps: AuditDeps,
 ): Promise<void> {
-  const { salePrice } = price.corrections;
-  const capped = await correctRoom(
-    facility,
-    room,
-    salePrice === undefined ? {} : { salePrice },
-  );
+  const { salePrice, clearTrade } = price.corrections;
+  const capped = await correctRoom(facility, room, {
+    ...(salePrice === undefined ? {} : { salePrice }),
+    ...(clearTrade ? { clearTrade } : {}),
+  });
   await markOrdersTurn(bastion);
   await setOrderRecord(
     bastion,
@@ -119,6 +119,7 @@ async function recordFree(
       entryId: null,
       costGp: 0,
       recruit: price.recruit,
+      note: researchNoteOf(facility, capped.order),
       issuedAt: deps.port.worldTime(),
       by: deps.port.userId(),
     }),

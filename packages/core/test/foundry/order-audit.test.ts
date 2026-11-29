@@ -436,3 +436,51 @@ describe("holdAction", () => {
     expect(await resolve(ctx, "accept")).toEqual(refused("missing"));
   });
 });
+
+describe("research recorded late", () => {
+  it("copies the owner's note when the check records it", async () => {
+    // Arrange: issued with no GM online, found before the advance
+    const ctx = await setup({ order: "research", max: 7 });
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "archive" },
+    });
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "lore",
+      topic: "The Hand of Vecna",
+    });
+
+    // Act
+    await auditBastion(ctx.character, ctx.deps);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.note).toEqual({
+      kind: "lore",
+      topic: "The Hand of Vecna",
+    });
+  });
+
+  it("clears a Gaming Hall's Fully Stock deal when it records it", async () => {
+    // Arrange
+    const ctx = await setup({ order: "trade", max: 7 });
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "gamingHall" },
+      "system.trade": {
+        pending: {
+          operation: "buy",
+          stocked: true,
+          value: null,
+          creatures: [],
+        },
+      },
+    });
+
+    // Act
+    await auditBastion(ctx.character, ctx.deps);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.trade).toMatchObject({
+      operation: null,
+      stocked: false,
+    });
+  });
+});

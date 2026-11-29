@@ -4,6 +4,7 @@ import {
   asksNote,
   cleanText,
   noteFits,
+  noteFromForm,
   noteKinds,
   readNote,
   trinketFound,
@@ -118,5 +119,30 @@ describe("trinketFound", () => {
   it("finds a trinket on an even face only", () => {
     expect(trinketFound(2)).toBe(true);
     expect(trinketFound(1)).toBe(false);
+  });
+});
+
+describe("noteFromForm", () => {
+  it("reads the topic under the room's only kind", () => {
+    expect(noteFromForm({ topic: " Vecna " }, ["lore"])).toEqual({
+      kind: "lore",
+      topic: "Vecna",
+    });
+    expect(noteFromForm({ creature: "Strahd" }, ["spies"])).toEqual({
+      kind: "spies",
+      creature: "Strahd",
+    });
+  });
+
+  it("reads the kind picked when the room offers two", () => {
+    expect(
+      noteFromForm({ kind: "trinket", topic: "" }, ["lore", "trinket"]),
+    ).toEqual({ kind: "trinket" });
+  });
+
+  it("refuses an empty topic, a kind the room lacks, or no kind at all", () => {
+    expect(noteFromForm({ topic: "  " }, ["lore"])).toBeUndefined();
+    expect(noteFromForm({ kind: "trinket" }, ["lore"])).toBeUndefined();
+    expect(noteFromForm({ topic: "x" }, [])).toBeUndefined();
   });
 });
