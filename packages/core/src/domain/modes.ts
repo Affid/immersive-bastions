@@ -1,6 +1,7 @@
 /**
  * Room modes (docs/PLAN.md 8.6, M6 part 2): the Training Area's trainer,
- * the Pub's drinks on tap and the Archive's reference books. Facility
+ * the Pub's drinks on tap, the Archive's reference books and the
+ * Sanctum's beneficiary. Facility
  * flags the owner writes, so every read is checked. Drinks change once
  * per bastion turn; books are picked once, more when the room is Vast;
  * the trainer counts as recorded with the Empower order. A GM changes
@@ -55,6 +56,13 @@ export function bookSlots(size: string): number {
 
 export function readTrainer(raw: unknown): Trainer | undefined {
   return isTrainer(raw) ? raw : undefined;
+}
+
+const WORLD_ACTOR = /^Actor\.[A-Za-z0-9]{1,64}$/;
+
+/** The Sanctum's "Rites for": a world actor's uuid (M6 part 3). */
+export function readBeneficiary(raw: unknown): string | undefined {
+  return typeof raw === "string" && WORLD_ACTOR.test(raw) ? raw : undefined;
 }
 
 /** Distinct known entries, in order, at most `max`. */

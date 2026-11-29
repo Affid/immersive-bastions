@@ -1,3 +1,4 @@
+import { SECONDS_PER_DAY } from "./time.ts";
 /**
  * Playing through several weeks at once (docs/PLAN.md 8.1):
  * who gives orders, how long a run may be, what the GM may choose when a
@@ -147,8 +148,6 @@ export function previewOwner(
       : [],
   };
 }
-
-const SECONDS_PER_DAY = 86_400;
 
 /**
  * Whole turns a clock change made elsewhere skipped (docs/PLAN.md 13, item 17): each

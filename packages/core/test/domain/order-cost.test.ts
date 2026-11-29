@@ -267,3 +267,26 @@ describe("the Gaming Hall's trade", () => {
     ).not.toHaveProperty("clearTrade");
   });
 });
+
+describe("the Theater's rehearsals", () => {
+  it("take 14 days for an Empower order, whatever the turn", () => {
+    const theater = room({ order: "empower", rehearsal: true });
+    expect(ruleCost(theater, FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 14,
+    });
+    expect(ruleCost(room({ order: "empower" }), FACTS)).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 7,
+    });
+  });
+
+  it("raise a shorter room to 14 days", () => {
+    const theater = room({ order: "empower", rehearsal: true, days: 7 });
+    expect(correctionsFor(theater, ruleCost(theater, FACTS), FACTS)).toEqual({
+      days: 14,
+    });
+  });
+});

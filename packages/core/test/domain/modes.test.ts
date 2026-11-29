@@ -9,6 +9,7 @@ import {
   readBooks,
   readDrinks,
   readPoured,
+  readBeneficiary,
   readTrainer,
 } from "../../src/domain/modes.ts";
 
@@ -124,5 +125,14 @@ describe("drinks poured in a turn", () => {
     });
     expect(readPoured({ turn: -1, drinks: [] })).toBeUndefined();
     expect(readPoured(null)).toBeUndefined();
+  });
+});
+
+describe("readBeneficiary", () => {
+  it("reads a world actor's uuid only", () => {
+    expect(readBeneficiary("Actor.friend1")).toBe("Actor.friend1");
+    expect(readBeneficiary("Actor.a.Item.b")).toBeUndefined();
+    expect(readBeneficiary("Compendium.x.y.Actor.z")).toBeUndefined();
+    expect(readBeneficiary(null)).toBeUndefined();
   });
 });

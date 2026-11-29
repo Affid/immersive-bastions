@@ -6,7 +6,7 @@
  */
 import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
 import { readNote, type ResearchNote } from "./research.ts";
-import { readTrainer, type Trainer } from "./modes.ts";
+import { readBeneficiary, readTrainer, type Trainer } from "./modes.ts";
 import {
   MAKES_ITEMS,
   sameTrade,
@@ -32,6 +32,8 @@ export interface OrderRecord {
   readonly note: ResearchNote | null;
   /** A Training Area's trainer when its Empower order was recorded. */
   readonly trainer: Trainer | null;
+  /** A Sanctum's "Rites for" when its Empower order was recorded. */
+  readonly beneficiary: string | null;
   /** World time when it was recorded. */
   readonly issuedAt: number;
   /** The user who issued it. */
@@ -44,6 +46,7 @@ export interface RecordExtra {
   readonly recruit: RecruitChoice | null;
   readonly note?: ResearchNote | null;
   readonly trainer?: Trainer | null;
+  readonly beneficiary?: string | null;
   readonly issuedAt: number;
   readonly by: string;
 }
@@ -62,6 +65,7 @@ export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
     recruit: extra.recruit,
     note: extra.note ?? null,
     trainer: extra.trainer ?? null,
+    beneficiary: extra.beneficiary ?? null,
     issuedAt: extra.issuedAt,
     by: extra.by,
   };
@@ -134,6 +138,11 @@ function readRecordTrainer(raw: unknown): Trainer | null | undefined {
   return raw === null || raw === undefined ? null : readTrainer(raw);
 }
 
+/** Records made before beneficiaries were kept have none. */
+function readRecordBeneficiary(raw: unknown): string | null | undefined {
+  return raw === null || raw === undefined ? null : readBeneficiary(raw);
+}
+
 /** Records made before notes existed have none. */
 function readRecordNote(raw: unknown): ResearchNote | null | undefined {
   return raw === null || raw === undefined ? null : readNote(raw);
@@ -163,11 +172,13 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
   const recruit = readRecruit(raw.recruit);
   const note = readRecordNote(raw.note);
   const trainer = readRecordTrainer(raw.trainer);
+  const beneficiary = readRecordBeneficiary(raw.beneficiary);
   if (
     trade === undefined ||
     recruit === undefined ||
     note === undefined ||
-    trainer === undefined
+    trainer === undefined ||
+    beneficiary === undefined
   )
     return undefined;
   return {
@@ -183,6 +194,7 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
     recruit,
     note,
     trainer,
+    beneficiary,
     issuedAt: raw.issuedAt as number,
     by: raw.by as string,
   };

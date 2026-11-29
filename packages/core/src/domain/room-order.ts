@@ -31,6 +31,8 @@ export interface RoomOrder {
   readonly trade: TradeState | null;
   /** The Gaming Hall: its trade buys and sells nothing (docs/PLAN.md 8.6). */
   readonly freeTrade?: boolean;
+  /** A Theater, whose Empower is 14 days of rehearsal (M6 part 3). */
+  readonly rehearsal?: boolean;
 }
 
 /** Orders whose craft item and quantity are what they make. */

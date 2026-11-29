@@ -5,6 +5,7 @@
  * and never takes an amount a player's client sends.
  */
 import type { RoomOrder, TradeState } from "./room-order.ts";
+import { REHEARSAL_DAYS } from "./theater.ts";
 
 /** One size in dnd5e's facility size table, in the table's order. */
 export interface FacilitySize {
@@ -94,6 +95,11 @@ export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
       return fromCost(enlargeCost(facts.sizes, room.size, room.special), turn);
     case "trade":
       return room.freeTrade ? priced(0, turn) : tradeCost(room.trade, facts);
+    case "empower":
+      return priced(
+        0,
+        room.rehearsal ? REHEARSAL_DAYS : (facts.orderDays ?? turn),
+      );
     default:
       return priced(facts.recruitGp ?? 0, facts.orderDays ?? turn);
   }

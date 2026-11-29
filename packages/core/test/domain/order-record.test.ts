@@ -64,6 +64,7 @@ describe("recordFor", () => {
       recruit: null,
       note: null,
       trainer: null,
+      beneficiary: null,
       issuedAt: 1000,
       by: "user1",
     });
@@ -297,6 +298,38 @@ describe("a trainer in the record", () => {
     expect(readOrderRecord(old)?.trainer).toBeNull();
     expect(
       readOrderRecord({ ...recordFor(empower, extra), trainer: "magic" }),
+    ).toBeUndefined();
+  });
+});
+
+describe("a beneficiary in the record", () => {
+  const empower = room({ order: "empower", craftItem: null });
+  const extra = {
+    entryId: null,
+    costGp: 0,
+    recruit: null,
+    issuedAt: 1000,
+    by: "user1",
+  };
+
+  it("keeps the Sanctum's beneficiary recorded with an Empower order", () => {
+    const kept = recordFor(empower, { ...extra, beneficiary: "Actor.friend1" });
+    expect(readOrderRecord(kept)?.beneficiary).toBe("Actor.friend1");
+    expect(readOrderRecord(recordFor(empower, extra))?.beneficiary).toBeNull();
+  });
+
+  it("reads none from older records, and refuses a broken one", () => {
+    const old = Object.fromEntries(
+      Object.entries(recordFor(empower, extra)).filter(
+        ([k]) => k !== "beneficiary",
+      ),
+    );
+    expect(readOrderRecord(old)?.beneficiary).toBeNull();
+    expect(
+      readOrderRecord({
+        ...recordFor(empower, extra),
+        beneficiary: "Item.x1",
+      }),
     ).toBeUndefined();
   });
 });
