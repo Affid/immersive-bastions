@@ -118,7 +118,9 @@ test.beforeAll(async ({ browser }) => {
   ctx = await evaluate<Ctx>(
     gm.page,
     `${CLEAN}
-    // Every die rolls 1 on this page: each Bastion Event is "All is well".
+    // Every die rolls its highest face on this page (0.001 is the top
+    // face): each Bastion Event is 100, Treasure, a Rare magic item left
+    // to the GM, so nothing shuts the Smithy.
     globalThis.__e2eUniform ??= CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = () => 0.001;
     // Priced so that dnd5e's rule (half the price) makes the craft 10 gp.

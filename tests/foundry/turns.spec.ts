@@ -53,8 +53,10 @@ test.beforeAll(async ({ browser }) => {
     gm.page,
     `${CLEAN}
     // dnd5e shows the Bastion tab only with bastions switched on.
-    // Every die rolls 1 on this page, so each Bastion Event is "All is
-    // well": an Attack or Lost Hirelings would shut the Library and make
+    // Every die rolls its highest face on this page (a draw u gives the
+    // face ceil((1 - u) x faces), so 0.001 is the top face). Each Bastion
+    // Event is then 100, Treasure, whose own 100 is a Rare magic item left
+    // to the GM: no Attack or Lost Hirelings shuts the Library and makes
     // dnd5e refuse the orders these tests issue.
     globalThis.__e2eUniform ??= CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = () => 0.001;

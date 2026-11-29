@@ -3,7 +3,7 @@
 // through `game.modules.get("immersive-bastions").api`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { loadFoundryEnv } from "../../scripts/foundry/env.ts";
 import { joinAs } from "../../scripts/foundry/session.ts";
 
@@ -106,4 +106,17 @@ export async function joinWorld(
     core: () => readCore(page),
     close: () => page.context().close(),
   };
+}
+
+/**
+ * Types a name into dnd5e's Compendium Browser search box. The browser
+ * searches on a key press, so a plain fill doesn't filter the list.
+ */
+export async function searchBrowser(
+  browser: Locator,
+  name: string,
+): Promise<void> {
+  const search = browser.locator("search input[name='name']");
+  await search.fill(name);
+  await search.press("End");
 }

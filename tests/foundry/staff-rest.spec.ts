@@ -7,7 +7,7 @@
 // a hero of its own; everything is named "E2E Rest" and deleted
 // afterwards, and the slot table goes back to the rules.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { joinWorld, type Visitor } from "./world.ts";
+import { joinWorld, searchBrowser, type Visitor } from "./world.ts";
 
 const M = "immersive-bastions";
 const SPELLS = "Compendium.dnd5e.spells24.Item";
@@ -194,13 +194,6 @@ const closeWindows = (): Promise<void> =>
        if (app.id?.startsWith("${M}-bastion-")) await app.close();`,
   );
 
-/** Searches dnd5e's Compendium Browser, which searches on a key press. */
-async function searchSpell(browser: Locator, name: string): Promise<void> {
-  const search = browser.locator("search input[name='name']");
-  await search.fill(name);
-  await search.press("End");
-}
-
 /** A creature of the module's for the hero's Menagerie, owned like the hero. */
 const ADD_CREATURE = `
   const hero = game.actors.get(arg.heroId);
@@ -385,14 +378,14 @@ test("Teleportation Circle: the player asks for a Wizard spell up to level 4 in 
   await rooms.locator(`[data-ib-room-spell="${circle.roomId}"]`).click();
   const browser = player.page.locator(".compendium-browser").last();
   await expect(browser).toBeVisible({ timeout: 20_000 });
-  await searchSpell(browser, "Circle");
+  await searchBrowser(browser, "Circle");
   await expect(
     browser.locator(`li.item[data-uuid="${MAGIC_CIRCLE}"]`),
   ).toBeVisible({ timeout: 20_000 });
   await expect(
     browser.locator(`li.item[data-uuid="${TELEPORTATION_CIRCLE}"]`),
   ).toHaveCount(0);
-  await searchSpell(browser, "Identify");
+  await searchBrowser(browser, "Identify");
   const identify = browser.locator(`li.item[data-uuid="${IDENTIFY}"]`);
   await identify.locator("dnd5e-checkbox[name='selected']").click();
   await browser.locator("button[type='submit']").click();

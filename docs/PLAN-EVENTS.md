@@ -259,3 +259,10 @@ first; no budget is raised without asking.
 - Fortify Self and the other M6 outcomes.
 - Setting-book events and the Haunted rules.
 - `api.rollEvent` keeps rolling outside the turn queue, as today.
+
+## 7. Progress
+
+| Date       | Step                                                                                                                                                                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-29 | 1: plan, six choices answered by the owner (4)                                                                                                                                                                                                           |
+| 2026-11-29 | 2: the dice comments in `turns.spec.ts` and `run.spec.ts` say what the dice roll (100, Treasure); `searchBrowser` in `world.ts` presses a key after typing, used by `recruits.spec.ts` and `staff-rest.spec.ts`; those specs and `run.spec.ts` pass (22) |

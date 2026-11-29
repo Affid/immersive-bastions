@@ -4,7 +4,7 @@
 // starts with two lieutenants and musters soldiers into one army.
 // Everything is named "E2E Recruit" and deleted afterwards.
 import { expect, test, type Page } from "@playwright/test";
-import { joinWorld, type Visitor } from "./world.ts";
+import { joinWorld, searchBrowser, type Visitor } from "./world.ts";
 
 const M = "immersive-bastions";
 const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
@@ -99,7 +99,7 @@ test("the owner picks a creature in dnd5e's browser, pays, and it joins at compl
   );
   const browser = player.page.locator(".compendium-browser").last();
   await expect(browser).toBeVisible({ timeout: 20_000 });
-  await browser.locator("search input[name='name']").fill("Brown Bear");
+  await searchBrowser(browser, "Brown Bear");
   const bear = browser.locator(`li.item[data-uuid="${BEAR}"]`);
   await expect(bear).toBeVisible({ timeout: 20_000 });
   await bear.locator("dnd5e-checkbox[name='selected']").click();
