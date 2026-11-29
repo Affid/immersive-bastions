@@ -9,12 +9,13 @@ import { joinWorld, type Visitor } from "./world.ts";
 const M = "immersive-bastions";
 const CONSOLE = `#${M}-console`;
 /**
- * A window's chunk, or the GM's services (which a GM's page loads at
- * startup), or the slot table's rules they share with the slot table
- * window: `<name>-<hash>.js` next to the module's entry.
+ * A window's chunk, the event choices' dialogs, or the GM's services
+ * (which a GM's page loads at startup, with those dialogs), or the slot
+ * table's rules they share with the slot table window: `<name>-<hash>.js`
+ * next to the module's entry.
  */
 const CHUNK =
-  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|gm-services|slot-table-setting)-[\w-]{8}\.js$/;
+  /\/modules\/immersive-bastions\/(bastion-window-chunk|console-window|run-window|presets-window|slot-table-window|gm-services|slot-table-setting|event-ask)-[\w-]{8}\.js$/;
 const CONSOLE_CHUNK = `**/modules/${M}/console-window-*.js`;
 
 interface Ctx {
