@@ -7,33 +7,38 @@ import {
   canChangeDrinks,
   canSaveBooks,
   drinkSlots,
+  readBeneficiary,
   readBooks,
   readDrinks,
   readTrainer,
 } from "../domain/modes.ts";
+import { SANCTUM } from "../domain/rest-rooms.ts";
 import { ARCHIVE, PUB } from "../domain/research.ts";
 import { readMeditation } from "../domain/fortify.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import {
+  beneficiaryOf,
   booksOf,
   drinksOf,
   MEDITATION_CHAMBER,
   TRAINING_AREA,
   trainerOf,
 } from "./mode-read.ts";
+import { partyOf } from "./party.ts";
 import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
- * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 part 2): the
- * trainer, the drinks on tap and the reference books, saved on the
+ * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 and 3):
+ * the trainer, the drinks on tap, the reference books and the Sanctum's
+ * "Rites for", saved on the
  * facility by its owner (the guild's pattern) or a GM. Drinks change once
  * per bastion turn; books are picked once, more as the room grows.
  */
-export type ModeKind = "trainer" | "drinks" | "books";
+export type ModeKind = "trainer" | "drinks" | "books" | "rites";
 
 export interface ModeCard {
   readonly kind: ModeKind;
@@ -46,6 +51,8 @@ export interface ModeCard {
   readonly fixed: number;
   /** A Pub's drinks this user may pour now: an owner at the bastion, a GM. */
   readonly pour?: boolean;
+  /** Names for options that aren't modes (the Sanctum's characters). */
+  readonly labels?: Readonly<Record<string, string>>;
 }
 
 export interface ModeDeps {
@@ -67,6 +74,34 @@ function absent(bastion: ActorDocument, deps: ModeDeps): boolean {
 
 const turnOf = (bastion: ActorDocument | undefined, deps: ModeDeps): number =>
   bastion ? deps.gm.get(bastion.id).turn : 0;
+
+/** The Sanctum's choice: the owner and the party, any character for a GM. */
+function ritesCard(
+  facility: FacilityItem,
+  character: ActorDocument,
+  deps: ModeDeps,
+  manages: boolean,
+): ModeCard {
+  const pool = deps.isGM()
+    ? deps.port
+        .characters()
+        .map((c) => ({ uuid: c.uuid, name: c.name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : partyOf(deps.port);
+  const people = pool.some((c) => c.uuid === character.uuid)
+    ? pool
+    : [...pool, { uuid: character.uuid, name: character.name }];
+  const chosen = beneficiaryOf(facility);
+  return {
+    kind: "rites",
+    chosen: chosen ? [chosen] : [],
+    options: people.map((c) => c.uuid),
+    slots: 1,
+    canChange: manages,
+    fixed: 0,
+    labels: Object.fromEntries(people.map((c) => [c.uuid, c.name])),
+  };
+}
 
 /** The room's mode and whether this user may change it now. */
 export function modeCard(
@@ -91,6 +126,7 @@ export function modeCard(
       fixed: 0,
     };
   }
+  if (subtype === SANCTUM) return ritesCard(facility, character, deps, manages);
   if (subtype === PUB) {
     const stored = drinksOf(facility);
     const home = bastion !== undefined && !absent(bastion, deps);
@@ -185,6 +221,9 @@ export async function saveMode(
   if (subtype === TRAINING_AREA) {
     const trainer = readTrainer(picked[0]);
     if (trainer) await room.setFlag(MODULE_ID, FLAG.trainer, trainer);
+  } else if (subtype === SANCTUM) {
+    const named = readBeneficiary(picked[0]);
+    if (named) await room.setFlag(MODULE_ID, FLAG.beneficiary, named);
   } else if (subtype === PUB) await saveDrinks(room, picked, character, deps);
   else if (subtype === ARCHIVE) await saveBooks(room, picked, deps);
   await app.render();

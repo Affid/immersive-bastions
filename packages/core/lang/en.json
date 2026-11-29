@@ -135,12 +135,15 @@
           "label": {
             "trainer": "Trainer of {room}",
             "drinks": "A drink on tap at {room}",
-            "books": "A reference book of {room}"
+            "books": "A reference book of {room}",
+            "rites": "Fortifying Rites of {room} for"
           },
           "pour": "Pour {drink}",
           "meditating": "Meditating: {days} of 7 days",
           "meditate": "Meditate (Fortify Self)",
-          "stop": "Stop meditating"
+          "stop": "Stop meditating",
+          "rites": "Fortifying Rites for: {names}",
+          "ritesNone": "Fortifying Rites are for the owner."
         }
       },
       "ledger": {
@@ -1138,6 +1141,18 @@
         "inspiration": "Gained Heroic Inspiration from the Workshop.",
         "slot": "Regained a level {level} spell slot from the Sacristy.",
         "temp": "Now has {amount} temporary hit points from the bastion's rites."
+      },
+      "rite": {
+        "rites": {
+          "name": "Fortifying Rites",
+          "text": "{owner}'s Sanctum performs rites for you: at the end of each long rest, wherever you are, you have temporary hit points equal to {owner}'s level ({level}). Lasts 7 days.",
+          "card": "Fortifying Rites for {name}: temporary hit points at each long rest for 7 days."
+        },
+        "resilience": {
+          "name": "Arcane Resilience",
+          "text": "Runes in your Demiplane: after a long rest at the bastion, you have temporary hit points equal to five times your level ({level}). Lasts 7 days.",
+          "card": "Arcane Resilience for {name}: temporary hit points after each long rest at the bastion for 7 days."
+        }
       }
     }
   }

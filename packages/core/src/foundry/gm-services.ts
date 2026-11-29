@@ -30,6 +30,7 @@ import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import { answerRest, type RestDeps } from "./rest-answer.ts";
+import { grantRite } from "./rite-grant.ts";
 import { readCharmItemsSetting } from "./charm-items-setting.ts";
 import { readRestAction } from "../domain/rest-answer.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
@@ -111,6 +112,8 @@ export const gmServices = Object.freeze({
   removeIfSpent,
   /** Every character's charms and dice that have ended, removed. */
   sweepRestItems,
+  /** A recorded Empower's rite on its character (M6 part 3). */
+  grantRite,
   /** A character's finished rest (a request, M6 part 3). */
   answerRest: (
     character: ActorDocument,

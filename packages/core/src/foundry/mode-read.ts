@@ -1,4 +1,5 @@
 import {
+  readBeneficiary,
   readBooks,
   readDrinks,
   readTrainer,
@@ -6,6 +7,7 @@ import {
   type DrinksOnTap,
   type Trainer,
 } from "../domain/modes.ts";
+import { SANCTUM } from "../domain/rest-rooms.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FacilityItem } from "./types.ts";
 
@@ -38,4 +40,19 @@ export function drinksOf(facility: FacilityItem): DrinksOnTap | undefined {
 
 export function booksOf(facility: FacilityItem): readonly Book[] {
   return readBooks(flag(facility, FLAG.books), facility.system.size ?? "");
+}
+
+/** The Sanctum's "Rites for", as its owner left it (M6 part 3). */
+export function beneficiaryOf(facility: FacilityItem): string | undefined {
+  return readBeneficiary(flag(facility, FLAG.beneficiary));
+}
+
+/** The beneficiary the order record keeps: an Empower at a Sanctum. */
+export function recordedBeneficiary(
+  facility: FacilityItem,
+  order: string,
+): string | null {
+  return facility.system.type.subtype === SANCTUM && order === "empower"
+    ? (beneficiaryOf(facility) ?? null)
+    : null;
 }

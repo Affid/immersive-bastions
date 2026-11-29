@@ -34,7 +34,7 @@ import {
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
-import { recordedTrainer } from "./mode-read.ts";
+import { recordedBeneficiary, recordedTrainer } from "./mode-read.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -48,6 +48,8 @@ export interface AuditDeps extends PriceDeps {
   readonly gmIds: () => readonly string[];
   /** A room's check failed; the room is held and the error told here. */
   readonly onError: (error: unknown) => void;
+  /** A recorded Empower's rite, put on its character (M6 part 3). */
+  readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
 }
 
 interface RoomPrice {
@@ -122,6 +124,7 @@ async function recordFree(
       recruit: price.recruit,
       note: researchNoteOf(facility, capped.order),
       trainer: recordedTrainer(facility, capped.order),
+      beneficiary: recordedBeneficiary(facility, capped.order),
       issuedAt: deps.port.worldTime(),
       by: deps.port.userId(),
     }),
@@ -129,6 +132,7 @@ async function recordFree(
   await forgetNote(facility);
   const charge = peaceCharge(facility, capped.order);
   if (Object.keys(charge).length > 0) await bastion.update(charge);
+  await deps.rites?.(facility, capped.order);
 }
 
 async function auditFacility(

@@ -1,0 +1,106 @@
+import { MODULE_ID } from "../constants.ts";
+import { readRite } from "../domain/rest-benefits.ts";
+import { SANCTUM } from "../domain/rest-rooms.ts";
+import { findBastionActor } from "./bastion-actor.ts";
+import type { EffectTarget } from "./benefit-effects.ts";
+import { cardData, plainName, type CircleDeps } from "./circle.ts";
+import { FLAG } from "./flags.ts";
+import { escapeHtml } from "./html.ts";
+import { orderRecordOf } from "./room-store.ts";
+import type { ActorDocument, FacilityItem } from "./types.ts";
+
+/**
+ * A recorded Empower at a Sanctum or Demiplane (docs/PLAN.md 8.6, M6 part
+ * 3), on the active GM's client, in the GM's chunk: a 7-day Active Effect
+ * marking the rite, on the recorded beneficiary (a Sanctum; the owner
+ * when none is named or the named one isn't a character) or the owner (a
+ * Demiplane), in place of one from the same owner. Rests read it for
+ * their temp HP; Foundry and dnd5e end it.
+ */
+const T = `${MODULE_ID}.rests.rite`;
+const RITE_DAYS = 7;
+const ICONS = {
+  rites: "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+  resilience: "icons/magic/symbols/runes-star-pentagon-blue.webp",
+} as const;
+
+type Target = EffectTarget & { readonly type?: string };
+type Kind = keyof typeof ICONS;
+
+/** A Sanctum's named character when it is one, else the owner. */
+function riteTarget(
+  owner: ActorDocument,
+  kind: Kind,
+  beneficiary: string | null,
+  deps: CircleDeps,
+): Target {
+  const named =
+    kind === "rites" && beneficiary
+      ? (deps.port.fromUuidSync(beneficiary) as Target | undefined)
+      : undefined;
+  return named?.type === "character" ? named : (owner as unknown as Target);
+}
+
+/** Removes the rite this owner put on the target before. */
+async function dropOld(
+  target: Target,
+  kind: Kind,
+  ownerUuid: string,
+): Promise<void> {
+  const old = [...target.effects].flatMap((effect) => {
+    const rite = readRite(effect.getFlag(MODULE_ID, FLAG.rite));
+    return rite?.kind === kind && rite.ownerUuid === ownerUuid
+      ? [effect.id]
+      : [];
+  });
+  if (old.length > 0) await target.deleteEmbeddedDocuments("ActiveEffect", old);
+}
+
+function riteData(
+  facility: FacilityItem,
+  owner: ActorDocument,
+  kind: Kind,
+  deps: CircleDeps,
+): object {
+  const l = (key: string, data?: Readonly<Record<string, string>>) =>
+    deps.port.localize(`${T}.${kind}.${key}`, data);
+  const level = String(owner.system.details?.level ?? 1);
+  return {
+    name: l("name"),
+    img: ICONS[kind],
+    type: "base",
+    description: `<p>${escapeHtml(l("text", { owner: plainName(owner.name), level }))}</p>`,
+    origin: facility.uuid,
+    duration: { value: RITE_DAYS, units: "days" },
+    transfer: false,
+    disabled: false,
+    flags: {
+      [MODULE_ID]: {
+        [FLAG.rite]: { kind, ownerUuid: owner.uuid, facilityId: facility.id },
+      },
+    },
+  };
+}
+
+export async function grantRite(
+  facility: FacilityItem,
+  deps: CircleDeps,
+): Promise<void> {
+  const owner = facility.parent;
+  const bastion = owner && findBastionActor(owner, deps.port);
+  const record = bastion ? orderRecordOf(bastion, facility.id) : undefined;
+  if (!owner || record?.order !== "empower") return;
+  const kind: Kind =
+    facility.system.type.subtype === SANCTUM ? "rites" : "resilience";
+  const target = riteTarget(owner, kind, record.beneficiary, deps);
+  await dropOld(target, kind, owner.uuid);
+  await target.createEmbeddedDocuments("ActiveEffect", [
+    riteData(facility, owner, kind, deps),
+  ]);
+  const line = deps.port.localize(`${T}.${kind}.card`, {
+    name: plainName(target.name),
+  });
+  await deps.port.createChatMessage(
+    cardData(owner, facility.name, [line], deps, "rite"),
+  );
+}

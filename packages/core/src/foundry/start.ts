@@ -102,6 +102,7 @@ import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
 import { installRestDialog } from "./rest-dialog.ts";
+import { riteRecorder } from "./rite-record.ts";
 import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
 import {
   closeBastionTurn,
@@ -507,6 +508,7 @@ function auditDeps(env: StartEnv): AuditDeps {
     categoryOf: (item) => startedCategories?.(item),
     gmIds: env.gmIds,
     onError: env.onError,
+    rites: riteRecorder(env),
   };
 }
 
@@ -545,6 +547,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       categoryOf: (item) => startedCategories?.(item),
       userOwns: env.canUserManage,
       message: (id) => env.messages().find((m) => m.id === id),
+      rites: riteRecorder(env),
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),

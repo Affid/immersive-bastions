@@ -389,3 +389,71 @@ describe("Fortify Self on the chamber's card", () => {
     expect(meditationHtml(room, l)).toBe("");
   });
 });
+
+describe("the Sanctum's Rites for", () => {
+  it("offers the owner and the party, named, the owner by default", async () => {
+    // Arrange
+    const ctx = await setup("sanctum");
+    const friend = ctx.world.actors[0];
+    const other = new (
+      ctx.character.constructor as new (d: object) => typeof ctx.character
+    )({
+      name: "Ally",
+      type: "character",
+      ownership: { default: 0, player2: 3 },
+    });
+    ctx.world.actors.push(other);
+
+    // Act
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+
+    // Assert
+    expect(friend).toBe(ctx.character);
+    expect(card).toMatchObject({
+      kind: "rites",
+      chosen: [],
+      slots: 1,
+      canChange: true,
+      fixed: 0,
+    });
+    expect(card?.options).toEqual([other.uuid, ctx.character.uuid]);
+    expect(card?.labels).toEqual({
+      [other.uuid]: "Ally",
+      [ctx.character.uuid]: "Hero",
+    });
+  });
+
+  it("saves the pick on the facility, and names the pick in the view", async () => {
+    const ctx = await setup("sanctum");
+    await saveMode(
+      panel([ctx.character.uuid]),
+      ctx.character,
+      ctx.facility.id,
+      app(),
+      ctx.deps,
+    );
+    expect(ctx.facility.getFlag(M, "beneficiary")).toBe(ctx.character.uuid);
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    const html = modeHtml(
+      { id: "r1", name: "Sanctum", ...(card ? { modes: card } : {}) },
+      l,
+    );
+    expect(html).toContain(
+      `${M}.bastion.rooms.mode.rites{&quot;names&quot;:&quot;Hero&quot;}`,
+    );
+    expect(html).toContain(
+      `<option value="${ctx.character.uuid}" selected>Hero</option>`,
+    );
+  });
+
+  it("says the owner benefits when nobody is named", async () => {
+    const ctx = await setup("sanctum", { owner: false });
+    const card = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    const room = {
+      id: "r1",
+      name: "Sanctum",
+      ...(card ? { modes: card } : {}),
+    };
+    expect(modeHtml(room, l)).toBe(`<p>${M}.bastion.rooms.mode.ritesNone</p>`);
+  });
+});

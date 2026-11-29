@@ -14,10 +14,17 @@ const NAMES: Readonly<Record<ModeKind, string>> = {
   trainer: `${MODULE_ID}.modes.trainer`,
   drinks: `${MODULE_ID}.modes.drink`,
   books: `${MODULE_ID}.modes.book`,
+  rites: `${MODULE_ID}.modes.rites`,
 };
 
+/** An option's name: its label when it has one, else the mode's name. */
+const optionName = (modes: ModeCard, value: string, l: Localize): string =>
+  modes.labels && Object.hasOwn(modes.labels, value)
+    ? (modes.labels[value] ?? value)
+    : l(`${NAMES[modes.kind]}.${value}`);
+
 function chosenText(modes: ModeCard, l: Localize): string {
-  const names = modes.chosen.map((c) => l(`${NAMES[modes.kind]}.${c}`));
+  const names = modes.chosen.map((c) => optionName(modes, c, l));
   if (names.length === 0) return l(`${T}.${modes.kind}None`);
   return l(`${T}.${modes.kind}`, { names: names.join(", ") });
 }
@@ -33,7 +40,7 @@ function selectHtml(
     `<option value="">${escapeHtml(l(`${T}.pick`))}</option>`,
     ...modes.options.map(
       (o) =>
-        `<option value="${o}"${o === current ? " selected" : ""}>${escapeHtml(l(`${NAMES[modes.kind]}.${o}`))}</option>`,
+        `<option value="${escapeHtml(o)}"${o === current ? " selected" : ""}>${escapeHtml(optionName(modes, o, l))}</option>`,
     ),
   ].join("");
   const label = escapeHtml(l(`${T}.label.${modes.kind}`, { room: room.name }));

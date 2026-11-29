@@ -42,7 +42,7 @@ import {
 import { deletion } from "./deletion.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
-import { recordedTrainer } from "./mode-read.ts";
+import { recordedBeneficiary, recordedTrainer } from "./mode-read.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -88,6 +88,8 @@ export function readRecordPayload(raw: unknown): RecordPayload | undefined {
 export interface RecordDeps extends PaymentDeps, PriceDeps {
   readonly userOwns: (userId: string, actor: ActorDocument) => boolean;
   readonly message: (id: string) => ChatMessageDocument | undefined;
+  /** A recorded Empower's rite, put on its character (M6 part 3). */
+  readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
 }
 
 export type RecordStatus = "free" | "paid" | "awaiting" | "deferred";
@@ -242,6 +244,7 @@ async function writeRecord(
     recruit,
     note: researchNoteOf(issued.facility, room.order),
     trainer: recordedTrainer(issued.facility, room.order),
+    beneficiary: recordedBeneficiary(issued.facility, room.order),
     issuedAt: now,
     by: issued.caller.id,
   });
@@ -346,6 +349,7 @@ async function recordIssue(
     deps,
   );
   await forgetNote(facility);
+  await deps.rites?.(facility, corrected.order);
   await markOrdersTurn(issued.bastion);
   await markCard(issued.message, priced, entryId);
   const status = await settle(issued, decision, entryId, deps);
