@@ -7,6 +7,7 @@ import { meditationCard, modeCard, saveMode } from "./room-modes.ts";
 import { restNoteKey } from "./rest-overview.ts";
 import { askBenefit, pourDrink } from "./room-pour.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
+import type { RecruitDialogs } from "./recruit-issue.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
@@ -47,6 +48,8 @@ export type RoomsDeps = TurnDeps &
     readonly openPresets?: (regionUuid: string) => unknown;
     /** The player's outcome dialogs (the drinker, the trainees). */
     readonly outcomeAsk?: () => Promise<OutcomeAsk>;
+    /** The recruit pickers' dialogs, to queue a creature or troops. */
+    readonly recruitDialogs?: RecruitDialogs;
   };
 
 const T = `${MODULE_ID}.bastion.rooms`;

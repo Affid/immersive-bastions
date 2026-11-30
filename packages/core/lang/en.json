@@ -686,6 +686,13 @@
       "buy": "buying",
       "dialogButton": "Queue order",
       "dialogSubtitle": "Queue order: {order}",
+      "recruit": {
+        "creatureTitle": "Queue a creature",
+        "troopTitle": "Queue for the War Room",
+        "lieutenant": "a lieutenant",
+        "soldiers": "{count} soldiers",
+        "mounted": "{count} mounted soldiers"
+      },
       "action": {
         "up": "Move up",
         "down": "Move down",

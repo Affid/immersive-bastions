@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readRecruitChoice } from "../../src/domain/recruit.ts";
+import { choosesRecruit, readRecruitChoice } from "../../src/domain/recruit.ts";
 
 const bear = {
   kind: "creature",
@@ -81,5 +81,15 @@ describe("readRecruitChoice", () => {
     expect(readRecruitChoice("lieutenant")).toBeUndefined();
     expect(readRecruitChoice({ kind: "dragon" })).toBeUndefined();
     expect(readRecruitChoice([])).toBeUndefined();
+  });
+});
+
+describe("choosesRecruit", () => {
+  it("is true for a Menagerie's and a War Room's recruit only", () => {
+    expect(choosesRecruit("menagerie", "recruit")).toBe(true);
+    expect(choosesRecruit("warRoom", "recruit")).toBe(true);
+    expect(choosesRecruit("barrack", "recruit")).toBe(false);
+    expect(choosesRecruit("guildhall", "recruit")).toBe(false);
+    expect(choosesRecruit("menagerie", "trade")).toBe(false);
   });
 });

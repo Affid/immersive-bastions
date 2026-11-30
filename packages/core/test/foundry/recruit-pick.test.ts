@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  NOTHING_AHEAD,
+  recruitsAhead,
+} from "../../src/domain/recruit-ahead.ts";
+import {
+  chooseRecruit,
   CREATURE_FILTERS,
   installRecruitPicker,
   type PickDeps,
@@ -369,5 +374,98 @@ describe("the War Room's recruit picker", () => {
     await flush();
 
     expect(ctx.use).not.toHaveBeenCalled();
+  });
+});
+
+describe("choosing a recruit for the week plan", () => {
+  const wolf = {
+    kind: "creature" as const,
+    sourceUuid: "Compendium.dnd5e.actors24.Actor.wolf",
+    name: "Wolf",
+    size: "med",
+    cr: 0.25,
+  };
+
+  it("chooses a creature without issuing, with the space left after those ahead", async () => {
+    // Arrange: one Large creature housed, two Large and a wolf ahead
+    const ctx = setup({ defenders: [BEAR] });
+    const ahead = recruitsAhead([{ ...wolf, size: "lg" }, wolf, wolf]);
+
+    // Act
+    const choice = await chooseRecruit(ctx.facility as never, ctx.deps, ahead);
+
+    // Assert: 16 quarters, less the bear housed (4), those ahead (4, 1,
+    // 1) and the new bear (4), leave 2
+    expect(choice).toEqual({
+      kind: "creature",
+      sourceUuid: BEAR,
+      name: "Brown Bear",
+      size: "lg",
+      cr: 1,
+    });
+    const [title, text] = vi.mocked(ctx.deps.confirm).mock.calls[0] ?? [];
+    expect(title).toBe(`${M}.plan.recruit.creatureTitle`);
+    expect(text).toContain('"small":"2"');
+    expect(ctx.use).not.toHaveBeenCalled();
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+
+  it("refuses a creature with no space left once those ahead have come", async () => {
+    const ctx = setup();
+    const ahead = recruitsAhead(Array(4).fill({ ...wolf, size: "lg" }));
+
+    const choice = await chooseRecruit(ctx.facility as never, ctx.deps, ahead);
+
+    expect(choice).toBeNull();
+    expect(ctx.deps.browseActor).not.toHaveBeenCalled();
+    expect(ctx.world.notices.at(-1)?.level).toBe("warn");
+  });
+
+  it("offers soldiers up to what the lieutenants ahead will muster", async () => {
+    // Arrange: two lieutenants now, one more ahead
+    const ctx = setup({
+      subtype: "warRoom",
+      asked: { action: "soldiers", count: 300 },
+    });
+    const ahead = recruitsAhead([{ kind: "lieutenant" }]);
+
+    // Act
+    const choice = await chooseRecruit(ctx.facility as never, ctx.deps, ahead);
+
+    // Assert
+    expect(choice).toEqual({ kind: "soldiers", count: 300, mounted: false });
+    expect(ctx.deps.ask).toHaveBeenCalledWith(
+      `${M}.plan.recruit.troopTitle`,
+      expect.stringContaining('max="300"'),
+      expect.any(Array),
+    );
+    expect(ctx.use).not.toHaveBeenCalled();
+  });
+
+  it("offers no soldiers when soldiers are already ahead", async () => {
+    const ctx = setup({ subtype: "warRoom" });
+    const ahead = recruitsAhead([
+      { kind: "soldiers", count: 100, mounted: false },
+    ]);
+
+    await chooseRecruit(ctx.facility as never, ctx.deps, ahead);
+
+    expect(ctx.deps.ask).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      [{ action: "lieutenant", label: expect.any(String) as unknown }],
+    );
+  });
+
+  it("chooses nothing when the dialog is closed", async () => {
+    const ctx = setup({ subtype: "warRoom", asked: null });
+
+    const choice = await chooseRecruit(
+      ctx.facility as never,
+      ctx.deps,
+      NOTHING_AHEAD,
+    );
+
+    expect(choice).toBeNull();
   });
 });

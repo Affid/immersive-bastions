@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
+import { troopsAfter, type TroopState } from "../domain/recruit-ahead.ts";
 import {
   checkLieutenant,
   checkSoldiers,
@@ -11,8 +12,11 @@ import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import {
   issueChosen,
+  TO_ISSUE,
   type AskAnswer,
   type AskButton,
+  type ChooseDeps,
+  type ChooseHow,
   type PickDeps,
   type RecruitActivity,
 } from "./recruit-issue.ts";
@@ -26,11 +30,12 @@ import type { FacilityItem } from "./types.ts";
  */
 
 const T = `${MODULE_ID}.warRoom`;
+const QUEUE = `${MODULE_ID}.plan.recruit`;
 
-interface TroopState {
-  readonly lieutenants: number;
-  readonly hasArmy: boolean;
-}
+type TroopChoice = Extract<
+  RecruitChoice,
+  { readonly kind: "lieutenant" | "soldiers" }
+>;
 
 function buttons(state: TroopState, port: FoundryPort): readonly AskButton[] {
   const label = (action: string): AskButton => ({
@@ -62,7 +67,7 @@ function content(state: TroopState, port: FoundryPort): string {
 function choiceFrom(
   answer: AskAnswer,
   state: TroopState,
-): RecruitChoice | TroopRefusal | undefined {
+): TroopChoice | TroopRefusal | undefined {
   if (answer.action === "lieutenant")
     return checkLieutenant(state.lieutenants) ?? { kind: "lieutenant" };
   if (answer.action !== "soldiers" && answer.action !== "mounted")
@@ -86,34 +91,48 @@ function refuse(port: FoundryPort, key: string, facility: FacilityItem): void {
   );
 }
 
+/**
+ * A lieutenant or soldiers that can be had once those ahead have come,
+ * asked in the troop dialog; null when closed or refused.
+ */
+export async function chooseTroops(
+  facility: FacilityItem,
+  deps: ChooseDeps,
+  how: ChooseHow = TO_ISSUE,
+): Promise<TroopChoice | null> {
+  const { port } = deps;
+  const now: TroopState = {
+    lieutenants: facility.system.hirelings?.value.length ?? 0,
+    hasArmy: armyOf(facility, port) !== undefined,
+  };
+  const state = troopsAfter(now, how.ahead);
+  const offered = buttons(state, port);
+  if (offered.length === 0 || !deps.ask) {
+    refuse(port, "nothing", facility);
+    return null;
+  }
+  const title = how.queue ? `${QUEUE}.troopTitle` : `${T}.ask.title`;
+  const answer = await deps.ask(
+    port.localize(title),
+    content(state, port),
+    offered,
+  );
+  const choice = answer ? choiceFrom(answer, state) : undefined;
+  if (choice === undefined) return null;
+  if (typeof choice === "string") {
+    refuse(port, choice, facility);
+    return null;
+  }
+  return choice;
+}
+
 export async function pickTroops(
   activity: RecruitActivity,
   facility: FacilityItem,
   deps: PickDeps,
 ): Promise<void> {
-  const { port } = deps;
-  const state: TroopState = {
-    lieutenants: facility.system.hirelings?.value.length ?? 0,
-    hasArmy: armyOf(facility, port) !== undefined,
-  };
-  const offered = buttons(state, port);
-  if (offered.length === 0 || !deps.ask) {
-    refuse(port, "nothing", facility);
-    return;
-  }
-  const title = port.localize(`${T}.ask.title`);
-  const answer = await deps.ask(title, content(state, port), offered);
-  const choice = answer ? choiceFrom(answer, state) : undefined;
-  if (choice === undefined) return;
-  if (typeof choice === "string") {
-    refuse(port, choice, facility);
-    return;
-  }
-  await issueChosen(
-    activity,
-    facility,
-    choice,
-    { days: port.turnDays(), gold: 0 },
-    port,
-  );
+  const choice = await chooseTroops(facility, deps);
+  if (!choice) return;
+  const costs = { days: deps.port.turnDays(), gold: 0 };
+  await issueChosen(activity, facility, choice, costs, deps.port);
 }

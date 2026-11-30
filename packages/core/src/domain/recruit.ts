@@ -4,8 +4,8 @@
  * checked on every read.
  */
 import { readGuild, type Guild } from "./guild.ts";
-import { CREATURE_SIZES, MAX_CREATURE_CR } from "./menagerie.ts";
-import { MAX_SOLDIERS } from "./war-room.ts";
+import { CREATURE_SIZES, MAX_CREATURE_CR, MENAGERIE } from "./menagerie.ts";
+import { MAX_SOLDIERS, WAR_ROOM } from "./war-room.ts";
 
 export type RecruitChoice =
   | {
@@ -22,6 +22,11 @@ export type RecruitChoice =
       readonly mounted: boolean;
     }
   | { readonly kind: "guild"; readonly guild: Guild };
+
+/** A Menagerie's and War Room's recruits are chosen before they're issued. */
+export function choosesRecruit(subtype: string, order: string): boolean {
+  return order === "recruit" && (subtype === MENAGERIE || subtype === WAR_ROOM);
+}
 
 /** Creatures come from a compendium, picked in dnd5e's browser. */
 const SOURCE =

@@ -10,7 +10,9 @@ import {
   spaceLeft,
 } from "../domain/menagerie.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
+import { housedAfter, type RecruitsAhead } from "../domain/recruit-ahead.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
+import type { QueuedRecruit } from "../domain/week-plan.ts";
 import type { HookBus } from "./completions.ts";
 import { creatureTraits, housedSizes } from "./creatures.ts";
 import { facilityOf } from "./orders.ts";
@@ -18,10 +20,13 @@ import type { FoundryPort } from "./port.ts";
 import {
   issueChosen,
   takePass,
+  TO_ISSUE,
+  type ChooseDeps,
+  type ChooseHow,
   type PickDeps,
   type RecruitActivity,
 } from "./recruit-issue.ts";
-import { pickTroops } from "./troop-pick.ts";
+import { chooseTroops, pickTroops } from "./troop-pick.ts";
 import type { FacilityItem } from "./types.ts";
 
 export type { PickDeps } from "./recruit-issue.ts";
@@ -33,6 +38,7 @@ export type { PickDeps } from "./recruit-issue.ts";
  */
 
 const T = `${MODULE_ID}.menagerie`;
+const QUEUE = `${MODULE_ID}.plan.recruit`;
 const QUARTERS_PER_LARGE = 4;
 
 /** The browser shows only creatures the Menagerie can house and price. */
@@ -66,44 +72,68 @@ function confirmText(
   });
 }
 
-async function pickCreature(
-  activity: RecruitActivity,
+type CreatureChoice = Extract<RecruitChoice, { readonly kind: "creature" }>;
+
+/**
+ * A creature from dnd5e's browser that fits once those ahead have come,
+ * confirmed with its price; null when cancelled or refused.
+ */
+async function chooseCreature(
   facility: FacilityItem,
-  deps: PickDeps,
-): Promise<void> {
+  deps: ChooseDeps,
+  how: ChooseHow = TO_ISSUE,
+): Promise<CreatureChoice | null> {
   const { port } = deps;
-  const housed = housedSizes(facility, port);
+  const housed = housedAfter(housedSizes(facility, port), how.ahead);
   if (spaceLeft(housed) < 1) {
     port.notify("warn", port.localize(`${T}.refusal.space`));
-    return;
+    return null;
   }
   const uuid = await deps.browseActor(CREATURE_FILTERS);
-  if (!uuid) return;
+  if (!uuid) return null;
   const source = (await port.fromUuid(uuid)) as { name?: unknown } | null;
   const { size, cr } = creatureTraits(source);
   const refusal = checkCreature({ size, cr }, housed);
   if (refusal || typeof size !== "string" || typeof cr !== "number") {
     port.notify("warn", port.localize(`${T}.refusal.${refusal ?? "size"}`));
-    return;
+    return null;
   }
   const name = typeof source?.name === "string" ? source.name : "";
   const left = spaceLeft(housed) - (creatureSpace(size) ?? 0);
+  const title = how.queue ? `${QUEUE}.creatureTitle` : `${T}.confirm.title`;
   const text = confirmText(name, size, cr, left, port);
-  if (!(await deps.confirm(port.localize(`${T}.confirm.title`), text))) return;
-  const choice: RecruitChoice = {
-    kind: "creature",
-    sourceUuid: uuid,
-    name,
-    size,
-    cr,
+  if (!(await deps.confirm(port.localize(title), text))) return null;
+  return { kind: "creature", sourceUuid: uuid, name, size, cr };
+}
+
+async function pickCreature(
+  activity: RecruitActivity,
+  facility: FacilityItem,
+  deps: PickDeps,
+): Promise<void> {
+  const choice = await chooseCreature(facility, deps);
+  if (!choice) return;
+  const costs = {
+    days: deps.port.turnDays(),
+    gold: creaturePrice(choice.cr) ?? 0,
   };
-  await issueChosen(
-    activity,
-    facility,
-    choice,
-    { days: port.turnDays(), gold: creaturePrice(cr) ?? 0 },
-    port,
-  );
+  await issueChosen(activity, facility, choice, costs, deps.port);
+}
+
+/**
+ * A Menagerie's creature or the War Room's troops for the week plan,
+ * chosen in the same dialogs, once those ahead have come (docs/PLAN.md
+ * 8.1); nothing is issued. Null when cancelled or refused.
+ */
+export function chooseRecruit(
+  facility: FacilityItem,
+  deps: ChooseDeps,
+  ahead: RecruitsAhead,
+): Promise<QueuedRecruit | null> {
+  const how: ChooseHow = { ahead, queue: true };
+  return facility.system.type.subtype === MENAGERIE
+    ? chooseCreature(facility, deps, how)
+    : chooseTroops(facility, deps, how);
 }
 
 /** Facilities whose picker is open, so a double click opens one. */

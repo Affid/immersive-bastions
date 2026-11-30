@@ -90,8 +90,8 @@ describe("queueableActivities", () => {
     ]);
   });
 
-  it("leaves out recruits whose choice is made when issued", () => {
-    // Arrange: a Menagerie and a Barrack, each with a recruit order
+  it("lists the recruits whose choice is asked when queued too", () => {
+    // Arrange: a Menagerie and a War Room, each with a recruit order
     const world = fakeWorld();
     const recruit = { id: "recruit", type: "order", order: "recruit" };
     const activities = {
@@ -99,17 +99,15 @@ describe("queueableActivities", () => {
       values: () => [recruit],
     };
     const menagerie = characterWithFacility(world, "menagerie").facility;
-    const barrack = characterWithFacility(world, "barrack").facility;
+    const warRoom = characterWithFacility(world, "warRoom").facility;
     menagerie.system.activities = activities;
-    barrack.system.activities = activities;
+    warRoom.system.activities = activities;
 
     // Act and assert
-    expect(queueableActivities(menagerie as unknown as FacilityItem)).toEqual(
-      [],
-    );
-    expect(queueableActivities(barrack as unknown as FacilityItem)).toEqual([
-      { activityId: "recruit", order: "recruit" },
-    ]);
+    for (const room of [menagerie, warRoom])
+      expect(queueableActivities(room as unknown as FacilityItem)).toEqual([
+        { activityId: "recruit", order: "recruit" },
+      ]);
   });
 
   it("lists nothing for a room without activities", () => {
@@ -500,5 +498,126 @@ describe("queueing a Garden's Change (M6 part 4)", () => {
     expect(
       await queueOrder(ctx.character, ctx.room, "change0000000000", ctx.deps),
     ).toBe("cancelled");
+  });
+});
+
+describe("queueing a Menagerie's or War Room's recruit (M4's leftovers)", () => {
+  const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
+  const bear = {
+    kind: "creature",
+    sourceUuid: BEAR,
+    name: "Brown Bear",
+    size: "lg",
+    cr: 1,
+  };
+
+  async function recruitRoom(
+    subtype: string,
+    answers: { action: string; count: number }[] = [],
+    withDialogs = true,
+  ) {
+    FakeDialog.opened = 0;
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, subtype, {
+      defenders: { value: [], max: 16 },
+      hirelings: { value: ["Actor.l1", "Actor.l2"], max: 10 },
+    });
+    facility.system.activities = new Map([
+      ["recruit000000000", activity("recruit000000000", "recruit")],
+    ]);
+    await ensureStorage(world, character);
+    world.documents.set(BEAR, {
+      name: "Brown Bear",
+      type: "npc",
+      system: { traits: { size: "lg" }, details: { cr: 1 } },
+    });
+    const asked = [...answers];
+    const dialogs = {
+      browseActor: vi.fn(() => Promise.resolve(BEAR)),
+      confirm: vi.fn(() => Promise.resolve(true)),
+      ask: vi.fn(() => Promise.resolve(asked.shift() ?? null)),
+    };
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      ...(withDialogs ? { recruitDialogs: dialogs } : {}),
+    };
+    const room = facility as unknown as FacilityItem;
+    const queue = () => queueOrder(character, room, "recruit000000000", deps);
+    const queued = () => readPlan(character).plan[room.id]?.queue ?? [];
+    return { world, dialogs, queue, queued };
+  }
+
+  it("asks the creature through the picker and keeps it, at its price", async () => {
+    // Arrange
+    const ctx = await recruitRoom("menagerie");
+
+    // Act
+    const outcome = await ctx.queue();
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(FakeDialog.opened).toBe(0);
+    const [entry] = ctx.queued();
+    expect(entry?.recruit).toEqual(bear);
+    expect(entry?.config).toEqual({ costs: { days: 7, gold: 1000 } });
+    expect(entry?.label).toBe("DND5E.FACILITY.Orders.recruit.inf: Brown Bear");
+  });
+
+  it("counts the creatures already queued for the space left", async () => {
+    // Arrange: four bears fill the Menagerie
+    const ctx = await recruitRoom("menagerie");
+    for (let i = 0; i < 4; i++) await ctx.queue();
+
+    // Act
+    const fifth = await ctx.queue();
+
+    // Assert
+    expect(fifth).toBe("cancelled");
+    expect(ctx.queued()).toHaveLength(4);
+    expect(ctx.dialogs.browseActor).toHaveBeenCalledTimes(4);
+  });
+
+  it("queues a lieutenant, then soldiers the new lieutenant helps muster", async () => {
+    // Arrange
+    const ctx = await recruitRoom("warRoom", [
+      { action: "lieutenant", count: 0 },
+      { action: "mounted", count: 60 },
+    ]);
+
+    // Act
+    await ctx.queue();
+    await ctx.queue();
+
+    // Assert
+    expect(ctx.queued().map((o) => [o.recruit, o.label, o.config])).toEqual([
+      [
+        { kind: "lieutenant" },
+        "DND5E.FACILITY.Orders.recruit.inf: immersive-bastions.plan.recruit.lieutenant",
+        { costs: { days: 7, gold: 0 } },
+      ],
+      [
+        { kind: "soldiers", count: 60, mounted: true },
+        'DND5E.FACILITY.Orders.recruit.inf: immersive-bastions.plan.recruit.mounted {"count":"60"}',
+        { costs: { days: 7, gold: 0 } },
+      ],
+    ]);
+  });
+
+  it("queues nothing when the dialog is closed", async () => {
+    const ctx = await recruitRoom("warRoom", []);
+
+    expect(await ctx.queue()).toBe("cancelled");
+    expect(ctx.queued()).toEqual([]);
+  });
+
+  it("refuses without the pickers' dialogs rather than queue no choice", async () => {
+    const ctx = await recruitRoom("menagerie", [], false);
+
+    expect(await ctx.queue()).toBe("not-an-order");
+    expect(FakeDialog.opened).toBe(0);
   });
 });

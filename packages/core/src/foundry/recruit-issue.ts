@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
+import { NOTHING_AHEAD, type RecruitsAhead } from "../domain/recruit-ahead.ts";
 import { FLAG } from "./flags.ts";
 import type { OrderActivity } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
@@ -27,6 +28,23 @@ export interface PickDeps {
     buttons: readonly AskButton[],
   ) => Promise<AskAnswer | null>;
 }
+
+/** The dialogs a recruit is chosen in, to issue it or to queue it. */
+export type RecruitDialogs = Pick<PickDeps, "browseActor" | "confirm" | "ask">;
+
+export type ChooseDeps = RecruitDialogs & { readonly port: FoundryPort };
+
+/** How a recruit is chosen: after what is ahead of it, and whether queued. */
+export interface ChooseHow {
+  readonly ahead: RecruitsAhead;
+  readonly queue: boolean;
+}
+
+/** Issuing now: nothing is ahead, as dnd5e issues one order at a time. */
+export const TO_ISSUE: ChooseHow = Object.freeze({
+  ahead: NOTHING_AHEAD,
+  queue: false,
+});
 
 export interface AskButton {
   readonly action: string;

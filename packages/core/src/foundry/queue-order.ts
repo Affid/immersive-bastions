@@ -12,20 +12,25 @@ import {
   MAX_LABEL,
   roomOf,
   type QueuedOrder,
+  type QueuedRecruit,
 } from "../domain/week-plan.ts";
-import { MENAGERIE } from "../domain/menagerie.ts";
+import { creaturePrice } from "../domain/menagerie.ts";
+import { choosesRecruit } from "../domain/recruit.ts";
+import { recruitsAhead } from "../domain/recruit-ahead.ts";
 import {
   asksNote,
   noteFits,
   noteKinds,
   type ResearchNote,
 } from "../domain/research.ts";
-import { WAR_ROOM } from "../domain/war-room.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { capsAllow, type CapsDeps } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { queueDialogOf, type UsageDialogClass } from "./queue-dialog.ts";
+import type { RecruitDialogs } from "./recruit-issue.ts";
+import { chooseRecruit } from "./recruit-pick.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
+import { recruitOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 import { editPlan, readPlan, type PlanDeps } from "./week-plan-store.ts";
 
@@ -33,6 +38,8 @@ export type QueueDeps = PlanDeps &
   CapsDeps & {
     /** The note asked before research at a lore room (8.6). */
     readonly outcomeAsk?: () => Promise<OutcomeAsk>;
+    /** The recruit pickers' dialogs, for a Menagerie's or War Room's recruit. */
+    readonly recruitDialogs?: RecruitDialogs;
   };
 
 export type QueueOutcome =
@@ -85,24 +92,27 @@ export function orderActivities(
   );
 }
 
-/** Rooms whose recruit is chosen when issued, which a queue can't hold yet. */
-const PICKED_RECRUITS: ReadonlySet<string> = new Set([MENAGERIE, WAR_ROOM]);
-
 /** The room's orders that can be queued, each by its activity. */
 export function queueableActivities(
   facility: FacilityItem,
 ): readonly { readonly activityId: string; readonly order: string }[] {
   const activities = activitiesOf(facility);
   if (!activities) return [];
-  const picked = PICKED_RECRUITS.has(facility.system.type.subtype);
   return [...activities.values()]
     .filter(queueable)
-    .filter((a) => !(picked && a.order === "recruit"))
     .map((a) => ({ activityId: a.id, order: a.order }));
 }
 
 const orderName = (order: string, port: FoundryPort): string =>
   port.localize(`DND5E.FACILITY.Orders.${order}.inf`);
+
+/** "Craft: Longsword", or the order's name alone, cut to a readable length. */
+function named(order: string, more: string, port: FoundryPort): string {
+  const label = more
+    ? `${orderName(order, port)}: ${more}`
+    : orderName(order, port);
+  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+}
 
 function itemName(uuid: string, port: FoundryPort): string {
   const found = port.fromUuidSync(uuid) as { name?: unknown } | undefined;
@@ -135,11 +145,7 @@ export function orderLabel(
   config: OrderConfig,
   port: FoundryPort,
 ): string {
-  const more = details(order, config, port);
-  const label = more
-    ? `${orderName(order, port)}: ${more}`
-    : orderName(order, port);
-  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+  return named(order, details(order, config, port), port);
 }
 
 /** What a queued research order shows: its topic, the hunt or the creature. */
@@ -154,10 +160,21 @@ function noteLabel(
       : note.kind === "trinket"
         ? port.localize(`${MODULE_ID}.research.kind.trinket`)
         : note.creature;
-  const label = more
-    ? `${orderName(order, port)}: ${more}`
-    : orderName(order, port);
-  return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+  return named(order, more, port);
+}
+
+/** What a queued recruit shows: the creature, a lieutenant or soldiers. */
+function recruitLabel(recruit: QueuedRecruit, port: FoundryPort): string {
+  const more =
+    recruit.kind === "creature"
+      ? recruit.name
+      : recruit.kind === "lieutenant"
+        ? port.localize(`${T}.recruit.lieutenant`)
+        : port.localize(
+            `${T}.recruit.${recruit.mounted ? "mounted" : "soldiers"}`,
+            { count: String(recruit.count) },
+          );
+  return named("recruit", more, port);
 }
 
 /** The note for research queued at a lore room; null when closed. */
@@ -196,7 +213,7 @@ async function askDialog(
 /** What the queued order holds, from the note or dnd5e's dialog. */
 type Chosen = Pick<
   QueuedOrder,
-  "order" | "config" | "label" | "note" | "garden"
+  "order" | "config" | "label" | "note" | "garden" | "recruit"
 >;
 
 /** A Garden's Change asks its new type; 21 days, no gold (M6 part 4). */
@@ -211,10 +228,8 @@ async function chooseGarden(
   );
   if (!picked) return "cancelled";
   const config: OrderConfig = { costs: { days: CHANGE_DAYS, gold: 0 } };
-  const label = `${orderName(order, port)}: ${gardenLabel(picked, port)}`;
-  const fits =
-    label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
-  return { order, config, label: fits, garden: picked };
+  const label = named(order, gardenLabel(picked, port), port);
+  return { order, config, label, garden: picked };
 }
 
 /** Research at a lore room asks its note; the room's days, no gold. */
@@ -230,13 +245,42 @@ async function chooseResearch(
   return { order, config, label: noteLabel(order, note, port), note };
 }
 
+/**
+ * A Menagerie's creature or the War Room's troops, asked in the pickers'
+ * dialogs once the running recruit and those queued have come; a
+ * creature at its price by challenge rating.
+ */
+async function chooseQueuedRecruit(
+  character: ActorDocument,
+  facility: FacilityItem,
+  dialogs: RecruitDialogs,
+  port: FoundryPort,
+): Promise<Chosen | QueueOutcome> {
+  const queued = roomOf(readPlan(character).plan, facility.id).queue;
+  const ahead = recruitsAhead([
+    recruitOf(facility, port),
+    ...queued.map((o) => o.recruit),
+  ]);
+  const recruit = await chooseRecruit(facility, { ...dialogs, port }, ahead);
+  if (!recruit) return "cancelled";
+  const gold = recruit.kind === "creature" ? creaturePrice(recruit.cr) : 0;
+  const config = { costs: { days: port.turnDays(), gold: gold ?? 0 } };
+  const label = recruitLabel(recruit, port);
+  return { order: "recruit", config, label, recruit };
+}
+
 async function choose(
+  character: ActorDocument,
   facility: FacilityItem,
   activity: ActivityLike & { order: string },
   base: UsageDialogClass,
   deps: QueueDeps,
 ): Promise<Chosen | QueueOutcome> {
   const { order } = activity;
+  if (choosesRecruit(facility.system.type.subtype, order))
+    return deps.recruitDialogs
+      ? chooseQueuedRecruit(character, facility, deps.recruitDialogs, deps.port)
+      : "not-an-order";
   if (deps.outcomeAsk && asksNote(facility.system.type.subtype, order))
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
   if (deps.outcomeAsk && changesGarden(facility, order))
@@ -251,7 +295,8 @@ async function choose(
 
 /**
  * Opens dnd5e's own order dialog for the room (or, for research at a lore
- * room, the module's question) and saves the choice to the week plan
+ * room, a Garden's Change or a Menagerie's or War Room's recruit, the
+ * module's question) and saves the choice to the week plan
  * instead of issuing it: no chat card, no progress, no cost. dnd5e's own
  * checks on issuing (the same order running, a room shut down) don't
  * apply to a plan; the crafting limits do.
@@ -269,7 +314,7 @@ export async function queueOrder(
   const base = activity?.metadata?.usage?.dialog;
   if (!queueable(activity) || !base) return "not-an-order";
   if (isFull(roomOf(readPlan(character).plan, facility.id))) return "full";
-  const chosen = await choose(facility, activity, base, deps);
+  const chosen = await choose(character, facility, activity, base, deps);
   if (typeof chosen === "string") return chosen;
   const entry: QueuedOrder = {
     id: deps.port.randomId(),
