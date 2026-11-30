@@ -557,3 +557,24 @@ describe("items no tool list knows (M6 part 4)", () => {
     expect(remember).not.toHaveBeenCalled();
   });
 });
+
+describe("a harvest found before an advance (M6 part 4)", () => {
+  it("is recorded at the rules' number, whatever was typed", async () => {
+    const ctx = await setup({ order: "harvest", max: 7 });
+    await ctx.facility.update({
+      "system.type.subtype": "garden",
+      "system.craft": { item: "Item.rations", quantity: 9999 },
+    });
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    ctx.world.documents.set("Item.rations", {
+      type: "consumable",
+      system: { identifier: "rations", type: { value: "food" } },
+    });
+    await auditBastion(ctx.character, ctx.deps);
+    expect(ctx.facility.system.craft).toMatchObject({ quantity: 100 });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      quantity: 100,
+    });
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+});

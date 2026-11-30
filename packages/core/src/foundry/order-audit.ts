@@ -99,8 +99,9 @@ async function priceRoom(
 
 /**
  * A free order found before an advance is recorded as it runs, a
- * livestock sale capped at the creatures' worth first, as when the GM's
- * client records an order it was asked to.
+ * livestock sale capped at the creatures' worth and a harvest set to the
+ * rules' number first, as when the GM's client records an order it was
+ * asked to.
  */
 async function recordFree(
   facility: FacilityItem,
@@ -109,10 +110,11 @@ async function recordFree(
   price: RoomPrice,
   deps: AuditDeps,
 ): Promise<void> {
-  const { salePrice, clearTrade } = price.corrections;
+  const { salePrice, clearTrade, quantity } = price.corrections;
   const capped = await correctRoom(facility, room, {
     ...(salePrice === undefined ? {} : { salePrice }),
     ...(clearTrade ? { clearTrade } : {}),
+    ...(quantity === undefined ? {} : { quantity }),
   });
   await markOrdersTurn(bastion);
   await setOrderRecord(
