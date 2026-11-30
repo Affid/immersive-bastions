@@ -254,6 +254,10 @@ the charm items).
   the GM's client deletes it, and only the module's own staff of a
   character that player owns.
 - "Play through weeks" doesn't show upkeep in its preview.
+- A queued recruit is chosen counting the recruits ahead of it. Moving or
+  removing one of those, or skipping it in a run, leaves the choices
+  after it as they were: the run checks each when it comes, and stops for
+  one that can't be had.
 - Room presets change how things look, never where they are, and leave
   tokens alone. A placeable moved out of a room after a capture still
   follows it until the next capture. Copying presets between different

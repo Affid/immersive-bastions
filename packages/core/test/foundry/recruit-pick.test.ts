@@ -259,6 +259,21 @@ describe("the picker's pass and guards", () => {
     expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
   });
 
+  it("clears the choice when the order fails while issued", async () => {
+    // Arrange
+    const ctx = setup();
+    ctx.use.mockRejectedValue(new Error("dnd5e failed"));
+
+    // Act
+    ctx.fire();
+    await flush();
+    await flush();
+
+    // Assert
+    expect(ctx.deps.onError).toHaveBeenCalledTimes(1);
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+
   it("says so when the room's order can't be found", async () => {
     const ctx = setup({ noActivity: true });
 

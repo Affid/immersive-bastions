@@ -592,6 +592,26 @@ describe("replaying a Menagerie's or War Room's recruit (M4's leftovers)", () =>
     );
   });
 
+  it("stops for a source that isn't a creature", async () => {
+    const ctx = await room("menagerie");
+    ctx.world.documents.set(
+      BEAR,
+      new FakeActor({
+        name: "Brown Bear",
+        type: "character",
+        system: { traits: { size: "lg" }, details: { cr: 1 } },
+      }),
+    );
+    await ctx.queue([recruit(bear)]);
+
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    expect(ctx.seen).toEqual([]);
+    expect(ctx.world.notices.at(-1)?.message).toContain(
+      `${M}.plan.recruit.gone`,
+    );
+  });
+
   it("stops for more soldiers than the lieutenants muster now", async () => {
     const ctx = await room("warRoom", { hirelings: ["Actor.l1"] });
     await ctx.queue([
@@ -624,6 +644,21 @@ describe("replaying a Menagerie's or War Room's recruit (M4's leftovers)", () =>
         `${M}.plan.recruit.noChoice`,
       );
     }
+  });
+
+  it("clears the saved choice when the order fails, and lets the failure through", async () => {
+    // Arrange
+    const ctx = await room("warRoom");
+    Object.assign(ctx.activity, {
+      use: () => Promise.reject(new Error("dnd5e failed")),
+    });
+    await ctx.queue([recruit({ kind: "lieutenant" })]);
+
+    // Act and assert
+    await expect(issueOwner(ctx.owner, 1, ctx.deps)).rejects.toThrow(
+      "dnd5e failed",
+    );
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
   });
 
   it("clears the saved choice and the pass when dnd5e refuses the order", async () => {

@@ -5,7 +5,7 @@ import type { QueuedRecruit } from "../domain/week-plan.ts";
 import { creatureTraits, housedSizes } from "./creatures.ts";
 import { FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
-import { withPass } from "./recruit-issue.ts";
+import { useWithChoice } from "./recruit-issue.ts";
 import { armyOf } from "./troops.ts";
 import type { FacilityItem } from "./types.ts";
 
@@ -19,14 +19,20 @@ import type { FacilityItem } from "./types.ts";
 
 const T = `${MODULE_ID}.plan.recruit`;
 
+type QueuedCreature = Extract<QueuedRecruit, { readonly kind: "creature" }>;
+
 /** Why the queued creature can't come now, as a message; none if it can. */
 async function creatureRefusal(
   facility: FacilityItem,
-  recruit: Extract<QueuedRecruit, { readonly kind: "creature" }>,
+  recruit: QueuedCreature,
   port: FoundryPort,
 ): Promise<string | undefined> {
-  const source = await port.fromUuid(recruit.sourceUuid);
-  if (!source) return port.localize(`${T}.gone`, { name: recruit.name });
+  const source = (await port.fromUuid(recruit.sourceUuid)) as {
+    readonly type?: unknown;
+  } | null;
+  // The GM's recording takes only an NPC, as dnd5e's browser offers.
+  if (source?.type !== "npc")
+    return port.localize(`${T}.gone`, { name: recruit.name });
   const refusal = checkCreature(
     creatureTraits(source),
     housedSizes(facility, port),
@@ -39,12 +45,11 @@ async function creatureRefusal(
 /** Why the queued troops can't come now, as a key; none if they can. */
 function troopRefusal(
   facility: FacilityItem,
-  recruit: QueuedRecruit,
+  recruit: Exclude<QueuedRecruit, QueuedCreature>,
   port: FoundryPort,
 ): string | undefined {
   const lieutenants = facility.system.hirelings?.value.length ?? 0;
   if (recruit.kind === "lieutenant") return checkLieutenant(lieutenants);
-  if (recruit.kind !== "soldiers") return undefined;
   const hasArmy = armyOf(facility, port) !== undefined;
   return checkSoldiers({ lieutenants, hasArmy, ...recruit });
 }
@@ -52,14 +57,9 @@ function troopRefusal(
 /** Why the queued recruit can't be issued now, as a message. */
 async function refusalOf(
   facility: FacilityItem,
-  recruit: QueuedRecruit | undefined,
+  recruit: QueuedRecruit,
   port: FoundryPort,
 ): Promise<string | undefined> {
-  const noChoice = () =>
-    port.localize(`${T}.noChoice`, { facility: facility.name });
-  const isMenagerie = facility.system.type.subtype === MENAGERIE;
-  if (!recruit || isMenagerie !== (recruit.kind === "creature"))
-    return noChoice();
   if (recruit.kind === "creature")
     return creatureRefusal(facility, recruit, port);
   const key = troopRefusal(facility, recruit, port);
@@ -70,24 +70,38 @@ async function refusalOf(
     : undefined;
 }
 
+/** The queued recruit if the room is of its kind; none when forged. */
+function ofThisRoom(
+  facility: FacilityItem,
+  recruit: QueuedRecruit | undefined,
+): QueuedRecruit | undefined {
+  const isMenagerie = facility.system.type.subtype === MENAGERIE;
+  return recruit && isMenagerie === (recruit.kind === "creature")
+    ? recruit
+    : undefined;
+}
+
 /**
  * Issues the queued recruit through `use`, or refuses it with a warning
  * saying why (the run then stops to ask the GM). Falsy when not issued;
- * the saved choice is cleared again.
+ * the saved choice is cleared again, and a failure goes on.
  */
 export async function useRecruit(
   facility: FacilityItem,
-  recruit: QueuedRecruit | undefined,
+  queued: QueuedRecruit | undefined,
   use: () => Promise<unknown>,
   port: FoundryPort,
 ): Promise<unknown> {
-  const refusal = await refusalOf(facility, recruit, port);
-  if (refusal || !recruit) {
-    if (refusal) port.notify("warn", refusal);
+  const recruit = ofThisRoom(facility, queued);
+  if (!recruit) {
+    const facilityName = { facility: facility.name };
+    port.notify("warn", port.localize(`${T}.noChoice`, facilityName));
     return undefined;
   }
-  await facility.setFlag(MODULE_ID, FLAG.recruit, recruit);
-  const used = await withPass(facility, use);
-  if (!used) await facility.unsetFlag(MODULE_ID, FLAG.recruit);
-  return used;
+  const refusal = await refusalOf(facility, recruit, port);
+  if (refusal) {
+    port.notify("warn", refusal);
+    return undefined;
+  }
+  return useWithChoice(facility, FLAG.recruit, recruit, use);
 }

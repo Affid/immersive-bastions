@@ -116,26 +116,34 @@ export async function issueNoted(
     );
     return false;
   }
-  await facility.setFlag(MODULE_ID, key, choice);
-  const used = await withPass(facility, () =>
+  const used = await useWithChoice(facility, key, choice, () =>
     real.use({ costs: { ...costs } }, { configure: false }, {}),
   );
-  if (!used) await facility.unsetFlag(MODULE_ID, key);
   return Boolean(used);
 }
 
-/** Runs `use` with the facility's one-time pass past the pickers. */
-export async function withPass<T>(
+/**
+ * Saves the choice under `key` on the facility and runs `use` past the
+ * pickers once. The choice is cleared again when the use is refused or
+ * fails; a failure goes on to the caller.
+ */
+export async function useWithChoice(
   facility: FacilityItem,
-  use: () => Promise<T>,
-): Promise<T> {
+  key: string,
+  choice: object,
+  use: () => Promise<unknown>,
+): Promise<unknown> {
+  await facility.setFlag(MODULE_ID, key, choice);
+  let used: unknown = undefined;
   passes.add(facility.uuid);
   try {
-    return await use();
+    used = await use();
   } finally {
     // Another hook may have refused it before the picker saw it.
     passes.delete(facility.uuid);
+    if (!used) await facility.unsetFlag(MODULE_ID, key);
   }
+  return used;
 }
 
 /** Takes the facility's one-time pass, if it has one. */

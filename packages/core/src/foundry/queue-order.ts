@@ -250,7 +250,7 @@ async function chooseResearch(
  * dialogs once the running recruit and those queued have come; a
  * creature at its price by challenge rating.
  */
-async function chooseQueuedRecruit(
+async function askQueuedRecruit(
   character: ActorDocument,
   facility: FacilityItem,
   dialogs: RecruitDialogs,
@@ -267,6 +267,25 @@ async function chooseQueuedRecruit(
   const config = { costs: { days: port.turnDays(), gold: gold ?? 0 } };
   const label = recruitLabel(recruit, port);
   return { order: "recruit", config, label, recruit };
+}
+
+/** Rooms whose recruit dialogs are open, so a double click asks once. */
+const choosing = new Set<string>();
+
+async function chooseQueuedRecruit(
+  character: ActorDocument,
+  facility: FacilityItem,
+  dialogs: RecruitDialogs,
+  port: FoundryPort,
+): Promise<Chosen | QueueOutcome> {
+  // Both would count from the same plan, and could overfill the room.
+  if (choosing.has(facility.uuid)) return "cancelled";
+  choosing.add(facility.uuid);
+  try {
+    return await askQueuedRecruit(character, facility, dialogs, port);
+  } finally {
+    choosing.delete(facility.uuid);
+  }
 }
 
 async function choose(

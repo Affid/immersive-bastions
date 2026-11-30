@@ -362,6 +362,20 @@ describe("a recruit's choice in the queue (M4's leftovers)", () => {
     expect(readWeekPlan(stored).dropped).toBe(1);
   });
 
+  it("keeps the choice when the recruit is made to repeat", () => {
+    // Arrange
+    const lieutenant = recruit("a", { kind: "lieutenant" });
+    const { plan } = readWeekPlan({ f1: { queue: [lieutenant] } });
+
+    // Act
+    const repeating = setRepeat(plan, "f1", "a", true);
+
+    // Assert
+    expect(roomOf(repeating, "f1").repeat?.recruit).toEqual({
+      kind: "lieutenant",
+    });
+  });
+
   it("reads a recruit queued without a choice as before", () => {
     const barrack = { ...order("a"), order: "recruit" };
     const { plan } = readWeekPlan({ f1: { queue: [barrack] } });

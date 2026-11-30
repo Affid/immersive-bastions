@@ -607,6 +607,29 @@ describe("queueing a Menagerie's or War Room's recruit (M4's leftovers)", () => 
     ]);
   });
 
+  it("opens one picker for a double click on Queue", async () => {
+    // Arrange: the browser stays open until the test answers it
+    const ctx = await recruitRoom("menagerie");
+    let answer: (uuid: string) => void = () => undefined;
+    ctx.dialogs.browseActor.mockImplementation(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    );
+
+    // Act
+    const first = ctx.queue();
+    const second = await ctx.queue();
+    answer(BEAR);
+
+    // Assert
+    expect(second).toBe("cancelled");
+    expect(await first).toBe("queued");
+    expect(ctx.dialogs.browseActor).toHaveBeenCalledTimes(1);
+    expect(ctx.queued()).toHaveLength(1);
+  });
+
   it("queues nothing when the dialog is closed", async () => {
     const ctx = await recruitRoom("warRoom", []);
 
