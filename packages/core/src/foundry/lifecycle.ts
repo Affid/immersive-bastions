@@ -8,6 +8,7 @@ import { readLedger } from "./flags.ts";
 import { forgetRoomRecords, lockedOf, pendingOf } from "./room-store.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
+import { letGo } from "./staff-release.ts";
 import { forgetRoom } from "./week-plan-store.ts";
 import { deletion } from "./deletion.ts";
 
@@ -159,7 +160,7 @@ export async function onFacilityDeleted(
   }
   await forgetRoom(character, facility.id);
   for (const actor of staffToRelease(character, facility, port))
-    await actor.delete?.();
+    await letGo(actor, character, port);
   await disbandWith(character, facility, port);
 }
 

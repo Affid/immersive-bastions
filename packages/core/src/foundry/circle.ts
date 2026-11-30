@@ -8,7 +8,7 @@ import {
 } from "../domain/visit.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { FLAG, readBastionVisits } from "./flags.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, plainName } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import { createSerializer } from "./serial.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
@@ -39,12 +39,7 @@ export interface CircleDeps {
 const T = `${MODULE_ID}.circle`;
 const VISITS = `flags.${MODULE_ID}.${FLAG.visits}`;
 
-/**
- * A name users chose, without the characters Foundry's enrichers read
- * (`[[/r 1d20]]`, `@UUID[...]{...}`, `@Embed[...]`), for a card's text.
- */
-export const plainName = (name: string): string =>
-  name.replace(/[[\]{}@]/g, "");
+export { plainName } from "./html.ts";
 
 /**
  * A card from the room, whispered to the owners and the GMs; lines

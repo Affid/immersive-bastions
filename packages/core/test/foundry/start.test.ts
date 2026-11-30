@@ -21,6 +21,8 @@ import {
   type FakeWorld,
 } from "../fakes.ts";
 
+const M = "immersive-bastions";
+
 type Listener = (...args: never[]) => unknown;
 
 function env(world = fakeWorld()) {
@@ -118,6 +120,45 @@ describe("startModule", () => {
     // Assert
     expect(storageOf(ctx.world, character)).toBeDefined();
     expect(ctx.world.actors.filter((a) => a.type === "group")).toHaveLength(1);
+  });
+
+  it("meets a running bastion with one card for the GMs, not a card per room", async () => {
+    // Arrange: dnd5e ran this character's Smithy with no module
+    const ctx = env();
+    characterWithFacility(ctx.world, "smithy", {
+      progress: { value: 2, max: 7, order: "craft", paid: false },
+      craft: { item: "Item.sword", quantity: 1 },
+    });
+    ctx.world.documents.set("Item.sword", { type: "weapon", system: {} });
+    ctx.start = {
+      ...ctx.start,
+      costLookups: {
+        ...ctx.start.costLookups,
+        craftCost: () => Promise.resolve({ gold: 7, days: 7 }),
+      },
+    };
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+    await flush();
+
+    // Assert: held, and one adoption card naming the character
+    const cards = ctx.world.messages.map(
+      (m) =>
+        (m as { flags?: Record<string, { card?: string }> }).flags?.[M]?.card,
+    );
+    expect(cards).toEqual(["adopt"]);
+    expect(JSON.stringify(ctx.world.messages[0])).toContain("1");
+  });
+
+  it("posts no adoption card when every bastion already existed", async () => {
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    await ensureStorage(ctx.world, character);
+    startModule(ctx.start);
+    await flush();
+    expect(ctx.world.messages).toHaveLength(0);
   });
 
   it("migrates a schema 1 bastion before it looks for bastions", async () => {

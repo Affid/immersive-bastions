@@ -117,6 +117,8 @@ export const FLAG = {
   army: "army",
   /** On a bastion actor: the hirelings left for neglect. */
   abandoned: "abandoned",
+  /** On a bastion actor: staff the adoption wizard linked, by actor id. */
+  adoptedStaff: "adoptedStaff",
   /** On a scene region: the uuid of the facility it is the room of. */
   room: "facilityUuid",
   /** On a scene region: the room's presets, by state. */

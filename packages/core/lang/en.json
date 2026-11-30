@@ -1314,6 +1314,11 @@
         "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
         "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed."
       }
+    },
+    "adoption": {
+      "met": "Immersive Bastions met bastions dnd5e has been running on its own. Rooms whose orders it never recorded make no progress until you decide; the adoption wizard lists what needs deciding.",
+      "metRow": "{name}: rooms held, {held}",
+      "open": "Open the adoption wizard"
     }
   }
 }

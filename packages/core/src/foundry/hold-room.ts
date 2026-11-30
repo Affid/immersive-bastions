@@ -17,6 +17,8 @@ export async function holdRoom(
   deps: {
     readonly port: FoundryPort;
     readonly gmIds: () => readonly string[];
+    /** No card: a first meeting tells the GMs once (docs/PLAN.md 8.10). */
+    readonly quiet?: boolean;
   },
   craftItem?: string | null,
 ): Promise<void> {
@@ -27,6 +29,7 @@ export async function holdRoom(
     ...(craftItem ? { craftItem } : {}),
   };
   await setHold(bastion, facility.id, hold);
+  if (deps.quiet) return;
   await deps.port.createChatMessage(
     holdCardData(facility, hold, deps.port, deps.gmIds()),
   );

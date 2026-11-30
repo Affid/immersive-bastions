@@ -11,8 +11,16 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
 }
 
+/**
+ * A name users chose, without the characters Foundry's enrichers read
+ * (`[[/r 1d20]]`, `@UUID[...]{...}`, `@Embed[...]`), for a card's text.
+ */
+export const plainName = (name: string): string =>
+  name.replace(/[[\]{}@]/g, "");
+
 export interface CardButton {
-  readonly action: "pay" | "forfeit" | "waive" | "disband" | "accept" | "reset";
+  readonly action:
+    "pay" | "forfeit" | "waive" | "disband" | "accept" | "reset" | "adopt";
   readonly label: string;
   readonly icon: string;
 }

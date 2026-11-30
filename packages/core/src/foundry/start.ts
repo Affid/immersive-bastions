@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { addAdoptButton, tellFirstMeeting } from "./adopt-card.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { PRESENT } from "../domain/turn-mode.ts";
 import {
@@ -285,11 +286,22 @@ export function consoleEnv(
  * What must listen before the chat log first draws its messages, which
  * happens before `ready`; called at `init`.
  */
-export function startEarly(env: StartEnv, eventAsk?: LazyUse<EventAsk>): void {
+export function startEarly(
+  env: StartEnv,
+  eventAsk?: LazyUse<EventAsk>,
+  openAdoption?: () => void,
+): void {
   installChatCards(env.hooks, {
     ...paymentDeps(env),
     rerender: env.rerender,
     askGm: env.askGm,
+    ...(openAdoption
+      ? {
+          adopt: (container: Element | null) => {
+            addAdoptButton(container, openAdoption, env.port);
+          },
+        }
+      : {}),
     choices: (container, message, character) => {
       addChoiceButtons(
         container,
@@ -347,18 +359,23 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     gmIds: env.gmIds,
     onError: env.onError,
   });
+  // A bastion made now is a first meeting: dnd5e ran it without the module.
+  const met = characters.filter((c) => !findBastionActor(c, env.port));
   for (const character of characters)
     await ensureBastionActor(character, env.port).catch(env.onError);
   await resumeDeliveries(characters, completion);
   await repairRooms(characters, paymentDeps(env));
   // One character's failed check stops none of the others.
   for (const character of characters)
-    await auditInQueue(character, env).catch(env.onError);
+    await auditInQueue(character, env, met.includes(character)).catch(
+      env.onError,
+    );
   await sweepPendingEvents(characters, turnDeps(env));
   for (const character of characters)
     for (const item of character.items.filter(isFacility))
       await widenMenagerie(item as FacilityItem);
   await staffAll(characters, env);
+  await tellFirstMeeting(met, env.port, env.gmIds()).catch(env.onError);
 }
 
 function categoryLookup(
@@ -530,9 +547,13 @@ function auditDeps(env: StartEnv): AuditDeps {
 }
 
 /** The check of a character's rooms, after its requests in the queue. */
-function auditInQueue(character: ActorDocument, env: StartEnv): Promise<void> {
+function auditInQueue(
+  character: ActorDocument,
+  env: StartEnv,
+  quiet = false,
+): Promise<void> {
   return characterQueue(character.uuid, () =>
-    auditBastion(character, auditDeps(env)),
+    auditBastion(character, { ...auditDeps(env), quiet }),
   );
 }
 

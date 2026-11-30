@@ -54,6 +54,8 @@ export interface AuditDeps extends PriceDeps {
   readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
   /** Accept on an unlisted item remembers it for rooms of the type. */
   readonly remember?: (key: string, subtype: string) => Promise<void>;
+  /** Holds without cards, at a first meeting (docs/PLAN.md 8.10). */
+  readonly quiet?: boolean;
 }
 
 interface RoomPrice {

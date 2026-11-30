@@ -112,6 +112,13 @@ describe("auditBastion", () => {
     });
   });
 
+  it("holds without a card when told to keep quiet", async () => {
+    const ctx = await setup();
+    await auditBastion(ctx.character, { ...ctx.deps, quiet: true });
+    expect(holdOf(ctx.bastion, ctx.facility.id)?.reason).toBe("unrecorded");
+    expect(ctx.world.messages).toHaveLength(0);
+  });
+
   it("holds an order changed since it was recorded", async () => {
     const ctx = await setup();
     await recorded(ctx);

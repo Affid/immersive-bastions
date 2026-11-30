@@ -10,6 +10,7 @@ import {
   setArmyHeadcount,
   type RosterDeps,
 } from "../../src/foundry/roster.ts";
+import { ensureBastionActor } from "../../src/foundry/bastion-actor.ts";
 import {
   characterWithFacility,
   FakeActor,
@@ -109,6 +110,14 @@ function setUp(): Setup & {
     userOwns: (_actor, userId) => userId === "player1",
   };
   return Object.assign(setup, { deps });
+}
+
+/** The character's bastion; its staff name the character too. */
+async function bastionOf(s: Setup): Promise<FakeActor> {
+  await ensureBastionActor(s.character, s.world.port);
+  const bastion = s.world.actors.find((a) => a.type === "group");
+  if (!bastion) throw new Error("No bastion actor");
+  return bastion;
 }
 
 const hirelingsOf = (character: FakeActor, id: string): unknown =>
@@ -314,6 +323,28 @@ describe("dismissEntry", () => {
     expect(s.a.deleted).toBe(true);
   });
 
+  it("keeps a linked hireling the GM dismisses, as it was before", async () => {
+    // Arrange: Alden was linked by the adoption wizard
+    const s = setUp();
+    s.gm = true;
+    const bastion = await bastionOf(s);
+    await bastion.setFlag(M, `adoptedStaff.${s.a.id}`, {
+      ownership: { default: 0 },
+    });
+
+    // Act
+    await dismissEntry(
+      s.character,
+      { roomId: s.smithy, prop: "hirelings", index: 0, uuid: s.a.uuid },
+      s.deps,
+    );
+
+    // Assert
+    expect(s.a.deleted).toBe(false);
+    expect(s.a.getFlag(M, "role")).toBeUndefined();
+    expect(hirelingsOf(s.character, s.smithy)).toEqual([s.b.uuid]);
+  });
+
   it("removes exactly one defender entry and keeps the shared actor", async () => {
     // Arrange: two Barrack entries for the shared defender
     const s = setUp();
@@ -442,6 +473,29 @@ describe("onStaffDeparted", () => {
 
     // Assert
     expect(s.a.deleted).toBe(true);
+  });
+
+  it("keeps a departed hireling that was linked, as it was before", async () => {
+    // Arrange
+    const s = setUp();
+    s.world.documents.set(s.character.uuid, s.character);
+    const bastion = await bastionOf(s);
+    await bastion.setFlag(M, `adoptedStaff.${s.a.id}`, {
+      ownership: { default: 0 },
+    });
+    (
+      s.character.items.get(s.smithy)?.system.hirelings as {
+        value: string[];
+      }
+    ).value = [s.b.uuid];
+    await s.a.setFlag(M, "status", "departed");
+
+    // Act
+    await onStaffDeparted(s.a, depart, "player1", s.deps);
+
+    // Assert
+    expect(s.a.deleted).toBe(false);
+    expect(s.a.ownership).toEqual({ default: 0 });
   });
 
   it("deletes no NPC the owner shares with others, flags or not", async () => {

@@ -110,6 +110,29 @@ describe("onFacilityDeleted", () => {
     expect(hirelings.every((a) => a.deleted)).toBe(true);
   });
 
+  it("keeps a linked hireling when its room goes, as it was before", async () => {
+    // Arrange: one hireling was linked by the adoption wizard
+    const { world, character, facility, bastion } = await setup();
+    const [linked, hired] = world.actors.filter(
+      (a) => a.getFlag(M, "role") === "hireling",
+    ) as [FakeActor, FakeActor];
+    await bastion.setFlag(M, `adoptedStaff.${linked.id}`, {
+      ownership: { default: 0 },
+    });
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(linked.deleted).toBe(false);
+    expect(linked.getFlag(M, "role")).toBeUndefined();
+    expect(hired.deleted).toBe(true);
+  });
+
   it("releases a Menagerie's creatures, but not the shared defender", async () => {
     // Arrange: a Menagerie with a creature and a shared defender entry
     const world = fakeWorld();

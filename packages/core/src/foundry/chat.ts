@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { ADOPT_CARD } from "./adopt-card.ts";
 import type { LockedBatch } from "../domain/completion.ts";
 import { isOpen, type LedgerEntry } from "../domain/ledger.ts";
 import { findBastionActor } from "./bastion-actor.ts";
@@ -47,6 +48,8 @@ export interface ChatDeps extends PaymentDeps {
     message: ChatMessageDocument,
     character: ActorDocument | undefined,
   ) => void;
+  /** A first meeting's card's button for the GM (adopt-card.ts). */
+  readonly adopt?: (container: Element | null) => void;
 }
 
 const T = `${MODULE_ID}.cards`;
@@ -67,6 +70,7 @@ const CARD_KINDS: readonly string[] = [
   "training",
   "gift",
   "theater",
+  ADOPT_CARD,
 ];
 
 function cardData(
@@ -344,6 +348,7 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
       if (kind === "training") deps.training?.(container, message, character);
       if (kind === "gift" || kind === "theater")
         deps.restChoice?.(container, message, character);
+      if (kind === ADOPT_CARD && deps.isGM()) deps.adopt?.(container);
     },
   );
 

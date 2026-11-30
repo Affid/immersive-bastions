@@ -17,6 +17,7 @@ import {
 import { MAX_SOLDIERS, upkeepGp, type Army } from "../domain/war-room.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
+import { letGo } from "./staff-release.ts";
 import { armyOf } from "./troops.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
@@ -278,10 +279,17 @@ function retiring(
     : undefined;
 }
 
-/** A GM deletes the actor; a player marks it for the active GM to delete. */
-async function retire(actor: ActorDocument, deps: RosterDeps): Promise<void> {
+/**
+ * A GM lets the actor go (deleted, or kept if it was linked); a player
+ * marks it for the active GM to.
+ */
+async function retire(
+  actor: ActorDocument,
+  character: ActorDocument,
+  deps: RosterDeps,
+): Promise<void> {
   if (deps.isGM()) {
-    await actor.delete?.();
+    await letGo(actor, character, deps.port);
     return;
   }
   // An unchanged flag sends no update, so the GM's client wouldn't hear it.
@@ -314,7 +322,7 @@ export async function dismissEntry(
   await character.updateEmbeddedDocuments("Item", [
     { _id: room.id, [`system.${target.prop}.value`]: [...next] },
   ]);
-  if (goes) await retire(actor, deps);
+  if (goes) await retire(actor, character, deps);
   return "dismissed";
 }
 
@@ -329,7 +337,7 @@ export async function dismissUnplaced(
   const actor = retiring(uuid, character, deps.port);
   if (!actor || placements(uuid, roomsOf(character)) > 0) return "gone";
   if (!deps.isGM() && !deps.gmOnline()) return "no-gm";
-  await retire(actor, deps);
+  await retire(actor, character, deps);
   return "dismissed";
 }
 
@@ -354,7 +362,7 @@ const departedIn = (changes: object): boolean => {
 };
 
 /**
- * On the active GM's client: deletes a staff actor its owner dismissed.
+ * On the active GM's client: lets go of a staff actor its owner dismissed.
  * Only the module's staff of a character the dismissing user owns, and
  * only once no room holds it, so a forged flag can't remove anyone else.
  */
@@ -376,7 +384,7 @@ export async function onStaffDeparted(
     return;
   if (!ownedLike(actor, character)) return;
   if (placements(actor.uuid, roomsOf(character)) > 0) return;
-  await actor.delete?.();
+  await letGo(actor, character, deps.port);
 }
 
 /** Sends a War Room's army home: its flag goes, and its actor with it. */
@@ -393,7 +401,7 @@ export async function disbandArmy(
   if (!facility || !actor) return "gone";
   if (!deps.isGM() && !deps.gmOnline()) return "no-gm";
   await facility.unsetFlag(MODULE_ID, FLAG.army);
-  if (isOwnStaff(actor, character)) await retire(actor, deps);
+  if (isOwnStaff(actor, character)) await retire(actor, character, deps);
   return "dismissed";
 }
 
