@@ -165,7 +165,8 @@ needs raising either way. The built file list is read after each step
 3. (Folded into 2.)
 4. Where it shows: the Turn Console's list with Apply, Dismiss and
    "Apply all" (choice 4), its count apart from the owner's choices, the
-   run summary's line.
+   run summary's line; `applied` and `dismissed` told as done. Entry
+   325.5 kB, console chunk 18.9 kB (about 2.5 kB, over the estimate).
 5. Runs: a run that stops for a held event, end to end in step 6.
 6. End to end with a GM and a player (`tests/foundry/event-confirm.spec.ts`,
    without the DMG module's table, dice fixed): a Maintain's Attack held,

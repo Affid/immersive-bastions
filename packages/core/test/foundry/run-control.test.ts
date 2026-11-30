@@ -95,10 +95,14 @@ async function setup(options: { calendar?: boolean } = {}) {
 }
 
 /** A chat message as the module's event card would be. */
-const eventCard = (event: string, actorUuid: string, byGM: boolean) => ({
+const eventCard = (
+  event: string,
+  actorUuid: string,
+  byGM: boolean,
+  card = "event",
+) => ({
   author: { isGM: byGM },
-  getFlag: (_scope: string, key: string) =>
-    ({ card: "event", event, actorUuid })[key],
+  getFlag: (_scope: string, key: string) => ({ card, event, actorUuid })[key],
 });
 
 describe("a run", () => {
@@ -293,6 +297,25 @@ describe("a run", () => {
     const summary = JSON.stringify(summaries()[0]);
     expect(summary.match(/events\.names\.treasure/g)).toHaveLength(1);
     expect(summary).not.toContain("dragon");
+  });
+
+  it("puts an event held for the GM into the summary as waiting", async () => {
+    // Arrange
+    const { runner, ui, request, deps, call, character, summaries } =
+      await setup();
+    vi.mocked(deps.advanceFacilities).mockImplementation(() => {
+      call(
+        "createChatMessage",
+        eventCard("attack", character.uuid, true, "held"),
+      );
+      return Promise.resolve();
+    });
+
+    // Act
+    await runner.run(request({ weeks: 1 }), ui);
+
+    // Assert
+    expect(JSON.stringify(summaries()[0])).toContain(`${M}.events.held.inRun`);
   });
 
   it("refuses a run with no character to play for", async () => {

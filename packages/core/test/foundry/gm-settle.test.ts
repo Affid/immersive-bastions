@@ -216,6 +216,15 @@ describe("tellOutcome", () => {
     expect(world.notices).toEqual([{ level: "info", message: "k.settled" }]);
   });
 
+  it.each(["applied", "dismissed"])(
+    "tells a GM's %s held event as done",
+    (value) => {
+      const world = port();
+      expect(tellOutcome({ ok: true, value }, "k", world.port)).toBe(true);
+      expect(world.notices[0]?.level).toBe("info");
+    },
+  );
+
   it("warns about other outcomes and refusals", () => {
     const world = port();
     expect(tellOutcome({ ok: true, value: "short" }, "k", world.port)).toBe(

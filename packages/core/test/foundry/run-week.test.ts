@@ -5,6 +5,7 @@ import {
   playWeek,
   type WeekContext,
   type WeekDeps,
+  type RunEvent,
 } from "../../src/foundry/run-week.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
@@ -91,7 +92,7 @@ async function setup(calendar = false) {
       return Promise.resolve();
     }),
   };
-  const events: string[] = [];
+  const events: RunEvent[] = [];
   const ctx: WeekContext = {
     owners: [{ character, availability: "present" }],
     moveClock: false,
@@ -196,7 +197,10 @@ describe("playWeek", () => {
     const { deps, ctx, character, queue, events } = await setup();
     await queue([order("a", 25)]);
     vi.mocked(deps.advanceFacilities).mockImplementation(() => {
-      events.push("all-is-well");
+      events.push(
+        { kind: "all-is-well", held: false },
+        { kind: "attack", held: true },
+      );
       return Promise.resolve();
     });
 
@@ -212,7 +216,10 @@ describe("playWeek", () => {
         `Smithy: ${M}.console.outcome.complete {"order":"DND5E.FACILITY.Orders.research.inf"}`,
       ],
       paidGp: 25,
-      events: [`${M}.events.names.all-is-well`],
+      events: [
+        `${M}.events.names.all-is-well`,
+        `${M}.events.held.inRun {"event":"${M}.events.names.attack"}`,
+      ],
       notes: [],
       played: true,
     });

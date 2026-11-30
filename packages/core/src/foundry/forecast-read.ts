@@ -5,6 +5,7 @@ import {
   type FacilityInput,
   type TradeInput,
 } from "../domain/forecast.ts";
+import { gmAnswers } from "../domain/event-choices.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import { findBastionActor, hasFacilities } from "./bastion-actor.ts";
 import { readLedger, readTurnRecord } from "./flags.ts";
@@ -101,7 +102,10 @@ export function readForecast(
       .length,
     facilities: facilities.map((f) => readFacility(f, deps.port)),
     days: deps.port.turnDays(),
-    choices: Object.keys(readEventChoices(bastion)).length,
+    // The owner's choices; a held event waits for the GM (console-view.ts).
+    choices: Object.values(readEventChoices(bastion)).filter(
+      (choice) => !gmAnswers(choice.kind),
+    ).length,
   });
 }
 

@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import type { EventKind } from "../domain/events.ts";
 import type { BastionForecast, RoomForecast } from "../domain/forecast.ts";
 import type { Presence } from "../domain/turn-mode.ts";
 import type { ConsoleRow } from "./forecast-read.ts";
@@ -13,8 +14,16 @@ type Localize = (
   data?: Readonly<Record<string, string>>,
 ) => string;
 
+/** An event held for the GM's Apply or Dismiss (docs/PLAN.md 8.7). */
+export interface HeldRow {
+  readonly id: string;
+  readonly event: EventKind;
+}
+
 /** A character's row, with the casters visiting its bastion. */
 export interface ConsoleViewRow extends ConsoleRow {
+  /** Events held for the GM, oldest first. */
+  readonly held?: readonly HeldRow[];
   readonly visits?: readonly RoomVisit[];
   /** Research waiting for the GM (docs/PLAN.md 8.6). */
   readonly research?: readonly ResearchRequest[];
@@ -146,6 +155,23 @@ function researchList(
   return `<h4>${title}</h4><ul class="ib-list">${researchItemsHtml(uuid, research, true, l)}</ul>`;
 }
 
+function heldButton(id: string, action: string, key: string, l: Localize) {
+  const icon = action === "apply" ? "fa-check" : "fa-xmark";
+  const label = escapeHtml(l(`${MODULE_ID}.events.buttons.${key}`));
+  return `<button type="button" data-ib-choice="${action}" data-ib-choice-id="${escapeHtml(id)}"><i class="fa-solid ${icon}" inert></i> <span>${label}</span></button>`;
+}
+
+/** "Events to confirm": each held event with Apply and Dismiss. */
+function heldList(held: readonly HeldRow[], l: Localize): string {
+  if (held.length === 0) return "";
+  const items = held.map((h) => {
+    const name = escapeHtml(l(`${MODULE_ID}.events.names.${h.event}`));
+    const buttons = `${heldButton(h.id, "apply", "apply", l)}${heldButton(h.id, "decline", "dismiss", l)}`;
+    return `<li>${name}<div class="card-buttons" data-ib-choice-box>${buttons}</div></li>`;
+  });
+  return `<h4>${escapeHtml(l(`${T}.held`))}</h4><ul class="ib-list">${items.join("")}</ul>`;
+}
+
 const benefitLines = (row: ConsoleViewRow, l: Localize): string[] => [
   ...counted(row.trainings ?? 0, "trainings", l),
   ...counted(row.restChoices ?? 0, "restChoices", l),
@@ -180,6 +206,7 @@ function rowHtml(
       ? [l(`${T}.presence.${presenceKey(f.presence)}`)]
       : []),
     ...counted(research.length, "research", l),
+    ...counted(row.held?.length ?? 0, "heldCount", l),
   ].join(", ");
   const lines = [...facts(f, l), ...visitLines(row, l), ...benefitLines(row, l)]
     .map((line) => `<li>${escapeHtml(line)}</li>`)
@@ -190,6 +217,7 @@ function rowHtml(
     `<ul style="${FACTS}">${lines}</ul>`,
     rowButtons(row, which, l),
     researchList(row.uuid, research, l),
+    heldList(row.held ?? [], l),
     roomsTable(f.rooms, l),
     `</details>`,
   ].join("");
@@ -210,10 +238,13 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
             ),
           )
           .join("");
+  const applyAll = view.rows.some((r) => (r.held?.length ?? 0) > 0)
+    ? `<button type="button" data-ib-console="apply-all"><i class="fa-solid fa-check-double" inert></i> ${escapeHtml(l(`${T}.applyAll`))}</button>`
+    : "";
   return [
     `<div class="immersive-bastions-console" style="${COLUMN}">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
-    `<div style="display: flex; flex-wrap: wrap; gap: 0.5em"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}</div>`,
+    `<div style="display: flex; flex-wrap: wrap; gap: 0.5em"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}</div>`,
     rows,
     `</div>`,
   ].join("");

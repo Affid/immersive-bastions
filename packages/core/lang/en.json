@@ -419,7 +419,8 @@
       },
       "held": {
         "waiting": "Waiting for a GM: Apply it, or Dismiss it and nothing happens. Only the GMs see this card. Left until the end of the next bastion turn, it applies.",
-        "dismissed": "Dismissed by a GM: nothing happens."
+        "dismissed": "Dismissed by a GM: nothing happens.",
+        "inRun": "{event} (held for a GM)"
       },
       "choices": {
         "full": "This bastion already has as many open choices as it can hold; the GM resolves this one by hand."
@@ -665,7 +666,11 @@
       "research": "For the GM: {count}",
       "trainings": "Trainings waiting for the owner: {count}",
       "meditation": "Meditating in {room}: {days} of 7 days",
-      "restChoices": "Observatory and Theater choices waiting for the owner: {count}"
+      "restChoices": "Observatory and Theater choices waiting for the owner: {count}",
+      "held": "Events to confirm",
+      "heldCount": "{count} to confirm",
+      "applyAll": "Apply all held events",
+      "appliedAll": "Applied {count} held events; their results are on the cards."
     },
     "plan": {
       "title": "Week plan",

@@ -163,8 +163,10 @@ describe("readForecast", () => {
         createdAt: 0,
       },
     });
+    // A held event waits for the GM, not the owner: not counted here.
     await bastion.setFlag(M, "eventChoices", {
       d: { id: "d", kind: "discovery", turn: 1 },
+      h: { id: "h", kind: "held", turn: 1, event: "attack" },
     });
     await deps.gm.update(bastion.id, { turn: 4, rolledFor: 4 });
 

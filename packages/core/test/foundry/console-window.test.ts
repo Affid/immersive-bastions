@@ -3,7 +3,9 @@ import {
   createConsoleWindow,
   type ConsoleDeps,
 } from "../../src/foundry/console-window.ts";
+import type { ChoiceDeps } from "../../src/foundry/choice-buttons.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
@@ -23,14 +25,19 @@ class FakeElement {
   fire(event: string): void {
     for (const fn of this.listeners.get(event) ?? []) fn();
   }
+  closest(): null {
+    return null;
+  }
 }
 
 class FakeContent {
   innerHTML = "";
   readonly style: Record<string, string> = {};
   advance = new FakeElement();
+  applyAll = new FakeElement();
   rows: FakeElement[] = [];
   querySelector(selector: string): FakeElement | null {
+    if (selector.includes("apply-all")) return this.applyAll;
     return selector.includes("advance") ? this.advance : null;
   }
   querySelectorAll(): FakeElement[] {
@@ -72,7 +79,7 @@ async function setup() {
   FakeApplication.instances = [];
   const world = fakeWorld();
   const { character } = characterWithFacility(world);
-  await ensureStorage(world, character);
+  const bastion = await ensureStorage(world, character);
   const deps: ConsoleDeps = {
     port: world.port,
     settings: () => DEFAULT_SETTINGS,
@@ -86,7 +93,7 @@ async function setup() {
     if (!found) throw new Error("The window wasn't created");
     return found;
   };
-  return { world, character, deps, console, app };
+  return { world, character, bastion, deps, console, app };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -310,5 +317,103 @@ describe("the Turn Console window", () => {
     expect(app().renders).toBe(2);
     vi.advanceTimersByTime(1000);
     expect(app().renders).toBe(3);
+  });
+});
+
+describe("events held for the GM in the Turn Console", () => {
+  const M = "immersive-bastions";
+
+  /** A console whose GM's client applies what it is asked to. */
+  async function held(reply: GmAnswer = { ok: true, value: "applied" }) {
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "eventChoices", {
+      h2: { id: "h2", kind: "held", turn: 2, event: "treasure" },
+      h1: { id: "h1", kind: "held", turn: 1, event: "attack" },
+      a: { id: "a", kind: "aid", turn: 1 },
+    });
+    const askGm = vi.fn(async (_action: string, payload: unknown) => {
+      const { choiceId } = payload as { choiceId: string };
+      if (reply.ok) await ctx.bastion.unsetFlag(M, `eventChoices.${choiceId}`);
+      return reply;
+    });
+    const choices: ChoiceDeps = {
+      port: ctx.world.port,
+      isGM: () => true,
+      canManage: () => true,
+      askGm,
+      tell: vi.fn(() => true),
+      onError: vi.fn(),
+    };
+    FakeApplication.instances = [];
+    const console = createConsoleWindow(FakeApplication, {
+      ...ctx.deps,
+      choices,
+    });
+    console.open();
+    await flush();
+    return { ...ctx, askGm, choices };
+  }
+
+  const applied = (character: { uuid: string }, choiceId: string) => [
+    "eventAnswer",
+    { characterUuid: character.uuid, choiceId, answer: { how: "apply" } },
+  ];
+
+  it("lists the held events in their character's row", async () => {
+    const { app } = await held();
+
+    expect(app().content.innerHTML).toContain('data-ib-choice-id="h1"');
+    expect(app().content.innerHTML).toContain('data-ib-choice-id="h2"');
+  });
+
+  it("applies every held event with Apply all, oldest first, and says how many", async () => {
+    // Arrange
+    const { app, askGm, character, world } = await held();
+
+    // Act
+    app().content.applyAll.fire("click");
+    await flush();
+
+    // Assert
+    expect(askGm.mock.calls).toEqual([
+      applied(character, "h1"),
+      applied(character, "h2"),
+    ]);
+    expect(world.notices).toEqual([
+      { level: "info", message: `${M}.console.appliedAll {"count":"2"}` },
+    ]);
+  });
+
+  it("stops Apply all at the first refusal and says why", async () => {
+    // Arrange
+    const { app, askGm, world, choices } = await held(refused("no-gm"));
+
+    // Act
+    app().content.applyAll.fire("click");
+    await flush();
+
+    // Assert
+    expect(askGm).toHaveBeenCalledOnce();
+    expect(choices.tell).toHaveBeenCalledWith(
+      refused("no-gm"),
+      `${M}.events.outcome`,
+    );
+    expect(world.notices).toEqual([]);
+  });
+
+  it("asks the GM's client to apply one from its row", async () => {
+    // Arrange
+    const { app, askGm, character } = await held();
+    app().content.rows = [
+      new FakeElement({ ibChoice: "apply", ibChoiceId: "h1" }),
+    ];
+    await app().render();
+
+    // Act
+    app().content.rows[0]?.fire("click");
+    await flush();
+
+    // Assert
+    expect(askGm.mock.calls).toEqual([applied(character, "h1")]);
   });
 });

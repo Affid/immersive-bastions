@@ -263,6 +263,7 @@ export function consoleEnv(
       ...(openRoster ? { openRoster } : {}),
       ...(openBastion ? { openBastion } : {}),
       wireResearch: gmResearchWire(env),
+      choices: choiceDeps(env),
     },
     ...(run
       ? {

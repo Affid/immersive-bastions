@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import type { EventKind } from "../domain/events.ts";
 import type { BastionForecast } from "../domain/forecast.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { AdvanceOptions } from "./completions.ts";
@@ -41,7 +42,21 @@ export interface WeekContext {
    */
   readonly timePassed: boolean;
   /** The Bastion Events rolled since the last call, by character uuid. */
-  readonly takeEvents: () => ReadonlyMap<string, readonly string[]>;
+  readonly takeEvents: () => ReadonlyMap<string, readonly RunEvent[]>;
+}
+
+/** An event a week rolled; a held one waits for a GM (PLAN.md 8.7). */
+export interface RunEvent {
+  readonly kind: EventKind;
+  readonly held: boolean;
+}
+
+/** An event's line on the summary card. */
+function eventLine(event: RunEvent, port: FoundryPort): string {
+  const name = port.localize(`${MODULE_ID}.events.names.${event.kind}`);
+  return event.held
+    ? port.localize(`${MODULE_ID}.events.held.inRun`, { event: name })
+    : name;
 }
 
 /** What one week did for one owner, for the summary card. */
@@ -223,9 +238,7 @@ export async function playWeek(
         issued: issue.issued,
         completed,
         paidGp: paidSince(o.character, before.get(uuid) ?? new Set(), deps),
-        events: (events.get(uuid) ?? []).map((kind) =>
-          deps.port.localize(`${MODULE_ID}.events.names.${kind}`),
-        ),
+        events: (events.get(uuid) ?? []).map((e) => eventLine(e, deps.port)),
         notes: [...issue.notes, ...neglect],
         played: true,
       },

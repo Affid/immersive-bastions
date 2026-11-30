@@ -308,3 +308,29 @@ describe("benefits on a row", () => {
     expect(html).toContain(`${T}.meditation[room=Chamber,days=4]`);
   });
 });
+
+describe("events held for the GM", () => {
+  const held = [{ id: "h1", event: "attack" as const }];
+
+  it("counts them on the row and lists them with Apply and Dismiss", () => {
+    // Act
+    const html = consoleHtml(view({ rows: [{ ...row(), held }] }), l);
+
+    // Assert
+    expect(html).toContain(`${T}.heldCount[count=1]`);
+    expect(html).toContain(`${T}.held`);
+    expect(html).toContain(`${M}.events.names.attack`);
+    expect(html).toContain('data-ib-choice="apply" data-ib-choice-id="h1"');
+    expect(html).toContain('data-ib-choice="decline" data-ib-choice-id="h1"');
+    expect(html).toContain(`${M}.events.buttons.dismiss`);
+  });
+
+  it("offers Apply all only while an event is held", () => {
+    const some = consoleHtml(view({ rows: [{ ...row(), held }] }), l);
+    const none = consoleHtml(view(), l);
+
+    expect(some).toContain('data-ib-console="apply-all"');
+    expect(none).not.toContain("apply-all");
+    expect(none).not.toContain(`${T}.held`);
+  });
+});

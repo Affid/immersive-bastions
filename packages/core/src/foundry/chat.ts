@@ -187,6 +187,8 @@ const DONE: ReadonlySet<string> = new Set([
   "taken",
   "cast",
   "declined",
+  "dismissed",
+  "applied",
   "chosen",
   "sent",
   "found",

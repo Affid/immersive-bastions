@@ -15,6 +15,7 @@ import type { RunOwner, StopInfo } from "./run-issue.ts";
 import { summaryCardData } from "./run-summary.ts";
 import {
   playWeek,
+  type RunEvent,
   type WeekContext,
   type WeekDeps,
   type WeekRecord,
@@ -159,11 +160,13 @@ function quietReminder(config: TimePassedConfig): void {
 
 /** What one run keeps while it plays: the events seen, the clock's waiter. */
 interface Session {
-  events: ReadonlyMap<string, readonly string[]>;
+  events: ReadonlyMap<string, readonly RunEvent[]>;
   passage: (() => void) | undefined;
 }
 
-function takeEvents(session: Session): ReadonlyMap<string, readonly string[]> {
+function takeEvents(
+  session: Session,
+): ReadonlyMap<string, readonly RunEvent[]> {
   const { events } = session;
   session.events = new Map();
   return events;
@@ -242,7 +245,8 @@ async function playRun(
 function listen(hooks: HookBus, session: () => Session | undefined): void {
   hooks.on("createChatMessage", (message: ChatMessageDocument) => {
     const current = session();
-    if (!current || message.getFlag(MODULE_ID, FLAG.card) !== "event") return;
+    const card = message.getFlag(MODULE_ID, FLAG.card);
+    if (!current || (card !== "event" && card !== "held")) return;
     // Only the GM's own cards: a player could post one with these flags.
     if (message.author?.isGM !== true) return;
     const uuid = message.getFlag(MODULE_ID, "actorUuid");
@@ -250,7 +254,10 @@ function listen(hooks: HookBus, session: () => Session | undefined): void {
     if (typeof uuid !== "string" || !isEventKind(kind)) return;
     current.events = new Map([
       ...current.events,
-      [uuid, [...(current.events.get(uuid) ?? []), kind]],
+      [
+        uuid,
+        [...(current.events.get(uuid) ?? []), { kind, held: card === "held" }],
+      ],
     ]);
   });
   // The run's summary cards take the place of dnd5e's (docs/PLAN.md 13, item 14).

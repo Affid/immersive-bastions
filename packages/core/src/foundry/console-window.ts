@@ -1,5 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { wireChoiceButtons, type ChoiceDeps } from "./choice-buttons.ts";
+import { applyAllHeld, heldEvents } from "./held-apply.ts";
 import {
   consoleHtml,
   type ConsoleView,
@@ -58,6 +60,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly openBastion?: (characterUuid: string) => void;
   /** Wires the GM's buttons for waiting research (docs/PLAN.md 8.6). */
   readonly wireResearch?: (root: ParentNode) => void;
+  /** Answers held events: Apply, Dismiss, Apply all (PLAN.md 8.7). */
+  readonly choices?: ChoiceDeps;
   readonly onError: (error: unknown) => void;
 }
 
@@ -104,10 +108,26 @@ function wire(
       if (uuid) deps.openRoster?.(uuid);
     });
   deps.wireResearch?.(content as unknown as ParentNode);
+  wireHeld(content, deps);
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
       if (uuid) toggled(uuid, row.open);
+    });
+}
+
+/** The held events' Apply and Dismiss, per character, and Apply all. */
+function wireHeld(content: ContentLike, deps: ConsoleDeps): void {
+  const { choices } = deps;
+  if (!choices) return;
+  const characters = deps.port.characters();
+  const root = content as unknown as Pick<HTMLElement, "querySelectorAll">;
+  for (const character of characters)
+    wireChoiceButtons(root, character, choices);
+  content
+    .querySelector("[data-ib-console='apply-all']")
+    ?.addEventListener("click", () => {
+      applyAllHeld(characters, choices).catch(deps.onError);
     });
 }
 
@@ -117,10 +137,14 @@ function benefitsOf(
   bastion: ActorDocument,
 ): Pick<
   ConsoleViewRow,
-  "research" | "trainings" | "restChoices" | "meditation"
+  "research" | "trainings" | "restChoices" | "meditation" | "held"
 > {
   const meditation = meditationOf(character, bastion);
   return {
+    held: heldEvents(bastion).map((c) => ({
+      id: c.id,
+      event: c.event ?? "all-is-well",
+    })),
     research: waitingResearch(bastion),
     trainings: waitingTrainings(bastion).length,
     restChoices: waitingRestChoices(bastion).length,
