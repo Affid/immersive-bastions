@@ -55,6 +55,9 @@ before anything changes.
 - Players are Observers of the bastion actor and read its flags. A player
   who reads the flag data can see a held event's name; hiding it on cards
   and windows is a courtesy, not a secret.
+- A whispered chat message reaches every client's `game.messages` (seen
+  end to end, 2026-11-30); only its recipients and author see it in the
+  chat log (`visible`). The held card is hidden the same way.
 
 ## 3. Design
 

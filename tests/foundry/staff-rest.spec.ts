@@ -216,14 +216,36 @@ const LAST_CARD = `
 
 test.describe.configure({ mode: "serial" });
 
+/** "Confirm event effects" as it was; this spec tests events' effects. */
+let confirm: unknown;
+
+/** Events apply at once here; event-confirm.spec.ts holds them. */
+async function confirmOff(page: Page): Promise<void> {
+  confirm = await evaluate(
+    page,
+    `const was = game.settings.get("${M}", "confirmEvents");
+    await game.settings.set("${M}", "confirmEvents", false);
+    return was;`,
+  );
+}
+
+const confirmBack = (page: Page): Promise<unknown> =>
+  evaluate(
+    page,
+    `await game.settings.set("${M}", "confirmEvents", arg);`,
+    confirm,
+  );
+
 test.beforeAll(async ({ browser }) => {
   gm = await joinWorld(browser, "Gamemaster");
   await evaluate(gm.page, CLEAN);
+  await confirmOff(gm.page);
   player = await joinWorld(browser, "Player1");
 });
 
 test.afterAll(async () => {
   await evaluate(gm.page, CLEAN);
+  await confirmBack(gm.page);
   await player.close();
   await gm.close();
 });

@@ -113,8 +113,29 @@ function outcome(messagesBefore: number): Promise<Outcome> {
   );
 }
 
+/** "Confirm event effects" as it was; this spec tests events' effects. */
+let confirm: unknown;
+
+/** Events apply at once here; event-confirm.spec.ts holds them. */
+async function confirmOff(page: Page): Promise<void> {
+  confirm = await evaluate(
+    page,
+    `const was = game.settings.get("${M}", "confirmEvents");
+    await game.settings.set("${M}", "confirmEvents", false);
+    return was;`,
+  );
+}
+
+const confirmBack = (page: Page): Promise<unknown> =>
+  evaluate(
+    page,
+    `await game.settings.set("${M}", "confirmEvents", arg);`,
+    confirm,
+  );
+
 test.beforeAll(async ({ browser }) => {
   gm = await joinWorld(browser, "Gamemaster");
+  await confirmOff(gm.page);
   ctx = await evaluate<Ctx>(
     gm.page,
     `${CLEAN}
@@ -148,6 +169,7 @@ test.afterAll(async () => {
     `${CLEAN}
     if (globalThis.__e2eUniform) CONFIG.Dice.randomUniform = globalThis.__e2eUniform;`,
   );
+  await confirmBack(gm.page);
   await gm.close();
 });
 

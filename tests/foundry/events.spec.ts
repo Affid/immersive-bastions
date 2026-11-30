@@ -26,6 +26,7 @@ interface Ctx {
   barrackId: string;
   chamberId: string;
   table: unknown;
+  confirm: unknown;
 }
 
 let gm: Visitor;
@@ -131,7 +132,10 @@ test.beforeAll(async ({ browser }) => {
     gm.page,
     `${CLEAN}
     const table = game.settings.get("${M}", "eventTable");
+    const confirm = game.settings.get("${M}", "confirmEvents");
     await game.settings.set("${M}", "eventTable", "");
+    // Events apply at once here; event-confirm.spec.ts holds them.
+    await game.settings.set("${M}", "confirmEvents", false);
     const config = game.settings.get("dnd5e", "bastionConfiguration");
     const plain = config.toObject?.() ?? config;
     if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
@@ -148,7 +152,7 @@ test.beforeAll(async ({ browser }) => {
         type: { value: "special", subtype: "meditationChamber" }, building: { built: true },
         size: "cramped", order: "empower", hirelings: { value: [], max: 1 } } },
     ]);
-    return { heroId: hero.id, heroUuid: hero.uuid, barrackId: barrack.id, chamberId: chamber.id, table };`,
+    return { heroId: hero.id, heroUuid: hero.uuid, barrackId: barrack.id, chamberId: chamber.id, table, confirm };`,
   );
   // Auto-staffing hires for both rooms.
   await waitFor(
@@ -163,7 +167,8 @@ test.afterAll(async () => {
   await evaluate(
     gm.page,
     `${CLEAN}
-    await game.settings.set("${M}", "eventTable", arg.table);`,
+    await game.settings.set("${M}", "eventTable", arg.table);
+    await game.settings.set("${M}", "confirmEvents", arg.confirm);`,
     ctx,
   );
   await player.close();
