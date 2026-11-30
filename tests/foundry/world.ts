@@ -109,6 +109,27 @@ export async function joinWorld(
 }
 
 /**
+ * Joins as `name` with this module's files blocked in that one tab, so
+ * dnd5e runs there alone; the world's module list is untouched. The
+ * failed load logs errors, so none are recorded. Only for building a
+ * world dnd5e ran without the module, with no other GM connected.
+ */
+export async function joinWithoutModule(
+  browser: Browser,
+  name: string,
+): Promise<Page> {
+  return joinAs(
+    browser,
+    FOUNDRY_URL,
+    { name, password: env.userPassword },
+    {},
+    async (context) => {
+      await context.route(/\/modules\/immersive-bastions\//, (r) => r.abort());
+    },
+  );
+}
+
+/**
  * Types a name into dnd5e's Compendium Browser search box. The browser
  * searches on a key press, so a plain fill doesn't filter the list.
  */
