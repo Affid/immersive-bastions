@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { deletion } from "../../src/foundry/deletion.ts";
-import { DELETED } from "../deletion-stand-in.ts";
+import { deletion, replacement } from "../../src/foundry/deletion.ts";
+import { DELETED, replacementOf } from "../deletion-stand-in.ts";
 import { FakeActor } from "../fakes.ts";
 
 const M = "immersive-bastions";
-const g = globalThis as { _del?: unknown };
+const g = globalThis as { _del?: unknown; _replace?: unknown };
 
 describe("deletion", () => {
   const marker = g._del;
@@ -24,6 +24,24 @@ describe("deletion", () => {
   });
 });
 
+describe("replacement", () => {
+  const maker = g._replace;
+  afterEach(() => {
+    g._replace = maker;
+  });
+
+  it("wraps the value with Foundry's own replacement", () => {
+    expect(replacementOf(replacement({ default: 0 }))).toEqual({
+      value: { default: 0 },
+    });
+  });
+
+  it("throws when Foundry gave no replacement, rather than merge", () => {
+    Reflect.deleteProperty(g, "_replace");
+    expect(() => replacement({})).toThrow(/_replace/);
+  });
+});
+
 describe("the fakes, given the marker", () => {
   it("delete a dotted key, and keep its neighbours", async () => {
     // Arrange
@@ -38,10 +56,18 @@ describe("the fakes, given the marker", () => {
     expect(actor.getFlag(M, "orderHolds")).toEqual({ b: 2 });
   });
 
-  it("delete a nested key, as an ownership change does", async () => {
+  it("refuse it inside ownership, as Foundry v14's validation does", () => {
     const actor = new FakeActor({ ownership: { default: 0, u1: 3, u2: 2 } });
 
-    await actor.update({ ownership: { default: 0, u2: deletion() } });
+    expect(() =>
+      actor.update({ ownership: { default: 0, u2: deletion() } }),
+    ).toThrow(/ownership/);
+  });
+
+  it("replace ownership whole with Foundry's replacement", async () => {
+    const actor = new FakeActor({ ownership: { default: 0, u1: 3, u2: 2 } });
+
+    await actor.update({ ownership: replacement({ default: 0, u1: 3 }) });
 
     expect(actor.ownership).toEqual({ default: 0, u1: 3 });
   });

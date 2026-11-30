@@ -10,7 +10,7 @@ import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
 import { letGo } from "./staff-release.ts";
 import { forgetRoom } from "./week-plan-store.ts";
-import { deletion } from "./deletion.ts";
+import { replacement } from "./deletion.ts";
 
 const containerOf = (item: ItemDocument): unknown =>
   (item.system as { container?: unknown }).container;
@@ -179,17 +179,9 @@ export async function syncStaffOwnership(
       typeof flag(actor, FLAG.role) === "string",
   );
   const results = await Promise.allSettled(
-    mine.map((actor) => {
-      const removed = Object.keys(actor.ownership).filter(
-        (user) => !(user in character.ownership),
-      );
-      return actor.update({
-        ownership: {
-          ...character.ownership,
-          ...Object.fromEntries(removed.map((user) => [user, deletion()])),
-        },
-      });
-    }),
+    mine.map((actor) =>
+      actor.update({ ownership: replacement({ ...character.ownership }) }),
+    ),
   );
   const failed = results.find(
     (r): r is PromiseRejectedResult => r.status === "rejected",

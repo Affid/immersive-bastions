@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { flag, FLAG, SCHEMA_VERSION } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem, ItemDocument } from "./types.ts";
-import { deletion } from "./deletion.ts";
+import { replacement } from "./deletion.ts";
 
 /** Foundry's Owner level: may change the document. */
 const OWNER = 3;
@@ -161,14 +161,8 @@ export async function syncOwnership(
 ): Promise<void> {
   const bastion = findBastionActor(character, port);
   if (!bastion) return;
-  const removed = Object.keys(bastion.ownership).filter(
-    (user) => !(user in character.ownership),
-  );
   await bastion.update({
-    ownership: {
-      ...bastionOwnership(character),
-      ...Object.fromEntries(removed.map((user) => [user, deletion()])),
-    },
+    ownership: replacement(bastionOwnership(character)),
   });
 }
 

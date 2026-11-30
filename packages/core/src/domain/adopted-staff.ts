@@ -2,7 +2,7 @@
  * Staff the adoption wizard linked (docs/PLAN.md 8.10): actors the GM
  * placed by hand that the module now treats as its own, but never
  * deletes. The bastion actor, which only GMs write, keeps each one's
- * ownership from before, so letting it go puts that back.
+ * ownership from before, so letting it go puts that back whole.
  */
 
 /** Foundry's ownership levels, from "inherit" to Owner. */
@@ -46,15 +46,4 @@ export function readAdoptedStaff(raw: unknown): ReadonlyMap<string, Ownership> {
     return ownership ? [[id, ownership] as const] : [];
   });
   return new Map(read.slice(0, MAX_ADOPTED));
-}
-
-/** The levels to set and the users to remove to restore `before`. */
-export function ownershipBack(
-  now: Ownership,
-  before: Ownership,
-): { readonly set: Ownership; readonly remove: readonly string[] } {
-  return {
-    set: before,
-    remove: Object.keys(now).filter((user) => !(user in before)),
-  };
 }

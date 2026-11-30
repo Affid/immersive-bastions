@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_ADOPTED,
-  ownershipBack,
   readAdoptedStaff,
   readOwnership,
 } from "../../src/domain/adopted-staff.ts";
@@ -57,15 +56,5 @@ describe("readAdoptedStaff", () => {
 
   it("reads nothing from nothing", () => {
     expect(readAdoptedStaff(undefined).size).toBe(0);
-  });
-});
-
-describe("ownershipBack", () => {
-  it("restores the levels from before and names the users to remove", () => {
-    const now = { default: 0, [USER]: 3, player2abcdefgh1: 3 };
-    expect(ownershipBack(now, { default: 0, [USER]: 2 })).toEqual({
-      set: { default: 0, [USER]: 2 },
-      remove: ["player2abcdefgh1"],
-    });
   });
 });

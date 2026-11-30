@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { MAX_ADOPTED } from "../domain/adopted-staff.ts";
 import type { PlacedActor, PlacedSlot, StaffRow } from "../domain/adoption.ts";
 import { ROOM_LIMIT } from "../domain/roster.ts";
-import { deletion } from "./deletion.ts";
+import { replacement } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import {
@@ -119,14 +119,8 @@ export async function linkActor(
     },
     ...(shared ? { [`${flags}.${FLAG.defenderActor}`]: actor.id } : {}),
   });
-  const removed = Object.keys(actor.ownership).filter(
-    (user) => !(user in character.ownership),
-  );
   await actor.update({
-    ownership: {
-      ...character.ownership,
-      ...Object.fromEntries(removed.map((user) => [user, deletion()])),
-    },
+    ownership: replacement({ ...character.ownership }),
     [`${flags}.${FLAG.owner}`]: character.uuid,
     [`${flags}.${FLAG.role}`]: row.role,
   });

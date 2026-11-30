@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
-import { ownershipBack, readAdoptedStaff } from "../domain/adopted-staff.ts";
+import { readAdoptedStaff } from "../domain/adopted-staff.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { deletion } from "./deletion.ts";
+import { deletion, replacement } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
@@ -25,12 +25,8 @@ export async function letGo(
     await actor.delete?.();
     return;
   }
-  const back = ownershipBack(actor.ownership, before);
   await actor.update({
-    ownership: {
-      ...back.set,
-      ...Object.fromEntries(back.remove.map((user) => [user, deletion()])),
-    },
+    ownership: replacement({ ...before }),
     [`flags.${MODULE_ID}`]: deletion(),
   });
   await bastion.update({

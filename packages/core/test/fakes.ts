@@ -12,7 +12,13 @@ import type {
   ItemCollection,
   ItemDocument,
 } from "../src/foundry/types.ts";
-import { DELETED, isDeletion, refuseOldKey } from "./deletion-stand-in.ts";
+import {
+  DELETED,
+  isDeletion,
+  refuseDeletionIn,
+  refuseOldKey,
+  replacementOf,
+} from "./deletion-stand-in.ts";
 
 type Data = Record<string, unknown>;
 
@@ -22,14 +28,16 @@ export const fakeId = (): string => `id${String(++nextId)}`;
 function setPath(target: Data, path: string, value: unknown): void {
   const keys = path.split(".");
   keys.forEach(refuseOldKey);
+  refuseDeletionIn(path, value);
   const last = keys.pop() ?? "";
   let node = target;
   for (const key of keys) {
     if (typeof node[key] !== "object" || node[key] === null) node[key] = {};
     node = node[key] as Data;
   }
+  const replacement = replacementOf(value);
   if (isDeletion(value)) Reflect.deleteProperty(node, last);
-  else node[last] = value;
+  else node[last] = replacement ? structuredClone(replacement.value) : value;
 }
 
 function applyUpdate(target: Data, changes: Data, prefix = ""): void {
@@ -40,6 +48,7 @@ function applyUpdate(target: Data, changes: Data, prefix = ""): void {
       value !== null &&
       !Array.isArray(value) &&
       !isDeletion(value) &&
+      !replacementOf(value) &&
       !key.includes(".")
     )
       applyUpdate(target, value as Data, path);
