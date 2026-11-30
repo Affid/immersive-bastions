@@ -19,7 +19,8 @@ trinkets come from its Common implements).
 | Costs                | dnd5e's order dialog lets anyone type a cost; the module charges what dnd5e's rules say (the item's craft cost, the size table, the livestock's worth) and fixes the card and the room to match. The GM's client records it in the ledger and pays it at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. A GM's own typed numbers stand.                                                                                                                                                                                                                     |
 | Checks               | Before each advance, the GM's client compares every running order with what it recorded. An order it never recorded, or one changed since (another item, size or deal), makes no progress until a GM accepts it at the rules' price or resets it, from a card only GMs see.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Paying while away    | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion window.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Crafting limits      | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, scrolls above level 3 or off the Cleric and Wizard lists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Crafting limits      | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, magic items in a Laboratory or Sanctuary, scrolls above level 3 or off the Cleric and Wizard lists. Ordinary items follow the tools' craft lists (SRD 5.2.1): a Smithy makes what Smith's Tools make, a Laboratory what Alchemist's Supplies make, a Workshop what its chosen tools make; another tool's item is refused, naming the tools that make it. An item no list knows (homebrew, another module's) waits for the GM, whose Accept lets it run and lets rooms of that type make it from then on.                                                                               |
+| Room crafts          | The Laboratory's three poisons cost half their price and take 7 days; the Arcane Study makes an Arcane Focus (free) or a Book (10 gp), the Sanctuary a wooden staff or a Holy Symbol (free), the Sacristy Holy Water (free), each in 7 days. A Garden harvests what its type gives, a Greenhouse a Potion of Healing (Greater) or one of four poisons, and the GM's client sets the harvest to the rules' number (100 Rations, 10 Healer's Kits...). The Workshop's six tools (nine when Vast) and the Garden's type are picked on the room's card; a Garden's Change order asks the new type, which counts at once while the room is busy for 21 days.                                                                          |
 | Turns                | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Events               | Attacks, lost hirelings, visitors, refugees, guests and treasure are applied for you. Events that need the owner's answer wait on their card and on the Bastion window's Overview: an Extraordinary Opportunity (pay 500 gp, and another event is rolled), a Request for Aid (tick the defenders to send), a Magical Discovery (an Uncommon potion, or a scroll of a level 2 or 3 spell, picked in dnd5e's Compendium Browser) and a criminal hireling's bribe. Left unanswered to the end of the next turn they lapse, and an unpaid bribe shuts its room for a turn; a discovery waits. After an Empower order at a Meditation Chamber (Inner Peace), the next event is rolled twice and the owner picks one.                  |
 | Research             | The Library, Archive, Trophy Room and Pub ask what to look into when their research order is issued or queued: a topic, the Trophy Room's trinket hunt, or a creature for the Pub's spies. When the order finishes, the question becomes a page in the character's lore journal, hidden from the players until the GM writes the answer and marks it answered; the player then gets a card with a link. The trinket hunt rolls a die: on an even roll a Common implement from the DMG's table goes into the Trophy Room's storage, or the GM picks one in dnd5e's Compendium Browser.                                                                                                                                            |
@@ -167,6 +168,13 @@ trinkets come from its Common implements).
     a feature with one use that rolls the die. The GM picks other items
     for the charms in "Charm items" in the module's settings: drop an item
     on a row, or paste its UUID.
+18. On the Rooms tab, a Workshop's card picks its artisan's tools (six,
+    nine when Vast) and a Garden's card its type (two when Vast), each
+    once; the GM can change them. Each craft or harvest room's card says
+    what it makes. A Garden's Change order asks which garden turns into
+    which type. Craft and harvest as usual with dnd5e's order dialog: an
+    item the room can't make is refused with the reason, and a harvest's
+    quantity is set to the rules' number when the GM's client records it.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
@@ -296,9 +304,25 @@ the charm items).
   the module, and who stayed for the whole production isn't checked. The
   Sanctum's beneficiary, like the trainer, counts as it was when the
   Empower order was issued.
-- Not yet: a History tab, the tools' craft lists, an entry point from
-  Tidy 5e's sheets, an army leaving on campaign, and GM confirmation of
-  events before they apply.
+- The tools' craft lists are the module's own copy of SRD 5.2.1's, by
+  item identifier and kind; a GM's Accept on an unlisted item is kept in
+  a hidden world setting with no window to edit it yet. The Scriptorium's
+  book replicas and paperwork, the Sacristy's extra holy water dice, the
+  Reliquary's talisman and the decorative Garden's bouquets (not items)
+  aren't checked or made; a Vast Garden's two harvests are one order, as
+  dnd5e runs one order per room. A Garden's Change issued by a macro
+  (without dnd5e's dialog) changes no type.
+- Not yet: a History tab, an entry point from Tidy 5e's sheets, an army
+  leaving on campaign, and GM confirmation of events before they apply.
+
+## Credits
+
+The tools' craft lists are mechanics from the System Reference Document:
+this work includes material from the System Reference Document 5.2.1
+("SRD 5.2.1") by Wizards of the Coast LLC, available at
+https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the
+Creative Commons Attribution 4.0 International License, available at
+https://creativecommons.org/licenses/by/4.0/legalcode.
 
 ## Inside this package
 
@@ -312,8 +336,8 @@ the benefits' effects and Fortify Self, the GM's research buttons, and
 the rests' charms, dice and rites)
 sits in `gm-services`, which only a GM's client loads. The dialogs of
 event choices sit in `event-ask`, and the research question, the drinker,
-the trainees, the Observatory's charm and the Theater's contributors in
-`outcome-ask`, which a player's client loads on first use; the charm
+the trainees, the Observatory's charm, the Theater's contributors and
+the Garden's Change in `outcome-ask`, which a player's client loads on first use; the charm
 items window is a chunk of its own, like the slot table;
 the research list is a small file the Bastion window, the Turn Console
 and `gm-services` share. Design notes and
