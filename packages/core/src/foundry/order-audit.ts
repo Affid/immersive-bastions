@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { createEntry, transition, type LedgerEntry } from "../domain/ledger.ts";
 import type { Corrections } from "../domain/order-cost.ts";
-import { auditRoom } from "../domain/order-hold.ts";
+import { auditRoom, type OrderHold } from "../domain/order-hold.ts";
 import { recordFor } from "../domain/order-record.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
 import type { RoomOrder } from "../domain/room-order.ts";
@@ -165,7 +165,14 @@ async function auditFacility(
   if (verdict.kind === "record")
     await recordFree(facility, bastion, room, price, deps);
   else if (verdict.kind === "hold")
-    await holdRoom(facility, bastion, verdict.reason, price.costGp ?? 0, deps);
+    await holdRoom(
+      facility,
+      bastion,
+      verdict.reason,
+      price.costGp ?? 0,
+      deps,
+      verdict.reason === "unlisted" ? room.craftItem : null,
+    );
 }
 
 /**
@@ -267,12 +274,31 @@ async function rememberAccepted(
   if (key) await deps.remember(key, facility.system.type.subtype);
 }
 
+/**
+ * An unlisted hold is accepted only for the item it was made for, and
+ * only while the limits don't refuse what the room runs now; else the
+ * room stays held and the GM is told why.
+ */
+function unlistedChange(
+  facility: FacilityItem,
+  room: RoomOrder,
+  hold: OrderHold,
+  deps: AuditDeps,
+): string | undefined {
+  if (room.craftItem !== hold.craftItem) return "item-changed";
+  return capsRefuse(facility, room, deps) ? "caps-now" : undefined;
+}
+
 /** Accept: the room's order is recorded at the rules' price, to be paid. */
 async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const { facility, bastion } = held;
   const room = roomOrderOf(facility);
-  if (holdOf(bastion, facility.id)?.reason === "unlisted")
-    await rememberAccepted(facility, room, deps);
+  const hold = holdOf(bastion, facility.id);
+  const unlisted = hold?.reason === "unlisted";
+  const change = unlisted
+    ? unlistedChange(facility, room, hold, deps)
+    : undefined;
+  if (change) return { ok: true, value: change };
   const price = await priceRoom(facility, room, deps);
   const costGp = price.costGp ?? holdOf(bastion, facility.id)?.costGp ?? 0;
   const now = deps.port.worldTime();
@@ -303,6 +329,8 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
     [`${flags}.${FLAG.orderHolds}.${facility.id}`]: deletion(),
   });
   await markOrdersTurn(bastion);
+  // After the books, so a failed update leaves nothing remembered.
+  if (unlisted) await rememberAccepted(facility, room, deps);
   if (entry)
     await deps.port.createChatMessage(awaitingCardData(facility, entry, deps));
   return { ok: true, value: "accepted" };

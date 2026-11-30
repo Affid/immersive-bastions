@@ -84,9 +84,12 @@ describe("auditRoom", () => {
     });
   });
 
-  it("reads an unlisted hold back", () => {
+  it("reads an unlisted hold back, with its item", () => {
     const hold = { reason: "unlisted", costGp: 5, at: 10 };
     expect(readHold(hold)).toEqual(hold);
+    const withItem = { ...hold, craftItem: "Compendium.w.p.Item.x" };
+    expect(readHold(withItem)).toEqual(withItem);
+    expect(readHold({ ...hold, craftItem: "bad item!" })).toBeUndefined();
   });
 
   it("holds an order the rules can't price", () => {

@@ -15,7 +15,7 @@ import { refused, type GmAnswer } from "./gm-request.ts";
 import { roomOrderOf } from "./order-facts.ts";
 import { holdRoom } from "./hold-room.ts";
 import { craftChoices, type RoomVerdict } from "./room-craft-check.ts";
-import { openOrderEntries } from "./room-store.ts";
+import { holdOf, openOrderEntries } from "./room-store.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
 import {
   availableCopper,
@@ -339,16 +339,16 @@ async function holdUnlisted(
   issued: Issued,
   deps: RecordDeps,
 ): Promise<GmAnswer> {
+  const { facility, bastion, room } = issued;
+  const held = holdOf(bastion, facility.id);
+  // The same item issued again keeps its card; a GM decides once.
+  if (held?.reason === "unlisted" && held.craftItem === room.craftItem)
+    return refused("unlisted");
   const choices = { buyBaseItem: issued.payload.buyBaseItem };
-  const typed = typedCosts(issued.message);
-  const priced = await priceByRules(issued.room, choices, typed.gold, deps);
-  await holdRoom(
-    issued.facility,
-    issued.bastion,
-    "unlisted",
-    priced.costGp,
-    deps,
-  );
+  // Never the typed gold: what the rules can't price holds at 0.
+  const priced = await priceByRules(room, choices, 0, deps);
+  const costGp = priced.unpriced ? 0 : priced.costGp;
+  await holdRoom(facility, bastion, "unlisted", costGp, deps, room.craftItem);
   return refused("unlisted");
 }
 

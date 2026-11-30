@@ -148,8 +148,33 @@ describe("a Garden's Change order", () => {
   });
 });
 
+describe("the gardens offered", () => {
+  it("offers a Vast Garden's second garden only once the first has a type", async () => {
+    const empty = setup({ size: "vast" });
+    empty.fire();
+    await flush();
+    expect(empty.askGarden.mock.calls[0]?.[0]).toMatchObject({ slots: 1 });
+    const one = setup({ size: "vast", types: ["food"] });
+    one.fire();
+    await flush();
+    expect(one.askGarden.mock.calls[0]?.[0]).toMatchObject({ slots: 2 });
+  });
+});
+
 describe("applyGardenChange", () => {
-  it("ignores a slot the Garden doesn't have", async () => {
+  it("fills the next garden for a Change queued for a garden not picked yet", async () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "garden", {
+      size: "vast",
+    });
+    await applyGardenChange(facility as unknown as FacilityItem, {
+      slot: 1,
+      type: "herb",
+    });
+    expect(facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+  });
+
+  it("ignores a second garden a Roomy Garden doesn't have", async () => {
     const world = fakeWorld();
     const { facility } = characterWithFacility(world, "garden", {
       size: "roomy",

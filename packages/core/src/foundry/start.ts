@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../constants.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { PRESENT } from "../domain/turn-mode.ts";
 import {
@@ -518,7 +519,12 @@ function auditDeps(env: StartEnv): AuditDeps {
     gmIds: env.gmIds,
     onError: env.onError,
     rites: riteRecorder(env),
-    remember: craftRememberer(env.settings),
+    remember: craftRememberer(env.settings, () => {
+      env.port.notify(
+        "warn",
+        env.port.localize(`${MODULE_ID}.holds.rememberFull`),
+      );
+    }),
   };
 }
 

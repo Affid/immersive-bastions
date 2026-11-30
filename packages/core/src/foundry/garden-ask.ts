@@ -3,6 +3,7 @@ import {
   CHANGE_DAYS,
   GARDEN_TYPES,
   changeGarden,
+  gardenSlots,
   readGardenChange,
   type GardenChange,
 } from "../domain/modes.ts";
@@ -36,9 +37,12 @@ export async function applyGardenChange(
   facility: FacilityItem,
   change: GardenChange,
 ): Promise<void> {
+  const types = gardenTypesOf(facility);
+  // A queued Change for a garden not picked yet fills the next one.
+  const slot = Math.min(change.slot, types.length);
   const next = changeGarden(
-    gardenTypesOf(facility),
-    change.slot,
+    types,
+    slot,
     change.type,
     facility.system.size ?? "",
   );
@@ -46,12 +50,17 @@ export async function applyGardenChange(
   await facility.unsetFlag(MODULE_ID, FLAG.gardenChange);
 }
 
+/**
+ * The question for the room: a Vast Garden offers its second garden only
+ * once the first has a type, so every answer can be applied.
+ */
 export function gardenQuestion(facility: FacilityItem): GardenQuestion {
-  const size = facility.system.size ?? "";
+  const types = gardenTypesOf(facility);
+  const slots = gardenSlots(facility.system.size ?? "");
   return {
     room: facility.name,
-    types: gardenTypesOf(facility),
-    slots: size === "vast" ? 2 : 1,
+    types,
+    slots: Math.min(slots, types.length + 1),
     options: GARDEN_TYPES,
   };
 }

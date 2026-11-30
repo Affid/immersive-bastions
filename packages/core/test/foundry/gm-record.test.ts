@@ -666,11 +666,29 @@ describe("room crafts at recording (M6 part 4)", () => {
     expect(holdOf(ctx.bastion, ctx.facility.id)).toMatchObject({
       reason: "unlisted",
       costGp: 200,
+      craftItem: WIDGET,
     });
     expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
     expect(ctx.facility.system.progress).toMatchObject({ order: "craft" });
     const card = ctx.world.messages.at(-1) as { whisper?: string[] };
     expect(card.whisper).toEqual(["gm1"]);
+  });
+
+  it("posts one card however often the same item is issued", async () => {
+    const ctx = await crafting(WIDGET, widget);
+    await record(ctx);
+    const cards = ctx.world.messages.length;
+    expect(await record(ctx)).toEqual(refused("unlisted"));
+    expect(ctx.world.messages).toHaveLength(cards);
+  });
+
+  it("never takes the typed gold for an item the rules can't price", async () => {
+    const ctx = await crafting(WIDGET, widget, {
+      card: { costs: { gold: 999, days: 60 } },
+    });
+    ctx.craftCost.mockResolvedValue(undefined as never);
+    await record(ctx);
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toMatchObject({ costGp: 0 });
   });
 
   it("records an unknown item a GM orders, as the GM's numbers stand", async () => {

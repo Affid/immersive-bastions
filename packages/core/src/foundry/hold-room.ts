@@ -18,8 +18,14 @@ export async function holdRoom(
     readonly port: FoundryPort;
     readonly gmIds: () => readonly string[];
   },
+  craftItem?: string | null,
 ): Promise<void> {
-  const hold = { reason, costGp, at: deps.port.worldTime() };
+  const hold = {
+    reason,
+    costGp,
+    at: deps.port.worldTime(),
+    ...(craftItem ? { craftItem } : {}),
+  };
   await setHold(bastion, facility.id, hold);
   await deps.port.createChatMessage(
     holdCardData(facility, hold, deps.port, deps.gmIds()),

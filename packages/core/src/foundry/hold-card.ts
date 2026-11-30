@@ -15,6 +15,13 @@ export const HOLD_ACTION = "resolveHold";
 
 const T = `${MODULE_ID}.holds`;
 
+/** The held item's name, for the card; its uuid when it can't be read. */
+function itemName(uuid: string | undefined, port: FoundryPort): string {
+  if (!uuid) return "";
+  const name = (port.fromUuidSync(uuid) as { name?: unknown } | null)?.name;
+  return typeof name === "string" ? name : uuid;
+}
+
 export function holdCardData(
   facility: FacilityItem,
   hold: OrderHold,
@@ -26,6 +33,7 @@ export function holdCardData(
     facility: escapeHtml(facility.name),
     owner: escapeHtml(character?.name ?? ""),
     gold: String(hold.costGp),
+    item: escapeHtml(itemName(hold.craftItem, port)),
   });
   return {
     speaker: { actor: character?.id ?? null, alias: facility.name },

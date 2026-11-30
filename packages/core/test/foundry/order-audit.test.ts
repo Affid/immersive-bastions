@@ -510,13 +510,46 @@ describe("items no tool list knows (M6 part 4)", () => {
     return "run" in prepared ? prepared.run() : prepared;
   }
 
-  it("holds the room for the GM before an advance", async () => {
+  it("holds the room for the GM before an advance, with its item", async () => {
     const ctx = await unlisted();
     await auditBastion(ctx.character, ctx.deps);
     expect(holdOf(ctx.bastion, ctx.facility.id)).toMatchObject({
       reason: "unlisted",
       costGp: 200,
+      craftItem: WIDGET,
     });
+  });
+
+  it("refuses an Accept once the room crafts another item", async () => {
+    const ctx = await unlisted();
+    const remember = vi.fn(() => Promise.resolve());
+    ctx.deps = { ...ctx.deps, remember };
+    await setHold(ctx.bastion, ctx.facility.id, {
+      reason: "unlisted",
+      costGp: 200,
+      at: 1,
+      craftItem: "Item.other",
+    });
+    expect(await accept(ctx)).toEqual({ ok: true, value: "item-changed" });
+    expect(remember).not.toHaveBeenCalled();
+    expect(holdOf(ctx.bastion, ctx.facility.id)).toBeDefined();
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+  });
+
+  it("refuses an Accept the crafting limits refuse now", async () => {
+    const ctx = await unlisted();
+    ctx.world.documents.set(WIDGET, {
+      type: "consumable",
+      uuid: WIDGET,
+      system: { identifier: "rope", type: { value: "trinket" } },
+    });
+    await setHold(ctx.bastion, ctx.facility.id, {
+      reason: "unlisted",
+      costGp: 200,
+      at: 1,
+      craftItem: WIDGET,
+    });
+    expect(await accept(ctx)).toEqual({ ok: true, value: "caps-now" });
   });
 
   it("remembers the item for rooms of the type when a GM accepts", async () => {
@@ -527,6 +560,7 @@ describe("items no tool list knows (M6 part 4)", () => {
       reason: "unlisted",
       costGp: 200,
       at: 1,
+      craftItem: WIDGET,
     });
     const prepared = holdAction(deps)(
       {

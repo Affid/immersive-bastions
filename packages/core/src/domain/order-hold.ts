@@ -21,6 +21,8 @@ export interface OrderHold {
   readonly costGp: number;
   /** World time. */
   readonly at: number;
+  /** The craft item the room held for (an `unlisted` hold, M6 part 4). */
+  readonly craftItem?: string;
 }
 
 export interface AuditInput {
@@ -61,13 +63,18 @@ const REASONS: ReadonlySet<unknown> = new Set([
   "failed",
 ]);
 const MAX_GOLD = 10_000_000;
+const UUID = /^[A-Za-z0-9_.-]{1,200}$/;
 
 export function readHold(raw: unknown): OrderHold | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
-  const { reason, costGp, at } = raw as Record<string, unknown>;
+  const { reason, costGp, at, craftItem } = raw as Record<string, unknown>;
   if (!REASONS.has(reason)) return undefined;
   if (!Number.isSafeInteger(costGp)) return undefined;
   if ((costGp as number) < 0 || (costGp as number) > MAX_GOLD) return undefined;
   if (typeof at !== "number" || !Number.isFinite(at)) return undefined;
-  return { reason: reason as HoldReason, costGp: costGp as number, at };
+  const hold = { reason: reason as HoldReason, costGp: costGp as number, at };
+  if (craftItem === undefined) return hold;
+  return typeof craftItem === "string" && UUID.test(craftItem)
+    ? { ...hold, craftItem }
+    : undefined;
 }

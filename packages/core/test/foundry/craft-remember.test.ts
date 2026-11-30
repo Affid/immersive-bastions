@@ -16,7 +16,7 @@ function store(initial: unknown) {
 describe("craftRememberer", () => {
   it("adds the room type to the item in the hidden setting", async () => {
     const settings = store({ "id:widget": ["smithy"] });
-    await craftRememberer(settings)("id:widget", "workshop");
+    await craftRememberer(settings, vi.fn())("id:widget", "workshop");
     expect(settings.set).toHaveBeenCalledWith(
       "immersive-bastions",
       "craftAllowed",
@@ -26,17 +26,46 @@ describe("craftRememberer", () => {
 
   it("writes nothing when the item is already remembered", async () => {
     const settings = store({ "id:widget": ["smithy"] });
-    await craftRememberer(settings)("id:widget", "smithy");
+    await craftRememberer(settings, vi.fn())("id:widget", "smithy");
     expect(settings.set).not.toHaveBeenCalled();
   });
 
   it("starts from nothing when the setting is unreadable", async () => {
     const settings = store("junk");
-    await craftRememberer(settings)("id:widget", "smithy");
+    await craftRememberer(settings, vi.fn())("id:widget", "smithy");
     expect(settings.set).toHaveBeenCalledWith(
       "immersive-bastions",
       "craftAllowed",
       { "id:widget": ["smithy"] },
     );
+  });
+});
+
+describe("craftRememberer's limits", () => {
+  it("tells the GM when the setting is full and keeps nothing new", async () => {
+    const full = Object.fromEntries(
+      Array.from({ length: 500 }, (_, i) => [
+        `id:item-${String(i)}`,
+        ["smithy"],
+      ]),
+    );
+    const settings = store(full);
+    const onFull = vi.fn();
+    await craftRememberer(settings, onFull)("id:one-more", "smithy");
+    expect(onFull).toHaveBeenCalledOnce();
+    expect(settings.set).not.toHaveBeenCalled();
+  });
+
+  it("keeps both of two quick Accepts", async () => {
+    const settings = store({});
+    const remember = craftRememberer(settings, vi.fn());
+    await Promise.all([
+      remember("id:widget", "smithy"),
+      remember("id:gadget", "workshop"),
+    ]);
+    expect(settings.get()).toEqual({
+      "id:widget": ["smithy"],
+      "id:gadget": ["workshop"],
+    });
   });
 });

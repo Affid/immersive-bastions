@@ -923,13 +923,16 @@
       "unrecorded": "{owner}'s {facility} runs an order that costs {gold} gp by the rules, but its cost was never recorded (issued with no GM online, or around the module). It makes no progress until you decide.",
       "changed": "{owner}'s {facility} runs something other than the order that was recorded (another item, size or deal). By the rules it costs {gold} gp. It makes no progress until you decide.",
       "caps": "{owner}'s {facility} runs a craft the crafting limits refuse. By the rules it costs {gold} gp. It makes no progress until you decide.",
-      "unlisted": "{owner}'s {facility} crafts an item no tool list knows. By the rules it costs {gold} gp. Accept lets it run and lets rooms of this type make it from now on; Reset clears the order. It makes no progress until you decide.",
+      "unlisted": "{owner}'s {facility} crafts {item}, which no tool list knows. By the rules it costs {gold} gp. Accept lets it run and lets rooms of this type make it from now on; Reset clears the order. It makes no progress until you decide.",
+      "rememberFull": "The list of items you accepted is full, so this one wasn't remembered: the next order of it waits for you again.",
       "accept": "Accept and charge",
       "reset": "Reset the order",
       "gmOnly": "Only a GM's client completes bastion orders.",
       "outcome": {
         "accepted": "Accepted. The order is on the ledger at the rules' price, waiting for payment if it costs anything.",
-        "reset": "The order was cleared from the room."
+        "reset": "The order was cleared from the room.",
+        "item-changed": "The room now crafts another item than the one on this card. It stays held: look at it again, or reset it.",
+        "caps-now": "The crafting limits refuse what the room now crafts. It stays held: reset it, or switch off the limits."
       },
       "failed": "{owner}'s {facility} runs an order that couldn't be checked (the error is in the console). It makes no progress until you decide."
     },

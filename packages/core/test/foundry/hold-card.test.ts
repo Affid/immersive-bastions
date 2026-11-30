@@ -87,6 +87,29 @@ describe("holdCardData", () => {
   });
 });
 
+describe("holdCardData for an unlisted item (M6 part 4)", () => {
+  it("names the held item, escaped, or its uuid when unreadable", () => {
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world);
+    world.documents.set("Item.w", { name: "<b>Widget</b>" });
+    const named = holdCardData(
+      facility as unknown as FacilityItem,
+      { reason: "unlisted", costGp: 5, at: 1, craftItem: "Item.w" },
+      world.port,
+      ["gm1"],
+    ) as { content: string };
+    expect(named.content).toContain("&lt;b&gt;Widget");
+    expect(named.content).not.toContain("<b>Widget");
+    const unread = holdCardData(
+      facility as unknown as FacilityItem,
+      { reason: "unlisted", costGp: 5, at: 1, craftItem: "Item.gone" },
+      world.port,
+      ["gm1"],
+    ) as { content: string };
+    expect(unread.content).toContain("Item.gone");
+  });
+});
+
 describe("addHoldButtons", () => {
   it("adds Accept and Reset for a GM, which ask the GM's client", async () => {
     const view = fakeHtml();
