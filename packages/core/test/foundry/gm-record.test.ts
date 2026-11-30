@@ -22,6 +22,7 @@ import {
 import type { ChatMessageDocument } from "../../src/foundry/types.ts";
 import {
   characterWithFacility,
+  coldCompendium,
   ensureStorage,
   FakeActor,
   FakeItem,
@@ -187,6 +188,17 @@ describe("recording a player's order", () => {
       entryId: entry?.id,
       by: "player1",
     });
+  });
+
+  it("records a compendium craft its client hasn't loaded yet", async () => {
+    // Arrange: the GM's client has only the bare index entry of the sword
+    const ctx = await setup({ gp: 500 });
+    ctx.deps = { ...ctx.deps, port: coldCompendium(ctx.world.port, SWORD) };
+    // Act
+    const result = valueOf(await record(ctx));
+    // Assert: paid at the rules' price, the room kept
+    expect(result.status).toBe("paid");
+    expect(ctx.facility.system.craft).toMatchObject({ item: SWORD });
   });
 
   it("asks dnd5e for the cost with the base item as chosen", async () => {

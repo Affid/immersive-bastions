@@ -69,6 +69,25 @@ function magicRefuses(
 }
 
 /**
+ * Loads the room's craft or harvest item, so the checks below, which read
+ * it synchronously, see the whole item. Until something loads it, a
+ * compendium item reads as a bare index entry with no system data (at
+ * the GM's login, docs/PLAN.md 8.2), which the limits refuse. A failed
+ * load is left to those checks, which then fail closed as before.
+ */
+export async function loadCraftItem(
+  room: RoomOrder,
+  port: FoundryPort,
+): Promise<void> {
+  if (!room.craftItem) return;
+  try {
+    await port.fromUuid(room.craftItem);
+  } catch {
+    // Unreadable: the synchronous checks refuse it.
+  }
+}
+
+/**
  * Whether the crafting limits refuse the room's craft or harvest (fail
  * closed): the magic item rules, then the room's own lists (M6 part 4).
  */

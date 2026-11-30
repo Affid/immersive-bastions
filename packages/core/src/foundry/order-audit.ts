@@ -19,6 +19,7 @@ import {
   capsRefuse,
   craftRules,
   correctRoom,
+  loadCraftItem,
   priceByRules,
   recruitPrice,
   type PriceDeps,
@@ -160,6 +161,7 @@ async function auditFacility(
     return;
   }
   if (quick.kind !== "hold") return;
+  await loadCraftItem(room, deps.port);
   const price = await priceRoom(facility, room, deps);
   const verdict = auditRoom({ room, record, held, ...price });
   if (verdict.kind === "record")
@@ -293,6 +295,7 @@ function unlistedChange(
 async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
   const { facility, bastion } = held;
   const room = roomOrderOf(facility);
+  await loadCraftItem(room, deps.port);
   const hold = holdOf(bastion, facility.id);
   const unlisted = hold?.reason === "unlisted";
   const change = unlisted

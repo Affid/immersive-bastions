@@ -389,3 +389,23 @@ export async function chooseRecruit(
   });
   await facility.setFlag("immersive-bastions", "recruit", choice);
 }
+
+/**
+ * The port as Foundry's is at `ready`: a compendium item not yet loaded
+ * reads synchronously as a bare index entry, with no system data, until
+ * `fromUuid` loads it.
+ */
+export function coldCompendium(port: FoundryPort, uuid: string): FoundryPort {
+  let loaded = false;
+  return {
+    ...port,
+    fromUuid: (asked) => {
+      if (asked === uuid) loaded = true;
+      return port.fromUuid(asked);
+    },
+    fromUuidSync: (asked) =>
+      asked === uuid && !loaded
+        ? { _id: "bare", name: "Bare", type: "weapon", uuid }
+        : port.fromUuidSync(asked),
+  };
+}

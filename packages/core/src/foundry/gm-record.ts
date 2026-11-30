@@ -28,6 +28,7 @@ import {
   capsRefuse,
   craftRules,
   correctRoom,
+  loadCraftItem,
   priceByRules,
   recruitPrice,
   rolledDays,
@@ -360,6 +361,7 @@ async function recordIssue(
   if (typeof issued === "string") return refused(issued);
   const { facility, room } = issued;
   const typed = typedCosts(issued.message);
+  await loadCraftItem(room, deps.port);
   if (capsRefuse(facility, room, deps)) {
     await clearRoom(facility);
     return refused("caps");

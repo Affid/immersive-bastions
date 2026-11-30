@@ -3,6 +3,7 @@ import type { RoomOrder } from "../../src/domain/room-order.ts";
 import {
   capsRefuse,
   correctRoom,
+  loadCraftItem,
   recruitPrice,
   rolledDays,
   typedCosts,
@@ -215,6 +216,36 @@ describe("capsRefuse", () => {
     const { real, deps } = setup("smithy");
     const craft = room({ order: "craft", craftItem: "Item.gone" });
     expect(capsRefuse(real, craft, deps)).toBe(true);
+  });
+});
+
+describe("loadCraftItem", () => {
+  it("loads the room's item before the checks read it", async () => {
+    const world = fakeWorld();
+    const fromUuid = vi.fn(() => Promise.resolve(null));
+    await loadCraftItem(room({ order: "craft", craftItem: "Item.x" }), {
+      ...world.port,
+      fromUuid,
+    });
+    expect(fromUuid).toHaveBeenCalledWith("Item.x");
+  });
+
+  it("loads nothing for an order without an item", async () => {
+    const world = fakeWorld();
+    const fromUuid = vi.fn(() => Promise.resolve(null));
+    await loadCraftItem(room(), { ...world.port, fromUuid });
+    expect(fromUuid).not.toHaveBeenCalled();
+  });
+
+  it("leaves a failed load to the checks, which refuse it", async () => {
+    const world = fakeWorld();
+    const fromUuid = vi.fn(() => Promise.reject(new Error("bad uuid")));
+    await expect(
+      loadCraftItem(room({ order: "craft", craftItem: "bad" }), {
+        ...world.port,
+        fromUuid,
+      }),
+    ).resolves.toBeUndefined();
   });
 });
 

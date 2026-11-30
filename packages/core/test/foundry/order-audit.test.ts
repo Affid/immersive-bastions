@@ -20,6 +20,7 @@ import {
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
   characterWithFacility,
+  coldCompendium,
   ensureStorage,
   fakeWorld,
   removeActor,
@@ -131,6 +132,16 @@ describe("auditBastion", () => {
     });
     await auditBastion(ctx.character, ctx.deps);
     expect(holdOf(ctx.bastion, ctx.facility.id)?.reason).toBe("caps");
+  });
+
+  it("judges a compendium craft once loaded, not by its bare index entry", async () => {
+    // Arrange: at the GM's login the sword isn't loaded yet
+    const ctx = await setup();
+    const deps = { ...ctx.deps, port: coldCompendium(ctx.world.port, SWORD) };
+    // Act
+    await auditBastion(ctx.character, deps);
+    // Assert: never recorded, not refused by the limits
+    expect(holdOf(ctx.bastion, ctx.facility.id)?.reason).toBe("unrecorded");
   });
 
   it("records a free order quietly", async () => {
@@ -576,6 +587,25 @@ describe("items no tool list knows (M6 part 4)", () => {
     expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
       craftItem: WIDGET,
     });
+  });
+
+  it("accepts an unlisted item its client hasn't loaded yet", async () => {
+    // Arrange
+    const ctx = await unlisted();
+    ctx.world.documents.set(WIDGET, {
+      type: "loot",
+      uuid: WIDGET,
+      system: { identifier: "widget", type: { value: "gear" } },
+    });
+    ctx.deps = { ...ctx.deps, port: coldCompendium(ctx.world.port, WIDGET) };
+    await setHold(ctx.bastion, ctx.facility.id, {
+      reason: "unlisted",
+      costGp: 200,
+      at: 1,
+      craftItem: WIDGET,
+    });
+    // Act and assert
+    expect(await accept(ctx)).toEqual({ ok: true, value: "accepted" });
   });
 
   it("remembers nothing when accepting another kind of hold", async () => {
