@@ -3,6 +3,7 @@ import { createEntry } from "../../src/domain/ledger.ts";
 import type { StopChoice } from "../../src/domain/run.ts";
 import type { QueuedOrder } from "../../src/domain/week-plan.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { takePass } from "../../src/foundry/recruit-issue.ts";
 import { setLocked } from "../../src/foundry/room-store.ts";
 import {
   issueOwner,
@@ -20,6 +21,7 @@ import { readPlan } from "../../src/foundry/week-plan-store.ts";
 import {
   characterWithFacility,
   ensureStorage,
+  FakeActor,
   fakeWorld,
   type FakeItem,
 } from "../fakes.ts";
@@ -477,5 +479,164 @@ describe("replaying a Garden's Change (M6 part 4)", () => {
     ]);
     await issueOwner(ctx.owner, 1, ctx.deps);
     expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+  });
+});
+
+describe("replaying a Menagerie's or War Room's recruit (M4's leftovers)", () => {
+  const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
+  const bear = {
+    kind: "creature" as const,
+    sourceUuid: BEAR,
+    name: "Brown Bear",
+    size: "lg",
+    cr: 1,
+  };
+  const recruit = (choice?: QueuedOrder["recruit"]): QueuedOrder => ({
+    id: "a",
+    activityId: "craftOrder000000",
+    order: "recruit",
+    config: { costs: { days: 7, gold: choice ? 1000 : 0 } },
+    label: "Recruit a",
+    ...(choice ? { recruit: choice } : {}),
+  });
+
+  async function room(
+    subtype: string,
+    staff: { defenders?: string[]; hirelings?: string[] } = {},
+  ) {
+    const ctx = await setup({ gp: 5000 });
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype },
+      "system.defenders": { value: staff.defenders ?? [], max: 16 },
+      "system.hirelings": {
+        value: staff.hirelings ?? ["Actor.l1", "Actor.l2"],
+        max: 10,
+      },
+    });
+    ctx.world.documents.set(
+      BEAR,
+      new FakeActor({
+        name: "Brown Bear",
+        type: "npc",
+        system: { traits: { size: "lg" }, details: { cr: 1 } },
+      }),
+    );
+    Object.assign(ctx.activity, { order: "recruit" });
+    const seen: { flag: unknown; pass: boolean }[] = [];
+    const use = ctx.activity.use.bind(ctx.activity);
+    ctx.activity.use = (usage) => {
+      const facility = ctx.facility as unknown as FacilityItem;
+      seen.push({
+        flag: ctx.facility.getFlag(M, "recruit"),
+        pass: takePass(facility),
+      });
+      return use(usage);
+    };
+    return { ...ctx, seen };
+  }
+
+  it("saves the queued creature on the room and lets it past the picker once", async () => {
+    // Arrange
+    const ctx = await room("menagerie");
+    await ctx.queue([recruit(bear)]);
+
+    // Act
+    const result = await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(result.issued).toHaveLength(1);
+    expect(ctx.seen).toEqual([{ flag: bear, pass: true }]);
+    expect(ctx.asked).toEqual([]);
+  });
+
+  it("issues a queued lieutenant or soldiers the lieutenants can muster", async () => {
+    const ctx = await room("warRoom");
+    const soldiers = { kind: "soldiers" as const, count: 200, mounted: false };
+    await ctx.queue([recruit(soldiers)]);
+
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    expect(ctx.seen).toEqual([{ flag: soldiers, pass: true }]);
+  });
+
+  it("stops and says why when the creature no longer fits", async () => {
+    // Arrange: four bears fill the Menagerie
+    const ctx = await room("menagerie", {
+      defenders: Array.from({ length: 4 }, () => BEAR),
+    });
+    await ctx.queue([recruit(bear)]);
+
+    // Act
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(ctx.seen).toEqual([]);
+    expect(ctx.asked.map((a) => a.reason)).toEqual(["refused"]);
+    expect(ctx.world.notices.at(-1)).toEqual({
+      level: "warn",
+      message: `${M}.menagerie.refusal.space`,
+    });
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+
+  it("stops for a creature gone from its compendium", async () => {
+    const ctx = await room("menagerie");
+    ctx.world.documents.delete(BEAR);
+    await ctx.queue([recruit(bear)]);
+
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    expect(ctx.seen).toEqual([]);
+    expect(ctx.world.notices.at(-1)?.message).toContain(
+      `${M}.plan.recruit.gone`,
+    );
+  });
+
+  it("stops for more soldiers than the lieutenants muster now", async () => {
+    const ctx = await room("warRoom", { hirelings: ["Actor.l1"] });
+    await ctx.queue([
+      recruit({ kind: "soldiers", count: 200, mounted: false }),
+    ]);
+
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    expect(ctx.seen).toEqual([]);
+    expect(ctx.world.notices.at(-1)?.message).toContain(
+      `${M}.warRoom.refusal.count`,
+    );
+  });
+
+  it("stops for a recruit queued with nothing chosen, or the wrong kind", async () => {
+    // Arrange
+    const empty = await room("menagerie");
+    await empty.queue([recruit()]);
+    const wrong = await room("warRoom");
+    await wrong.queue([recruit(bear)]);
+
+    // Act
+    await issueOwner(empty.owner, 1, empty.deps);
+    await issueOwner(wrong.owner, 1, wrong.deps);
+
+    // Assert
+    for (const ctx of [empty, wrong]) {
+      expect(ctx.seen).toEqual([]);
+      expect(ctx.world.notices.at(-1)?.message).toContain(
+        `${M}.plan.recruit.noChoice`,
+      );
+    }
+  });
+
+  it("clears the saved choice and the pass when dnd5e refuses the order", async () => {
+    // Arrange
+    const ctx = await room("warRoom");
+    ctx.activity.use = () => Promise.resolve(undefined);
+    await ctx.queue([recruit({ kind: "lieutenant" })]);
+
+    // Act
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+    expect(takePass(ctx.facility as unknown as FacilityItem)).toBe(false);
   });
 });

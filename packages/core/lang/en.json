@@ -691,7 +691,9 @@
         "troopTitle": "Queue for the War Room",
         "lieutenant": "a lieutenant",
         "soldiers": "{count} soldiers",
-        "mounted": "{count} mounted soldiers"
+        "mounted": "{count} mounted soldiers",
+        "gone": "{name} can't be found any more, so it can't be recruited.",
+        "noChoice": "A queued recruit at {facility} has no creature or troops chosen, so it can't be issued."
       },
       "action": {
         "up": "Move up",

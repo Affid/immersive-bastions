@@ -1,5 +1,6 @@
 import { applyGardenChange, changesGarden } from "./garden-ask.ts";
 import { MODULE_ID } from "../constants.ts";
+import { choosesRecruit } from "../domain/recruit.ts";
 import { asksNote } from "../domain/research.ts";
 import { noteUpdate } from "./research-note.ts";
 import { decideOnIssue, effectiveTiming } from "../domain/payment.ts";
@@ -20,6 +21,7 @@ import { markReplay } from "./orders.ts";
 import { availableCopper, pursesFor } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { roomHold } from "./room-store.ts";
+import { useRecruit } from "./run-recruit.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { editPlan, readPlan } from "./week-plan-store.ts";
@@ -127,10 +129,16 @@ async function replay(
   // Research at a lore room carries the note asked when it was queued.
   if (asksNote(facility.system.type.subtype, entry.order))
     await facility.update(noteUpdate(entry.note));
+  const use = () => activity.use(usage, { configure: false }, {});
+  // A queued creature or troops are checked now and passed the picker.
+  const picked = choosesRecruit(facility.system.type.subtype, entry.order);
   // A planned order's numbers came from the owner: the rules price it.
   const unmark = markReplay(facility.uuid);
   try {
-    if (!(await activity.use(usage, { configure: false }, {}))) return false;
+    const used = picked
+      ? await useRecruit(facility, entry.recruit, use, deps.port)
+      : await use();
+    if (!used) return false;
   } finally {
     unmark();
   }
