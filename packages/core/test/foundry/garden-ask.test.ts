@@ -84,7 +84,12 @@ describe("a Garden's Change order", () => {
     expect(ctx.fire()).toBe(false);
     await flush();
     expect(ctx.askGarden).toHaveBeenCalledWith(
-      { room: ctx.facility.name, types: ["food"], slots: 1 },
+      {
+        room: ctx.facility.name,
+        types: ["food"],
+        slots: 1,
+        options: ["decorative", "food", "herb", "poison"],
+      },
       ctx.deps.port,
     );
     expect(ctx.use).toHaveBeenCalledWith(

@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { GARDEN_TYPES, type GardenChange } from "../domain/modes.ts";
+import type { GardenChange } from "../domain/modes.ts";
 import type { GardenQuestion } from "./garden-ask.ts";
 import { escapeHtml } from "./html.ts";
 import type { FormDialog } from "./outcome-ask.ts";
@@ -27,11 +27,13 @@ function slotChoice(question: GardenQuestion, port: FoundryPort): string {
   return `<fieldset><legend>${legend}</legend>${radio(0)}${radio(1)}</fieldset>`;
 }
 
-function typeChoice(port: FoundryPort): string {
-  const radios = GARDEN_TYPES.map(
-    (type, i) =>
-      `<label class="checkbox"><input type="radio" name="type" value="${type}"${i === 0 ? " checked" : ""}> ${escapeHtml(port.localize(`${MODULE_ID}.modes.garden.${type}`))}</label>`,
-  ).join("");
+function typeChoice(question: GardenQuestion, port: FoundryPort): string {
+  const radios = question.options
+    .map(
+      (type, i) =>
+        `<label class="checkbox"><input type="radio" name="type" value="${type}"${i === 0 ? " checked" : ""}> ${escapeHtml(port.localize(`${MODULE_ID}.modes.garden.${type}`))}</label>`,
+    )
+    .join("");
   const legend = escapeHtml(port.localize(`${T}.newType`));
   return `<fieldset><legend>${legend}</legend>${radios}</fieldset>`;
 }
@@ -45,12 +47,13 @@ export async function askGarden(
   const intro = `<p>${escapeHtml(port.localize(`${T}.intro`, { room: question.room }))}</p>`;
   const values = await form(
     port.localize(`${T}.title`, { room: question.room }),
-    `${intro}${slotChoice(question, port)}${typeChoice(port)}`,
+    `${intro}${slotChoice(question, port)}${typeChoice(question, port)}`,
     port.localize(`${T}.ok`),
   );
   if (!values) return null;
-  const type = GARDEN_TYPES.find((t) => t === values.type);
+  const type = question.options.find((t) => t === values.type);
   const slot = question.slots < 2 ? 0 : Number(values.slot);
   if (!type || !Number.isSafeInteger(slot)) return null;
-  return { slot, type };
+  // The caller reads the answer again with limits (readGardenChange).
+  return { slot, type } as GardenChange;
 }

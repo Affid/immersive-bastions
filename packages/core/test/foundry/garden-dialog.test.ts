@@ -6,6 +6,7 @@ const question = (slots: number) => ({
   room: "Garden <b>",
   types: slots === 2 ? ["food", "herb"] : ["food"],
   slots,
+  options: ["decorative", "food", "herb", "poison"],
 });
 
 describe("askGarden", () => {

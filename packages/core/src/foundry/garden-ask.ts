@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   CHANGE_DAYS,
+  GARDEN_TYPES,
   changeGarden,
   readGardenChange,
   type GardenChange,
@@ -26,6 +27,8 @@ export interface GardenQuestion {
   /** The Garden's types now, one per garden (two when Vast). */
   readonly types: readonly string[];
   readonly slots: number;
+  /** The types to choose from, so the dialog's chunk needs no rules. */
+  readonly options: readonly string[];
 }
 
 /** Sets the Garden's new type once its Change order is saved. */
@@ -49,6 +52,7 @@ export function gardenQuestion(facility: FacilityItem): GardenQuestion {
     room: facility.name,
     types: gardenTypesOf(facility),
     slots: size === "vast" ? 2 : 1,
+    options: GARDEN_TYPES,
   };
 }
 
