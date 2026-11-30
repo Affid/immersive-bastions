@@ -41,6 +41,7 @@ trinkets come from its Common implements).
 | Turn Console         | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Week plan            | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when queued, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                        |
+| Adoption             | On a world where dnd5e ran bastions before the module, the GM's first login holds the rooms whose orders the module never recorded and posts one card for the GMs. Its adoption wizard decides them all in one window: orders dnd5e marked paid stay paid, unpaid ones wait for payment at the rules' price, old unpaid order cards are let go or kept as debts, staff placed by hand become the module's (never deleted by it), and Gardens get their type.                                                                                                                                                                                                                                                                                                               |
 
 ## How to use it
 
@@ -195,6 +196,23 @@ trinkets come from its Common implements).
     which type. Craft and harvest as usual with dnd5e's order dialog: an
     item the room can't make is refused with the reason, and a harvest's
     quantity is set to the rules' number when the GM's client records it.
+19. Installing on a running campaign: at the GM's first login, every
+    order dnd5e started without the module that costs something is held
+    (it makes no progress), and one card tells the GMs. Its "Open the
+    adoption wizard" button (also "Adoption wizard" in the module's
+    settings and "Adoption" in the Turn Console) lists, per character,
+    the held rooms, dnd5e's unpaid order cards of orders that finished,
+    staff placed by hand, and Gardens without a type. Each list starts on
+    what the rules suggest: "Paid already" when dnd5e's card says paid
+    (a paid ledger entry at its number; no coins move), "Owner pays" (the
+    rules' price, waiting for payment) otherwise, "Let it go" for old
+    cards, "Link" for staff, and the Garden type its harvest belongs to.
+    Apply does what the lists say; anything left on "Decide later" or
+    "Leave" stays for another time, and the wizard can be opened again.
+    Items players already claimed from dnd5e's turn cards stay with
+    their characters: nothing marks them as the bastion's, so the module
+    can't tell them from bought ones. Drop the ones that belong in
+    storage into a room's container yourself.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
@@ -203,8 +221,8 @@ opens the Turn Console), `presets(regionUuid)` (GM, opens a room's
 presets), `open(characterUuid, tab)` (owner or GM, opens the Bastion
 window, on "overview", "rooms", "staff" or "ledger" if named) and
 `roster(characterUuid)` (owner or GM, opens its Staff tab),
-`slotTable()` (GM, opens the slot table) and `charmItems()` (GM, opens
-the charm items).
+`slotTable()` (GM, opens the slot table), `charmItems()` (GM, opens
+the charm items) and `adopt()` (GM, opens the adoption wizard).
 
 ## Settings
 
@@ -223,6 +241,7 @@ the charm items).
 | Apply room presets automatically              | On              | Rooms on the map take their state's preset on their own; off, only when the GM shows one. |
 | Slot table (a button)                         | The rules'      | The slots a facility gets when it is enlarged to Roomy or Vast.                           |
 | Charm items (a button)                        | The module's    | The item given as each charm; another module's or your own instead of the built-in one.   |
+| Adoption wizard (a button)                    | Nothing         | Opens the adoption wizard, for bastions dnd5e ran before the module.                      |
 
 ## Known limits
 
@@ -345,6 +364,12 @@ the charm items).
   GMs' card loses its buttons but keeps its "waiting" line. If applying
   fails part way, the event is no longer held and the GM is told to
   finish it by hand.
+- The adoption wizard's "Paid already" starts from dnd5e's order card,
+  which its player wrote and could mark paid without paying (dnd5e's
+  "Mark as paid" allows it). Check the number before applying. A debt
+  kept from an old card is an open order entry: that room waits for it
+  to be paid before it takes or runs another order. A linked actor
+  gets its old ownership back when the module lets it go.
 - Not yet: a History tab and an entry point from Tidy 5e's sheets.
 
 ## Credits
