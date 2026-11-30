@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { addAdoptButton, adoptCardData } from "../../src/foundry/adopt-card.ts";
+import {
+  addAdoptButton,
+  adoptCardData,
+  meetBastions,
+} from "../../src/foundry/adopt-card.ts";
 import { setHold } from "../../src/foundry/room-store.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
@@ -33,6 +37,30 @@ describe("adoptCardData", () => {
     const world = fakeWorld();
     const { character } = characterWithFacility(world);
     expect(adoptCardData([character], world.port, ["gm1"])).toBeUndefined();
+  });
+});
+
+describe("meetBastions", () => {
+  it("records who sits in the slots, and names them on the card", async () => {
+    // Arrange: one hireling placed by hand, no order running
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world, "smithy", {
+      hirelings: { value: ["Actor.ann", "Actor.ann"], max: 2 },
+    });
+    const bastion = await ensureStorage(world, character);
+
+    // Act
+    await meetBastions([character], {
+      port: world.port,
+      gmIds: () => ["gm1"],
+      onError: vi.fn(),
+    });
+
+    // Assert
+    expect(bastion.getFlag("immersive-bastions", "metStaff")).toEqual([
+      "Actor.ann",
+    ]);
+    expect(JSON.stringify(world.messages[0])).toContain('\\"staff\\":\\"1\\"');
   });
 });
 

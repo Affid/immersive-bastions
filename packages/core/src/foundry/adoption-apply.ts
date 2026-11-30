@@ -10,7 +10,7 @@ import { createEntry, transition } from "../domain/ledger.ts";
 import { gardenSlots, type GardenType } from "../domain/modes.ts";
 import { GARDEN } from "../domain/room-crafts.ts";
 import { isRunning } from "../domain/room-order.ts";
-import { orderCardsOf } from "./adoption-cards.ts";
+import { orderCardsOf, type OwnsCharacter } from "./adoption-cards.ts";
 import { applyOrder } from "./adoption-orders.ts";
 import {
   hasSharedDefender,
@@ -19,7 +19,7 @@ import {
   placedSlots,
 } from "./adoption-staff.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { FLAG } from "./flags.ts";
+import { FLAG, readLedger } from "./flags.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { AdoptKit } from "./adopt-kit.ts";
 import type { AuditDeps } from "./order-audit.ts";
@@ -42,6 +42,8 @@ import {
 
 export interface AdoptApplyDeps extends AuditDeps {
   readonly messages: () => readonly ChatMessageDocument[];
+  /** Whether a user owns the character; cards count only from them or GMs. */
+  readonly canUserManage: OwnsCharacter;
   /** The entry's rules this chunk uses, handed over (adopt-kit.ts). */
   readonly kit: AdoptKit;
 }
@@ -115,9 +117,16 @@ async function applyCard(
   decision: { readonly messageId: string; readonly choice: CardChoice },
 ): Promise<boolean> {
   const { character, bastion, deps } = ctx;
-  const cards = orderCardsOf(character, deps.messages());
+  const cards = orderCardsOf(character, deps.messages(), deps.canUserManage);
   const card = cards.find((c) => c.id === decision.messageId);
   if (!card || card.paid || card.linked || card.gold <= 0) return false;
+  const message = deps.messages().find((m) => m.id === card.id);
+  // The entry is named after the card: a retry after a failed link finds
+  // it and only links the card, instead of charging again.
+  if (readLedger(bastion)[card.id]) {
+    await message?.setFlag(MODULE_ID, FLAG.ledgerId, card.id);
+    return true;
+  }
   const facility = character.items.get(card.facilityId);
   const room = isFacility(facility)
     ? ctx.deps.kit.roomOrderOf(facility)
@@ -132,7 +141,7 @@ async function applyCard(
   if (decision.choice === "owes" && !isFacility(facility)) return false;
   const now = deps.port.worldTime();
   const entry = createEntry({
-    id: deps.port.randomId(),
+    id: card.id,
     facilityId: card.facilityId,
     source: "order",
     order: card.order,
@@ -145,7 +154,6 @@ async function applyCard(
   await bastion.update({
     [`flags.${MODULE_ID}.${FLAG.ledger}.${final.id}`]: final,
   });
-  const message = deps.messages().find((m) => m.id === card.id);
   await message?.setFlag(MODULE_ID, FLAG.ledgerId, final.id);
   if (decision.choice === "owes" && isFacility(facility))
     await deps.port.createChatMessage(

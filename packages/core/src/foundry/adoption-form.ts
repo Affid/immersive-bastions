@@ -4,7 +4,7 @@ import { isGardenType, type GardenType } from "../domain/modes.ts";
 /**
  * The adoption wizard's form, read into one request per character
  * (docs/PLAN.md 8.10). Each list's name says what it decides:
- * `o|character|room`, `c|character|message`, `s|character|actor` and
+ * `o|character|room|order`, `c|character|message`, `s|character|actor` and
  * `g|character|room|slot`. "Decide later", "Leave" and an empty Garden
  * type are not sent.
  */
@@ -17,7 +17,7 @@ export interface FormField {
 /** The request for one character, before the GM's client reads it. */
 export interface DraftRequest {
   readonly characterUuid: string;
-  readonly orders: { facilityId: string; choice: OrderChoice }[];
+  readonly orders: { facilityId: string; order: string; choice: OrderChoice }[];
   readonly cards: { messageId: string; choice: CardChoice }[];
   readonly link: string[];
   readonly gardens: { facilityId: string; types: GardenType[] }[];
@@ -52,7 +52,7 @@ function addGarden(
 }
 
 function withField(request: DraftRequest, field: FormField): DraftRequest {
-  const [kind, , id] = field.name.split(SEPARATOR);
+  const [kind, , id, extra = ""] = field.name.split(SEPARATOR);
   const value = field.value;
   if (!id) return request;
   if (kind === "o" && value !== "later")
@@ -60,7 +60,7 @@ function withField(request: DraftRequest, field: FormField): DraftRequest {
       ...request,
       orders: [
         ...request.orders,
-        { facilityId: id, choice: value as OrderChoice },
+        { facilityId: id, order: extra, choice: value as OrderChoice },
       ],
     };
   if (kind === "c")

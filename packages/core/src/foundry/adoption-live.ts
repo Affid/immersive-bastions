@@ -21,7 +21,10 @@ interface AdoptionGlobals {
 
 /** Sets up the wizard; returns its opener, false where it can't open. */
 export function liveAdoption(
-  env: Pick<StartEnv, "port" | "isGM" | "onError" | "messages" | "askGm">,
+  env: Pick<
+    StartEnv,
+    "port" | "isGM" | "onError" | "messages" | "askGm" | "canUserManage"
+  >,
   failed: (error: unknown) => void,
   load: () => Promise<MakeAdoptionWindow>,
 ): () => boolean {
@@ -33,6 +36,7 @@ export function liveAdoption(
     deps: {
       port: env.port,
       messages: env.messages,
+      canUserManage: env.canUserManage,
       askGm: env.askGm,
       onError: env.onError,
     },

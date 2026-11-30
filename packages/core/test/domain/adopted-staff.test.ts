@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_ADOPTED,
+  metStaffOf,
   readAdoptedStaff,
+  readMetStaff,
   readOwnership,
 } from "../../src/domain/adopted-staff.ts";
 
@@ -56,5 +58,22 @@ describe("readAdoptedStaff", () => {
 
   it("reads nothing from nothing", () => {
     expect(readAdoptedStaff(undefined).size).toBe(0);
+  });
+});
+
+describe("readMetStaff and metStaffOf", () => {
+  it("keeps world actors once each, and drops anything else", () => {
+    const met = metStaffOf([
+      "Actor.a",
+      "Actor.a",
+      "Compendium.dnd5e.monsters.Actor.b",
+      "Actor.c",
+    ]);
+    expect(met).toEqual(["Actor.a", "Actor.c"]);
+    expect(readMetStaff(met).has("Actor.c")).toBe(true);
+  });
+
+  it("reads nothing from a value that isn't a list", () => {
+    expect(readMetStaff({ a: 1 }).size).toBe(0);
   });
 });

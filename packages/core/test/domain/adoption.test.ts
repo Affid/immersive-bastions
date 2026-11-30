@@ -52,6 +52,10 @@ describe("orderDefault", () => {
     expect(orderDefault(true, undefined)).toBe("paid");
   });
 
+  it("is Owner pays for a card paid with no gold, which dnd5e never makes", () => {
+    expect(orderDefault(true, card({ paid: true, gold: 0 }))).toBe("owner");
+  });
+
   it("is Owner pays otherwise", () => {
     expect(orderDefault(false, card())).toBe("owner");
     expect(orderDefault(false, undefined)).toBe("owner");
@@ -61,6 +65,10 @@ describe("orderDefault", () => {
 describe("paidAmount", () => {
   it("is what dnd5e's card says was paid", () => {
     expect(paidAmount(card({ gold: 8, paid: true }), 7)).toBe(8);
+  });
+
+  it("is the rules' price for a paid card of no gold", () => {
+    expect(paidAmount(card({ gold: 0, paid: true }), 7)).toBe(7);
   });
 
   it("is the rules' price without a paid card", () => {
@@ -213,7 +221,7 @@ describe("guessGardenType", () => {
 describe("readAdoption", () => {
   const raw = {
     characterUuid: "Actor.hero",
-    orders: [{ facilityId: "smithy", choice: "paid" }],
+    orders: [{ facilityId: "smithy", order: "craft", choice: "paid" }],
     cards: [{ messageId: "m1", choice: "letGo" }],
     link: ["Actor.guard"],
     gardens: [{ facilityId: "garden", types: ["food"] }],
@@ -223,7 +231,7 @@ describe("readAdoption", () => {
   it("reads a request and drops what it doesn't know", () => {
     expect(readAdoption(raw)).toEqual({
       characterUuid: "Actor.hero",
-      orders: [{ facilityId: "smithy", choice: "paid" }],
+      orders: [{ facilityId: "smithy", order: "craft", choice: "paid" }],
       cards: [{ messageId: "m1", choice: "letGo" }],
       link: ["Actor.guard"],
       gardens: [{ facilityId: "garden", types: ["food"] }],
@@ -252,6 +260,10 @@ describe("readAdoption", () => {
       { ...raw, orders: [{ facilityId: "a", choice: "later" }] },
     ],
     ["a bad id", { ...raw, cards: [{ messageId: "m.1", choice: "owes" }] }],
+    [
+      "a room without its order",
+      { ...raw, orders: [{ facilityId: "a", choice: "paid" }] },
+    ],
     ["a twice-named room", { ...raw, orders: [raw.orders[0], raw.orders[0]] }],
     ["a compendium actor", { ...raw, link: ["Compendium.x.Actor.y"] }],
     [

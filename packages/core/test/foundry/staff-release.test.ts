@@ -48,6 +48,15 @@ describe("letGo", () => {
     expect(bastion.getFlag(M, `adoptedStaff.${actor.id}`)).toBeUndefined();
   });
 
+  it("keeps an actor marked linked whose record is gone, without our flags", async () => {
+    const { world, character, actor } = await setup();
+    await actor.setFlag(M, "adopted", true);
+    await letGo(actor, character, world.port);
+    expect(actor.deleted).toBe(false);
+    expect(actor.getFlag(M, "role")).toBeUndefined();
+    expect(actor.ownership).toEqual(character.ownership);
+  });
+
   it("deletes an actor whose own flags claim it was linked", async () => {
     // Arrange: the record lives on the bastion, which players can't write
     const { world, character, actor } = await setup();

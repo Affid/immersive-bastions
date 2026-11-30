@@ -99,6 +99,7 @@ async function setup(
   const deps: AdoptionWindowDeps = {
     port: world.port,
     messages: () => [],
+    canUserManage: () => true,
     askGm,
     onError: vi.fn(),
   };
@@ -109,12 +110,12 @@ describe("applyFields", () => {
   it("sends one request per character and tells the GM the count", async () => {
     const { world, character, deps, askGm } = await setup();
     await applyFields(
-      [{ name: `o|${character.uuid}|room1`, value: "owner" }],
+      [{ name: `o|${character.uuid}|room1|craft`, value: "owner" }],
       deps,
     );
     expect(askGm).toHaveBeenCalledWith("adopt", {
       characterUuid: character.uuid,
-      orders: [{ facilityId: "room1", choice: "owner" }],
+      orders: [{ facilityId: "room1", order: "craft", choice: "owner" }],
       cards: [],
       link: [],
       gardens: [],
@@ -151,7 +152,7 @@ describe("createAdoptionWindow", () => {
       { orders: unknown[] },
     ];
     expect(request.orders).toEqual([
-      { facilityId: facility.id, choice: "owner" },
+      { facilityId: facility.id, order: "craft", choice: "owner" },
     ]);
     expect(app.renders).toBe(2);
   });

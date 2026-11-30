@@ -91,7 +91,11 @@ async function settle(
   return true;
 }
 
-/** dnd5e's card now names its entry; a paid one says paid. */
+/**
+ * dnd5e's card now names its entry; a paid one says paid. The books are
+ * written by then, so a card that can't be linked is logged, and the
+ * decision still counts as done.
+ */
 async function linkCard(
   card: OrderCard,
   entryId: string,
@@ -99,10 +103,14 @@ async function linkCard(
   ctx: AdoptCtx,
 ): Promise<void> {
   const message = ctx.deps.messages().find((m) => m.id === card.id);
-  await message?.update({
-    ...(paid ? { "system.costs.paid": true } : {}),
-    [`${flags}.${FLAG.ledgerId}`]: entryId,
-  });
+  try {
+    await message?.update({
+      ...(paid ? { "system.costs.paid": true } : {}),
+      [`${flags}.${FLAG.ledgerId}`]: entryId,
+    });
+  } catch (error: unknown) {
+    ctx.deps.onError(error);
+  }
 }
 
 /** Owner pays: what Accept does, then the card is linked to the entry. */
@@ -122,11 +130,14 @@ export async function applyOrder(
   ctx: AdoptCtx,
   decision: {
     readonly facilityId: string;
+    readonly order: string;
     readonly choice: Exclude<OrderChoice, "later">;
   },
 ): Promise<boolean> {
   const facility = ctx.character.items.get(decision.facilityId);
   if (!isFacility(facility)) return false;
+  // The room runs something else than the GM saw: decide it again.
+  if (facility.system.progress.order !== decision.order) return false;
   const hold = holdOf(ctx.bastion, facility.id);
   if (!hold) return false;
   const held: Held = {
@@ -138,7 +149,11 @@ export async function applyOrder(
     await ctx.deps.kit.resetHeld(held, ctx.deps);
     return true;
   }
-  const cards = orderCardsOf(ctx.character, ctx.deps.messages());
+  const cards = orderCardsOf(
+    ctx.character,
+    ctx.deps.messages(),
+    ctx.deps.canUserManage,
+  );
   const card = runningCard(cards, facility.id, facility.system.progress.order);
   if (decision.choice === "owner") return ownerPays(held, card, ctx);
   return settle(held, hold, decision.choice === "paid", card, ctx);

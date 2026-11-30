@@ -6,10 +6,12 @@
 // from it with the rules' defaults; Apply records the paid room as paid,
 // makes the unpaid one wait with the module's Pay on dnd5e's card, lets
 // the old card go, links the staff and types the Garden, whose harvest is
-// then recorded; the paid room moves and the unpaid one waits; a linked
-// hireling stays when its room goes; opened again, nothing of the hero
-// waits. Facilities are made by hand; "Confirm event effects" is off
-// while it runs. Everything is named "E2E Adopt" and deleted afterwards.
+// then recorded, while an NPC the player wrote into their own slots later
+// starts on "Leave"; the paid room moves and the unpaid one waits; a
+// linked hireling stays when its room goes; opened again, only that NPC
+// waits; a player who loses the character loses its bastion and staff.
+// Facilities are made by hand; "Confirm event effects" is off while it
+// runs. Everything is named "E2E Adopt" and deleted afterwards.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinWithoutModule, joinWorld, type Visitor } from "./world.ts";
 
@@ -25,10 +27,14 @@ interface Ctx {
   daggerCard: string;
   swordCard: string;
   fireCard: string;
+  barrackId: string;
   annId: string;
   boId: string;
   guardId: string;
 }
+
+/** An NPC a player writes into their own slots after the first meeting. */
+let villain = "";
 
 let gm: Visitor;
 let player: Visitor;
@@ -111,6 +117,7 @@ const NATIVE = `
   await dnd5e.bastion.advanceAllFacilities(hero, { duration: 3, summary: "auto" });
   return { heroId: hero.id, heroUuid: hero.uuid, playerId,
     smithyId: f("Smithy").id, labId: f("Laboratory").id, gardenId: f("Garden").id,
+    barrackId: f("Barrack").id,
     daggerCard, swordCard, fireCard, annId: ann.id, boId: bo.id, guardId: guard.id };
 `;
 
@@ -186,6 +193,23 @@ test("the GM's login meets the bastion with one card, its costly rooms held", as
 });
 
 test("the wizard opens from the card with the rules' defaults", async () => {
+  // Arrange: the player writes the GM's villain into their own Barrack
+  villain = await evaluate<string>(
+    gm.page,
+    `return (await Actor.create({ name: "E2E Adopt Villain", type: "npc" })).uuid;`,
+  );
+  await evaluate(
+    player.page,
+    `const barrack = game.actors.get(arg.heroId).items.get(arg.barrackId);
+    await barrack.update({ "system.defenders.value": [...barrack.system.defenders.value, arg.villain] });`,
+    { ...ctx, villain },
+  );
+  await waitFor(
+    gm.page,
+    `return game.actors.get(arg.heroId).items.get(arg.barrackId).system.defenders.value.includes(arg.villain);`,
+    { ...ctx, villain },
+  );
+
   // Act: the card's button
   const cardId = await evaluate<string>(
     gm.page,
@@ -202,14 +226,22 @@ test("the wizard opens from the card with the rules' defaults", async () => {
 
   // Assert
   const hero = ctx.heroUuid;
-  await expect(list(gm.page, "o", hero, ctx.smithyId)).toHaveValue("paid");
-  await expect(list(gm.page, "o", hero, ctx.labId)).toHaveValue("owner");
-  await expect(list(gm.page, "o", hero, ctx.gardenId)).toHaveValue("later");
+  await expect(list(gm.page, "o", hero, ctx.smithyId, "craft")).toHaveValue(
+    "paid",
+  );
+  await expect(list(gm.page, "o", hero, ctx.labId, "craft")).toHaveValue(
+    "owner",
+  );
+  await expect(list(gm.page, "o", hero, ctx.gardenId, "harvest")).toHaveValue(
+    "later",
+  );
   await expect(list(gm.page, "c", hero, ctx.daggerCard)).toHaveValue("letGo");
   await expect(list(gm.page, "s", hero, `Actor.${ctx.annId}`)).toHaveValue(
     "link",
   );
   await expect(list(gm.page, "g", hero, ctx.gardenId, "0")).toHaveValue("food");
+  // Placed after the module met the bastion: not suggested.
+  await expect(list(gm.page, "s", hero, villain)).toHaveValue("leave");
 });
 
 test("Apply records, links and types as the lists say", async () => {
@@ -285,7 +317,7 @@ test("a linked hireling stays, as before, when its room goes", async () => {
   );
 });
 
-test("opened again, nothing of the hero waits", async () => {
+test("opened again, only the villain the GM left waits", async () => {
   // Act
   await evaluate(
     gm.page,
@@ -294,9 +326,14 @@ test("opened again, nothing of the hero waits", async () => {
 
   // Assert
   await expect(gm.page.locator(WINDOW)).toBeVisible();
-  await expect(
-    gm.page.locator(`${WINDOW} select[name*="${ctx.heroUuid}"]`),
-  ).toHaveCount(0);
+  const lists = gm.page.locator(`${WINDOW} select[name*="${ctx.heroUuid}"]`);
+  await expect(lists).toHaveCount(1);
+  await expect(list(gm.page, "s", ctx.heroUuid, villain)).toHaveCount(1);
+  await waitFor(
+    gm.page,
+    `return game.actors.find((a) => a.uuid === arg.villain)?.flags["${M}"] === undefined;`,
+    { villain },
+  );
   expect(gm.errors).toEqual([]);
 });
 

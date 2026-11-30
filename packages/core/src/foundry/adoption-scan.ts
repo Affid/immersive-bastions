@@ -14,8 +14,9 @@ import {
   type GardenType,
 } from "../domain/modes.ts";
 import type { HoldReason } from "../domain/order-hold.ts";
+import { readMetStaff } from "../domain/adopted-staff.ts";
 import { GARDEN } from "../domain/room-crafts.ts";
-import { orderCardsOf } from "./adoption-cards.ts";
+import { orderCardsOf, type OwnsCharacter } from "./adoption-cards.ts";
 import { placedActors, placedSlots } from "./adoption-staff.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
@@ -60,6 +61,12 @@ export interface StaffRowView {
   readonly name: string;
   readonly role: AdoptRole;
   readonly rooms: readonly string[];
+  /**
+   * In the slots when the module first met the bastion, so dnd5e put it
+   * there; only these start on Link, since a player can write any actor
+   * into their own facility's slots.
+   */
+  readonly suggested: boolean;
 }
 
 export interface GardenRow {
@@ -81,6 +88,8 @@ export interface CharacterRows {
 export interface ScanDeps {
   readonly port: FoundryPort;
   readonly messages: () => readonly ChatMessageDocument[];
+  /** Whether a user owns the character; cards count only from them or GMs. */
+  readonly canUserManage: OwnsCharacter;
 }
 
 const roomsOf = (character: ActorDocument): readonly FacilityItem[] =>
@@ -159,8 +168,10 @@ function cardRows(
 
 function staffView(
   character: ActorDocument,
+  bastion: ActorDocument,
   port: FoundryPort,
 ): readonly StaffRowView[] {
+  const met = readMetStaff(flag(bastion, FLAG.metStaff));
   const slots = placedSlots(character);
   return staffRows(slots, placedActors(character, slots, port))
     .filter((row) => row.canLink)
@@ -169,6 +180,7 @@ function staffView(
       role: row.role,
       name: nameOf(port.fromUuidSync(row.uuid)),
       rooms: row.rooms.map((id) => character.items.get(id)?.name ?? ""),
+      suggested: met.has(row.uuid),
     }));
 }
 
@@ -207,13 +219,13 @@ export function scanAdoption(deps: ScanDeps): readonly CharacterRows[] {
   return deps.port.characters().flatMap((character) => {
     const bastion = findBastionActor(character, deps.port);
     if (!bastion) return [];
-    const cards = orderCardsOf(character, messages);
+    const cards = orderCardsOf(character, messages, deps.canUserManage);
     const rows: CharacterRows = {
       uuid: character.uuid,
       name: character.name,
       orders: orderRows(character, bastion, cards, deps.port),
       cards: cardRows(character, cards),
-      staff: staffView(character, deps.port),
+      staff: staffView(character, bastion, deps.port),
       gardens: gardenRows(character, deps.port),
     };
     return hasRows(rows) ? [rows] : [];

@@ -1323,7 +1323,7 @@
     },
     "adoption": {
       "met": "Immersive Bastions met bastions dnd5e has been running on its own. Rooms whose orders it never recorded make no progress until you decide; the adoption wizard lists what needs deciding.",
-      "metRow": "{name}: rooms held, {held}",
+      "metRow": "{name}: rooms held, {held}; staff placed by hand, {staff}",
       "open": "Open the adoption wizard",
       "title": "Adopt running bastions",
       "intro": "What bastions dnd5e ran without the module still need you to decide. Each list starts on what the rules suggest; Apply does what the lists say, and anything left on \"Decide later\" or \"Leave\" stays for another time.",

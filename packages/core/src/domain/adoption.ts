@@ -55,7 +55,15 @@ export function orderDefault(
   roomPaid: boolean,
   card: OrderCard | undefined,
 ): OrderChoice {
-  return (card ? card.paid : roomPaid) ? "paid" : "owner";
+  return (card ? paidCard(card) : roomPaid) ? "paid" : "owner";
+}
+
+/** The most gold a card counts for, as the books keep it. */
+export const MAX_CARD_GOLD = 10_000_000;
+
+/** dnd5e's card says gold was paid: a paid card of nothing says nothing. */
+function paidCard(card: OrderCard | undefined): boolean {
+  return card !== undefined && card.paid && card.gold > 0;
 }
 
 /** What Paid already writes in the books: what dnd5e's card says was paid. */
@@ -63,7 +71,7 @@ export function paidAmount(
   card: OrderCard | undefined,
   rulesGp: number,
 ): number {
-  return card?.paid ? card.gold : rulesGp;
+  return card && paidCard(card) ? card.gold : rulesGp;
 }
 
 export const MAX_OLD_CARDS = 200;
@@ -186,8 +194,10 @@ export function guessGardenType(
 /** What the wizard sends for one character; "later" and "leave" aren't sent. */
 export interface AdoptionRequest {
   readonly characterUuid: string;
+  /** Each with the order the GM saw, so a room that changed is skipped. */
   readonly orders: readonly {
     readonly facilityId: string;
+    readonly order: string;
     readonly choice: Exclude<OrderChoice, "later">;
   }[];
   readonly cards: readonly {
@@ -203,6 +213,7 @@ export interface AdoptionRequest {
 }
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
+const ORDER = /^[A-Za-z]{1,32}$/;
 const ACTOR = /^Actor\.[A-Za-z0-9]{1,64}$/;
 const LIMITS = { orders: 64, cards: MAX_OLD_CARDS, link: 128, gardens: 64 };
 const SENT_ORDERS: ReadonlySet<unknown> = new Set(
@@ -232,8 +243,10 @@ function readOrder(row: unknown) {
   if (!isRecord(row) || typeof row.facilityId !== "string") return undefined;
   if (!ID.test(row.facilityId) || !SENT_ORDERS.has(row.choice))
     return undefined;
+  if (typeof row.order !== "string" || !ORDER.test(row.order)) return undefined;
   return {
     facilityId: row.facilityId,
+    order: row.order,
     choice: row.choice as Exclude<OrderChoice, "later">,
   };
 }

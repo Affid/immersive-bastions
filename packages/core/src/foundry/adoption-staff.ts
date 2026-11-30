@@ -1,8 +1,8 @@
 import { MODULE_ID } from "../constants.ts";
-import { MAX_ADOPTED } from "../domain/adopted-staff.ts";
+import { MAX_ADOPTED, readOwnership } from "../domain/adopted-staff.ts";
 import type { PlacedActor, PlacedSlot, StaffRow } from "../domain/adoption.ts";
 import { ROOM_LIMIT } from "../domain/roster.ts";
-import { replacement } from "./deletion.ts";
+import { deletion, replacement } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import {
@@ -51,6 +51,22 @@ function placedElsewhere(
 }
 
 /**
+ * Whether the actor gives a player more than the character does: linking
+ * makes it owned exactly like the character, which would take that away.
+ */
+function sharedBeyond(
+  actor: ActorDocument,
+  character: ActorDocument,
+  port: FoundryPort,
+): boolean {
+  const base = character.ownership.default ?? 0;
+  return Object.entries(actor.ownership).some(([user, level]) => {
+    if (user === "default") return level > base;
+    return port.isPlayer(user) && level > (character.ownership[user] ?? base);
+  });
+}
+
+/**
  * The actors in those slots that exist. Only a world NPC no other
  * character claims can be linked; a compendium actor can't be flagged.
  */
@@ -69,7 +85,12 @@ export function placedActors(
       const mine = owner === undefined || owner === character.uuid;
       const placed: PlacedActor = {
         uuid,
-        linkable: WORLD_ACTOR.test(uuid) && actor.type === "npc" && mine,
+        linkable:
+          WORLD_ACTOR.test(uuid) &&
+          actor.type === "npc" &&
+          mine &&
+          readOwnership(actor.ownership) !== undefined &&
+          !sharedBeyond(actor, character, port),
         own:
           owner === character.uuid &&
           typeof flag(actor, FLAG.role) === "string",
@@ -113,16 +134,26 @@ export async function linkActor(
   const actor = loadedActor(port.fromUuidSync(row.uuid));
   if (!actor || linkedCount(bastion) >= MAX_ADOPTED) return false;
   const flags = `flags.${MODULE_ID}`;
+  const recorded = `${flags}.${FLAG.adoptedStaff}.${actor.id}`;
+  const sharedKey = `${flags}.${FLAG.defenderActor}`;
   await bastion.update({
-    [`${flags}.${FLAG.adoptedStaff}.${actor.id}`]: {
-      ownership: { ...actor.ownership },
-    },
-    ...(shared ? { [`${flags}.${FLAG.defenderActor}`]: actor.id } : {}),
+    [recorded]: { ownership: { ...actor.ownership } },
+    ...(shared ? { [sharedKey]: actor.id } : {}),
   });
-  await actor.update({
-    ownership: replacement({ ...character.ownership }),
-    [`${flags}.${FLAG.owner}`]: character.uuid,
-    [`${flags}.${FLAG.role}`]: row.role,
-  });
+  try {
+    await actor.update({
+      ownership: replacement({ ...character.ownership }),
+      [`${flags}.${FLAG.owner}`]: character.uuid,
+      [`${flags}.${FLAG.role}`]: row.role,
+      [`${flags}.${FLAG.adopted}`]: true,
+    });
+  } catch (error: unknown) {
+    // No record of an actor that was never linked.
+    await bastion.update({
+      [recorded]: deletion(),
+      ...(shared ? { [sharedKey]: deletion() } : {}),
+    });
+    throw error;
+  }
   return true;
 }

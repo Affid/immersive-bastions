@@ -1,9 +1,11 @@
 import { MODULE_ID } from "../constants.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { FLAG } from "./flags.ts";
+import { metStaffOf, readMetStaff } from "../domain/adopted-staff.ts";
+import { flag, FLAG } from "./flags.ts";
 import { buttonsHtml, escapeHtml, plainName } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import { holdOf } from "./room-store.ts";
+import { roomsOf } from "./roster.ts";
 import { isFacility, type ActorDocument } from "./types.ts";
 
 /**
@@ -23,7 +25,7 @@ function heldCount(character: ActorDocument, bastion: ActorDocument): number {
     .filter((room) => holdOf(bastion, room.id) !== undefined).length;
 }
 
-/** The card, whispered to the GMs. */
+/** The card, whispered to the GMs, naming who has something to decide. */
 export function adoptCardData(
   met: readonly ActorDocument[],
   port: FoundryPort,
@@ -32,9 +34,13 @@ export function adoptCardData(
   const rows = met.flatMap((character) => {
     const bastion = findBastionActor(character, port);
     if (!bastion) return [];
+    const held = heldCount(character, bastion);
+    const staff = readMetStaff(flag(bastion, FLAG.metStaff)).size;
+    if (held + staff === 0) return [];
     const line = port.localize(`${T}.metRow`, {
       name: escapeHtml(plainName(character.name)),
-      held: String(heldCount(character, bastion)),
+      held: String(held),
+      staff: String(staff),
     });
     return [`<li>${line}</li>`];
   });
@@ -47,14 +53,31 @@ export function adoptCardData(
   };
 }
 
-/** Tells the GMs about the bastions met this startup, if any. */
-export async function tellFirstMeeting(
+/**
+ * Records who was in each met bastion's slots (dnd5e placed them, so the
+ * wizard suggests linking them), then tells the GMs about the bastions
+ * met this startup. One character's failure stops none of the others.
+ */
+export async function meetBastions(
   met: readonly ActorDocument[],
-  port: FoundryPort,
-  gmIds: readonly string[],
+  deps: {
+    readonly port: FoundryPort;
+    readonly gmIds: () => readonly string[];
+    readonly onError: (error: unknown) => void;
+  },
 ): Promise<void> {
-  const data = adoptCardData(met, port, gmIds);
-  if (data) await port.createChatMessage(data);
+  for (const character of met) {
+    const bastion = findBastionActor(character, deps.port);
+    const placed = roomsOf(character).flatMap((r) => [
+      ...r.hirelings,
+      ...r.defenders,
+    ]);
+    await bastion
+      ?.setFlag(MODULE_ID, FLAG.metStaff, [...metStaffOf(placed)])
+      .catch(deps.onError);
+  }
+  const data = adoptCardData(met, deps.port, deps.gmIds());
+  if (data) await deps.port.createChatMessage(data);
 }
 
 /** The card's button, drawn for GMs only; it opens the wizard. */

@@ -153,6 +153,54 @@ describe("startModule", () => {
     expect(JSON.stringify(ctx.world.messages[0])).toContain("1");
   });
 
+  it("still sends that card when a later startup step fails", async () => {
+    // Arrange: hiring for the Smithy's empty slot fails
+    const ctx = env();
+    characterWithFacility(ctx.world, "smithy", {
+      progress: { value: 2, max: 7, order: "craft", paid: false },
+      craft: { item: "Item.sword", quantity: 1 },
+      hirelings: { value: [], max: 1 },
+    });
+    ctx.world.documents.set("Item.sword", { type: "weapon", system: {} });
+    const port = ctx.world.port;
+    ctx.start = {
+      ...ctx.start,
+      port: {
+        ...port,
+        createActor: (data) =>
+          (data as { type?: string }).type === "npc"
+            ? Promise.reject(new Error("no"))
+            : port.createActor(data),
+      },
+      costLookups: {
+        ...ctx.start.costLookups,
+        craftCost: () => Promise.resolve({ gold: 7, days: 7 }),
+      },
+    };
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+    await flush();
+
+    // Assert
+    const cards = ctx.world.messages.map(
+      (m) =>
+        (m as { flags?: Record<string, { card?: string }> }).flags?.[M]?.card,
+    );
+    expect(cards).toEqual(["adopt"]);
+    expect(ctx.start.onError).toHaveBeenCalled();
+  });
+
+  it("posts no card for a character met with nothing to decide", async () => {
+    const ctx = env();
+    characterWithFacility(ctx.world);
+    startModule(ctx.start);
+    await flush();
+    await flush();
+    expect(ctx.world.messages).toHaveLength(0);
+  });
+
   it("posts no adoption card when every bastion already existed", async () => {
     const ctx = env();
     const { character } = characterWithFacility(ctx.world);

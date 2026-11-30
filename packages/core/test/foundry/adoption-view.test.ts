@@ -23,7 +23,20 @@ const rows: CharacterRows = {
   ],
   cards: [{ messageId: "m1", room: "Smithy", order: "craft", gold: 1 }],
   staff: [
-    { uuid: "Actor.ann", name: "Ann", role: "hireling", rooms: ["Smithy"] },
+    {
+      uuid: "Actor.ann",
+      name: "Ann",
+      role: "hireling",
+      rooms: ["Smithy"],
+      suggested: true,
+    },
+    {
+      uuid: "Actor.vil",
+      name: "Vil",
+      role: "defender",
+      rooms: ["Smithy"],
+      suggested: false,
+    },
   ],
   gardens: [{ facilityId: "garden", room: "Garden", slots: 2, guess: "food" }],
 };
@@ -38,11 +51,16 @@ describe("adoptionHtml", () => {
   it("draws each decision as a labelled list with its default chosen", () => {
     const html = adoptionHtml([rows], l);
     expect(html).toContain("Hero &lt;b&gt;");
-    expect(html).toContain('name="o|Actor.hero|smithy"');
+    expect(html).toContain('name="o|Actor.hero|smithy|craft"');
     expect(html).toMatch(/<option value="paid" selected>/);
     expect(html).toContain('name="c|Actor.hero|m1"');
     expect(html).toMatch(/<option value="letGo" selected>/);
-    expect(html).toContain('name="s|Actor.hero|Actor.ann"');
+    expect(html).toMatch(
+      /name="s\|Actor\.hero\|Actor\.ann"[^>]*><option value="link" selected>/,
+    );
+    expect(html).toMatch(
+      /name="s\|Actor\.hero\|Actor\.vil"[^>]*><option value="link">[^<]*<\/option><option value="leave" selected>/,
+    );
     expect(html).toContain('name="g|Actor.hero|garden|0"');
     expect(html).toContain('name="g|Actor.hero|garden|1"');
     expect(html).toMatch(/<option value="food" selected>/);

@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { ADOPT_ACTION, adoptAction } from "./adopt-action.ts";
 import { adoptKit } from "./adopt-kit.ts";
-import { addAdoptButton, tellFirstMeeting } from "./adopt-card.ts";
+import { addAdoptButton, meetBastions } from "./adopt-card.ts";
 import type { AdoptionChunk } from "./adoption-chunk.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { PRESENT } from "../domain/turn-mode.ts";
@@ -377,12 +377,13 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     await auditInQueue(character, env, met.includes(character)).catch(
       env.onError,
     );
+  // Before anything else can fail: those quiet holds need their card.
+  await meetBastions(met, env).catch(env.onError);
   await sweepPendingEvents(characters, turnDeps(env));
   for (const character of characters)
     for (const item of character.items.filter(isFacility))
       await widenMenagerie(item as FacilityItem);
   await staffAll(characters, env);
-  await tellFirstMeeting(met, env.port, env.gmIds()).catch(env.onError);
 }
 
 function categoryLookup(
@@ -572,6 +573,7 @@ function adoptionActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     [ADOPT_ACTION]: adoptAction(async () => (await adoption()).apply, {
       ...auditDeps(env),
       messages: env.messages,
+      canUserManage: env.canUserManage,
       kit: adoptKit,
     }),
   };

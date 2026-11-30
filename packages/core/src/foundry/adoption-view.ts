@@ -76,7 +76,7 @@ function orderRow(c: CharacterRows, row: OrderRow, l: Localize): string {
     l(`${T}.reason.${row.reason}`),
   ].map((cell) => `<td>${text(cell)}</td>`);
   const choice = select(
-    fieldName("o", c.uuid, row.facilityId),
+    fieldName("o", c.uuid, row.facilityId, row.order),
     label,
     options,
     row.choice,
@@ -119,7 +119,7 @@ function staffRow(c: CharacterRows, row: StaffRowView, l: Localize): string {
     fieldName("s", c.uuid, row.uuid),
     label,
     options,
-    "link",
+    row.suggested ? "link" : "leave",
   );
   return `<tr>${cells.join("")}<td>${choice}</td></tr>`;
 }

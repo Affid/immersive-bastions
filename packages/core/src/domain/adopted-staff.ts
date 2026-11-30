@@ -47,3 +47,23 @@ export function readAdoptedStaff(raw: unknown): ReadonlyMap<string, Ownership> {
   });
   return new Map(read.slice(0, MAX_ADOPTED));
 }
+
+const WORLD_ACTOR = /^Actor\.[A-Za-z0-9]{1,64}$/;
+
+/**
+ * The actors in a bastion's slots when the module first met it (dnd5e
+ * placed them); the wizard suggests linking only these, since a player
+ * can write any actor into their own facility's slots afterwards.
+ */
+export function readMetStaff(raw: unknown): ReadonlySet<string> {
+  if (!Array.isArray(raw)) return new Set();
+  const kept = (raw as unknown[]).filter(
+    (u): u is string => typeof u === "string" && WORLD_ACTOR.test(u),
+  );
+  return new Set(kept.slice(0, MAX_ADOPTED));
+}
+
+/** What to record of the slots at a first meeting: world actors, once each. */
+export function metStaffOf(uuids: readonly string[]): readonly string[] {
+  return [...readMetStaff([...new Set(uuids)])];
+}
