@@ -112,4 +112,20 @@ describe("scanAdoption", () => {
       { room: "Garden", slots: 2, guess: "food" },
     ]);
   });
+
+  it("leaves a Garden's held harvest to its type", async () => {
+    const { world, character, bastion } = await setup();
+    const garden = character.addItem({
+      name: "Garden",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "garden" },
+        progress: { value: 0, max: 7, order: "harvest", paid: false },
+        craft: { item: null, quantity: 1 },
+      },
+    });
+    await setHold(bastion, garden.id, { reason: "caps", costGp: 0, at: 1 });
+    const [rows] = scanAdoption({ port: world.port, messages: () => [] });
+    expect(rows?.orders[0]?.choice).toBe("later");
+  });
 });

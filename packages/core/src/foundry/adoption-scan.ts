@@ -86,6 +86,12 @@ export interface ScanDeps {
 const roomsOf = (character: ActorDocument): readonly FacilityItem[] =>
   character.items.filter(isFacility) as FacilityItem[];
 
+/** A Garden with no type yet; its list in the wizard sets one. */
+const untypedGarden = (facility: FacilityItem): boolean =>
+  facility.system.type.subtype === GARDEN &&
+  readGardenTypes(flag(facility, FLAG.gardenTypes), facility.system.size ?? "")
+    .length === 0;
+
 const nameOf = (doc: unknown): string => {
   const name = (doc as { name?: unknown } | null | undefined)?.name;
   return typeof name === "string" ? name : "";
@@ -112,7 +118,11 @@ function orderRows(
         rulesGp: hold.costGp,
         reason: hold.reason,
         card: card ? { gold: card.gold, paid: card.paid } : null,
-        choice: orderDefault(progress.paid, card),
+        // Its type, once set, records the harvest: nothing else to decide.
+        choice:
+          progress.order === "harvest" && untypedGarden(facility)
+            ? "later"
+            : orderDefault(progress.paid, card),
       },
     ];
   });
@@ -167,11 +177,7 @@ function gardenRows(
   port: FoundryPort,
 ): readonly GardenRow[] {
   return roomsOf(character)
-    .filter((f) => f.system.type.subtype === GARDEN)
-    .filter((f) => {
-      const size = f.system.size ?? "";
-      return readGardenTypes(flag(f, FLAG.gardenTypes), size).length === 0;
-    })
+    .filter(untypedGarden)
     .map((facility) => {
       const { progress, craft } = facility.system;
       const item =
