@@ -62,8 +62,10 @@ export async function applyRolledEvent(
 /**
  * Rolls the character's Bastion Event (twice with Inner Peace) and
  * applies what the module can; events that need the owner's answer leave
- * a choice (docs/PLAN.md 8.7). Runs on the active GM's client. Returns
- * the event applied, or undefined while Inner Peace waits for a pick.
+ * a choice, and with "Confirm event effects" on, events that change the
+ * bastion wait for a GM (docs/PLAN.md 8.7). Runs on the active GM's
+ * client. Returns the event rolled, applied or held, or undefined while
+ * Inner Peace waits for a pick.
  */
 export async function rollBastionEvent(
   character: ActorDocument,

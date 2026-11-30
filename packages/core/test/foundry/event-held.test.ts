@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { rollBastionEvent } from "../../src/foundry/bastion-events.ts";
 import { closeDueChoices } from "../../src/foundry/event-close.ts";
+import { eventSettled } from "../../src/foundry/event-settled.ts";
+import { createEntry, transition } from "../../src/domain/ledger.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
   answer,
@@ -228,6 +230,56 @@ describe("a GM's Apply and Dismiss", () => {
     expect(defendersOf(ctx)).toHaveLength(2);
     expect(card(ctx.world).whisper).toEqual(["gm1", "gm2"]);
     expect(card(ctx.world).flags[M]).toMatchObject({ card: "dismissed" });
+  });
+
+  it("tells the GM when a held event fails to apply, its choice already gone", async () => {
+    // Arrange: the attack applies, then sending the casters away fails
+    const ctx = await held();
+    await heldAttack(ctx);
+    const id = heldChoice(ctx)?.id ?? "";
+    const failure = new Error("boom");
+    const deps = { ...ctx.deps, onAttack: () => Promise.reject(failure) };
+
+    // Act
+    const applying = answer({ ...ctx, deps }, id, { how: "apply" }, GM);
+
+    // Assert: never applied twice, and the GM knows to finish by hand
+    await expect(applying).rejects.toBe(failure);
+    expect(choicesOf(ctx.bastion)).toEqual({});
+    expect(ctx.world.notices).toEqual([
+      {
+        level: "error",
+        message: `${M}.events.held.applyFailed {"event":"${M}.events.names.attack"}`,
+      },
+    ]);
+  });
+
+  it("holds the event an opportunity's reroll brings", async () => {
+    // Arrange: an opportunity paid; the reroll is an Attack
+    const ctx = await held();
+    const entry = createEntry({
+      id: "e1",
+      facilityId: "",
+      source: "event",
+      amountGp: 500,
+      status: "awaiting",
+      createdAt: 0,
+    });
+    await ctx.bastion.setFlag(M, "ledger.e1", transition(entry, "paid", 5));
+    await openChoice(ctx.bastion, {
+      id: "o",
+      kind: "opportunity",
+      turn: 4,
+      ledgerId: "e1",
+    });
+    ctx.world.rolls.push([53]);
+
+    // Act
+    await eventSettled(ctx.character, "e1", ctx.deps);
+
+    // Assert
+    expect(heldChoice(ctx)).toMatchObject({ kind: "held", event: "attack" });
+    expect(defendersOf(ctx)).toHaveLength(2);
   });
 
   it("refuses an owner's Apply or Dismiss", async () => {

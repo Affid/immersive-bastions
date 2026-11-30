@@ -51,12 +51,14 @@ export interface RunEvent {
   readonly held: boolean;
 }
 
-/** An event's line on the summary card. */
+/**
+ * An event's line on the summary card, which the owners read too: a held
+ * event isn't named until a GM applies it.
+ */
 function eventLine(event: RunEvent, port: FoundryPort): string {
-  const name = port.localize(`${MODULE_ID}.events.names.${event.kind}`);
   return event.held
-    ? port.localize(`${MODULE_ID}.events.held.inRun`, { event: name })
-    : name;
+    ? port.localize(`${MODULE_ID}.events.held.inRun`)
+    : port.localize(`${MODULE_ID}.events.names.${event.kind}`);
 }
 
 /** What one week did for one owner, for the summary card. */

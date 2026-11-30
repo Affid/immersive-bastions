@@ -328,7 +328,11 @@ the charm items).
   can read, and a whispered card's data reaches every client: hiding it
   until a GM applies it keeps it off the cards and windows, not secret.
   A held event can't be rerolled or swapped for another; Dismiss it and
-  roll with `rollEvent` instead.
+  roll with `rollEvent` instead. A bastion with 20 events waiting for an
+  answer or a GM applies a new one at once. After Apply or Dismiss, the
+  GMs' card loses its buttons but keeps its "waiting" line. If applying
+  fails part way, the event is no longer held and the GM is told to
+  finish it by hand.
 - Not yet: a History tab, an entry point from Tidy 5e's sheets, and an
   army leaving on campaign.
 

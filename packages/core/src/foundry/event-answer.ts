@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../constants.ts";
 import {
   answerFits,
   readAnswer,
@@ -86,7 +87,8 @@ async function take(
 
 /**
  * A GM's Apply on a held event: the choice ends first, so a retried Apply
- * finds it gone, then the event applies as confirmed.
+ * finds it gone, then the event applies as confirmed. If that fails part
+ * way, the GM is told to finish it by hand rather than apply it twice.
  */
 async function applyHeld(
   owned: Owned,
@@ -96,7 +98,16 @@ async function applyHeld(
   const kind = choice.event;
   if (!kind) return "gone";
   await owned.bastion.update({ [choiceKey(choice.id)]: deletion() });
-  await applyRolledEvent(kind, owned.character, owned.bastion, deps, true);
+  try {
+    await applyRolledEvent(kind, owned.character, owned.bastion, deps, true);
+  } catch (error: unknown) {
+    const event = deps.port.localize(`${MODULE_ID}.events.names.${kind}`);
+    deps.port.notify(
+      "error",
+      deps.port.localize(`${MODULE_ID}.events.held.applyFailed`, { event }),
+    );
+    throw error;
+  }
   return "applied";
 }
 

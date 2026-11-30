@@ -18,8 +18,9 @@ export function heldEvents(bastion: ActorDocument): readonly EventChoice[] {
 
 /**
  * Applies every held event, character by character and oldest first, one
- * request each, as each Apply button would. Stops at the first refusal
- * and tells it; otherwise says how many applied.
+ * request each, as each Apply button would. One another GM answered in
+ * the meantime is skipped; the first refusal stops it and is told;
+ * otherwise it says how many applied.
  */
 export async function applyAllHeld(
   characters: readonly ActorDocument[],
@@ -34,6 +35,7 @@ export async function applyAllHeld(
         choiceId: choice.id,
         answer: { how: "apply" },
       });
+      if (answer.ok && answer.value === "gone") continue;
       if (!answer.ok || answer.value !== "applied") {
         deps.tell(answer, `${MODULE_ID}.events.outcome`);
         return;

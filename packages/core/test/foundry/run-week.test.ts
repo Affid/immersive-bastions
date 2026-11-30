@@ -218,7 +218,8 @@ describe("playWeek", () => {
       paidGp: 25,
       events: [
         `${M}.events.names.all-is-well`,
-        `${M}.events.held.inRun {"event":"${M}.events.names.attack"}`,
+        // The owners read the summary: a held event isn't named.
+        `${M}.events.held.inRun`,
       ],
       notes: [],
       played: true,

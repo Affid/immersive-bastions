@@ -420,7 +420,8 @@
       "held": {
         "waiting": "Waiting for a GM: Apply it, or Dismiss it and nothing happens. Only the GMs see this card. Left until the end of the next bastion turn, it applies.",
         "dismissed": "Dismissed by a GM: nothing happens.",
-        "inRun": "{event} (held for a GM)"
+        "inRun": "An event waits for a GM.",
+        "applyFailed": "{event} couldn't be applied in full, and it is no longer held (the error is in the console). Finish it by hand."
       },
       "choices": {
         "full": "This bastion already has as many open choices as it can hold; the GM resolves this one by hand."
