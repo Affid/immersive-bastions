@@ -153,15 +153,20 @@ needs raising either way. The built file list is read after each step
 ## 5. Steps (one commit each, test first)
 
 1. Plan (this file).
-2. Rules: the `held` kind and its event in `domain/event-choices.ts`
-   (read with limits), the `apply` answer in `domain/choice-answer.ts`,
-   the setting.
-3. The GM side: holding in `applyRolledEvent`, the GM's card, the GM-only
-   draw, Apply and Dismiss through `eventAnswer` (GMs only), the deadline.
-   In `gm-services`.
-4. Where it shows: the card's and the Overview's buttons for GMs, the
-   Turn Console (choice 4), the run summary's line.
-5. Runs: the stop's Apply and Dismiss (choice 6).
+2. Rules and the GM side, one commit (the rules alone don't compile:
+   the buttons, answers and run stop must handle the new kind): the
+   `held` kind and its event in `domain/event-choices.ts` (read with
+   limits), the `apply` answer in `domain/choice-answer.ts`, the setting;
+   holding in `applyRolledEvent`, the GM's card, the GM-only draw, Apply
+   and Dismiss through `eventAnswer` (GMs only), the deadline; the card's
+   and the Overview's buttons for GMs only, and the run's Apply and
+   Dismiss, so no commit shows a held event to its owner. Entry 325.1 kB,
+   `gm-services` 119.2 kB.
+3. (Folded into 2.)
+4. Where it shows: the Turn Console's list with Apply, Dismiss and
+   "Apply all" (choice 4), its count apart from the owner's choices, the
+   run summary's line.
+5. Runs: a run that stops for a held event, end to end in step 6.
 6. End to end with a GM and a player (`tests/foundry/event-confirm.spec.ts`,
    without the DMG module's table, dice fixed): a Maintain's Attack held,
    the player sees no card and no Overview line, the GM applies it from

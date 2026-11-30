@@ -29,6 +29,8 @@ export interface ModuleSettings {
   readonly craftAllowed: CraftAllowed;
   /** Rooms on the map take their state's preset on their own. */
   readonly applyPresets: boolean;
+  /** Events that change the bastion wait for a GM's Apply or Dismiss. */
+  readonly confirmEvents: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   autoStaff: true,
   awayPaysFromPurse: true,
   applyPresets: true,
+  confirmEvents: true,
   craftAllowed: {},
 });
 
@@ -57,6 +60,7 @@ const BOOLEAN_SETTINGS = [
   "neglect",
   "awayPaysFromPurse",
   "applyPresets",
+  "confirmEvents",
 ] as const;
 
 export interface SettingsStore {
@@ -169,6 +173,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     autoStaff: readBoolean(store, "autoStaff"),
     awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
     applyPresets: readBoolean(store, "applyPresets"),
+    confirmEvents: readBoolean(store, "confirmEvents"),
     craftAllowed: readCraftAllowed(store.get(MODULE_ID, CRAFT_ALLOWED_SETTING)),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(

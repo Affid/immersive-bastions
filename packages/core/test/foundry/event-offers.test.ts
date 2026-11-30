@@ -3,6 +3,10 @@ import { rollBastionEvent } from "../../src/foundry/bastion-events.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
+/** Events apply at once here; held events are in event-held.test.ts. */
+const SETTINGS = { ...DEFAULT_SETTINGS, confirmEvents: false };
+const gmIds = () => ["gm1"];
+
 const M = "immersive-bastions";
 
 /** A world without the DMG table, in the GM's turn 4. */
@@ -16,7 +20,8 @@ async function setup(facilitySystem: object = {}) {
   const bastion = await ensureStorage(world, character);
   const deps = {
     port: world.port,
-    settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+    settings: () => ({ ...SETTINGS, eventTable: "" }),
+    gmIds,
     turnOf: () => 4,
   };
   return { world, character, facility, bastion, deps };

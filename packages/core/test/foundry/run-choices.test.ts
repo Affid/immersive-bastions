@@ -45,6 +45,7 @@ async function setup(
   const choose = vi.fn(() => Promise.resolve(actions.shift() ?? null));
   const deps: RunChoiceDeps = {
     port: world.port,
+    isGM: () => true,
     canManage: () => true,
     askGm,
     tell: vi.fn(() => true),
@@ -97,6 +98,33 @@ describe("runChoices", () => {
       characterUuid: ctx.character.uuid,
       choiceId: "a",
       answer: { how: "decline" },
+    });
+  });
+
+  it("asks the GM to apply or dismiss a held event, and applies it", async () => {
+    // Arrange
+    const ctx = await setup(
+      { h: { id: "h", kind: "held", turn: 4, event: "attack" } },
+      ["apply"],
+    );
+
+    // Act
+    const result = await runChoices([ctx.character], ctx.since, ctx.deps);
+
+    // Assert
+    expect(result).toBe("go");
+    const [, content, buttons] = ctx.choose.mock.calls[0] as unknown as [
+      string,
+      string,
+      { action: string; label: string }[],
+    ];
+    expect(content).toContain(`${M}.events.names.attack`);
+    expect(buttons.map((b) => b.action)).toEqual(["apply", "decline", "stop"]);
+    expect(buttons[1]?.label).toBe(`${M}.events.buttons.dismiss`);
+    expect(ctx.askGm).toHaveBeenCalledWith("eventAnswer", {
+      characterUuid: ctx.character.uuid,
+      choiceId: "h",
+      answer: { how: "apply" },
     });
   });
 

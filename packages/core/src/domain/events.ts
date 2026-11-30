@@ -36,6 +36,23 @@ export function isEventKind(value: unknown): value is EventKind {
   return RANGES.some(([, kind]) => kind === value);
 }
 
+/**
+ * The events that change the bastion as soon as they apply, with nobody's
+ * answer; with "Confirm event effects" on they wait for a GM (PLAN.md 8.7).
+ */
+const EFFECTS: ReadonlySet<EventKind> = new Set<EventKind>([
+  "attack",
+  "lost-hirelings",
+  "friendly-visitors",
+  "refugees",
+  "guest",
+  "treasure",
+]);
+
+export function takesEffect(kind: EventKind): boolean {
+  return EFFECTS.has(kind);
+}
+
 /** The DMG module's Bastion Events results (docs/PLAN.md, Appendix B). */
 const DMG_RESULTS: Readonly<Record<string, EventKind>> = {
   "8eXXiniTpOA0dhE0": "all-is-well",

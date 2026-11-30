@@ -71,6 +71,7 @@ async function setup(choice: object, manage = true) {
   };
   const deps: ChoiceDeps = {
     port: world.port,
+    isGM: () => manage,
     canManage: () => manage,
     askGm: vi.fn(() =>
       Promise.resolve({ ok: true as const, value: "declined" }),
@@ -93,6 +94,7 @@ describe("choiceButtonsHtml", () => {
     ["aid", {}, ["send", "decline"]],
     ["discovery", {}, ["potion", "scroll", "decline"]],
     ["peace", { events: ["attack", "treasure"] }, ["take0", "take1"]],
+    ["held", { event: "attack" }, ["apply", "decline"]],
   ])("offers a %s's answers", async (kind, extra, actions) => {
     // Arrange
     const choice = { id: "c1", kind, turn: 1, ...extra };
@@ -132,6 +134,27 @@ describe("choiceButtonsHtml", () => {
     expect(peace).toContain(`${M}.events.buttons.take`);
     expect(peace).toContain(`${M}.events.names.treasure`);
     expect(bribe).toContain(`${M}.events.buttons.refuse`);
+  });
+
+  it("offers a held event's Apply and Dismiss to a GM, not to the owner", async () => {
+    // Arrange
+    const choice = {
+      id: "h",
+      kind: "held" as const,
+      turn: 1,
+      event: "attack" as const,
+    };
+    const { character, deps } = await setup(choice);
+    const owner = { ...deps, isGM: () => false };
+
+    // Act
+    const gm = choiceButtonsHtml(choice, character, deps);
+    const theirs = choiceButtonsHtml(choice, character, owner);
+
+    // Assert
+    expect(gm).toContain(`${M}.events.buttons.apply`);
+    expect(gm).toContain(`${M}.events.buttons.dismiss`);
+    expect(theirs).toBe("");
   });
 
   it("offers nothing to someone who can't manage the character", async () => {
@@ -298,7 +321,67 @@ describe("choiceTitle", () => {
   it("names the event a choice comes from", () => {
     const { port } = fakeWorld();
 
-    expect(choiceTitle("aid", port)).toBe(`${M}.events.names.request-for-aid`);
-    expect(choiceTitle("peace", port)).toBe(`${M}.events.peace.title`);
+    expect(choiceTitle({ kind: "aid" }, port)).toBe(
+      `${M}.events.names.request-for-aid`,
+    );
+    expect(choiceTitle({ kind: "peace" }, port)).toBe(
+      `${M}.events.peace.title`,
+    );
+    expect(choiceTitle({ kind: "held", event: "attack" }, port)).toBe(
+      `${M}.events.names.attack`,
+    );
+  });
+});
+
+describe("a held event's buttons", () => {
+  it("asks the GM's client to apply it", async () => {
+    // Arrange
+    const choice = { id: "h", kind: "held", turn: 1, event: "attack" };
+    const { character, deps } = await setup(choice);
+    const { root, buttons } = fakeRoot();
+    root.insertAdjacentHTML(
+      "beforeend",
+      choiceButtonsHtml(
+        choice as Parameters<typeof choiceButtonsHtml>[0],
+        character,
+        deps,
+      ),
+    );
+
+    // Act
+    wireChoiceButtons(root as unknown as HTMLElement, character, deps);
+    buttons[0]?.click?.();
+    await flush();
+
+    // Assert
+    expect(deps.askGm).toHaveBeenCalledWith("eventAnswer", {
+      characterUuid: character.uuid,
+      choiceId: "h",
+      answer: { how: "apply" },
+    });
+  });
+
+  it("wires nothing for the owner, even on a GM's markup", async () => {
+    // Arrange
+    const choice = { id: "h", kind: "held", turn: 1, event: "attack" };
+    const { character, deps } = await setup(choice);
+    const { root, buttons } = fakeRoot();
+    root.insertAdjacentHTML(
+      "beforeend",
+      choiceButtonsHtml(
+        choice as Parameters<typeof choiceButtonsHtml>[0],
+        character,
+        deps,
+      ),
+    );
+
+    // Act
+    wireChoiceButtons(root as unknown as HTMLElement, character, {
+      ...deps,
+      isGM: () => false,
+    });
+
+    // Assert
+    expect(buttons[0]?.click).toBeUndefined();
   });
 });

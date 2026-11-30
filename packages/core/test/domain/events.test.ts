@@ -12,6 +12,7 @@ import {
   treasureFor,
   type AttackDefences,
   isEventKind,
+  takesEffect,
 } from "../../src/domain/events.ts";
 
 describe("eventForRoll", () => {
@@ -206,5 +207,23 @@ describe("afterRedraw", () => {
     expect(afterRedraw("extraordinary-opportunity", MAX_REDRAWS)).toBe(
       "all-is-well",
     );
+  });
+});
+
+describe("takesEffect", () => {
+  it.each([
+    ["attack", true],
+    ["lost-hirelings", true],
+    ["friendly-visitors", true],
+    ["refugees", true],
+    ["guest", true],
+    ["treasure", true],
+    ["all-is-well", false],
+    ["extraordinary-opportunity", false],
+    ["magical-discovery", false],
+    ["request-for-aid", false],
+    ["criminal-hireling", false],
+  ] as const)("%s changes the bastion on its own: %s", (kind, takes) => {
+    expect(takesEffect(kind)).toBe(takes);
   });
 });

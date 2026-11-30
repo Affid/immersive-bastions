@@ -38,6 +38,7 @@ describe("registerSettings", () => {
       "immersive-bastions.neglect",
       "immersive-bastions.awayPaysFromPurse",
       "immersive-bastions.applyPresets",
+      "immersive-bastions.confirmEvents",
       "immersive-bastions.eventTable",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({
@@ -67,6 +68,13 @@ describe("registerSettings", () => {
 describe("readSettings", () => {
   it("pays only from the purse while away, by default", () => {
     expect(readSettings(store()).awayPaysFromPurse).toBe(true);
+  });
+
+  it("holds events for a GM's confirmation by default, until switched off", () => {
+    expect(readSettings(store()).confirmEvents).toBe(true);
+    expect(readSettings(store({ confirmEvents: false })).confirmEvents).toBe(
+      false,
+    );
   });
 
   it("reads stored values", () => {

@@ -17,6 +17,10 @@ describe("readAnswer", () => {
     expect(readAnswer({ how: "decline" })).toEqual({ how: "decline" });
   });
 
+  it("reads an apply, and nothing else it carries", () => {
+    expect(readAnswer({ how: "apply", pick: 1 })).toEqual({ how: "apply" });
+  });
+
   it("reads defenders sent, with guest mercenaries", () => {
     // Act
     const read = readAnswer({
@@ -138,6 +142,10 @@ describe("answerFits", () => {
     ["peace", "decline", false],
     ["bribe", "decline", true],
     ["bribe", "potion", false],
+    ["held", "apply", true],
+    ["held", "decline", true],
+    ["held", "take", false],
+    ["aid", "apply", false],
   ] as const)("a %s takes %s: %s", (kind, how, fits) => {
     expect(answerFits(kind, how)).toBe(fits);
   });

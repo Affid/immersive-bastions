@@ -43,6 +43,10 @@
         "name": "Apply room presets automatically",
         "hint": "When a room's state changes, the GM's client shows the arrangement captured for that state on every scene where the room is linked. Off, rooms change look only when the GM shows a preset from the presets window."
       },
+      "confirmEvents": {
+        "name": "Confirm event effects",
+        "hint": "An Attack, Lost Hirelings, Friendly Visitors, Refugees, Guest or Treasure waits for a GM's Apply or Dismiss, shown only to GMs. One left until the end of the next bastion turn applies. Off, they apply as soon as they are rolled."
+      },
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
@@ -194,6 +198,7 @@
       "choices": {
         "title": "Events waiting for an answer",
         "waiting": "{event}: waiting for your answer.",
+        "heldWaiting": "{event}: waiting for a GM to apply or dismiss it.",
         "peace": "Inner Peace: the next Bastion Event is rolled twice, and you pick one."
       }
     },
@@ -412,6 +417,10 @@
         "title": "Inner Peace",
         "offer": "Inner Peace: the event was rolled twice, {first} and {second}. Pick the one that happens."
       },
+      "held": {
+        "waiting": "Waiting for a GM: Apply it, or Dismiss it and nothing happens. Only the GMs see this card. Left until the end of the next bastion turn, it applies.",
+        "dismissed": "Dismissed by a GM: nothing happens."
+      },
       "choices": {
         "full": "This bastion already has as many open choices as it can hold; the GM resolves this one by hand."
       },
@@ -421,7 +430,8 @@
         "aid": "Nobody was sent to help.",
         "peace": "Inner Peace: the first roll, {event}, happens.",
         "bribe": "The bribe wasn't paid: a hireling of {facility} was arrested and is replaced at no cost.",
-        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost."
+        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost.",
+        "held": "{event}: no GM applied or dismissed it by the end of the turn, so it happens."
       },
       "decline": {
         "title": "Choice declined",
@@ -433,6 +443,8 @@
       },
       "outcome": {
         "declined": "Declined.",
+        "applied": "Applied: the result is on the card.",
+        "dismissed": "Dismissed: nothing happens.",
         "chosen": "Done: that event happens.",
         "sent": "The defenders went; the result is on the card.",
         "found": "Found, and put in the bastion's storage.",
@@ -448,6 +460,8 @@
       },
       "buttons": {
         "decline": "Decline",
+        "apply": "Apply",
+        "dismiss": "Dismiss",
         "refuse": "Refuse the bribe",
         "send": "Send defenders",
         "potion": "Pick a potion",

@@ -22,6 +22,7 @@ async function setup(dialogs: Partial<AskDialogs> = {}) {
   const bastion = await ensureStorage(world, character);
   const deps: ChoiceDeps = {
     port: world.port,
+    isGM: () => true,
     canManage: () => true,
     askGm: vi.fn(() => Promise.resolve({ ok: true as const, value: "sent" })),
     tell: () => true,

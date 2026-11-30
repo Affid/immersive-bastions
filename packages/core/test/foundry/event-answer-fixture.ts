@@ -46,7 +46,12 @@ export async function answerFixture(options: FixtureOptions = {}) {
   );
   const deps: AnswerDeps = {
     port: world.port,
-    settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+    settings: () => ({
+      ...DEFAULT_SETTINGS,
+      eventTable: "",
+      confirmEvents: false,
+    }),
+    gmIds: () => ["gm1"],
     turnOf: () => 4,
     packAccess: vi.fn(() => options.reach ?? "see"),
     presence: () => options.presence ?? PRESENT,

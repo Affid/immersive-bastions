@@ -24,7 +24,8 @@ export type ChoiceAnswer =
     }
   | { readonly how: "potion"; readonly itemUuid: string }
   | { readonly how: "scroll"; readonly spellUuid: string }
-  | { readonly how: "take"; readonly pick: 0 | 1 };
+  | { readonly how: "take"; readonly pick: 0 | 1 }
+  | { readonly how: "apply" };
 
 export type AnswerHow = ChoiceAnswer["how"];
 
@@ -41,6 +42,7 @@ const FITS: Readonly<Record<ChoiceKind, readonly AnswerHow[]>> = {
   discovery: ["potion", "scroll", "decline"],
   peace: ["take"],
   bribe: ["decline"],
+  held: ["apply", "decline"],
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -86,6 +88,8 @@ export function readAnswer(raw: unknown): ChoiceAnswer | undefined {
   switch (raw.how) {
     case "decline":
       return { how: "decline" };
+    case "apply":
+      return { how: "apply" };
     case "send":
       return readSend(raw);
     case "potion":

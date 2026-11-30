@@ -9,6 +9,10 @@ import {
   type FakeActor,
 } from "../fakes.ts";
 
+/** Events apply at once here; held events are in event-held.test.ts. */
+const SETTINGS = { ...DEFAULT_SETTINGS, confirmEvents: false };
+const gmIds = () => ["gm1"];
+
 const M = "immersive-bastions";
 
 /** The GM's turn 5 is ending; choices of turn 4 are due. */
@@ -20,7 +24,8 @@ async function setup(hirelings: readonly string[] = ["Actor.h1"]) {
   const bastion = await ensureStorage(world, character);
   const deps = {
     port: world.port,
-    settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+    settings: () => ({ ...SETTINGS, eventTable: "" }),
+    gmIds,
     turnOf: () => 5,
   };
   return { world, character, facility, bastion, deps };
@@ -224,7 +229,8 @@ describe("closeDueChoices", () => {
     // Act
     await closeDueChoices(character, {
       port: world.port,
-      settings: () => DEFAULT_SETTINGS,
+      settings: () => SETTINGS,
+      gmIds,
       turnOf: () => 5,
     });
 

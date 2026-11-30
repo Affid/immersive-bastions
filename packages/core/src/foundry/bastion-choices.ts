@@ -3,6 +3,7 @@ import { tellOutcome } from "./chat.ts";
 import {
   choiceButtonsHtml,
   choiceTitle,
+  mayAnswer,
   wireChoiceButtons,
   type ChoiceDeps,
 } from "./choice-buttons.ts";
@@ -39,12 +40,16 @@ export function choicesPanelHtml(
   deps: ChoicePanelDeps,
   l: Localize,
 ): string {
-  const choices = Object.values(readEventChoices(bastion));
+  // A held event shows only to those who answer it: the GMs.
+  const choices = Object.values(readEventChoices(bastion)).filter(
+    (choice) => choice.kind !== "held" || mayAnswer(choice, character, deps),
+  );
   const peace = bastion.getFlag(MODULE_ID, FLAG.innerPeace) === true;
   if (choices.length === 0 && !peace) return "";
   const items = choices.map((choice) => {
-    const event = choiceTitle(choice.kind, deps.port);
-    const text = escapeHtml(l(`${T}.waiting`, { event }));
+    const event = choiceTitle(choice, deps.port);
+    const waiting = choice.kind === "held" ? "heldWaiting" : "waiting";
+    const text = escapeHtml(l(`${T}.${waiting}`, { event }));
     return `<li>${text}${choiceButtonsHtml(choice, character, deps)}</li>`;
   });
   if (peace) items.push(`<li>${escapeHtml(l(`${T}.peace`))}</li>`);

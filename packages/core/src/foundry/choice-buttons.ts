@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   choiceOf,
+  gmAnswers,
   type ChoiceKind,
   type EventChoice,
 } from "../domain/event-choices.ts";
@@ -35,6 +36,7 @@ export interface EventAsk {
 
 export interface ChoiceDeps {
   readonly port: FoundryPort;
+  readonly isGM: () => boolean;
   readonly canManage: (character: ActorDocument) => boolean;
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
   /** Tells the user the GM's answer; true when it went through. */
@@ -44,9 +46,9 @@ export interface ChoiceDeps {
 }
 
 type ChoiceAction =
-  "decline" | "send" | "potion" | "scroll" | "take0" | "take1";
+  "decline" | "send" | "potion" | "scroll" | "take0" | "take1" | "apply";
 
-const TITLES: Readonly<Record<ChoiceKind, string>> = {
+const TITLES: Readonly<Record<Exclude<ChoiceKind, "held">, string>> = {
   opportunity: "names.extraordinary-opportunity",
   aid: "names.request-for-aid",
   discovery: "names.magical-discovery",
@@ -54,9 +56,25 @@ const TITLES: Readonly<Record<ChoiceKind, string>> = {
   peace: "peace.title",
 };
 
-/** The event a choice comes from, in words (the Overview). */
-export function choiceTitle(kind: ChoiceKind, port: FoundryPort): string {
-  return port.localize(`${MODULE_ID}.events.${TITLES[kind]}`);
+/** The event a choice comes from, in words (the Overview, a run). */
+export function choiceTitle(
+  choice: Pick<EventChoice, "kind" | "event">,
+  port: FoundryPort,
+): string {
+  const key =
+    choice.kind === "held"
+      ? `names.${choice.event ?? "all-is-well"}`
+      : TITLES[choice.kind];
+  return port.localize(`${MODULE_ID}.events.${key}`);
+}
+
+/** Who answers: a held event's GMs, or the owner and the GMs. */
+export function mayAnswer(
+  choice: EventChoice,
+  character: ActorDocument,
+  deps: Pick<ChoiceDeps, "isGM" | "canManage">,
+): boolean {
+  return gmAnswers(choice.kind) ? deps.isGM() : deps.canManage(character);
 }
 
 const T = `${MODULE_ID}.events`;
@@ -67,6 +85,7 @@ const BUTTONS: Readonly<Record<ChoiceKind, readonly ChoiceAction[]>> = {
   aid: ["send", "decline"],
   discovery: ["potion", "scroll", "decline"],
   peace: ["take0", "take1"],
+  held: ["apply", "decline"],
 };
 
 const ICONS: Readonly<Record<ChoiceAction, string>> = {
@@ -76,6 +95,7 @@ const ICONS: Readonly<Record<ChoiceAction, string>> = {
   scroll: "fa-scroll",
   take0: "fa-dice",
   take1: "fa-dice",
+  apply: "fa-check",
 };
 
 const DIALOGS: Readonly<Partial<Record<ChoiceAction, keyof EventAsk>>> = {
@@ -94,18 +114,23 @@ function label(
     const event = port.localize(`${T}.names.${kind}`);
     return port.localize(`${T}.buttons.take`, { event });
   }
-  const key =
-    action === "decline" && choice.kind === "bribe" ? "refuse" : action;
-  return port.localize(`${T}.buttons.${key}`);
+  return port.localize(`${T}.buttons.${buttonKey(choice.kind, action)}`);
+}
+
+/** A button's word: Decline is "Refuse" for a bribe, "Dismiss" when held. */
+export function buttonKey(kind: ChoiceKind, action: string): string {
+  if (action !== "decline") return action;
+  if (kind === "bribe") return "refuse";
+  return kind === "held" ? "dismiss" : action;
 }
 
 /** The choice's buttons for this user; none for anyone else. */
 export function choiceButtonsHtml(
   choice: EventChoice,
   character: ActorDocument,
-  deps: Pick<ChoiceDeps, "port" | "canManage">,
+  deps: Pick<ChoiceDeps, "port" | "canManage" | "isGM">,
 ): string {
-  if (!deps.canManage(character)) return "";
+  if (!mayAnswer(choice, character, deps)) return "";
   const items = BUTTONS[choice.kind]
     .map(
       (action) =>
@@ -141,8 +166,8 @@ function press(
   }
   button.disabled = true;
   const answer =
-    action === "decline"
-      ? { how: "decline" }
+    action === "decline" || action === "apply"
+      ? { how: action }
       : { how: "take", pick: action === "take0" ? 0 : 1 };
   const payload = {
     characterUuid: character.uuid,
@@ -166,6 +191,7 @@ export function wireChoiceButtons(
     const choice = choiceOf(choices, button.dataset.ibChoiceId ?? "");
     const action = button.dataset.ibChoice as ChoiceAction;
     if (!choice || !BUTTONS[choice.kind].includes(action)) continue;
+    if (!mayAnswer(choice, character, deps)) continue;
     button.addEventListener("click", () => {
       press(button, action, character, choice, deps);
     });

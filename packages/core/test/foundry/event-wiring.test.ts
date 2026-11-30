@@ -34,6 +34,7 @@ async function setup() {
     gmState,
     services: () => Promise.resolve(services as unknown as GmServices),
     recipients: () => [],
+    gmIds: () => ["gm1"],
     isGM: () => true,
     onError: vi.fn(),
     userOwns: (userId: string) => userId === "player1",

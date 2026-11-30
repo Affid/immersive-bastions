@@ -23,6 +23,8 @@ import { visitsAttacked, type VisitWatchDeps } from "./visit-watch.ts";
  */
 export interface EventWiring extends VisitWatchDeps {
   readonly gmState: GmStateStore;
+  /** The GM users, for the cards of events held for them. */
+  readonly gmIds: () => readonly string[];
 }
 
 export function eventDeps(
@@ -36,6 +38,7 @@ export function eventDeps(
     onAttack: visitsAttacked(env),
     onError: env.onError,
     turnOf: (bastion) => env.gmState.get(bastion.id).turn,
+    gmIds: env.gmIds,
   };
 }
 
@@ -144,6 +147,7 @@ export function choiceDeps(
 ): ChoiceDeps {
   return {
     port: env.port,
+    isGM: env.isGM,
     canManage: (character) => env.isGM() || env.isOwner(character),
     askGm: env.askGm,
     tell: (answer, key) => tellOutcome(answer, key, env.port),

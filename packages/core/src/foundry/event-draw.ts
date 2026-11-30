@@ -34,7 +34,11 @@ export async function drawEvent(deps: DrawDeps): Promise<EventKind> {
       table?.documentName === "RollTable" &&
       typeof table.draw === "function"
     ) {
-      const drawn = await table.draw({ displayChat: true });
+      // While events wait for a GM, the table's card doesn't name them.
+      const drawn = await table.draw({
+        displayChat: true,
+        ...(deps.settings().confirmEvents ? { messageMode: "gm" } : {}),
+      });
       const kind = eventForResult(drawn.results[0]?.id ?? "");
       if (kind) return kind;
     }

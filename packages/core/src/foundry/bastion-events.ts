@@ -4,12 +4,13 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { plainEventLines, type ApplyDeps } from "./event-apply.ts";
 import { eventCardData } from "./event-card.ts";
 import { drawEvent, type DrawDeps } from "./event-draw.ts";
-import { offerFor, type Applied, type OfferDeps } from "./event-offers.ts";
+import { offerFor, type Applied } from "./event-offers.ts";
 import { FLAG } from "./flags.ts";
+import { holdEvent, type HoldDeps } from "./event-held.ts";
 import { hasInnerPeace, offerPeace, usePeace } from "./inner-peace.ts";
 import type { ActorDocument } from "./types.ts";
 
-export interface EventDeps extends DrawDeps, ApplyDeps, OfferDeps {
+export interface EventDeps extends DrawDeps, ApplyDeps, HoldDeps {
   /** After an attack's card: visiting casters leave (docs/PLAN.md 8.6). */
   readonly onAttack?: (
     character: ActorDocument,
@@ -33,14 +34,18 @@ async function applyEvent(
 /**
  * Applies an event as rolled and posts its card: a roll's, an
  * Extraordinary Opportunity's new roll, or the event picked with Inner
- * Peace. Runs on the active GM's client.
+ * Peace. With "Confirm event effects" on, one that changes the bastion is
+ * held for a GM instead, unless a GM confirmed it or its wait ended.
+ * Runs on the active GM's client.
  */
 export async function applyRolledEvent(
   kind: EventKind,
   character: ActorDocument,
   bastion: ActorDocument,
   deps: EventDeps,
+  confirmed = false,
 ): Promise<void> {
+  if (!confirmed && (await holdEvent(kind, character, bastion, deps))) return;
   const applied = await applyEvent(kind, character, bastion, deps);
   const title = deps.port.localize(`${T}.names.${kind}`);
   await deps.port.createChatMessage(

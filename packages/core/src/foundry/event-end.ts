@@ -23,8 +23,10 @@ export interface ChoiceEnd {
   readonly line?: string;
   /** A room whose only hireling was arrested. */
   readonly shut?: FacilityItem;
-  /** Inner Peace's event that happens. */
+  /** Inner Peace's event that happens, or a held event's. */
   readonly apply?: EventKind;
+  /** The event applies as it is, not held again (a held event's lapse). */
+  readonly confirmed?: true;
 }
 
 const T = `${MODULE_ID}.events`;
@@ -72,6 +74,19 @@ function endPaid(
   };
 }
 
+/** A held event nobody applied or dismissed: it happens at its deadline. */
+function endHeld(choice: EventChoice, port: FoundryPort): ChoiceEnd {
+  const keys = { [`${M}.${FLAG.eventChoices}.${choice.id}`]: deletion() };
+  const kind = choice.event ?? "all-is-well";
+  const event = port.localize(`${T}.names.${kind}`);
+  return {
+    keys,
+    line: port.localize(`${T}.lapse.held`, { event }),
+    apply: kind,
+    confirmed: true,
+  };
+}
+
 /** What ending one choice changes, without changing anything yet. */
 export function endChoice(
   choice: EventChoice,
@@ -82,6 +97,7 @@ export function endChoice(
 ): ChoiceEnd {
   if (choice.kind === "opportunity" || choice.kind === "bribe")
     return endPaid(choice, how, character, bastion, port);
+  if (choice.kind === "held") return endHeld(choice, port);
   const keys = { [`${M}.${FLAG.eventChoices}.${choice.id}`]: deletion() };
   if (choice.kind !== "peace")
     return { keys, line: port.localize(`${T}.${how}.${choice.kind}`) };
@@ -118,6 +134,7 @@ export async function applyEnds(
         [FLAG.card]: "lapse",
       }),
     );
-  for (const { apply } of ends)
-    if (apply) await applyRolledEvent(apply, character, bastion, deps);
+  for (const { apply, confirmed } of ends)
+    if (apply)
+      await applyRolledEvent(apply, character, bastion, deps, confirmed);
 }

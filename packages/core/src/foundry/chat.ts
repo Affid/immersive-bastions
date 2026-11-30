@@ -61,6 +61,7 @@ const CARD_KINDS: readonly string[] = [
   "locked",
   "awaiting",
   "event",
+  "held",
   "upkeep",
   "research",
   "training",
@@ -335,7 +336,8 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
       const character = characterOf(message, deps);
       if (typeof entryId === "string")
         addButtons(container, character, entryId, kind, deps);
-      if (kind === "event") deps.choices?.(container, message, character);
+      if (kind === "event" || kind === "held")
+        deps.choices?.(container, message, character);
       if (kind === "research") deps.research?.(container, message, character);
       if (kind === "training") deps.training?.(container, message, character);
       if (kind === "gift" || kind === "theater")

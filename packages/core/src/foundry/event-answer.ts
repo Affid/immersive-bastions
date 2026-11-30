@@ -3,7 +3,11 @@ import {
   readAnswer,
   type ChoiceAnswer,
 } from "../domain/choice-answer.ts";
-import { choiceOf, type EventChoice } from "../domain/event-choices.ts";
+import {
+  choiceOf,
+  gmAnswers,
+  type EventChoice,
+} from "../domain/event-choices.ts";
 import { absentRefusal, type Presence } from "../domain/turn-mode.ts";
 import { sendAid } from "./aid-send.ts";
 import { applyRolledEvent } from "./bastion-events.ts";
@@ -13,6 +17,7 @@ import { giveDiscovery, type ScrollMaker } from "./discovery-give.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import type { CloseDeps } from "./event-close.ts";
 import { applyEnds, endChoice } from "./event-end.ts";
+import { dismissHeld } from "./event-held.ts";
 import { choiceKey } from "./event-offers.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
@@ -32,6 +37,8 @@ export interface AnswerDeps extends CloseDeps, PickDeps {
 
 export type AnswerOutcome =
   | "declined"
+  | "dismissed"
+  | "applied"
   | "chosen"
   | "sent"
   | "found"
@@ -77,12 +84,32 @@ async function take(
   return "chosen";
 }
 
+/**
+ * A GM's Apply on a held event: the choice ends first, so a retried Apply
+ * finds it gone, then the event applies as confirmed.
+ */
+async function applyHeld(
+  owned: Owned,
+  choice: EventChoice,
+  deps: AnswerDeps,
+): Promise<AnswerOutcome> {
+  const kind = choice.event;
+  if (!kind) return "gone";
+  await owned.bastion.update({ [choiceKey(choice.id)]: deletion() });
+  await applyRolledEvent(kind, owned.character, owned.bastion, deps, true);
+  return "applied";
+}
+
 async function decline(
   owned: Owned,
   choice: EventChoice,
   deps: AnswerDeps,
 ): Promise<AnswerOutcome> {
   const { character, bastion } = owned;
+  if (choice.kind === "held") {
+    await dismissHeld(character, bastion, choice, deps);
+    return "dismissed";
+  }
   const end = endChoice(choice, "decline", character, bastion, deps.port);
   await applyEnds(character, bastion, [end], deps, "decline");
   return "declined";
@@ -100,6 +127,8 @@ function run(
       return decline(owned, choice, deps);
     case "take":
       return take(owned, choice, answer.pick, deps);
+    case "apply":
+      return applyHeld(owned, choice, deps);
     case "send":
       return sendAid(owned, choice, answer, deps);
     default:
@@ -121,6 +150,7 @@ export async function answerChoice(
   }
   const choice = choiceOf(readEventChoices(owned.bastion), request.choiceId);
   if (!choice) return said("gone");
+  if (!caller.isGM && gmAnswers(choice.kind)) return refused("forbidden");
   if (!answerFits(choice.kind, request.answer.how)) return said("wrong-answer");
   return said(await run(owned, choice, request.answer, caller, deps));
 }

@@ -4,6 +4,7 @@ import {
   addChoice,
   choiceOf,
   dueChoices,
+  gmAnswers,
   readChoices,
   type EventChoice,
 } from "../../src/domain/event-choices.ts";
@@ -81,6 +82,43 @@ describe("readChoices", () => {
 
     // Act / Assert
     expect(readChoices(raw)).toEqual({});
+  });
+
+  it("keeps a held event that changes the bastion, and nothing it doesn't need", () => {
+    // Arrange
+    const raw = {
+      h: { id: "h", kind: "held", turn: 4, event: "attack", defenders: 3 },
+    };
+
+    // Act
+    const read = readChoices(raw);
+
+    // Assert
+    expect(read.h).toEqual({ id: "h", kind: "held", turn: 4, event: "attack" });
+  });
+
+  it("drops a held entry without an event that changes the bastion", () => {
+    // Arrange
+    const raw = {
+      none: { id: "none", kind: "held", turn: 1 },
+      odd: { id: "odd", kind: "held", turn: 1, event: "party" },
+      choice: {
+        id: "choice",
+        kind: "held",
+        turn: 1,
+        event: "extraordinary-opportunity",
+      },
+      calm: { id: "calm", kind: "held", turn: 1, event: "all-is-well" },
+    };
+
+    // Act / Assert
+    expect(readChoices(raw)).toEqual({});
+  });
+
+  it("keeps the event only on a held entry", () => {
+    const raw = { a: { id: "a", kind: "aid", turn: 1, event: "attack" } };
+
+    expect(readChoices(raw).a?.event).toBeUndefined();
   });
 
   it("reads nothing from a value that isn't an object", () => {
@@ -163,6 +201,14 @@ describe("dueChoices", () => {
     expect(dueChoices(choices, 9)).toEqual([]);
   });
 
+  it("lists a held event: it applies at its deadline", () => {
+    const choices = {
+      h: choice({ id: "h", kind: "held", turn: 1, event: "treasure" }),
+    };
+
+    expect(dueChoices(choices, 2).map((c) => c.id)).toEqual(["h"]);
+  });
+
   it("lists the oldest first", () => {
     const choices = {
       b: choice({ id: "b", turn: 2 }),
@@ -186,5 +232,18 @@ describe("choiceOf", () => {
     expect(choiceOf(choices, "constructor")).toBeUndefined();
     expect(choiceOf(choices, "toString")).toBeUndefined();
     expect(choiceOf(choices, "nothing")).toBeUndefined();
+  });
+});
+
+describe("gmAnswers", () => {
+  it.each([
+    ["held", true],
+    ["opportunity", false],
+    ["aid", false],
+    ["discovery", false],
+    ["peace", false],
+    ["bribe", false],
+  ] as const)("only a GM answers a %s: %s", (kind, gm) => {
+    expect(gmAnswers(kind)).toBe(gm);
   });
 });

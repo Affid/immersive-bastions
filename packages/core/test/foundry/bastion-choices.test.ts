@@ -17,6 +17,7 @@ async function setup() {
   const bastion = await ensureStorage(world, character);
   const deps = {
     port: world.port,
+    isGM: () => true,
     canManage: () => true,
     askGm: vi.fn(() =>
       Promise.resolve({ ok: true as const, value: "declined" }),
@@ -41,6 +42,25 @@ describe("the Overview's open choices", () => {
     expect(html).toContain(`${T}.title`);
     expect(html).toContain(`${T}.waiting`);
     expect(html).toContain('data-ib-choice="send"');
+  });
+
+  it("shows a held event to a GM only, with its Apply and Dismiss", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+    await bastion.setFlag(M, "eventChoices", {
+      h: { id: "h", kind: "held", turn: 1, event: "attack" },
+    });
+    const owner = { ...deps, isGM: () => false };
+
+    // Act
+    const gm = choicesPanelHtml(character, bastion, deps, l);
+    const theirs = choicesPanelHtml(character, bastion, owner, l);
+
+    // Assert
+    expect(gm).toContain(`${T}.heldWaiting`);
+    expect(gm).toContain(`${M}.events.names.attack`);
+    expect(gm).toContain('data-ib-choice="apply"');
+    expect(theirs).toBe("");
   });
 
   it("says when Inner Peace waits for the next event", async () => {

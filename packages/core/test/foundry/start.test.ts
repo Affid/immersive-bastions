@@ -280,13 +280,21 @@ describe("startModule and the circle's visits", () => {
   });
 
   it("ends the visits when the bastion is attacked", async () => {
-    // Arrange: the d100 says attack; six dice, none a 1
+    // Arrange: the d100 says attack; six dice, none a 1; events apply at
+    // once ("Confirm event effects" off)
     const ctx = env();
+    const start: StartEnv = {
+      ...ctx.start,
+      settings: {
+        ...ctx.start.settings,
+        get: (_ns, key) => (key === "confirmEvents" ? false : undefined),
+      },
+    };
     const { character, bastion } = await visited(ctx.world);
     ctx.world.rolls.push([52], [2, 3, 4, 5, 6, 6]);
 
     // Act
-    await turnDeps(ctx.start).rollEvent(character);
+    await turnDeps(start).rollEvent(character);
 
     // Assert
     expect(bastion.getFlag("immersive-bastions", "visits")).toBeUndefined();

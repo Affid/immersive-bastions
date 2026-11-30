@@ -174,3 +174,40 @@ describe("cardButtons", () => {
     expect(actions).toEqual(["pay", "waive"]);
   });
 });
+
+describe("an event held for the GMs", () => {
+  it("gets its choice's buttons, as an event's card does", () => {
+    // Arrange
+    const world = fakeWorld();
+    const listeners = new Map<string, Listener>();
+    const choices = vi.fn();
+    const deps: ChatDeps = {
+      port: world.port,
+      settings: () => DEFAULT_SETTINGS,
+      messages: () => [],
+      onError: vi.fn(),
+      isGM: () => true,
+      canManage: () => true,
+      rerender: vi.fn(),
+      askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+      choices,
+    };
+    installChatCards({ on: (hook, fn) => (listeners.set(hook, fn), 1) }, deps);
+    const flags: Record<string, string> = { card: "held", choiceId: "h" };
+    const message = {
+      author: { isGM: true },
+      speaker: {},
+      getFlag: (_s: string, k: string) => flags[k],
+    } as unknown as ChatMessageDocument;
+    const container = {};
+    const html = { querySelector: () => container };
+
+    // Act
+    (
+      listeners.get("renderChatMessageHTML") as (m: unknown, h: unknown) => void
+    )(message, html);
+
+    // Assert
+    expect(choices).toHaveBeenCalledWith(container, message, undefined);
+  });
+});

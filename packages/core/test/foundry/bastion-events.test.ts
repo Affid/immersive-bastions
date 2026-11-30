@@ -8,6 +8,10 @@ import {
   fakeWorld,
 } from "../fakes.ts";
 
+/** Events apply at once here; held events are in event-held.test.ts. */
+const SETTINGS = { ...DEFAULT_SETTINGS, confirmEvents: false };
+const gmIds = () => ["gm1"];
+
 const M = "immersive-bastions";
 
 /** A world without the DMG table: events come from a plain d100. */
@@ -19,7 +23,8 @@ async function setup() {
   const bastion = await ensureStorage(world, character);
   const deps = {
     port: world.port,
-    settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+    settings: () => ({ ...SETTINGS, eventTable: "" }),
+    gmIds,
   };
   return { world, character, facility, bastion, deps };
 }
@@ -56,7 +61,8 @@ describe("rollBastionEvent", () => {
 
     const kind = await rollBastionEvent(character, {
       port: world.port,
-      settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "RollTable.events" }),
+      settings: () => ({ ...SETTINGS, eventTable: "RollTable.events" }),
+      gmIds,
     });
 
     expect(kind).toBe("attack");
@@ -66,7 +72,7 @@ describe("rollBastionEvent", () => {
     // Arrange: a custom table with unknown results, then a broken one
     const { world, character } = await setup();
     const settings = () => ({
-      ...DEFAULT_SETTINGS,
+      ...SETTINGS,
       eventTable: "RollTable.custom",
     });
     world.documents.set("RollTable.custom", {
@@ -83,6 +89,7 @@ describe("rollBastionEvent", () => {
     const unknown = await rollBastionEvent(character, {
       port: world.port,
       settings,
+      gmIds,
     });
     world.documents.set("RollTable.custom", {
       documentName: "RollTable",
@@ -92,6 +99,7 @@ describe("rollBastionEvent", () => {
     const broken = await rollBastionEvent(character, {
       port: world.port,
       settings,
+      gmIds,
     });
 
     // Assert: the module's d100 said visitors (66), then all is well (10)
@@ -109,7 +117,8 @@ describe("rollBastionEvent", () => {
 
     const kind = await rollBastionEvent(character, {
       port: world.port,
-      settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "Cards.deck" }),
+      settings: () => ({ ...SETTINGS, eventTable: "Cards.deck" }),
+      gmIds,
     });
 
     expect(kind).toBe("all-is-well");
@@ -121,7 +130,8 @@ describe("rollBastionEvent", () => {
 
     await rollBastionEvent(character, {
       port: world.port,
-      settings: () => ({ ...DEFAULT_SETTINGS, eventTable: "" }),
+      settings: () => ({ ...SETTINGS, eventTable: "" }),
+      gmIds,
       walled: () => true,
     });
 
@@ -299,7 +309,8 @@ describe("rollBastionEvent", () => {
     expect(
       await rollBastionEvent(character, {
         port: world.port,
-        settings: () => DEFAULT_SETTINGS,
+        settings: () => SETTINGS,
+        gmIds,
       }),
     ).toBeUndefined();
   });

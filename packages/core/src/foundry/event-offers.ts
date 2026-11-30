@@ -36,7 +36,7 @@ const T = `${MODULE_ID}.events`;
 const OPPORTUNITY_GP = 500;
 
 type ChoiceExtra = Partial<
-  Pick<EventChoice, "ledgerId" | "facilityId" | "defenders">
+  Pick<EventChoice, "ledgerId" | "facilityId" | "defenders" | "event">
 > & {
   readonly events?: readonly [EventKind, EventKind];
 };

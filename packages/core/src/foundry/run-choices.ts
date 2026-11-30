@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { ChoiceKind, EventChoice } from "../domain/event-choices.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import {
+  buttonKey,
   choiceTitle,
   type ChoiceDeps,
   type EventAsk,
@@ -35,6 +36,7 @@ type RunAction =
   | "scroll"
   | "take0"
   | "take1"
+  | "apply"
   | "leave"
   | "stop";
 
@@ -44,6 +46,7 @@ const ACTIONS: Readonly<Record<ChoiceKind, readonly RunAction[]>> = {
   aid: ["send", "decline"],
   discovery: ["potion", "scroll", "leave", "decline"],
   peace: ["take0", "take1"],
+  held: ["apply", "decline"],
 };
 
 /** Questions in one stop at most; past that the run stops. */
@@ -71,9 +74,7 @@ function label(action: RunAction, next: Next, deps: RunChoiceDeps): string {
     const event = port.localize(`${T}.names.${kind}`);
     return port.localize(`${T}.buttons.take`, { event });
   }
-  const key =
-    action === "decline" && choice.kind === "bribe" ? "refuse" : action;
-  return port.localize(`${T}.buttons.${key}`);
+  return port.localize(`${T}.buttons.${buttonKey(choice.kind, action)}`);
 }
 
 /** The oldest new choice: not open before the week, nor left to the owner. */
@@ -114,7 +115,8 @@ function answer(
         how: "pay",
       });
     case "decline":
-      return reply({ how: "decline" });
+    case "apply":
+      return reply({ how: action });
     case "take0":
     case "take1":
       return reply({ how: "take", pick: action === "take0" ? 0 : 1 });
@@ -132,7 +134,7 @@ function question(next: Next, deps: RunChoiceDeps) {
   const actions: readonly RunAction[] = [...ACTIONS[next.choice.kind], "stop"];
   const text = port.localize(`${T}.run.text`, {
     owner: next.character.name,
-    event: choiceTitle(next.choice.kind, port),
+    event: choiceTitle(next.choice, port),
   });
   return {
     title: port.localize(`${T}.run.title`),
