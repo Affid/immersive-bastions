@@ -206,7 +206,11 @@ trinkets come from its Common implements).
     what the rules suggest: "Paid already" when dnd5e's card says paid
     (a paid ledger entry at its number; no coins move), "Owner pays" (the
     rules' price, waiting for payment) otherwise, "Let it go" for old
-    cards, "Link" for staff, and the Garden type its harvest belongs to.
+    cards, "Link" for staff that were already in the slots when the
+    module met the bastion ("Leave" for any placed later), and the Garden
+    type its harvest belongs to. An NPC that another player can see
+    isn't offered for linking, and dnd5e's cards count only when a GM or
+    one of the character's owners wrote them.
     Apply does what the lists say; anything left on "Decide later" or
     "Leave" stays for another time, and the wizard can be opened again.
     Items players already claimed from dnd5e's turn cards stay with
