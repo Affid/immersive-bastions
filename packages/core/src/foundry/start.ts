@@ -1,5 +1,8 @@
 import { MODULE_ID } from "../constants.ts";
+import { ADOPT_ACTION, adoptAction } from "./adopt-action.ts";
+import { adoptKit } from "./adopt-kit.ts";
 import { addAdoptButton, tellFirstMeeting } from "./adopt-card.ts";
+import type { AdoptionChunk } from "./adoption-chunk.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { PRESENT } from "../domain/turn-mode.ts";
 import {
@@ -158,6 +161,8 @@ export interface StartEnv {
   readonly services: LoadServices;
   /** The player's outcome dialogs, from a chunk loaded on first use. */
   readonly outcomeAsk?: () => Promise<OutcomeAsk>;
+  /** The adoption wizard, from a chunk only GMs' clients load (8.10). */
+  readonly adoption?: () => Promise<AdoptionChunk>;
   readonly onError: (error: unknown) => void;
 }
 
@@ -557,6 +562,19 @@ function auditInQueue(
   );
 }
 
+/** The adoption wizard's Apply, when its chunk can be loaded (8.10). */
+function adoptionActions(env: StartEnv): Readonly<Record<string, GmAction>> {
+  const adoption = env.adoption;
+  if (!adoption) return {};
+  return {
+    [ADOPT_ACTION]: adoptAction(async () => (await adoption()).apply, {
+      ...auditDeps(env),
+      messages: env.messages,
+      kit: adoptKit,
+    }),
+  };
+}
+
 /**
  * What the GM's client does on request (docs/PLAN.md 9). Registered in
  * `init`; requests wait for the module to start before they run, then
@@ -571,6 +589,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
   };
   const turnsAsGm = { ...turnDeps(env), userOwns: env.canUserManage };
   return {
+    ...adoptionActions(env),
     [HOLD_ACTION]: holdAction(auditDeps(env)),
     [MAINTAIN_ACTION]: maintainAction(turnsAsGm),
     [TAKE_ACTION]: takeAction({

@@ -106,6 +106,7 @@ export function liveStartEnv(
   askGm: StartEnv["askGm"],
   services: StartEnv["services"],
   loadOutcomeAsk?: StartEnv["outcomeAsk"],
+  loadAdoption?: StartEnv["adoption"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   const port = livePort();
@@ -140,6 +141,9 @@ export function liveStartEnv(
     services,
     ...(loadOutcomeAsk
       ? { outcomeAsk: lazyLoad(loadOutcomeAsk, loadFailure(port, onError)) }
+      : {}),
+    ...(loadAdoption
+      ? { adoption: lazyLoad(loadAdoption, loadFailure(port, onError)) }
       : {}),
     onError,
   };

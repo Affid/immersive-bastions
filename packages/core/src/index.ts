@@ -168,6 +168,8 @@ Hooks.once("init", () => {
     gm.ask,
     services,
     async () => (await import("./foundry/outcome-ask.ts")).outcomeAsk,
+    // The adoption wizard, GM-only, loads on demand (docs/PLAN.md 8.10).
+    async () => (await import("./foundry/adoption-chunk.ts")).adoption,
   );
   gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
   // Event choices' dialogs load on the first click (docs/PLAN.md 8.7).

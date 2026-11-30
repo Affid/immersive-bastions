@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { adoption } from "../../src/foundry/adoption-chunk.ts";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
@@ -342,6 +343,18 @@ describe("startModule and the circle's visits", () => {
     expect(JSON.stringify(ctx.world.messages)).toContain(
       "immersive-bastions.circle.attacked",
     );
+  });
+});
+
+describe("gmActions and the adoption wizard", () => {
+  it("answers the wizard's Apply only when its chunk can be loaded", () => {
+    const ctx = env();
+    expect(gmActions(ctx.start)).not.toHaveProperty("adopt");
+    const withChunk = {
+      ...ctx.start,
+      adoption: () => Promise.resolve(adoption),
+    };
+    expect(gmActions(withChunk)).toHaveProperty("adopt");
   });
 });
 

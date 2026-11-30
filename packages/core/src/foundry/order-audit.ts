@@ -58,7 +58,7 @@ export interface AuditDeps extends PriceDeps {
   readonly quiet?: boolean;
 }
 
-interface RoomPrice {
+export interface RoomPrice {
   /** The rules' price; null when they have none or the recruit fails. */
   readonly costGp: number | null;
   readonly recruit: RecruitChoice | null;
@@ -68,7 +68,7 @@ interface RoomPrice {
   readonly corrections: Corrections;
 }
 
-async function priceRoom(
+export async function priceRoom(
   facility: FacilityItem,
   room: RoomOrder,
   deps: AuditDeps,
@@ -217,7 +217,7 @@ export async function auditBastion(
 const ID = /^[A-Za-z0-9]{1,64}$/;
 const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
 
-interface Held {
+export interface Held {
   readonly character: ActorDocument;
   readonly facility: FacilityItem;
   readonly bastion: ActorDocument;
@@ -248,7 +248,7 @@ function heldRoom(
  * GM's decision, so the room is neither charged twice nor left waiting.
  * An entry that locked results still wait on stays for the owner to settle.
  */
-function waiveEarlier(
+export function waiveEarlier(
   bastion: ActorDocument,
   facilityId: string,
   now: number,
@@ -268,7 +268,7 @@ function waiveEarlier(
  * An item no tool list knows, accepted by a GM, is remembered for rooms
  * of this type first, so the check after the Accept finds it allowed.
  */
-async function rememberAccepted(
+export async function rememberAccepted(
   facility: FacilityItem,
   room: RoomOrder,
   deps: AuditDeps,
@@ -283,7 +283,7 @@ async function rememberAccepted(
  * only while the limits don't refuse what the room runs now; else the
  * room stays held and the GM is told why.
  */
-function unlistedChange(
+export function unlistedChange(
   facility: FacilityItem,
   room: RoomOrder,
   hold: OrderHold,
@@ -294,7 +294,10 @@ function unlistedChange(
 }
 
 /** Accept: the room's order is recorded at the rules' price, to be paid. */
-async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
+export async function acceptHeld(
+  held: Held,
+  deps: AuditDeps,
+): Promise<GmAnswer> {
   const { facility, bastion } = held;
   const room = roomOrderOf(facility);
   await loadCraftItem(room, deps.port);
@@ -342,7 +345,10 @@ async function accept(held: Held, deps: AuditDeps): Promise<GmAnswer> {
 }
 
 /** Reset: the room's order is cleared, and with it the hold. */
-async function reset(held: Held, deps: AuditDeps): Promise<GmAnswer> {
+export async function resetHeld(
+  held: Held,
+  deps: AuditDeps,
+): Promise<GmAnswer> {
   const { facility, bastion } = held;
   await facility.update({
     "system.progress.value": 0,
@@ -375,7 +381,9 @@ export function holdAction(deps: AuditDeps): GmAction {
       run: () => {
         if (!holdOf(held.bastion, held.facility.id))
           return Promise.resolve(refused("missing"));
-        return how === "accept" ? accept(held, deps) : reset(held, deps);
+        return how === "accept"
+          ? acceptHeld(held, deps)
+          : resetHeld(held, deps);
       },
     };
   };
