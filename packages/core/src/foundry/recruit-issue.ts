@@ -65,20 +65,20 @@ export interface IssueCosts {
  * Issues the order without dnd5e's dialog, letting it past the picker
  * once. When another hook refuses it, the choice is cleared again.
  */
-export function issueChosen(
+export async function issueChosen(
   activity: RecruitActivity,
   facility: FacilityItem,
   choice: RecruitChoice,
   costs: IssueCosts,
   port: FoundryPort,
 ): Promise<void> {
-  return issueNoted(activity, facility, FLAG.recruit, choice, costs, port);
+  await issueNoted(activity, facility, FLAG.recruit, choice, costs, port);
 }
 
 /**
  * Saves what the owner chose under `key` on the facility, then issues the
  * order without dnd5e's dialog, past the module's pickers once; when
- * another hook refuses it, the choice is cleared again.
+ * another hook refuses it, the choice is cleared again. True once issued.
  */
 export async function issueNoted(
   activity: RecruitActivity,
@@ -87,7 +87,7 @@ export async function issueNoted(
   choice: object,
   costs: IssueCosts,
   port: FoundryPort,
-): Promise<void> {
+): Promise<boolean> {
   const real = realActivity(facility, activity.id);
   if (!real) {
     port.notify(
@@ -96,7 +96,7 @@ export async function issueNoted(
         facility: facility.name,
       }),
     );
-    return;
+    return false;
   }
   await facility.setFlag(MODULE_ID, key, choice);
   passes.add(facility.uuid);
@@ -108,6 +108,7 @@ export async function issueNoted(
     passes.delete(facility.uuid);
   }
   if (!used) await facility.unsetFlag(MODULE_ID, key);
+  return Boolean(used);
 }
 
 /** Takes the facility's one-time pass, if it has one. */

@@ -224,6 +224,16 @@
       "no-magic": "This room crafts no magic items.",
       "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
     },
+    "garden": {
+      "title": "Change {room}",
+      "intro": "The hireling turns {room} into another type. The new type counts at once; the room is busy for the order's 21 days.",
+      "which": "Which garden",
+      "slot": "Garden {garden} ({type})",
+      "none": "no type yet",
+      "newType": "New type",
+      "ok": "Change the Garden",
+      "queued": "{type} (garden {garden})"
+    },
     "crafts": {
       "unlisted": "{facility}: no tool list knows this item, so the order waits for the GM to accept it.",
       "elsewhere": "{facility} can't make this. It is made with: {makers}.",

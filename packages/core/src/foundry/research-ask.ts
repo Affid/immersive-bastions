@@ -14,6 +14,8 @@ import type { GiftPick, GiftQuestion, TheaterPick } from "./rest-ask.ts";
 import type { Trainee } from "../domain/trainings.ts";
 import type { TraineeQuestion } from "./trainee-dialog.ts";
 import type { FacilityItem } from "./types.ts";
+import type { GardenChange } from "../domain/modes.ts";
+import type { GardenQuestion } from "./garden-ask.ts";
 
 /**
  * Research at a lore room asks its note first (docs/PLAN.md 8.6): the
@@ -56,6 +58,11 @@ export interface OutcomeAsk {
     question: GiftQuestion,
     port: FoundryPort,
   ) => Promise<TheaterPick | null>;
+  /** A Garden's Change: which garden, which type; null when closed. */
+  readonly askGarden: (
+    question: GardenQuestion,
+    port: FoundryPort,
+  ) => Promise<GardenChange | null>;
   /** Who drinks a pint: one of the characters offered, or null. */
   readonly askDrinker: (
     question: {

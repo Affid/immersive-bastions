@@ -1,3 +1,4 @@
+import { applyGardenChange, changesGarden } from "./garden-ask.ts";
 import { MODULE_ID } from "../constants.ts";
 import { asksNote } from "../domain/research.ts";
 import { noteUpdate } from "./research-note.ts";
@@ -133,6 +134,9 @@ async function replay(
   } finally {
     unmark();
   }
+  // A Garden's queued Change takes its new type once issued (M6 part 4).
+  if (entry.garden && changesGarden(facility, entry.order))
+    await applyGardenChange(facility, entry.garden);
   await deps.settled(facility.uuid);
   return true;
 }

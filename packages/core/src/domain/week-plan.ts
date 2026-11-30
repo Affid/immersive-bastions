@@ -10,6 +10,7 @@ import {
   isQueueable,
   type OrderConfig,
 } from "./order-config.ts";
+import { readGardenChange, type GardenChange } from "./modes.ts";
 import { readNote, type ResearchNote } from "./research.ts";
 
 export interface QueuedOrder {
@@ -23,6 +24,8 @@ export interface QueuedOrder {
   readonly label: string;
   /** Research at a lore room: the note asked when it was queued (8.6). */
   readonly note?: ResearchNote;
+  /** A Garden's Change: the new type asked when it was queued (M6 part 4). */
+  readonly garden?: GardenChange;
 }
 
 export interface RoomPlan {
@@ -63,9 +66,14 @@ function readOrder(value: unknown): QueuedOrder | undefined {
     !config
   )
     return undefined;
-  if (value.note === undefined) return { id, activityId, order, config, label };
+  const base = { id, activityId, order, config, label };
+  if (value.garden !== undefined) {
+    const garden = readGardenChange(value.garden);
+    return garden ? { ...base, garden } : undefined;
+  }
+  if (value.note === undefined) return base;
   const note = readNote(value.note);
-  return note ? { id, activityId, order, config, label, note } : undefined;
+  return note ? { ...base, note } : undefined;
 }
 
 const listOf = (value: unknown): readonly unknown[] =>

@@ -57,6 +57,7 @@ function setup(
           askTrainees: vi.fn(),
           askGift: vi.fn(),
           askTheater: vi.fn(),
+          askGarden: vi.fn(),
         })),
   };
   installResearchAsk(

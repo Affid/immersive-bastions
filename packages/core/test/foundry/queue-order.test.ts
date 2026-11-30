@@ -1,3 +1,4 @@
+import type { GardenChange } from "../../src/domain/modes.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { ResearchNote } from "../../src/domain/research.ts";
 import { MAX_QUEUE } from "../../src/domain/week-plan.ts";
@@ -361,6 +362,7 @@ describe("queueing research at a lore room", () => {
                 askTrainees: vi.fn(),
                 askGift: vi.fn(),
                 askTheater: vi.fn(),
+                askGarden: vi.fn(),
               }),
           }
         : {}),
@@ -443,5 +445,60 @@ describe("queueing research at a lore room", () => {
 
     // Assert
     expect(FakeDialog.opened).toBe(1);
+  });
+});
+
+describe("queueing a Garden's Change (M6 part 4)", () => {
+  async function garden(pick: object | null) {
+    FakeDialog.next = { costs: { days: 21, gold: 0 } };
+    FakeDialog.opened = 0;
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "garden");
+    facility.system.activities = new Map([
+      ["change0000000000", activity("change0000000000", "change")],
+    ]);
+    await ensureStorage(world, character);
+    const askGarden = vi.fn((): Promise<GardenChange | null> =>
+      Promise.resolve(pick as GardenChange | null),
+    );
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      outcomeAsk: () =>
+        Promise.resolve({
+          askNote: vi.fn(),
+          askDrinker: vi.fn(),
+          askTrainees: vi.fn(),
+          askGift: vi.fn(),
+          askTheater: vi.fn(),
+          askGarden,
+        }),
+    };
+    return { character, room: facility as unknown as FacilityItem, deps };
+  }
+
+  it("asks the new type instead of dnd5e's dialog and keeps it", async () => {
+    const ctx = await garden({ slot: 0, type: "poison" });
+    const outcome = await queueOrder(
+      ctx.character,
+      ctx.room,
+      "change0000000000",
+      ctx.deps,
+    );
+    expect(outcome).toBe("queued");
+    expect(FakeDialog.opened).toBe(0);
+    const [entry] = readPlan(ctx.character).plan[ctx.room.id]?.queue ?? [];
+    expect(entry?.garden).toEqual({ slot: 0, type: "poison" });
+    expect(entry?.config).toEqual({ costs: { days: 21, gold: 0 } });
+  });
+
+  it("queues nothing when the question is closed", async () => {
+    const ctx = await garden(null);
+    expect(
+      await queueOrder(ctx.character, ctx.room, "change0000000000", ctx.deps),
+    ).toBe("cancelled");
   });
 });

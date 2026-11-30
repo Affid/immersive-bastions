@@ -298,3 +298,30 @@ describe("a research note in the queue", () => {
     expect(roomOf(plan, "f1").queue[0]).toEqual(order("a"));
   });
 });
+
+describe("a Garden's Change in the queue (M6 part 4)", () => {
+  const change = (id: string, garden: unknown): QueuedOrder =>
+    ({
+      ...order(id),
+      order: "change",
+      config: { costs: { days: 21, gold: 0 } },
+      garden,
+    }) as QueuedOrder;
+
+  it("keeps the new type asked when the order was queued", () => {
+    const stored = { f1: { queue: [change("a", { slot: 0, type: "herb" })] } };
+    const { plan, dropped } = readWeekPlan(stored);
+    expect(roomOf(plan, "f1").queue[0]?.garden).toEqual({
+      slot: 0,
+      type: "herb",
+    });
+    expect(dropped).toBe(0);
+  });
+
+  it("drops a queued Change whose type can't be read", () => {
+    const stored = { f1: { queue: [change("a", { slot: 0, type: "roses" })] } };
+    const { plan, dropped } = readWeekPlan(stored);
+    expect(roomOf(plan, "f1").queue).toEqual([]);
+    expect(dropped).toBe(1);
+  });
+});

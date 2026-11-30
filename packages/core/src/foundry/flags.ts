@@ -87,6 +87,8 @@ export const FLAG = {
   workshopTools: "workshopTools",
   /** On a Garden: its type, two when Vast; owners write it (M6 part 4). */
   gardenTypes: "gardenTypes",
+  /** On a Garden: its Change order's new type while being issued. */
+  gardenChange: "gardenChange",
   /** On a bastion actor: Training Areas' finished Empower, by id. */
   trainings: "trainings",
   /** On a bastion actor: the drinks each Pub poured this turn, by room. */

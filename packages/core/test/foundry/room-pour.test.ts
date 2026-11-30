@@ -27,6 +27,7 @@ function setup(picked: string | null = "Actor.x") {
         askTrainees: vi.fn(),
         askGift: vi.fn(),
         askTheater: vi.fn(),
+        askGarden: vi.fn(),
       }),
   };
   return { world, character, facility, askDrinker, deps };

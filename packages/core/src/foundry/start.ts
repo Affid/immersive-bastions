@@ -90,6 +90,7 @@ import {
   researchAction,
 } from "./research-wiring.ts";
 import { installResearchAsk, type OutcomeAsk } from "./research-ask.ts";
+import { installGardenAsk } from "./garden-ask.ts";
 import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
 import { chargeUpkeep } from "./upkeep.ts";
@@ -607,13 +608,17 @@ function installRequests(
       browseActor: ui.browseActor,
       ...(ui.ask ? { ask: ui.ask } : {}),
     });
-  // After the vetoes too: research at a lore room asks its note first.
-  if (env.outcomeAsk)
-    installResearchAsk(env.hooks, {
+  // After the vetoes too: research at a lore room asks its note first,
+  // and a Garden's Change order its new type.
+  if (env.outcomeAsk) {
+    const askDeps = {
       port: env.port,
       onError: env.onError,
       outcomeAsk: env.outcomeAsk,
-    });
+    };
+    installResearchAsk(env.hooks, askDeps);
+    installGardenAsk(env.hooks, askDeps);
+  }
 }
 
 /** Wires the module into dnd5e's bastion; called once Foundry is ready. */

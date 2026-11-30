@@ -1,3 +1,5 @@
+import { CHANGE_DAYS, readGardenChange } from "../domain/modes.ts";
+import { changesGarden, gardenLabel, gardenQuestion } from "./garden-ask.ts";
 import { MODULE_ID } from "../constants.ts";
 import {
   cleanOrderConfig,
@@ -192,7 +194,28 @@ async function askDialog(
 }
 
 /** What the queued order holds, from the note or dnd5e's dialog. */
-type Chosen = Pick<QueuedOrder, "order" | "config" | "label" | "note">;
+type Chosen = Pick<
+  QueuedOrder,
+  "order" | "config" | "label" | "note" | "garden"
+>;
+
+/** A Garden's Change asks its new type; 21 days, no gold (M6 part 4). */
+async function chooseGarden(
+  facility: FacilityItem,
+  order: string,
+  ask: () => Promise<OutcomeAsk>,
+  port: FoundryPort,
+): Promise<Chosen | QueueOutcome> {
+  const picked = readGardenChange(
+    await (await ask()).askGarden(gardenQuestion(facility), port),
+  );
+  if (!picked) return "cancelled";
+  const config: OrderConfig = { costs: { days: CHANGE_DAYS, gold: 0 } };
+  const label = `${orderName(order, port)}: ${gardenLabel(picked, port)}`;
+  const fits =
+    label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
+  return { order, config, label: fits, garden: picked };
+}
 
 /** Research at a lore room asks its note; the room's days, no gold. */
 async function chooseResearch(
@@ -216,6 +239,8 @@ async function choose(
   const { order } = activity;
   if (deps.outcomeAsk && asksNote(facility.system.type.subtype, order))
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
+  if (deps.outcomeAsk && changesGarden(facility, order))
+    return chooseGarden(facility, order, deps.outcomeAsk, deps.port);
   const raw = await askDialog(base, activity, deps.port);
   if (raw === undefined) return "cancelled";
   const config = cleanOrderConfig(raw);

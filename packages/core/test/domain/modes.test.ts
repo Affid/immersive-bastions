@@ -15,6 +15,7 @@ import {
   canSaveTools,
   changeGarden,
   gardenSlots,
+  readGardenChange,
   readGardenTypes,
   readWorkshopTools,
   toolSlots,
@@ -238,5 +239,25 @@ describe("the Garden's types", () => {
     expect(changeGarden([], 0, "herb", "roomy")).toEqual(["herb"]);
     expect(changeGarden(["food"], 1, "herb", "roomy")).toBeUndefined();
     expect(changeGarden(["food"], 2, "herb", "vast")).toBeUndefined();
+  });
+});
+
+describe("readGardenChange", () => {
+  it("reads a Change order's slot and new type", () => {
+    expect(readGardenChange({ slot: 1, type: "poison" })).toEqual({
+      slot: 1,
+      type: "poison",
+    });
+  });
+
+  it.each([
+    null,
+    { slot: 2, type: "food" },
+    { slot: -1, type: "food" },
+    { slot: 0.5, type: "food" },
+    { slot: 0, type: "roses" },
+    { type: "food" },
+  ])("refuses %j", (raw) => {
+    expect(readGardenChange(raw)).toBeUndefined();
   });
 });

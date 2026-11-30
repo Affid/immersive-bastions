@@ -456,3 +456,26 @@ describe("replaying research at a lore room", () => {
     expect(ctx.seen).toEqual([undefined]);
   });
 });
+
+describe("replaying a Garden's Change (M6 part 4)", () => {
+  it("sets the queued type once the order is issued", async () => {
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "garden" },
+    });
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    Object.assign(ctx.activity, { order: "change" });
+    await ctx.queue([
+      {
+        id: "a",
+        activityId: "craftOrder000000",
+        order: "change",
+        config: { costs: { days: 21, gold: 0 } },
+        label: "Change a",
+        garden: { slot: 0, type: "herb" },
+      },
+    ]);
+    await issueOwner(ctx.owner, 1, ctx.deps);
+    expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+  });
+});

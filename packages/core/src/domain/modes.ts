@@ -249,3 +249,22 @@ export function changeGarden(
       .concat(slot === stored.length ? [type] : []),
   );
 }
+
+/** dnd5e's Change order: 21 days (`CONFIG.DND5E.facilities.orders`). */
+export const CHANGE_DAYS = 21;
+
+/** Which of a Garden's types a Change order turns into which. */
+export interface GardenChange {
+  readonly slot: number;
+  readonly type: GardenType;
+}
+
+export function readGardenChange(raw: unknown): GardenChange | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const { slot, type } = raw as Record<string, unknown>;
+  if (!Number.isSafeInteger(slot) || !isGardenType(type)) return undefined;
+  const index = slot as number;
+  return index >= 0 && index < gardenSlots(VAST)
+    ? { slot: index, type }
+    : undefined;
+}
