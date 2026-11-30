@@ -73,6 +73,11 @@
         "name": "Charm items",
         "label": "Charm items",
         "hint": "The items given as the bastion's charms. Each charm uses the module's own item unless you pick another one, such as a charm from another module or your own."
+      },
+      "adoptionMenu": {
+        "name": "Adopt running bastions",
+        "label": "Adoption wizard",
+        "hint": "For a world where dnd5e ran bastions before this module: decide held orders, old unpaid order cards, staff placed by hand and Gardens' types."
       }
     },
     "bastion": {
@@ -671,7 +676,8 @@
       "held": "Events to confirm",
       "heldCount": "{count} to confirm",
       "applyAll": "Apply all held events",
-      "appliedAll": "Applied {count} held events; their results are on the cards."
+      "appliedAll": "Applied {count} held events; their results are on the cards.",
+      "adopt": "Adoption"
     },
     "plan": {
       "title": "Week plan",
@@ -1318,7 +1324,63 @@
     "adoption": {
       "met": "Immersive Bastions met bastions dnd5e has been running on its own. Rooms whose orders it never recorded make no progress until you decide; the adoption wizard lists what needs deciding.",
       "metRow": "{name}: rooms held, {held}",
-      "open": "Open the adoption wizard"
+      "open": "Open the adoption wizard",
+      "title": "Adopt running bastions",
+      "intro": "What bastions dnd5e ran without the module still need you to decide. Each list starts on what the rules suggest; Apply does what the lists say, and anything left on \"Decide later\" or \"Leave\" stays for another time.",
+      "nothing": "Nothing waits for adoption.",
+      "orders": "Orders under way, held until you decide",
+      "cards": "Unpaid dnd5e order cards of orders that finished",
+      "staffList": "Staff placed by hand",
+      "gardens": "Gardens without a type",
+      "heads": {
+        "room": "Room",
+        "order": "Order",
+        "days": "Days left",
+        "price": "Gold",
+        "card": "dnd5e's card",
+        "why": "Held because",
+        "choice": "Decision",
+        "name": "Name",
+        "role": "Role",
+        "rooms": "Rooms",
+        "type": "Type"
+      },
+      "order": {
+        "paid": "Paid already",
+        "owner": "Owner pays",
+        "free": "Free",
+        "reset": "Reset the order",
+        "later": "Decide later"
+      },
+      "card": {
+        "letGo": "Let it go",
+        "owes": "Owner owes it"
+      },
+      "staff": {
+        "link": "Link",
+        "leave": "Leave"
+      },
+      "garden": {
+        "none": "No type yet",
+        "label": "{room}, garden {slot}"
+      },
+      "noCard": "none",
+      "cardPaid": "{gold} gp, paid",
+      "cardUnpaid": "{gold} gp, unpaid",
+      "gold": "{gold} gp",
+      "reason": {
+        "unrecorded": "never recorded",
+        "changed": "changed since recorded",
+        "caps": "the crafting limits refuse it",
+        "unlisted": "no tool list knows its item",
+        "failed": "its check failed"
+      },
+      "decide": "Decision for {room}",
+      "apply": "Apply",
+      "close": "Close",
+      "applied": "Adoption: {done} done, {skipped} skipped.",
+      "refused": "The GM's client refused one character's decisions ({code}).",
+      "failed": "The adoption failed; see the console for details."
     }
   }
 }

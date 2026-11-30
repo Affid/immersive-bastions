@@ -39,6 +39,8 @@ export interface BastionActions {
   slotTable(): boolean;
   /** GM only: opens the charm items; false when it can't open. */
   charmItems(): boolean;
+  /** GM only: opens the adoption wizard; false when it can't open. */
+  adopt(): boolean;
 }
 
 export interface ActionDeps extends TurnDeps {
@@ -55,6 +57,8 @@ export interface ActionDeps extends TurnDeps {
   readonly openSlotTable?: () => boolean;
   /** Opens the charm items for a GM. */
   readonly openCharmItems?: () => boolean;
+  /** Opens the adoption wizard for a GM. */
+  readonly openAdoption?: () => boolean;
 }
 
 function characterFrom(
@@ -100,5 +104,6 @@ export function createActions(deps: () => ActionDeps): BastionActions {
       deps().openBastion?.(uuid, tab) ?? false,
     slotTable: () => deps().openSlotTable?.() ?? false,
     charmItems: () => deps().openCharmItems?.() ?? false,
+    adopt: () => deps().openAdoption?.() ?? false,
   });
 }

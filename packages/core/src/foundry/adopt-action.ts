@@ -7,7 +7,7 @@ import { refused } from "./gm-request.ts";
  * client: checked here for a GM and a character, then done by the
  * `adoption` chunk in that character's queue, which reads the rest.
  */
-export const ADOPT_ACTION = "adopt";
+export { ADOPT_ACTION } from "./adopt-name.ts";
 
 const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
 

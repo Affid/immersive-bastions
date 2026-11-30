@@ -21,6 +21,7 @@ import { presetEnv } from "./foundry/presets.ts";
 import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
 import { liveSlotTable } from "./foundry/slot-table-live.ts";
+import { liveAdoption } from "./foundry/adoption-live.ts";
 import { liveCharmItems } from "./foundry/charm-items-live.ts";
 import {
   bastionWindowDeps,
@@ -88,6 +89,31 @@ function createTurnConsole(setup: ConsoleSetup, failed: LoadFailed) {
   });
 }
 
+/** The GM's own windows, each from a chunk of its own, with their openers. */
+function createGmWindows(env: StartEnv, failed: LoadFailed) {
+  return {
+    openSlotTable: liveSlotTable(
+      env,
+      failed,
+      async () =>
+        (await import("./foundry/slot-table-window.ts")).createSlotTableWindow,
+    ),
+    openCharmItems: liveCharmItems(
+      env,
+      failed,
+      async () =>
+        (await import("./foundry/charm-items-window.ts"))
+          .createCharmItemsWindow,
+    ),
+    openAdoption: liveAdoption(
+      env,
+      failed,
+      async () =>
+        (await import("./foundry/adoption-chunk.ts")).adoption.createWindow,
+    ),
+  };
+}
+
 /** The windows: the run, the roster, the presets and the Turn Console. */
 function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
   const live = liveRun();
@@ -101,22 +127,23 @@ function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
     bastionUi.open(uuid, tab);
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
-  const openSlotTable = liveSlotTable(
+  const { openSlotTable, openCharmItems, openAdoption } = createGmWindows(
     env,
     failed,
-    async () =>
-      (await import("./foundry/slot-table-window.ts")).createSlotTableWindow,
-  );
-  const openCharmItems = liveCharmItems(
-    env,
-    failed,
-    async () =>
-      (await import("./foundry/charm-items-window.ts")).createCharmItemsWindow,
   );
   const turnConsole = createTurnConsole(
-    consoleEnv(env, liveConsoleUi(), { runner, live }, openRoster, (uuid) => {
-      bastionUi.open(uuid);
-    }),
+    consoleEnv(
+      env,
+      liveConsoleUi(),
+      { runner, live },
+      openRoster,
+      (uuid) => {
+        bastionUi.open(uuid);
+      },
+      () => {
+        openAdoption();
+      },
+    ),
     failed,
   );
   return {
@@ -128,6 +155,7 @@ function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
     openBastion,
     openSlotTable,
     openCharmItems,
+    openAdoption,
   };
 }
 
@@ -179,7 +207,9 @@ Hooks.once("init", () => {
     logError,
   );
   const ui = createUi(env, eventAsk);
-  startEarly(env, eventAsk);
+  startEarly(env, eventAsk, () => {
+    ui.openAdoption();
+  });
   installModule({
     game,
     hooks: Hooks,
@@ -194,6 +224,7 @@ Hooks.once("init", () => {
       openBastion: ui.openBastion,
       openSlotTable: ui.openSlotTable,
       openCharmItems: ui.openCharmItems,
+      openAdoption: ui.openAdoption,
     })),
     onReady: () => {
       ready(env, ui, gm);

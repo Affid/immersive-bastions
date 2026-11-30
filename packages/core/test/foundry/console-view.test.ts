@@ -53,6 +53,13 @@ const view = (patch: Partial<ConsoleView> = {}): ConsoleView => ({
 });
 
 describe("consoleHtml", () => {
+  it("offers the adoption wizard when it can open", () => {
+    expect(consoleHtml(view({ adopt: true }), l)).toContain(
+      'data-ib-console="adopt"',
+    );
+    expect(consoleHtml(view(), l)).not.toContain('data-ib-console="adopt"');
+  });
+
   it("says how long the next turn is and offers dnd5e's turn", () => {
     const html = consoleHtml(view({ days: 10 }), l);
 

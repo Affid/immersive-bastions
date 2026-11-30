@@ -47,6 +47,8 @@ export interface ConsoleView {
   readonly roster?: boolean;
   /** Each character's Bastion window can be opened from its row. */
   readonly bastion?: boolean;
+  /** The adoption wizard can be opened. */
+  readonly adopt?: boolean;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -238,13 +240,16 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
             ),
           )
           .join("");
+  const adopt = view.adopt
+    ? `<button type="button" data-ib-console="adopt"><i class="fa-solid fa-clipboard-list" inert></i> ${escapeHtml(l(`${T}.adopt`))}</button>`
+    : "";
   const applyAll = view.rows.some((r) => (r.held?.length ?? 0) > 0)
     ? `<button type="button" data-ib-console="apply-all"><i class="fa-solid fa-check-double" inert></i> ${escapeHtml(l(`${T}.applyAll`))}</button>`
     : "";
   return [
     `<div class="immersive-bastions-console" style="${COLUMN}">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
-    `<div style="display: flex; flex-wrap: wrap; gap: 0.5em"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}</div>`,
+    `<div style="display: flex; flex-wrap: wrap; gap: 0.5em"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}${adopt}</div>`,
     rows,
     `</div>`,
   ].join("");

@@ -252,6 +252,7 @@ export function consoleEnv(
   run?: { readonly runner: Runner; readonly live: LiveRun },
   openRoster?: (characterUuid: string) => void,
   openBastion?: (characterUuid: string) => void,
+  openAdoption?: () => void,
 ): ConsoleSetup {
   const settings = () => readSettings(env.settings);
   const l = (key: string, data?: Readonly<Record<string, string>>) =>
@@ -268,6 +269,7 @@ export function consoleEnv(
       onError: env.onError,
       ...(openRoster ? { openRoster } : {}),
       ...(openBastion ? { openBastion } : {}),
+      ...(openAdoption ? { openAdoption } : {}),
       wireResearch: gmResearchWire(env),
       choices: choiceDeps(env),
     },

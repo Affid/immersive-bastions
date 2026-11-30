@@ -137,6 +137,7 @@ describe("console", () => {
     expect(actions.open("Actor.any")).toBe(false);
     expect(actions.slotTable()).toBe(false);
     expect(actions.charmItems()).toBe(false);
+    expect(actions.adopt()).toBe(false);
   });
 
   it("opens a character's roster and a room's presets through their openers", () => {
@@ -223,8 +224,10 @@ describe("api.bastion.charmItems", () => {
       canUserManage: () => true,
       recipients: () => [],
       openCharmItems,
+      openAdoption: () => true,
     }));
     expect(actions.charmItems()).toBe(true);
     expect(openCharmItems).toHaveBeenCalledTimes(1);
+    expect(actions.adopt()).toBe(true);
   });
 });

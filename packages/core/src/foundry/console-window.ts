@@ -58,6 +58,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly openRoster?: (characterUuid: string) => void;
   /** Opens a character's Bastion window; absent when it isn't available. */
   readonly openBastion?: (characterUuid: string) => void;
+  /** Opens the adoption wizard; absent when it isn't available. */
+  readonly openAdoption?: () => void;
   /** Wires the GM's buttons for waiting research (docs/PLAN.md 8.6). */
   readonly wireResearch?: (root: ParentNode) => void;
   /** Answers held events: Apply, Dismiss, Apply all (PLAN.md 8.7). */
@@ -97,6 +99,9 @@ function wire(
   content
     .querySelector("[data-ib-console='run']")
     ?.addEventListener("click", () => deps.openRun?.());
+  content
+    .querySelector("[data-ib-console='adopt']")
+    ?.addEventListener("click", () => deps.openAdoption?.());
   for (const button of content.querySelectorAll("[data-ib-bastion]"))
     button.addEventListener("click", () => {
       const uuid = button.dataset.ibBastion;
@@ -173,6 +178,7 @@ function viewOf(deps: ConsoleDeps, open: ReadonlySet<string>): ConsoleView {
     run: deps.openRun !== undefined,
     roster: deps.openRoster !== undefined,
     bastion: deps.openBastion !== undefined,
+    adopt: deps.openAdoption !== undefined,
   };
 }
 
