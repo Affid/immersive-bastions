@@ -1,6 +1,6 @@
 /**
  * What a Menagerie or War Room will have when a queued recruit's week
- * comes (docs/PLAN-M4-LEFTOVERS.md 4.1): the room now, plus the running
+ * comes (docs/PLAN.md 8.1): the room now, plus the running
  * recruit and the recruits queued before it. The queue's dialogs offer
  * only what can be had then; the run checks again against the room as it
  * is when it replays the order.
