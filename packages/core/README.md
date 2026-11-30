@@ -39,7 +39,7 @@ trinkets come from its Common implements).
 | Rooms on the map     | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Room presets         | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                                                                                                                                                                                                                                                                                        |
 | Turn Console         | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Week plan            | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Week plan            | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when queued, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                        |
 
 ## How to use it
@@ -97,9 +97,18 @@ trinkets come from its Common implements).
    client deletes the actor. The GM can also change an army's headcount.
 9. Recruiting in a Menagerie opens dnd5e's Compendium Browser; pick a
    creature, then confirm its price. Recruiting in a War Room asks for a
-   lieutenant or soldiers, and how many. These two recruit orders can't be
-   queued in the week plan yet. On the Staff tab, the shield next to a
-   Menagerie creature takes it off defence, or puts it back.
+   lieutenant or soldiers, and how many. Queueing either in the week plan
+   asks the same, counting the recruit under way and those queued before
+   it: two lieutenants can queue a third, then the 300 soldiers the three
+   will muster. When a run reaches a recruit that can't be had any more
+   (no space left, ten lieutenants, an army already, the creature gone),
+   it stops and asks, as for an order nobody can pay for. On the Staff
+   tab, the shield next to a Menagerie creature takes it off defence, or
+   puts it back. The rules have nothing for an army leaving on campaign,
+   and the module adds nothing: while it is away it stays on the Staff
+   tab and its upkeep goes on, as the rules charge it every day. The GM
+   changes the headcount for its losses, adds the gold back to the purse
+   when someone else feeds it, and disbands it if it doesn't come back.
 10. When the GM moves the clock a turn or more outside a run, the module
     offers to play the missed weeks: the run window opens with them filled
     in. In manual mode they play as usual without moving the clock again;
@@ -244,8 +253,7 @@ the charm items).
   the owner's own facilities. A player's dismissal only marks the actor;
   the GM's client deletes it, and only the module's own staff of a
   character that player owns.
-- "Play through weeks" doesn't show upkeep in its preview, and Menagerie
-  and War Room recruits can't be queued.
+- "Play through weeks" doesn't show upkeep in its preview.
 - Room presets change how things look, never where they are, and leave
   tokens alone. A placeable moved out of a room after a capture still
   follows it until the next capture. Copying presets between different
@@ -333,8 +341,7 @@ the charm items).
   GMs' card loses its buttons but keeps its "waiting" line. If applying
   fails part way, the event is no longer held and the GM is told to
   finish it by hand.
-- Not yet: a History tab, an entry point from Tidy 5e's sheets, and an
-  army leaving on campaign.
+- Not yet: a History tab and an entry point from Tidy 5e's sheets.
 
 ## Credits
 
