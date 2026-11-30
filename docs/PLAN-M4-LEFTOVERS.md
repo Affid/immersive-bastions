@@ -156,12 +156,11 @@ decision 77 is closed.
 
 1. Plan (this file).
 2. Rules: `recruit` on a queued order (`domain/week-plan.ts`), what is
-   ahead (`domain/recruit-ahead.ts`), the label's words; unit tests
-   first.
+   ahead (`domain/recruit-ahead.ts`); unit tests first.
 3. Queueing: the pickers' choosing split from issuing (`recruit-pick.ts`,
    `troop-pick.ts`), taking what is ahead; `queue-order.ts` asks through
-   them and saves the choice; the Queue buttons back; the Bastion window
-   gets the troop dialog. Unit tests first.
+   them and saves the choice with its label's words; the Queue buttons
+   back; the Bastion window gets the troop dialog. Unit tests first.
 4. Replaying: `run-recruit.ts` and its call from `replay`; unit tests
    first.
 5. End to end (`tests/foundry/recruit-queue.spec.ts`, "Confirm event

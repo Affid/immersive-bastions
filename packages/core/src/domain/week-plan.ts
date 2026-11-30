@@ -11,6 +11,7 @@ import {
   type OrderConfig,
 } from "./order-config.ts";
 import { readGardenChange, type GardenChange } from "./modes.ts";
+import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
 import { readNote, type ResearchNote } from "./research.ts";
 
 export interface QueuedOrder {
@@ -26,6 +27,19 @@ export interface QueuedOrder {
   readonly note?: ResearchNote;
   /** A Garden's Change: the new type asked when it was queued (M6 part 4). */
   readonly garden?: GardenChange;
+  /** A Menagerie's creature or the War Room's troops, chosen when queued. */
+  readonly recruit?: QueuedRecruit;
+}
+
+/** A recruit chosen when queued; a guild's assignment is the room's own. */
+export type QueuedRecruit = Exclude<RecruitChoice, { readonly kind: "guild" }>;
+
+function readQueuedRecruit(
+  order: string,
+  raw: unknown,
+): QueuedRecruit | undefined {
+  const choice = order === "recruit" ? readRecruitChoice(raw) : undefined;
+  return choice?.kind === "guild" ? undefined : choice;
 }
 
 export interface RoomPlan {
@@ -67,6 +81,10 @@ function readOrder(value: unknown): QueuedOrder | undefined {
   )
     return undefined;
   const base = { id, activityId, order, config, label };
+  if (value.recruit !== undefined) {
+    const recruit = readQueuedRecruit(order, value.recruit);
+    return recruit ? { ...base, recruit } : undefined;
+  }
   if (value.garden !== undefined) {
     const garden = readGardenChange(value.garden);
     return garden ? { ...base, garden } : undefined;

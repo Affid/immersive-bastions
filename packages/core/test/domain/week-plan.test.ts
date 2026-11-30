@@ -299,6 +299,76 @@ describe("a research note in the queue", () => {
   });
 });
 
+describe("a recruit's choice in the queue (M4's leftovers)", () => {
+  const recruit = (id: string, choice: unknown, name = "recruit") =>
+    ({
+      ...order(id),
+      order: name,
+      config: { costs: { days: 7, gold: 0 } },
+      recruit: choice,
+    }) as QueuedOrder;
+
+  it("keeps the creature or troops chosen when the order was queued", () => {
+    // Arrange
+    const creature = {
+      kind: "creature",
+      sourceUuid: "Compendium.dnd5e.actors24.Actor.bear",
+      name: "Brown Bear",
+      size: "lg",
+      cr: 1,
+    };
+    const stored = {
+      f1: {
+        queue: [
+          recruit("a", creature),
+          recruit("b", { kind: "soldiers", count: 300, mounted: false }),
+        ],
+      },
+    };
+
+    // Act
+    const { plan, dropped } = readWeekPlan(stored);
+
+    // Assert
+    expect(roomOf(plan, "f1").queue.map((o) => o.recruit)).toEqual([
+      creature,
+      { kind: "soldiers", count: 300, mounted: false },
+    ]);
+    expect(dropped).toBe(0);
+  });
+
+  it("drops a choice that can't be read", () => {
+    const stored = {
+      f1: { queue: [recruit("a", { kind: "soldiers", count: 5000 })] },
+    };
+    const { plan, dropped } = readWeekPlan(stored);
+    expect(roomOf(plan, "f1").queue).toEqual([]);
+    expect(dropped).toBe(1);
+  });
+
+  it("drops a choice on an order that isn't a recruit", () => {
+    const stored = {
+      f1: { queue: [recruit("a", { kind: "lieutenant" }, "craft")] },
+    };
+    const { plan, dropped } = readWeekPlan(stored);
+    expect(roomOf(plan, "f1").queue).toEqual([]);
+    expect(dropped).toBe(1);
+  });
+
+  it("drops a guild's assignment, which the room holds instead", () => {
+    const stored = {
+      f1: { queue: [recruit("a", { kind: "guild", guild: "bakers" })] },
+    };
+    expect(readWeekPlan(stored).dropped).toBe(1);
+  });
+
+  it("reads a recruit queued without a choice as before", () => {
+    const barrack = { ...order("a"), order: "recruit" };
+    const { plan } = readWeekPlan({ f1: { queue: [barrack] } });
+    expect(roomOf(plan, "f1").queue[0]).toEqual(barrack);
+  });
+});
+
 describe("a Garden's Change in the queue (M6 part 4)", () => {
   const change = (id: string, garden: unknown): QueuedOrder =>
     ({
