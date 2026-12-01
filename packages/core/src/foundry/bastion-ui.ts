@@ -35,8 +35,11 @@ export interface BastionUiEnv<D extends BastionUiDeps> {
 }
 
 export interface BastionUi {
-  /** Opens the character's window, on a tab if one is named; false if refused. */
-  open(characterUuid: string, tab?: string): boolean;
+  /**
+   * Opens the character's window, on a tab if one is named and at a
+   * facility if one is; false if refused.
+   */
+  open(characterUuid: string, tab?: string, facilityId?: string): boolean;
   /** Redraws open windows as documents change; called once at `ready`. */
   install(): void;
 }
@@ -62,7 +65,7 @@ export function createBastionUi<D extends BastionUiDeps>(
   let windows: BastionWindows | undefined;
   const use = lazyUse(env.load, env.failed, env.deps.onError);
   return {
-    open: (uuid, tab) => {
+    open: (uuid, tab, facilityId) => {
       const base = env.applicationBase();
       if (!base || !manageable(env.deps, uuid)) return false;
       // Asked for now; the window opens once its chunk is there.
@@ -71,7 +74,7 @@ export function createBastionUi<D extends BastionUiDeps>(
         const character = manageable(env.deps, uuid);
         if (!character) return;
         windows ??= make(base, env.deps);
-        windows.open(character, tabNamed(tab), opener);
+        windows.open(character, tabNamed(tab), opener, facilityId);
       });
       return true;
     },

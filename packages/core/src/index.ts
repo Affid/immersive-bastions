@@ -123,8 +123,11 @@ function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
   const presetsUi = createPresetsWindowUi(env, failed);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
   const bastionUi = createBastionWindowUi(env, openPresets, failed, eventAsk);
-  const openBastion = (uuid: string, tab?: string): boolean =>
-    bastionUi.open(uuid, tab);
+  const openBastion = (
+    uuid: string,
+    tab?: string,
+    facilityId?: string,
+  ): boolean => bastionUi.open(uuid, tab, facilityId);
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
   const { openSlotTable, openCharmItems, openAdoption } = createGmWindows(

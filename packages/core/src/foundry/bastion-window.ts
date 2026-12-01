@@ -51,12 +51,14 @@ export interface BastionWindows {
   /**
    * Opens the character's window, on a tab if one is named. The focus goes
    * back to `opener` on close: what had the focus when the open was asked
-   * for, before the window's chunk loaded.
+   * for, before the window's chunk loaded. With a facility, its card's
+   * name takes the focus.
    */
   open(
     character: ActorDocument,
     tab?: BastionTab,
     opener?: Focusable | null,
+    facilityId?: string,
   ): void;
   /** Draws the open windows again, at most once a second. */
   refresh(): void;
@@ -74,6 +76,7 @@ interface ApplicationLike {
   readonly element: {
     readonly style: Record<string, string>;
     setAttribute?(name: string, value: string): void;
+    querySelector?(selector: string): unknown;
   } | null;
   render(options?: object): Promise<unknown>;
   bringToFront?(): void;
@@ -220,6 +223,19 @@ function bastionAppClass<D extends BastionWindowBase>(
   };
 }
 
+/** A document id, safe in a selector. */
+const DOCUMENT_ID = /^[A-Za-z0-9]+$/;
+
+/** Scrolls to a facility's card and puts the focus on its name. */
+function showFacility(app: BastionApp, facilityId: string): void {
+  if (!DOCUMENT_ID.test(facilityId)) return;
+  const name = app.element?.querySelector?.(
+    `[data-ib-room-card="${facilityId}"] [data-ib-room-sheet]`,
+  ) as (Focusable & { scrollIntoView?(o: object): void }) | null | undefined;
+  name?.scrollIntoView?.({ block: "nearest" });
+  name?.focus?.();
+}
+
 export function createBastionWindows<D extends BastionWindowBase>(
   base: ApplicationBase,
   deps: D,
@@ -232,7 +248,7 @@ export function createBastionWindows<D extends BastionWindowBase>(
     for (const app of apps.values()) app.render().catch(deps.onError);
   }, REFRESH_MS);
   return {
-    open: (character, tab, opener = focused()) => {
+    open: (character, tab, opener = focused(), facilityId) => {
       const first = parts[0]?.tab ?? "overview";
       const app =
         apps.get(character.uuid) ?? new BastionWindow(character, tab ?? first);
@@ -241,7 +257,10 @@ export function createBastionWindows<D extends BastionWindowBase>(
       apps.set(character.uuid, app);
       app
         .render({ force: true })
-        .then(() => app.bringToFront?.())
+        .then(() => {
+          app.bringToFront?.();
+          if (facilityId) showFacility(app, facilityId);
+        })
         .catch(deps.onError);
     },
     refresh: () => {

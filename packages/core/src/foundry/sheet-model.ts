@@ -1,12 +1,23 @@
+import { findBastionActor } from "./bastion-actor.ts";
 import { readBastionState } from "./bastion-summary.ts";
-import type { ForecastDeps } from "./forecast-read.ts";
-import type { SheetInput, SheetView } from "./sheet-bastion-view.ts";
+import { readSlotInput } from "./facility-slots-read.ts";
+import { readForecast, type ForecastDeps } from "./forecast-read.ts";
+import { outcomeText } from "./outcome-text.ts";
+import { holdOf } from "./room-store.ts";
+import { facilityRoomState } from "./rooms.ts";
+import type {
+  SheetInput,
+  SheetStaff,
+  SheetTile,
+  SheetView,
+} from "./sheet-bastion-view.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * What the module draws on dnd5e's Bastion tab, read in the entry and
  * handed to the sheet's chunk (docs/PLAN.md 13, item 185): the chunk
- * then reaches no module the GM's chunk also reaches.
+ * then reaches no module the GM's chunk also reaches. The end of the
+ * turn is put in words here, from the forecast the Facilities tab uses.
  */
 
 export type SheetModelDeps = ForecastDeps & {
@@ -14,29 +25,45 @@ export type SheetModelDeps = ForecastDeps & {
   readonly advancement?: () => unknown;
 };
 
-/** `CONFIG.DND5E.facilities.advancement`, as dnd5e's tab reads it. */
-function liveAdvancement(): unknown {
-  const config = (
-    globalThis as {
-      CONFIG?: { DND5E?: { facilities?: { advancement?: unknown } } };
-    }
-  ).CONFIG;
-  return config?.DND5E?.facilities?.advancement;
-}
-
 const facilitiesOf = (character: ActorDocument): FacilityItem[] =>
   character.items.filter(isFacility) as FacilityItem[];
 
-/** Basic facilities and the special ones that aren't free, as dnd5e counts. */
-function chosenOf(character: ActorDocument) {
+function readTiles(
+  character: ActorDocument,
+  deps: SheetModelDeps,
+): readonly SheetTile[] {
+  const forecast = readForecast(character, deps);
+  const bastion = findBastionActor(character, deps.port);
+  const l = (key: string, data?: Readonly<Record<string, string>>): string =>
+    deps.port.localize(key, data);
+  return facilitiesOf(character).map((facility) => {
+    const state = facilityRoomState(facility, deps.port);
+    const room = forecast?.rooms.find((r) => r.id === facility.id);
+    const { progress } = facility.system;
+    const held = holdOf(bastion, facility.id) !== undefined;
+    return {
+      id: facility.id,
+      name: facility.name,
+      img: (facility as { img?: string | null }).img ?? "",
+      special: facility.system.type.value === "special",
+      status: state.status,
+      ...(held ? { held } : {}),
+      progress: state.order
+        ? { value: progress.value, max: progress.max ?? 0 }
+        : null,
+      outcome: room ? outcomeText(room.outcome, l) : "",
+    };
+  });
+}
+
+/** Hirelings and defenders over all the character's facilities. */
+function readStaff(character: ActorDocument): SheetStaff {
   const facilities = facilitiesOf(character);
-  const free = (f: FacilityItem): boolean =>
-    (f.system as { free?: unknown }).free === true;
+  const sum = (count: (f: FacilityItem) => number): number =>
+    facilities.reduce((total, f) => total + count(f), 0);
   return {
-    basic: facilities.filter((f) => f.system.type.value === "basic").length,
-    special: facilities.filter(
-      (f) => f.system.type.value === "special" && !free(f),
-    ).length,
+    hirelings: sum((f) => f.system.hirelings?.value.length ?? 0),
+    defenders: sum((f) => f.system.defenders?.value.length ?? 0),
   };
 }
 
@@ -50,10 +77,9 @@ export function readSheetInput(
     name: character.name,
     days: deps.port.turnDays(),
     ...view,
-    level: character.system.details?.level ?? 0,
-    chosen: chosenOf(character),
-    advancement: (deps.advancement ?? liveAdvancement)(),
-    facilities: facilitiesOf(character).length,
+    ...readSlotInput(character, deps.advancement),
+    tiles: readTiles(character, deps),
+    staff: readStaff(character),
     ...(state ? { state } : {}),
   };
 }

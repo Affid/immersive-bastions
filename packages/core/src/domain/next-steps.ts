@@ -3,7 +3,7 @@
  * worked out from its state: payments first, then finished work held
  * until paid, events waiting for an answer, idle special facilities, and
  * the turn's choice between orders and Maintain. Shown at the top of the
- * Bastion window's Overview and, its first line, on dnd5e's Bastion tab.
+ * Bastion window's Overview and, its first three, on dnd5e's Bastion tab.
  */
 import type { Coins } from "./money.ts";
 import type { RoomStatus } from "./room-state.ts";

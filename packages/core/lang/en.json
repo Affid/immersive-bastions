@@ -176,7 +176,15 @@
         "noOrder": "No order this bastion turn",
         "sheetOf": "Open the sheet of {room}",
         "delete": "Delete",
-        "deleteOf": "Delete {room}"
+        "deleteOf": "Delete {room}",
+        "slots": {
+          "special": "Special facilities {value} / {max}",
+          "basic": "Basic facilities {value} / {max}",
+          "free": "({count} free)"
+        },
+        "chooseSpecial": "Choose a special facility",
+        "chooseBasic": "Choose a basic facility",
+        "buildBasic": "Build a basic facility"
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -1443,24 +1451,29 @@
         "special": "Choose {count} special facilities",
         "specialHint": "Each has orders its hirelings carry out: craft, trade, recruit, research and more.",
         "order": "Give each special facility its first order",
-        "orderHint": "From its card in the Bastion window, under Manage bastion. The GM ends each bastion turn."
+        "orderHint": "From its card in the Bastion window, under Manage bastion. The GM ends each bastion turn.",
+        "chosen": "{value} of {max}"
       },
       "turn": "Bastion turn {turn}: {mode}",
       "purse": "Purse",
+      "basicCount": "{count} basic",
       "counts": {
-        "working": "{count} working",
-        "idle": "{count} idle",
         "awaiting": "{count} waiting for payment",
         "locked": "{count} holding finished work",
         "disabled": "{count} out of use",
         "unbuilt": "{count} being built"
       },
-      "countsLine": "Facilities: {list}.",
       "open": "Manage bastion",
+      "free": {
+        "special": "{count} special facility slot(s) free.",
+        "basic": "{count} basic facility slot(s) free."
+      },
+      "atTurnEnd": "At the end of this bastion turn",
+      "tileOf": "Open the {facility} in the Bastion window",
       "choose": {
+        "button": "Choose",
         "basic": "Choose a basic facility",
-        "special": "Choose a special facility",
-        "build": "Build a basic facility"
+        "special": "Choose a special facility"
       },
       "status": {
         "working": "Working",

@@ -21,8 +21,12 @@ import type { ActorDocument } from "./types.ts";
  */
 
 export type SheetDeps = TurnDeps & {
-  /** Opens the character's Bastion window, on a tab if one is named. */
-  readonly openBastion?: (characterUuid: string, tab?: string) => unknown;
+  /** Opens the character's Bastion window, on a tab and at a facility. */
+  readonly openBastion?: (
+    characterUuid: string,
+    tab?: string,
+    facilityId?: string,
+  ) => unknown;
   /** Loads the view from its chunk; without it the tab stays dnd5e's. */
   readonly load?: () => Promise<SheetBastionChunk>;
   /** A chunk that failed to load, reported to the user. */
@@ -59,7 +63,8 @@ function chunkDeps(deps: SheetDeps): SheetBastionDeps {
   return {
     localize: (key, data) => deps.port.localize(key, data),
     onError: deps.onError,
-    openBastion: (uuid, tab) => deps.openBastion?.(uuid, tab),
+    openBastion: (uuid, tab, facilityId) =>
+      deps.openBastion?.(uuid, tab, facilityId),
     pay: async (character, entryId) => {
       const answer = await deps.askGm(SETTLE_ACTION, {
         characterUuid: character.uuid,

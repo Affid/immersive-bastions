@@ -38,7 +38,8 @@ describe("readSheetInput", () => {
       name: "Seren",
       days: 7,
       editable: true,
-      facilities: 0,
+      tiles: [],
+      staff: { hirelings: 0, defenders: 0 },
       level: 5,
       chosen: { basic: 0, special: 0 },
       advancement: { basic: { 5: 2 }, special: { 5: 2, 9: 4 } },
@@ -46,10 +47,13 @@ describe("readSheetInput", () => {
     expect(model.state).toBeUndefined();
   });
 
-  it("counts the facilities, and the ones dnd5e counts against its limits", async () => {
+  it("reads a tile per facility, and the ones dnd5e counts against its limits", async () => {
     // Arrange
     const world = fakeWorld();
-    const { character } = characterWithFacility(world, "smithy");
+    const { character } = characterWithFacility(world, "smithy", {
+      progress: { value: 3, max: 7, order: "craft", paid: true },
+      hirelings: { value: ["Actor.h1", "Actor.h2"], max: 2 },
+    });
     character.addItem({
       name: "Bedroom",
       type: "facility",
@@ -77,8 +81,18 @@ describe("readSheetInput", () => {
     const model = readSheetInput(character, view, deps(world));
 
     // Assert: the free room isn't counted against the limits
-    expect(model.facilities).toBe(3);
-    expect("rows" in model).toBe(false);
+    expect(model.tiles.map((t) => [t.name, t.special, t.status])).toEqual([
+      ["Smithy", true, "working"],
+      ["Bedroom", false, "idle"],
+      ["Free room", true, "idle"],
+    ]);
+    expect(model.tiles[0]?.progress).toEqual({ value: 3, max: 7 });
+    expect(model.tiles[0]?.outcome).toContain(
+      "immersive-bastions.console.outcome.",
+    );
+    expect(model.tiles[1]?.progress).toBeNull();
+    expect(model.staff).toEqual({ hirelings: 2, defenders: 0 });
+    expect("facilities" in model).toBe(false);
     expect(model.chosen).toEqual({ basic: 1, special: 1 });
     expect(model.level).toBe(9);
     expect(model.state?.turn).toBe(1);

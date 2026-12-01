@@ -118,14 +118,17 @@
   font-size: var(--font-size-16, 1rem);
 }
 
-.immersive-bastions-bastion .ib-progress {
+:is(.immersive-bastions-sheet, .immersive-bastions-bastion) .ib-progress {
+  display: block;
   height: 0.5rem;
   border: 1px solid var(--color-border, #999);
   border-radius: 3px;
   overflow: hidden;
 }
 
-.immersive-bastions-bastion .ib-progress > span {
+:is(.immersive-bastions-sheet, .immersive-bastions-bastion)
+  .ib-progress
+  > span {
   display: block;
   height: 100%;
   background: var(--dnd5e-color-gold, var(--color-border-highlight, #ff6400));
@@ -195,28 +198,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-
-    .ib-pickers {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .ib-choose {
-      width: 100%;
-      border: 2px dashed var(--dnd5e-color-gold);
-      border-radius: 5px;
-      background: none;
-      color: var(--dnd5e-color-gold);
-      font-family: var(--dnd5e-font-roboto-condensed);
-      text-transform: uppercase;
-      opacity: 0.7;
-
-      &:hover,
-      &:focus-visible {
-        opacity: 1;
-      }
-    }
   }
 }
 
@@ -248,8 +229,6 @@
     font-size: var(--font-size-16);
   }
 
-  .ib-card-head,
-  .ib-callout,
   .ib-row {
     display: flex;
     flex-wrap: wrap;
@@ -257,33 +236,143 @@
     gap: 8px;
   }
 
-  .ib-callout {
-    justify-content: space-between;
-    padding: 8px 10px;
-    border-radius: 5px;
-    background: var(--dnd5e-background-5, var(--dnd5e-background-alt-1));
-  }
-
-  .ib-purse {
+  .ib-purse,
+  .ib-end {
     margin-left: auto;
   }
 
-  .ib-steps {
+  .ib-steps,
+  .ib-next,
+  .ib-tiles {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     gap: 8px;
+  }
 
+  .ib-steps {
     li {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr);
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: center;
       gap: 8px;
     }
 
     strong,
     span.ib-muted {
       display: block;
+    }
+  }
+
+  .ib-done .ib-num {
+    background: var(--dnd5e-color-gold);
+    color: var(--dnd5e-color-black, #000);
+  }
+
+  .ib-count,
+  .ib-label,
+  .ib-stat span {
+    font-family: var(--dnd5e-font-roboto-condensed);
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  .ib-label {
+    margin: 0 0 6px;
+    padding: 0 0 3px;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-13);
+  }
+
+  .ib-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+  }
+
+  .ib-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--dnd5e-background-5, var(--dnd5e-background-alt-1));
+    text-align: center;
+
+    strong {
+      font-family: var(--dnd5e-font-roboto-slab);
+      font-size: var(--font-size-24);
+      white-space: nowrap;
+    }
+
+    span {
+      font-size: var(--font-size-11);
+    }
+  }
+
+  .ib-next li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: var(--dnd5e-background-5, var(--dnd5e-background-alt-1));
+
+    &.ib-first {
+      box-shadow: inset 3px 0 0 var(--dnd5e-color-gold);
+    }
+  }
+
+  .ib-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .ib-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: var(--dnd5e-border-gold, 1px solid var(--color-border));
+    border-radius: 6px;
+    background: var(--dnd5e-background-card);
+    color: inherit;
+    font: inherit;
+    line-height: normal;
+    text-align: left;
+    text-transform: none;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--dnd5e-color-gold);
+      outline: none;
+      box-shadow: 0 0 0 1px var(--dnd5e-color-gold);
+    }
+
+    .ib-fart {
+      min-height: 44px;
+      padding: 5px 8px;
+    }
+  }
+
+  .ib-tbody {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 6px 8px 8px;
+    font-size: var(--font-size-12);
+
+    .ib-progress {
+      align-self: stretch;
     }
   }
 
@@ -346,6 +435,68 @@
   .ib-st-disabled,
   .ib-st-unbuilt {
     color: var(--color-text-secondary);
+  }
+
+  .ib-fart {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-height: 74px;
+    padding: 8px 10px;
+    background: var(--dnd5e-color-blue-gray-2, #333);
+    color: #f4ead7;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgb(0 0 0 / 75%), transparent);
+    }
+
+    h3,
+    strong,
+    small {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      border: none;
+      color: inherit;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    h3,
+    strong {
+      font-family: var(--dnd5e-font-roboto-slab);
+    }
+
+    .ib-fname {
+      all: unset;
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--dnd5e-color-gold);
+        outline-offset: 2px;
+      }
+    }
+
+    small {
+      font-family: var(--dnd5e-font-roboto-condensed);
+      text-transform: uppercase;
+    }
+  }
+
+  .ib-fart-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    object-fit: cover;
   }
 }
 
@@ -474,7 +625,6 @@
     }
   }
 
-  .ib-next,
   .ib-rooms,
   .ib-people,
   .ib-plan-rooms {
@@ -486,15 +636,11 @@
     gap: 6px;
   }
 
-  .ib-next li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    background: var(--dnd5e-background-5, var(--dnd5e-background-alt-1));
+  .ib-slotbar {
+    padding: 8px 10px;
+    border: var(--dnd5e-border-gold, 1px solid var(--color-border));
+    border-radius: 6px;
+    background: var(--dnd5e-background-card);
   }
 
   .ib-chip {
@@ -517,66 +663,6 @@
     border: var(--dnd5e-border-gold, 1px solid var(--color-border));
     border-radius: 7px;
     background: var(--dnd5e-background-card);
-  }
-
-  .ib-fart {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    min-height: 74px;
-    padding: 8px 10px;
-    background: var(--dnd5e-color-blue-gray-2, #333);
-    color: #f4ead7;
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgb(0 0 0 / 75%), transparent);
-    }
-
-    h3,
-    small {
-      position: relative;
-      z-index: 1;
-      margin: 0;
-      border: none;
-      color: inherit;
-      text-shadow: 0 1px 2px #000;
-    }
-
-    h3 {
-      font-family: var(--dnd5e-font-roboto-slab);
-    }
-
-    .ib-fname {
-      all: unset;
-      cursor: pointer;
-
-      &:hover {
-        text-decoration: underline;
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--dnd5e-color-gold);
-        outline-offset: 2px;
-      }
-    }
-
-    small {
-      font-family: var(--dnd5e-font-roboto-condensed);
-      text-transform: uppercase;
-    }
-  }
-
-  .ib-fart-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: none;
-    object-fit: cover;
   }
 
   .ib-fbody {

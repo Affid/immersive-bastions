@@ -38,7 +38,8 @@ const model: SheetInput = {
   name: "Seren",
   days: 7,
   editable: true,
-  facilities: 0,
+  tiles: [],
+  staff: { hirelings: 0, defenders: 0 },
   level: 5,
   chosen: { basic: 0, special: 0 },
   advancement: { basic: { 5: 2 }, special: { 5: 2 } },
@@ -65,6 +66,25 @@ describe("drawSheet", () => {
     expect(d.openBastion).toHaveBeenCalledWith(character.uuid, "overview");
     expect(d.pay).toHaveBeenCalledWith(character, "e1");
     expect(d.maintain).toHaveBeenCalledWith(character);
+  });
+
+  it("opens the Bastion window at a facility from its tile", () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const d = deps();
+    const section = new FakeSection();
+
+    // Act
+    drawSheet(section, character, model, d);
+    section.click({ ibTile: "f1" });
+
+    // Assert
+    expect(d.openBastion).toHaveBeenCalledWith(
+      character.uuid,
+      "facilities",
+      "f1",
+    );
   });
 
   it("gives an idle facility an order through dnd5e's own use", () => {

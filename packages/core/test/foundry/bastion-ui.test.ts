@@ -101,6 +101,27 @@ describe("createBastionUi", () => {
     expect(FakeApplication.instances[0]?.tab).toBe("facilities");
   });
 
+  it("hands the window the facility to open at", async () => {
+    // Arrange
+    const open =
+      vi.fn<
+        (c: unknown, tab?: string, opener?: unknown, facility?: string) => void
+      >();
+    const { ui, character } = setup({
+      load: () => Promise.resolve(() => ({ open, refresh: vi.fn() })),
+    });
+
+    // Act
+    ui.open(character.uuid, "facilities", "f1");
+    await settle();
+
+    // Assert
+    const [shown, tab, , facility] = open.mock.calls[0] ?? [];
+    expect(shown).toBe(character);
+    expect(tab).toBe("facilities");
+    expect(facility).toBe("f1");
+  });
+
   it("refuses other users, and uuids that aren't characters, without loading", async () => {
     const refused = setup({ canManage: false });
     expect(refused.ui.open("Actor.any")).toBe(false);

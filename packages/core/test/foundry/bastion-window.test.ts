@@ -145,6 +145,33 @@ describe("createBastionWindows", () => {
     );
   });
 
+  it("opens at a facility: its card's name is scrolled to and takes the focus", async () => {
+    // Arrange
+    const { character, windows } = setup();
+    const name = Object.assign(new FakeElement(), {
+      scrollIntoView: vi.fn(),
+    });
+    const asked: string[] = [];
+    windows.open(character);
+    await flush();
+    Object.assign(app().element, {
+      querySelector: (selector: string) => {
+        asked.push(selector);
+        return name;
+      },
+    });
+
+    // Act
+    windows.open(character, "facilities", null, "f1");
+    windows.open(character, "facilities", null, '"] *, [x="');
+    await flush();
+
+    // Assert
+    expect(asked).toEqual(['[data-ib-room-card="f1"] [data-ib-room-sheet]']);
+    expect(name.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(name.focused).toBe(1);
+  });
+
   it("asks for the focus on the open tab when first drawn, names itself, and keeps its scroll", async () => {
     // Arrange
     const { character, windows } = setup();

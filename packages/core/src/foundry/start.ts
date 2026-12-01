@@ -497,8 +497,12 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
 export interface StartUi {
   /** Opens a room's presets for a GM. */
   readonly openPresets?: (regionUuid: string) => unknown;
-  /** Opens a character's Bastion window, on a tab if one is named. */
-  readonly openBastion?: (characterUuid: string, tab?: string) => unknown;
+  /** Opens a character's Bastion window, on a tab and at a facility. */
+  readonly openBastion?: (
+    characterUuid: string,
+    tab?: string,
+    facilityId?: string,
+  ) => unknown;
   /** The middle of dnd5e's Bastion tab, from its chunk (docs/PLAN-UX.md 3.1). */
   readonly sheetBastion?: () => Promise<SheetBastionChunk>;
   /** A chunk that failed to load, reported to the user. */

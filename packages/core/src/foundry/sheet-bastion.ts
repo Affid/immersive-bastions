@@ -21,7 +21,12 @@ type Localize = (
 
 export interface SheetBastionDeps {
   readonly localize: Localize;
-  readonly openBastion: (characterUuid: string, tab?: string) => unknown;
+  /** Opens the Bastion window, on a tab and at a facility if named. */
+  readonly openBastion: (
+    characterUuid: string,
+    tab?: string,
+    facilityId?: string,
+  ) => unknown;
   /** Pays an open ledger entry through the GM's client, and says so. */
   readonly pay: (character: ActorDocument, entryId: string) => Promise<void>;
   /** Chooses Maintain through the GM's client, and says so. */
@@ -71,7 +76,7 @@ function ask(
 }
 
 const STEP_BUTTONS =
-  "[data-ib-open-bastion], [data-ib-step-pay], [data-ib-step-maintain], [data-ib-step-answer], [data-ib-step-order]";
+  "[data-ib-open-bastion], [data-ib-tile], [data-ib-step-pay], [data-ib-step-maintain], [data-ib-step-answer], [data-ib-step-order]";
 
 /** One click handler for the module's own buttons; dnd5e runs the rest. */
 function onClick(
@@ -84,6 +89,8 @@ function onClick(
   const data = button?.dataset;
   if (!button || !data) return;
   if (data.ibOpenBastion !== undefined) deps.openBastion(character.uuid);
+  else if (data.ibTile)
+    deps.openBastion(character.uuid, "facilities", data.ibTile);
   else if (data.ibStepAnswer !== undefined)
     deps.openBastion(character.uuid, "overview");
   else if (data.ibStepOrder) useFacility(character, data.ibStepOrder, deps);

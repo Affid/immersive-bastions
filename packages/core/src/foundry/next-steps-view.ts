@@ -39,13 +39,17 @@ export function stepText(step: NextStep, l: Localize): string {
   }
 }
 
-function button(attr: string, text: string, label?: string): string {
-  const aria = label ? ` aria-label="${escapeHtml(label)}"` : "";
-  return `<button type="button" class="ib-btn ib-primary" ${attr}${aria}>${escapeHtml(text)}</button>`;
-}
-
 /** The step's button, or nothing when there is nothing to do. */
-export function stepButtonHtml(step: NextStep, l: Localize): string {
+export function stepButtonHtml(
+  step: NextStep,
+  l: Localize,
+  primary = true,
+): string {
+  const button = (attr: string, text: string, label?: string): string => {
+    const aria = label ? ` aria-label="${escapeHtml(label)}"` : "";
+    const cls = primary ? "ib-btn ib-primary" : "ib-btn";
+    return `<button type="button" class="${cls}" ${attr}${aria}>${escapeHtml(text)}</button>`;
+  };
   switch (step.kind) {
     case "pay":
     case "locked": {

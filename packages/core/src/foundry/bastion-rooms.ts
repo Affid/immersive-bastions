@@ -15,6 +15,10 @@ import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
 import { askForSpell, type SpellAskDeps } from "./circle-ask.ts";
 import { outcomeText } from "./outcome-text.ts";
+import { chooseFacility } from "./facility-choose.ts";
+import { readSlotInput } from "./facility-slots-read.ts";
+import { slotsLineHtml } from "./facility-slots-view.ts";
+import { freeSlots } from "../domain/next-steps.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { orderActivities } from "./facility-orders.ts";
@@ -282,6 +286,24 @@ async function chooseGuild(
   await app.render();
 }
 
+/** dnd5e's slots for the character's facilities, as its tab counts them. */
+function slotsOf(character: ActorDocument): ReturnType<typeof freeSlots> {
+  const { level, chosen, advancement } = readSlotInput(character);
+  return freeSlots(advancement ?? {}, level, chosen);
+}
+
+/** A facility chosen with dnd5e's own picker, by those who manage it. */
+function choose(
+  character: ActorDocument,
+  kind: string,
+  event: Event,
+  deps: RoomsDeps,
+): void {
+  if (!deps.canManage(character)) return;
+  if (kind !== "basic" && kind !== "special") return;
+  chooseFacility(character, kind, event, deps.onError);
+}
+
 /** One click handler for the room cards' buttons. */
 function wireCards(
   panel: Element,
@@ -291,10 +313,11 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
+      "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
     );
     const data = button?.dataset ?? {};
-    if (data.ibRoomSheet) openSheet(character, data.ibRoomSheet);
+    if (data.ibRoomChoose) choose(character, data.ibRoomChoose, event, deps);
+    else if (data.ibRoomSheet) openSheet(character, data.ibRoomSheet);
     else if (data.ibRoomDelete)
       deleteFacility(character, data.ibRoomDelete, deps);
     else if (data.ibRoomStorage)
@@ -327,12 +350,17 @@ function wireCards(
 
 export const roomsPart: TabPart<RoomsDeps> = {
   tab: "facilities",
-  html: (character, deps, l) =>
-    roomsHtml(
-      readCards(character, deps, l),
-      { canManage: deps.canManage(character), isGM: deps.isGM() },
-      l,
-    ),
+  html: (character, deps, l) => {
+    const canManage = deps.canManage(character);
+    return (
+      slotsLineHtml(slotsOf(character), canManage, l) +
+      roomsHtml(
+        readCards(character, deps, l),
+        { canManage, isGM: deps.isGM() },
+        l,
+      )
+    );
+  },
   wire: (panel, app, character, deps) => {
     wireCards(panel, app, character, deps);
   },

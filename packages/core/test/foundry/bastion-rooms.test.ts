@@ -201,6 +201,62 @@ describe("roomsPart", () => {
     expect(asks[1]).not.toHaveBeenCalled();
   });
 
+  it("counts the slots above the cards and offers dnd5e's picker", async () => {
+    // Arrange: level 9, one special facility of four, no basic one
+    const { character, deps } = await setup();
+    const g = globalThis as { CONFIG?: unknown };
+    g.CONFIG = {
+      DND5E: {
+        facilities: { advancement: { basic: { 5: 2 }, special: { 9: 4 } } },
+      },
+    };
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+    delete g.CONFIG;
+
+    // Assert
+    expect(html).toContain(
+      `${M}.bastion.rooms.slots.special{&quot;value&quot;:&quot;1&quot;,&quot;max&quot;:&quot;4&quot;}`,
+    );
+    expect(html).toContain('data-ib-room-choose="special"');
+    expect(html).toContain(`${M}.bastion.rooms.chooseBasic`);
+    expect(html.indexOf("data-ib-room-choose")).toBeLessThan(
+      html.indexOf("data-ib-room-card"),
+    );
+  });
+
+  it("chooses a facility through the character sheet's own picker, for those who manage it", async () => {
+    // Arrange
+    const owner = await setup();
+    const other = await setup(false, false);
+    const asks = [owner, other].map(({ character, deps }) => {
+      const findItem = vi.fn(() => Promise.resolve());
+      Object.assign(character, {
+        sheet: { options: { actions: { findItem } } },
+      });
+      const p = panel();
+      roomsPart.wire(
+        p as unknown as Element,
+        { render: vi.fn() },
+        character,
+        deps,
+      );
+
+      // Act
+      p.click({ ibRoomChoose: "special" });
+      p.click({ ibRoomChoose: "anything" });
+      return findItem;
+    });
+
+    // Assert
+    expect(asks[0]).toHaveBeenCalledTimes(1);
+    expect(asks[0]).toHaveBeenCalledWith(expect.anything(), {
+      dataset: { itemType: "facility", facilityType: "special" },
+    });
+    expect(asks[1]).not.toHaveBeenCalled();
+  });
+
   it("issues an order through dnd5e's own use", async () => {
     const { character, facility, deps, use } = await setup();
     const p = panel();

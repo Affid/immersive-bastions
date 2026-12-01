@@ -31,7 +31,10 @@ Already decided with the owner (2026-12-01):
   bastion", which opens the Bastion window, where the facilities are;
   no facility rows on the sheet and no "Use dnd5e's own facility lists"
   setting. Not chosen: a short list of facility names under the card;
-  the rows as built.
+  the rows as built. The owner then asked for the dashed "Choose a
+  facility" placeholders to go and for a richer overview; a second
+  mockup (2026-12-01) was approved: the choosing moves into real
+  buttons (3.1, 3.4).
 - **Vocabulary:** dnd5e's terms everywhere (3.7). Not chosen: "room" as
   the module's own word, used consistently.
 - The test world's leftovers were deleted: 20 orphaned bastion actors
@@ -83,22 +86,33 @@ Bastion window (3.4), opened from "Manage bastion" (the owner's choice
 after the screenshots of steps 4 and 5; the facility rows first built
 here and the "Use dnd5e's own facility lists" setting were removed).
 
-- **No facilities yet:** "Start your bastion" and three steps (choose 2
-  basic facilities, choose 2 special facilities, give each special
-  facility its first order in the bastion window); "How bastions work"
-  opens the guide (3.3). Below, "Choose a basic facility" and "Choose a
-  special facility" buttons, one per free slot (dnd5e's
-  `facilities.basic.available` and `.special.available` counts), each
-  running dnd5e's own `findItem` action (`data-item-type="facility"`,
-  `data-facility-type`), which opens dnd5e's Compendium Browser locked
-  to that type and the character's level. The picker runs on dnd5e's
-  sheet (`_onDropCreateItems`), so these buttons stay on the tab.
-- **With facilities:** a summary card: the bastion turn as a badge, the
-  purse, one line of the facilities' state ("2 facilities working, 1
-  idle, 1 waiting for payment"), the first next step with its button
-  (3.2), "Manage bastion" and "How bastions work". Below it, a "Choose a
-  special facility" button per free slot, and "Choose a basic facility"
-  per free basic slot or "Build a basic facility" when none is free.
+- **No special facility yet:** "Start your bastion" and three steps
+  (choose 2 basic facilities, choose 2 special facilities, give each
+  special facility its first order in the Bastion window). The two
+  choosing steps count what is chosen ("1 of 2") and, while a slot is
+  free, carry a "Choose" button that runs dnd5e's own `findItem` action
+  (`data-item-type="facility"`, `data-facility-type`), which opens
+  dnd5e's Compendium Browser locked to that type and the character's
+  level; the picker runs on dnd5e's sheet (`_onDropCreateItems`). A step
+  whose slots are filled is ticked off. The third step's "Manage
+  bastion" is off until there is a facility. "How bastions work" opens
+  the guide (3.3, step 7). No placeholders.
+- **With a special facility:** one overview card:
+  - the bastion turn as a badge, a badge for each count that needs
+    someone (waiting for payment, holding finished work, out of use,
+    being built), and "Manage bastion";
+  - four figures in dnd5e's stat style: the purse, special facilities
+    chosen of those allowed (with the basic count beneath), hirelings,
+    defenders (dnd5e's own labels);
+  - "Next steps": the first three of the bastion's steps (3.2), each
+    with its button, the first one primary; a free slot is a step of its
+    own ("1 special facility slot(s) free.") with "Choose";
+  - "At the end of this bastion turn": a tile per facility, special ones
+    first: its picture and name, its state badge, the order's progress
+    and what the turn's end does (the forecast the Facilities tab uses,
+    put in words in the entry). A basic facility with nothing under way
+    reads "Basic Facility". A tile opens the Bastion window on the
+    Facilities tab with the focus on that facility's card.
 - **In the Bastion window instead:** each facility's card on the
   Facilities tab (3.4) has its name as a button that opens the
   facility's sheet, and Delete (for owners and GMs) through dnd5e's own
@@ -118,7 +132,8 @@ here and the "Use dnd5e's own facility lists" setting were removed).
 ### 3.2 Next steps
 
 A short list worked out from the bastion's state, shown at the top of
-the Overview and (its first line) in the sheet's summary. In order:
+the Overview and (its first three lines) in the sheet's overview. In
+order:
 
 1. Facilities waiting for payment: "Pay for the Smithy's craft (25 gp)".
 2. Finished work held until paid.
@@ -159,7 +174,12 @@ make, in one line per order (8.6 already has this per facility type).
 - **Overview:** Next steps; "This turn" with Orders and Maintain each
   explained in a line; "Where is the owner?" with the presence choices
   in plain words; the purse with Deposit folded in.
-- **Facilities** (the "Rooms" tab renamed): a grid of facility cards: the facility's image, name and size,
+- **Facilities** (the "Rooms" tab renamed): a slot line on top
+  ("Special facilities 3 / 4 (1 free)", "Basic facilities 2 / 2") with,
+  for owners and GMs, "Choose a special facility" while a slot is free
+  and "Choose a basic facility" or "Build a basic facility"; both run
+  dnd5e's `findItem` action from the character's sheet (its
+  `options.actions`), so the window uses dnd5e's own picker. Then a grid of facility cards: the facility's image, name and size,
   a status badge (icon and word), a progress bar with days left, what it
   is for, staff as filled and empty slots, and the actions: the facility's
   orders as primary buttons, Storage and the rest in a smaller row.
@@ -272,6 +292,9 @@ entry to 350 kB, the stylesheet to 16 kB. The stylesheet ends close to its 12 kB
    checking which of dnd5e's menus and drops its lists carry. After the
    screenshots, the tab became the overview alone: rows and setting
    removed, the facility's sheet and Delete on the window's cards (3.1).
+   After the second mockup: no placeholders; the overview card with
+   badges, figures, next steps and facility tiles; the slot line on the
+   Facilities tab (3.1, 3.4).
 5. The Bastion window: header, Overview with Next steps, the Facilities
    grid, the Plan tab, Staff and Ledger restyled, the focus fix.
 6. The vocabulary pass over every string, the README and docs (3.7).
