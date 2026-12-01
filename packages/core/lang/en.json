@@ -1381,6 +1381,9 @@
       "applied": "Adoption: {done} done, {skipped} skipped.",
       "refused": "The GM's client refused one character's decisions ({code}).",
       "failed": "The adoption failed; see the console for details."
+    },
+    "folders": {
+      "root": "Bastions"
     }
   }
 }

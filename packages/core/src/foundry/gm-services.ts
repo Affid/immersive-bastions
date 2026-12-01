@@ -1,3 +1,4 @@
+import { fileAll, fileCharacter, renameFolder } from "./actor-folders.ts";
 import { rollBastionEvent } from "./bastion-events.ts";
 import { circleDone, endVisits, passVisits } from "./circle.ts";
 import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
@@ -8,6 +9,7 @@ import { eventSettled } from "./event-settled.ts";
 import { runChoices, type RunChoiceDeps } from "./run-choices.ts";
 import { liveScrollMaker } from "./live-scroll.ts";
 import { liveDrawImplement, liveLoreJournals } from "./live-journal.ts";
+import { liveFolderStore } from "./live-folders.ts";
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { outcomeDone } from "./outcome-done.ts";
 import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
@@ -48,6 +50,22 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
  * entry and players never fetch it.
  */
 export const gmServices = Object.freeze({
+  /** The character's loose bastion actor and staff into its folder. */
+  fileCharacter: (
+    character: ActorDocument,
+    port: FoundryPort,
+  ): Promise<number> =>
+    fileCharacter(character, { port, store: liveFolderStore }),
+  /** The character's folder follows its name. */
+  renameFolder: (character: ActorDocument, port: FoundryPort): Promise<void> =>
+    renameFolder(character, { port, store: liveFolderStore }),
+  /** At the GM's login: every character's loose actors into its folder. */
+  fileAll: (
+    characters: readonly ActorDocument[],
+    port: FoundryPort,
+    onError: (error: unknown) => void,
+  ): Promise<void> =>
+    fileAll(characters, { port, store: liveFolderStore, onError }),
   /** The stored slot table, applied to a facility that changed size. */
   applySlots: (
     facility: FacilityItem,

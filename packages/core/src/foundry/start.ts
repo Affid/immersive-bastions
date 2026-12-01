@@ -44,6 +44,7 @@ import {
   eventRoller,
   settleHooks,
 } from "./event-wiring.ts";
+import { installFolderWatch } from "./folder-watch.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
 import { installMapOverlay, type OverlayDeps } from "./map-overlay.ts";
 import { installOrderHooks, orderSettled } from "./orders.ts";
@@ -384,6 +385,9 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     for (const item of character.items.filter(isFacility))
       await widenMenagerie(item as FacilityItem);
   await staffAll(characters, env);
+  // Last: the actors made above were filed as they were made.
+  if (characters.length > 0)
+    await (await env.services()).fileAll(characters, env.port, env.onError);
 }
 
 function categoryLookup(
@@ -438,6 +442,7 @@ function listenForDocuments(env: StartEnv): void {
   });
   installSlotWatch(env);
   installRestItemWatch(env);
+  installFolderWatch(env);
 }
 
 function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {

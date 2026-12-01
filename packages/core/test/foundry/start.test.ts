@@ -535,6 +535,31 @@ describe("startModule and the GM's services", () => {
     expect(start.services).toHaveBeenCalledTimes(1);
   });
 
+  it("files the module's actors at the active GM's login", async () => {
+    // Arrange
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    const fileAll = vi.fn(() => Promise.resolve());
+    const start: StartEnv = {
+      ...ctx.start,
+      services: vi.fn<LoadServices>(() =>
+        Promise.resolve({ ...gmServices, fileAll }),
+      ),
+    };
+
+    // Act
+    startModule(start);
+    await flush();
+    await flush();
+
+    // Assert
+    expect(fileAll).toHaveBeenCalledWith(
+      [character],
+      start.port,
+      start.onError,
+    );
+  });
+
   it("never loads them on a player's client", async () => {
     // Arrange
     const ctx = env();
