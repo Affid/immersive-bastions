@@ -35,7 +35,7 @@ describe("ledgerHtml", () => {
   it("lists entries in a table with the room, what, gold and status", () => {
     const html = ledgerHtml([row({})], { canManage: true, isGM: false }, l);
 
-    expect(html).toContain("<table");
+    expect(html).toContain('<table class="ib-table">');
     expect(html).toContain('data-ib-guide-link="money"');
     expect(html).toContain('<th scope="col">');
     expect(html).toContain("Forge");

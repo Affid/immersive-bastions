@@ -48,7 +48,7 @@ function table(
 ): string {
   if (rows.length === 0) return "";
   const head = heads.map((h) => `<th scope="col">${text(h)}</th>`).join("");
-  return `<table class="ib-adopt-table"><caption>${text(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return `<table class="ib-table"><caption>${text(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 const orderName = (order: string, l: Localize): string =>

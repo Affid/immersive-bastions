@@ -34,6 +34,7 @@ describe("slotTableHtml", () => {
     // Assert
     expect(html).toMatch(/^<form[^>]*>/);
     expect(html).toContain(`<p class="hint">${T}.intro</p>`);
+    expect(html).toContain('<table class="ib-table">');
     const heads = [...html.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map(
       (m) => m[1],
     );

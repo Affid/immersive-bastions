@@ -76,7 +76,7 @@ export interface ConsoleWindow {
 const windowOptions = {
   id: `${MODULE_ID}-console`,
   tag: "section",
-  classes: [`${MODULE_ID}-console`],
+  classes: [`${MODULE_ID}-window`, `${MODULE_ID}-console`, "dnd5e2"],
   window: {
     title: `${MODULE_ID}.console.title`,
     icon: "fa-solid fa-chess-rook",

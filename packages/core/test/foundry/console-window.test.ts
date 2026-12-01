@@ -103,6 +103,23 @@ afterEach(() => {
 });
 
 describe("the Turn Console window", () => {
+  it("has dnd5e's look, as the module's other windows have", async () => {
+    // Arrange
+    const { console, app } = await setup();
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    const made = app().constructor as unknown as {
+      DEFAULT_OPTIONS: { classes: readonly string[] };
+    };
+    expect(made.DEFAULT_OPTIONS.classes).toEqual(
+      expect.arrayContaining(["immersive-bastions-window", "dnd5e2"]),
+    );
+  });
+
   it("opens with a row for each character with a bastion", async () => {
     // Arrange
     const { console, app } = await setup();

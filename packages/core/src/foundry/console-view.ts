@@ -53,11 +53,6 @@ export interface ConsoleView {
 
 const T = `${MODULE_ID}.console`;
 
-// The module has no stylesheet.
-const COLUMN = "display: flex; flex-direction: column; gap: 0.5em";
-const FACTS = "margin: 0.25em 0 0.5em 1.25em; padding: 0";
-const CELL = "text-align: left; vertical-align: top; padding: 0.15em 0.5em";
-
 function presenceKey(p: Presence): string {
   if (p.outOfCommission) return "outOfCommission";
   if (p.away) return p.canCommunicate ? "awayInTouch" : "away";
@@ -108,14 +103,14 @@ function roomRow(room: RoomForecast, l: Localize): string {
     outcomeText(room.outcome, l),
     ...(room.locked ? [l(`${T}.outcome.locked`)] : []),
   ].join(" ");
-  return `<tr><td style="${CELL}">${escapeHtml(room.name)}</td><td style="${CELL}">${escapeHtml(text)}</td></tr>`;
+  return `<tr><td>${escapeHtml(room.name)}</td><td>${escapeHtml(text)}</td></tr>`;
 }
 
 function roomsTable(rooms: readonly RoomForecast[], l: Localize): string {
   if (rooms.length === 0) return "";
   return [
-    `<table style="width: 100%; border-collapse: collapse">`,
-    `<thead><tr><th style="${CELL}">${escapeHtml(l(`${T}.room`))}</th><th style="${CELL}">${escapeHtml(l(`${T}.next`))}</th></tr></thead>`,
+    `<table class="ib-table">`,
+    `<thead><tr><th scope="col">${escapeHtml(l(`${T}.room`))}</th><th scope="col">${escapeHtml(l(`${T}.next`))}</th></tr></thead>`,
     `<tbody>${rooms.map((r) => roomRow(r, l)).join("")}</tbody>`,
     `</table>`,
   ].join("");
@@ -142,7 +137,7 @@ function rowButtons(row: ConsoleRow, which: RowButtons, l: Localize): string {
       : []),
   ];
   return buttons.length > 0
-    ? `<p style="margin: 0 0 0.5em; display: flex; gap: 0.5em">${buttons.join("")}</p>`
+    ? `<div class="ib-row">${buttons.join("")}</div>`
     : "";
 }
 
@@ -216,7 +211,7 @@ function rowHtml(
   return [
     `<details data-ib-row="${escapeHtml(row.uuid)}"${open ? " open" : ""}>`,
     `<summary>${name}: ${escapeHtml(summary)}</summary>`,
-    `<ul style="${FACTS}">${lines}</ul>`,
+    `<ul class="ib-facts">${lines}</ul>`,
     rowButtons(row, which, l),
     researchList(row.uuid, research, l),
     heldList(row.held ?? [], l),
@@ -247,9 +242,9 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
     ? `<button type="button" data-ib-console="apply-all"><i class="fa-solid fa-check-double" inert></i> ${escapeHtml(l(`${T}.applyAll`))}</button>`
     : "";
   return [
-    `<div class="immersive-bastions-console" style="${COLUMN}">`,
+    `<div class="ib-panel">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
-    `<div style="display: flex; flex-wrap: wrap; gap: 0.5em"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}${adopt}</div>`,
+    `<div class="ib-row"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}${adopt}</div>`,
     rows,
     `</div>`,
   ].join("");

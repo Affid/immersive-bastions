@@ -16,6 +16,7 @@ describe("charmItemsHtml", () => {
   it("draws a labelled field, the current item and a clear button per row, escaped", () => {
     const html = charmItemsHtml({ rows: [row] }, l);
     expect(html).toContain('<form class="ib-charm-form">');
+    expect(html).toContain('<table class="ib-table">');
     expect(html).toContain('data-ib-charm-row="sanctum"');
     expect(html).toContain('name="sanctum" value="Item.a&quot;b"');
     expect(html).toContain("Sanctum &lt;Charm&gt;");

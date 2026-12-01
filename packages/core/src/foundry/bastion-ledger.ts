@@ -91,7 +91,7 @@ export function ledgerHtml(
     .map((c) => `<th scope="col">${escapeHtml(l(`${T}.columns.${c}`))}</th>`)
     .join("");
   return [
-    `<table class="ib-ledger"><caption>${escapeHtml(l(`${T}.caption`))} ${guideLinkHtml("money", l)}</caption>`,
+    `<table class="ib-table"><caption>${escapeHtml(l(`${T}.caption`))} ${guideLinkHtml("money", l)}</caption>`,
     `<thead><tr>${heads}</tr></thead><tbody>`,
     ...rows.map((r) => rowHtml(r, access, l)),
     `</tbody></table>`,

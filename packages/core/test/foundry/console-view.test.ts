@@ -265,6 +265,28 @@ describe("consoleHtml", () => {
     expect(html).toContain(`${T}.outcome.idleMaintain`);
     expect(html).toContain(`${T}.outcome.locked`);
   });
+
+  it("draws in the module's shared style, with no inline styles", () => {
+    // Arrange
+    const rooms: RoomForecast[] = [
+      {
+        id: "a",
+        name: "Library",
+        locked: false,
+        outcome: { kind: "idle", maintain: true },
+      },
+    ];
+
+    // Act
+    const html = consoleHtml(
+      view({ rows: [row({ forecast: forecast({ rooms }) })] }),
+      l,
+    );
+
+    // Assert
+    expect(html).not.toContain("style=");
+    expect(html).toContain('<table class="ib-table">');
+  });
 });
 
 describe("research waiting for the GM", () => {

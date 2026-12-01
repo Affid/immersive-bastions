@@ -51,6 +51,7 @@ describe("adoptionHtml", () => {
   it("draws each decision as a labelled list with its default chosen", () => {
     const html = adoptionHtml([rows], l);
     expect(html).toContain("Hero &lt;b&gt;");
+    expect(html).toContain('<table class="ib-table">');
     expect(html).toContain('name="o|Actor.hero|smithy|craft"');
     expect(html).toMatch(/<option value="paid" selected>/);
     expect(html).toContain('name="c|Actor.hero|m1"');

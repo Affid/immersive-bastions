@@ -111,7 +111,7 @@ export function slotTableHtml(view: SlotTableView, l: Localize): string {
     `<form class="ib-slot-form">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`))}</p>`,
     note,
-    `<table class="ib-slot-table">`,
+    `<table class="ib-table">`,
     headHtml(l),
     `<tbody>`,
     ...view.rows.map((row, i) => rowHtml(row, view, l, i === 0)),

@@ -60,7 +60,7 @@ export function charmItemsHtml(view: CharmItemsView, l: Localize): string {
     `<form class="ib-charm-form">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`))}</p>`,
     note,
-    `<table class="ib-slot-table ib-charm-table">`,
+    `<table class="ib-table">`,
     headHtml(l),
     `<tbody>`,
     ...view.rows.map((row, i) => rowHtml(row, l, i === 0)),
