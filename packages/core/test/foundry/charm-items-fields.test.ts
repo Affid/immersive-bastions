@@ -120,13 +120,37 @@ describe("charmItemsView", () => {
       label: `${M}.rests.charm.sanctum.name`,
       value: item.uuid,
       current: "Shiny <b>",
+      state: "item",
       invalid: false,
     });
-    expect(view.rows.find((r) => r.key === "heroism")?.current).toBe(
-      `${M}.charmItems.missing`,
+    expect(view.rows.find((r) => r.key === "heroism")).toMatchObject({
+      current: `${M}.charmItems.missing`,
+      state: "missing",
+    });
+    expect(view.rows.find((r) => r.key === "vitality")).toMatchObject({
+      current: `${M}.charmItems.builtIn`,
+      state: "own",
+    });
+  });
+
+  it("gives a saved item's picture", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const item = Object.assign(pickable(world, { name: "Shiny" }), {
+      img: "icons/shiny.webp",
+    });
+
+    // Act
+    const view = await charmItemsView(
+      { sanctum: item.uuid },
+      undefined,
+      [],
+      world.port,
     );
-    expect(view.rows.find((r) => r.key === "vitality")?.current).toBe(
-      `${M}.charmItems.builtIn`,
+
+    // Assert
+    expect(view.rows.find((r) => r.key === "sanctum")?.img).toBe(
+      "icons/shiny.webp",
     );
   });
 

@@ -16,18 +16,30 @@ type Localize = (
 const T = `${MODULE_ID}.charmItems`;
 const INVALID_ID = `${MODULE_ID}-charm-items-invalid`;
 
+/** The item a charm gives now: its picture and name, or a chip. */
+function currentHtml(row: CharmRow): string {
+  const name = escapeHtml(row.current);
+  if (row.state === "own") return `<span class="ib-chip">${name}</span>`;
+  if (row.state === "missing")
+    return `<span class="ib-badge ib-st-awaiting">${name}</span>`;
+  const img = row.img
+    ? `<img class="ib-thumb" src="${escapeHtml(row.img)}" alt="">`
+    : "";
+  return `<span class="ib-row">${img}${name}</span>`;
+}
+
 function rowHtml(row: CharmRow, l: Localize, first: boolean): string {
   const data = { charm: row.label };
   const marks = row.invalid
     ? ` aria-invalid="true" aria-describedby="${INVALID_ID}"`
     : "";
-  const input = `<input type="text" name="${row.key}" value="${escapeHtml(row.value)}" placeholder="${escapeHtml(l(`${T}.placeholder`))}" aria-label="${escapeHtml(l(`${T}.field`, data))}"${marks}${first ? " autofocus" : ""}>`;
-  const clear = `<button type="button" data-ib-charm="clear" data-key="${row.key}" aria-label="${escapeHtml(l(`${T}.clear`, data))}"><i class="fa-solid fa-eraser" inert></i></button>`;
+  const input = `<input type="text" class="ib-drop" name="${row.key}" value="${escapeHtml(row.value)}" placeholder="${escapeHtml(l(`${T}.placeholder`))}" aria-label="${escapeHtml(l(`${T}.field`, data))}"${marks}${first ? " autofocus" : ""}>`;
+  const clear = `<button type="button" class="ib-btn ib-icon" data-ib-charm="clear" data-key="${row.key}" aria-label="${escapeHtml(l(`${T}.clear`, data))}"><i class="fa-solid fa-eraser" inert></i></button>`;
   return [
     `<tr data-ib-charm-row="${row.key}">`,
     `<th scope="row">${escapeHtml(row.label)}</th>`,
     `<td>${input}</td>`,
-    `<td>${escapeHtml(row.current)}</td>`,
+    `<td>${currentHtml(row)}</td>`,
     `<td>${clear}</td>`,
     `</tr>`,
   ].join("");
@@ -45,9 +57,17 @@ function buttonsHtml(l: Localize): string {
     `<button ${attributes}><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
   return [
     `<div class="ib-row ib-slot-buttons">`,
-    button(`type="submit"`, "fa-floppy-disk", "save"),
-    button(`type="button" data-ib-charm="reset"`, "fa-rotate-left", "reset"),
-    button(`type="button" data-ib-charm="cancel"`, "fa-xmark", "cancel"),
+    button(`type="submit" class="ib-btn ib-primary"`, "fa-floppy-disk", "save"),
+    button(
+      `type="button" class="ib-btn" data-ib-charm="reset"`,
+      "fa-rotate-left",
+      "reset",
+    ),
+    button(
+      `type="button" class="ib-btn" data-ib-charm="cancel"`,
+      "fa-xmark",
+      "cancel",
+    ),
     `</div>`,
   ].join("");
 }

@@ -17,8 +17,14 @@ export interface CharmRow {
   readonly value: string;
   /** The saved item's name, "built in" or "missing". */
   readonly current: string;
+  /** The module's own charm, a saved item, or a saved item that's gone. */
+  readonly state: CharmState;
+  /** The saved item's picture. */
+  readonly img?: string;
   readonly invalid: boolean;
 }
+
+export type CharmState = "own" | "item" | "missing";
 
 export interface CharmItemsView {
   readonly rows: readonly CharmRow[];
@@ -42,6 +48,7 @@ const T = `${MODULE_ID}.charmItems`;
 interface ItemLike {
   readonly documentName?: unknown;
   readonly name?: unknown;
+  readonly img?: unknown;
   toObject?(): unknown;
 }
 
@@ -100,15 +107,21 @@ export async function readCharmFields(
   return { picks: Object.freeze(picks), invalid, warnings };
 }
 
-async function currentName(
+type Current = Pick<CharmRow, "current" | "state" | "img">;
+
+async function currentOf(
   uuid: string | undefined,
   port: Port,
-): Promise<string> {
-  if (!uuid) return port.localize(`${T}.builtIn`);
+): Promise<Current> {
+  if (!uuid) return { current: port.localize(`${T}.builtIn`), state: "own" };
   const item = await loadItem(uuid, port);
-  return typeof item?.name === "string"
-    ? item.name
-    : port.localize(`${T}.missing`);
+  if (typeof item?.name !== "string")
+    return { current: port.localize(`${T}.missing`), state: "missing" };
+  return {
+    current: item.name,
+    state: "item",
+    ...(typeof item.img === "string" && item.img ? { img: item.img } : {}),
+  };
 }
 
 /** The rows: saved picks, what the GM typed (kept while refused), marks. */
@@ -126,7 +139,7 @@ export async function charmItemsView(
         key,
         label: charmName(key, port),
         value: own ?? saved ?? "",
-        current: await currentName(saved, port),
+        ...(await currentOf(saved, port)),
         invalid: invalid.includes(key),
       };
     }),
