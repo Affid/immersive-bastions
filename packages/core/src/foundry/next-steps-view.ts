@@ -3,7 +3,7 @@ import type { NextStep } from "../domain/next-steps.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * Next steps in words, each with its button (docs/PLAN-UX.md 3.2), for
+ * Next steps in words, each with its button (docs/PLAN.md 8.9), for
  * the sheet's Bastion tab and the Bastion window's Overview. The buttons
  * carry `data-ib-step-*` attributes; whoever draws them wires them.
  */

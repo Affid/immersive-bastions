@@ -34,7 +34,7 @@ function header(
 }
 
 /**
- * The Bastion window with its header and tabs (docs/PLAN-UX.md 3.4): the root of
+ * The Bastion window with its header and tabs (docs/PLAN.md 8.9): the root of
  * the chunk the window loads from, so none of its tabs is in the entry.
  * It adds the Teleportation Circle's spell picker: dnd5e's Compendium
  * Browser and its Wizard list; and the recruit pickers' dialogs.

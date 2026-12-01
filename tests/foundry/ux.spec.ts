@@ -1,4 +1,4 @@
-// A bastion you can learn as you play (docs/PLAN-UX.md), end to end with
+// A bastion you can learn as you play (docs/PLAN.md 8.9), end to end with
 // a GM and a player: a fresh level 5 character's Bastion tab shows the
 // start steps with dnd5e's own picker; "How bastions work" opens the
 // guide; once it has a facility, the new actors are filed in its folder

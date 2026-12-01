@@ -18,7 +18,7 @@ import {
 
 /**
  * The middle of dnd5e's Bastion tab, drawn by the module
- * (docs/PLAN-UX.md 3.1): "Start your bastion" until the first special
+ * (docs/PLAN.md 8.9): "Start your bastion" until the first special
  * facility, its choosing steps counting what is chosen and carrying
  * dnd5e's own picker; then the bastion's overview
  * (`sheet-overview-view.ts`). Every name is escaped.

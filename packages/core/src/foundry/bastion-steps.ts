@@ -12,7 +12,7 @@ import type { ActorDocument } from "./types.ts";
 
 /**
  * Next steps at the top of the Bastion window's Overview
- * (docs/PLAN-UX.md 3.2), each with its button, then the facilities at
+ * (docs/PLAN.md 8.9), each with its button, then the facilities at
  * work and when they finish.
  */
 

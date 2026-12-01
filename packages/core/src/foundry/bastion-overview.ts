@@ -32,7 +32,7 @@ export interface SummaryDeps {
 }
 
 /**
- * The Bastion window's Overview tab (docs/PLAN-UX.md 3.4): next steps,
+ * The Bastion window's Overview tab (docs/PLAN.md 8.9): next steps,
  * this bastion turn and where the owner is, the purse with Deposit, then
  * events to answer, research, benefits and what needs attention.
  */

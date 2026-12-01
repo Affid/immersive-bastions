@@ -7,7 +7,7 @@ import {
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The middle of dnd5e's Bastion tab (docs/PLAN-UX.md 3.1): the root of a
+ * The middle of dnd5e's Bastion tab (docs/PLAN.md 8.9): the root of a
  * small chunk the entry loads on the sheet's first render. The entry
  * reads the documents and hands over the requests (Pay, Maintain), so the
  * chunk reaches no module the GM's chunk also reaches (docs/PLAN.md 13,

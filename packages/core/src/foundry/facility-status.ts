@@ -5,7 +5,7 @@ import { escapeHtml } from "./html.ts";
 
 /**
  * A facility's state as a badge, an icon and a word, never colour alone
- * (docs/PLAN-UX.md 3.1, 3.4): on the sheet's rows and the Bastion
+ * (docs/PLAN.md 8.9): on the sheet's rows and the Bastion
  * window's facility cards.
  */
 

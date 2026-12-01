@@ -11,7 +11,7 @@ import { stepButtonHtml, stepText } from "./next-steps-view.ts";
 import type { SheetModel, SheetTile } from "./sheet-bastion-view.ts";
 
 /**
- * The bastion's overview on dnd5e's Bastion tab (docs/PLAN-UX.md 3.1):
+ * The bastion's overview on dnd5e's Bastion tab (docs/PLAN.md 8.9):
  * the bastion turn and what waits as badges, with Manage bastion; four
  * figures in dnd5e's stat style; the next steps, up to three, a free
  * slot among them with dnd5e's own picker; and a tile per facility

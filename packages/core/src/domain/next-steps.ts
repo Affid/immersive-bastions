@@ -1,5 +1,5 @@
 /**
- * What the owner should do next with their bastion (docs/PLAN-UX.md 3.2),
+ * What the owner should do next with their bastion (docs/PLAN.md 8.9),
  * worked out from its state: payments first, then finished work held
  * until paid, events waiting for an answer, idle special facilities, and
  * the turn's choice between orders and Maintain. Shown at the top of the

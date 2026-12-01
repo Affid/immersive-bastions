@@ -4,7 +4,7 @@ import { GUIDE_SECTIONS, type GuideSection } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The Bastion window's Guide tab (docs/PLAN-UX.md 3.3): bastions in short
+ * The Bastion window's Guide tab (docs/PLAN.md 8.9): bastions in short
  * sections, in the module's own words (no DMG text), each ending with
  * what the module does for you. The "?" links open it at a section.
  */

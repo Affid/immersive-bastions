@@ -4,7 +4,7 @@ import type { TabPart } from "./bastion-window.ts";
 import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
 
 /**
- * The Bastion window's Plan tab (docs/PLAN-UX.md 3.4): the week plan,
+ * The Bastion window's Plan tab (docs/PLAN.md 8.9): the week plan,
  * which used to sit under the facilities.
  */
 export const planPart: TabPart<RoomsDeps> = {

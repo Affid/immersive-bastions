@@ -5,7 +5,7 @@ import { createSerializer } from "./serial.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Actors directory kept tidy (docs/PLAN-UX.md 3.6): a root folder,
+ * The Actors directory kept tidy (docs/PLAN.md 7.4): a root folder,
  * "Bastions", with a folder per character holding its bastion actor and
  * all its staff. GM-only work, in the `gm-services` chunk. Only GMs can
  * create or change folders, so their flags can be trusted.

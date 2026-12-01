@@ -36,7 +36,7 @@ import {
 } from "./types.ts";
 
 /**
- * The Bastion window's Facilities tab (docs/PLAN-UX.md 3.4): a card
+ * The Bastion window's Facilities tab (docs/PLAN.md 8.9): a card
  * per facility; the week plan has a tab of its own. Orders go
  * through dnd5e's own use of the facility's activity, as on the sheet; a
  * visiting caster is asked for a spell through `circle-ask.ts`.

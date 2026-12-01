@@ -13,7 +13,7 @@ import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * dnd5e's Bastion tab with its middle replaced (docs/PLAN-UX.md 3.1): for
+ * dnd5e's Bastion tab with its middle replaced (docs/PLAN.md 8.9): for
  * the character's owners and the GM, dnd5e's defender list and facility
  * lists are hidden and the module's overview, from a small chunk, is
  * drawn between dnd5e's bastion name and description. Others see dnd5e's

@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 
 /**
- * What a facility is for, in a line on its card (docs/PLAN-UX.md 3.3):
+ * What a facility is for, in a line on its card (docs/PLAN.md 8.9):
  * one line per dnd5e special facility (`system.type.subtype`), one for
  * every basic facility, none for a subtype dnd5e doesn't list.
  */

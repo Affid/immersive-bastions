@@ -4,7 +4,7 @@ import { formatCoins } from "./coins-text.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The Bastion window's header (docs/PLAN-UX.md 3.4): the character's
+ * The Bastion window's header (docs/PLAN.md 8.9): the character's
  * portrait, the bastion's name, the bastion turn and what waits for
  * payment as badges, and the purse.
  */

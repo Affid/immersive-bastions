@@ -503,7 +503,7 @@ export interface StartUi {
     tab?: string,
     facilityId?: string,
   ) => unknown;
-  /** The middle of dnd5e's Bastion tab, from its chunk (docs/PLAN-UX.md 3.1). */
+  /** The middle of dnd5e's Bastion tab, from its chunk (docs/PLAN.md 8.9). */
   readonly sheetBastion?: () => Promise<SheetBastionChunk>;
   /** A chunk that failed to load, reported to the user. */
   readonly failed?: (error: unknown) => void;

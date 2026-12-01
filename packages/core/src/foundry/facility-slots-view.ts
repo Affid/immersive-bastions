@@ -5,7 +5,7 @@ import { escapeHtml } from "./html.ts";
 
 /**
  * The slot line on top of the Bastion window's Facilities tab
- * (docs/PLAN-UX.md 3.4): how many facilities of each kind are chosen of
+ * (docs/PLAN.md 8.9): how many facilities of each kind are chosen of
  * those dnd5e allows, and for whoever manages the bastion, buttons that
  * run dnd5e's own picker: a special facility for a free slot, a basic
  * one for a free slot or to build.

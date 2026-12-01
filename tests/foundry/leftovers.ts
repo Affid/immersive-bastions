@@ -1,5 +1,5 @@
 // What a run of the end-to-end suite leaves behind in the shared test
-// world (docs/PLAN-UX.md 3.8): the module's actors (bastions, hirelings,
+// world (docs/PLAN.md 11): the module's actors (bastions, hirelings,
 // defenders) whose character is gone, bastion chat cards of characters
 // that are gone, and the module's character folders left empty; of
 // those, only what was made since the suite started, so the owner's own

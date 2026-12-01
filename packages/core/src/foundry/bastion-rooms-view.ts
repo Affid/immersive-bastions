@@ -9,7 +9,7 @@ import { statusBadgeHtml } from "./facility-status.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The Facilities tab's cards (docs/PLAN-UX.md 3.4), built in code: the
+ * The Facilities tab's cards (docs/PLAN.md 8.9), built in code: the
  * facility's picture, name and size, its state as a badge, a progress
  * bar, what the next bastion turn does, a visiting caster, a Guildhall's
  * guild, its staff as filled and empty slots, its orders as the main

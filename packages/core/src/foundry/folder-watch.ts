@@ -6,8 +6,8 @@ import type { ActorDocument } from "./types.ts";
 
 /**
  * The module's actors go into the character's folder in "Bastions" when
- * made, and the folder follows the character's name (docs/PLAN-UX.md
- * 3.6). The active GM's client does it, from the GM's services chunk.
+ * made, and the folder follows the character's name (docs/PLAN.md
+ * 7.4). The active GM's client does it, from the GM's services chunk.
  */
 
 export interface FolderWatchDeps {

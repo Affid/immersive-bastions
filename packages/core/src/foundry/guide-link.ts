@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
- * The "?" beside a part of the Bastion window (docs/PLAN-UX.md 3.3): it
+ * The "?" beside a part of the Bastion window (docs/PLAN.md 8.9): it
  * opens the Guide tab at the section that explains that part, the focus
  * on the section's title.
  */

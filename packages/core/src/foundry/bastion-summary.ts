@@ -14,7 +14,7 @@ import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
- * A bastion read from its documents (docs/PLAN-UX.md 3.1, 3.2): each
+ * A bastion read from its documents (docs/PLAN.md 8.9): each
  * facility's state, the bastion turn, the purse, open choices and where
  * the owner is. The chunks work out the next steps from it
  * (`domain/next-steps.ts`), so those rules stay out of the entry.

@@ -9,7 +9,7 @@ import type { ActorDocument } from "./types.ts";
 
 /**
  * The Overview's "This bastion turn" and "Where is ...?" cards
- * (docs/PLAN-UX.md 3.4): Orders and Maintain each explained in a line,
+ * (docs/PLAN.md 8.9): Orders and Maintain each explained in a line,
  * Maintain offered while the turn is undecided; the owner's place in
  * plain words; and, for the GM, out of commission and walls.
  */
