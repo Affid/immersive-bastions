@@ -93,7 +93,8 @@
       "tabs": {
         "label": "Bastion",
         "overview": "Overview",
-        "rooms": "Rooms",
+        "facilities": "Facilities",
+        "plan": "Plan",
         "staff": "Staff",
         "ledger": "Ledger"
       },

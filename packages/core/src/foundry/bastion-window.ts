@@ -162,7 +162,12 @@ function fill<D extends BastionWindowBase>(
   wireWindow(app, content, deps, parts);
   restoreValues(content, values);
   content.scrollTop = scroll;
-  if (focus && !refocus(content, focus)) refocus(content, OPEN_TAB);
+  if (!focus) return;
+  // A tab with the focus hands it to the open tab, which may have changed
+  // (opened on another tab); so does a control that is gone.
+  const onTab =
+    focus.startsWith(`#${MODULE_ID}-bastion-`) && focus.includes("-tab-");
+  if (onTab || !refocus(content, focus)) refocus(content, OPEN_TAB);
 }
 
 function bastionAppClass<D extends BastionWindowBase>(

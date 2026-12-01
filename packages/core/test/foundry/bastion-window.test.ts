@@ -203,6 +203,33 @@ describe("createBastionWindows", () => {
     );
   });
 
+  it("hands the focus to the open tab when it opens on another one", async () => {
+    // Arrange: the Overview tab has the focus, as after the first open
+    const { character, windows } = setup();
+    windows.open(character);
+    await flush();
+    const content = app().content;
+    const overview = new FakeElement();
+    const id = `immersive-bastions-bastion-${character.id}-tab-overview`;
+    Object.assign(content, {
+      contains: () => true,
+      querySelector: (selector: string) =>
+        selector === `#${id}`
+          ? overview
+          : FakeContent.prototype.querySelector.call(content, selector),
+    });
+    vi.stubGlobal("document", { activeElement: { id } });
+
+    // Act
+    windows.open(character, "facilities");
+    await flush();
+    vi.unstubAllGlobals();
+
+    // Assert
+    expect(overview.focused).toBe(0);
+    expect(content.activeTab.focused).toBeGreaterThan(0);
+  });
+
   it("changes nothing when a redraw would draw the same, and stays within the screen", async () => {
     // Arrange: drawn twice, so the first draw's autofocus is gone
     const { character, windows, wired } = setup();

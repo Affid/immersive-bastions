@@ -192,7 +192,7 @@ function actionHtml(row: SheetRow, editable: boolean, l: Localize): string {
   if (!editable || f.orders === 0 || !can) return "";
   const primary = f.status === "idle" ? " ib-primary" : "";
   const label = l(`${MODULE_ID}.steps.orderIn`, { facility: f.name });
-  return `<button type="button" class="ib-btn rollable" data-action="useFacility"${primary ? ' data-ib-idle=""' : ""} aria-label="${escapeHtml(label)}">${escapeHtml(l(`${MODULE_ID}.steps.buttons.order`))}</button>`;
+  return `<button type="button" class="ib-btn rollable${primary}" data-action="useFacility" aria-label="${escapeHtml(label)}">${escapeHtml(l(`${MODULE_ID}.steps.buttons.order`))}</button>`;
 }
 
 function rowHtml(row: SheetRow, editable: boolean, l: Localize): string {
