@@ -19,6 +19,9 @@ import { meditationOf } from "./benefit-overview.ts";
 import { waitingRestChoices } from "./rest-read.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 import type { ActorDocument } from "./types.ts";
+import type { ConsoleSetupDeps } from "./console-setup.ts";
+import { liveConsoleSetup } from "./console-setup-live.ts";
+import { checkSetup, isSetupFix, setupShown } from "../domain/setup-check.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -64,6 +67,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly wireResearch?: (root: ParentNode) => void;
   /** Answers held events: Apply, Dismiss, Apply all (PLAN.md 8.7). */
   readonly choices?: ChoiceDeps;
+  /** The setup checklist (PLAN-GM.md 3.2); absent, the console has none. */
+  readonly setup?: ConsoleSetupDeps;
   readonly onError: (error: unknown) => void;
 }
 
@@ -85,11 +90,43 @@ const windowOptions = {
   position: { width: 600, height: "auto" },
 };
 
+/** What the window keeps between draws: open rows, the checklist shown. */
+interface ConsoleUiState {
+  readonly toggled: (uuid: string, isOpen: boolean) => void;
+  readonly showSetup: (shown: boolean) => void;
+}
+
+/** The checklist's Done, its fixes, and the toolbar's Setup. */
+function wireSetup(
+  content: ContentLike,
+  deps: ConsoleDeps,
+  ui: ConsoleUiState,
+): void {
+  const { setup } = deps;
+  if (!setup) return;
+  content
+    .querySelector("[data-ib-setup='finish']")
+    ?.addEventListener("click", () => {
+      ui.showSetup(false);
+      setup.finish().catch(deps.onError);
+    });
+  content
+    .querySelector("[data-ib-console='setup']")
+    ?.addEventListener("click", () => {
+      ui.showSetup(true);
+    });
+  for (const button of content.querySelectorAll("[data-ib-setup-fix]"))
+    button.addEventListener("click", () => {
+      const fix = button.dataset.ibSetupFix;
+      if (isSetupFix(fix)) setup.fix(fix).catch(deps.onError);
+    });
+}
+
 /** The buttons and rows of freshly drawn content. */
 function wire(
   content: ContentLike,
   deps: ConsoleDeps,
-  toggled: (uuid: string, isOpen: boolean) => void,
+  ui: ConsoleUiState,
 ): void {
   content
     .querySelector("[data-ib-console='advance']")
@@ -114,10 +151,11 @@ function wire(
     });
   deps.wireResearch?.(content as unknown as ParentNode);
   wireHeld(content, deps);
+  wireSetup(content, deps, ui);
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
-      if (uuid) toggled(uuid, row.open);
+      if (uuid) ui.toggled(uuid, row.open);
     });
 }
 
@@ -169,9 +207,33 @@ function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   };
 }
 
+/** The checklist as it stands; undefined when it can't be read. */
+async function setupOf(
+  deps: ConsoleDeps,
+  asked: boolean,
+): Promise<ConsoleView["setup"]> {
+  const { setup } = deps;
+  if (!setup) return undefined;
+  try {
+    const facts = await setup.facts();
+    const check = checkSetup(facts);
+    const shown = asked || setupShown(check, setup.done());
+    return { check, shown, bastionsOn: facts.bastionsOn };
+  } catch (error: unknown) {
+    deps.onError(error);
+    return undefined;
+  }
+}
+
 /** What the console shows now, and which windows its buttons open. */
-function viewOf(deps: ConsoleDeps, open: ReadonlySet<string>): ConsoleView {
+async function viewOf(
+  deps: ConsoleDeps,
+  open: ReadonlySet<string>,
+  setupAsked: boolean,
+): Promise<ConsoleView> {
+  const setup = await setupOf(deps, setupAsked);
   return {
+    ...(setup ? { setup } : {}),
     rows: consoleRows(deps).map((row) => withVisits(row, deps)),
     days: deps.port.turnDays(),
     open,
@@ -195,6 +257,8 @@ export function createConsoleWindow(
     deps.port.localize(key, data);
   // Which rows the GM opened, so a refresh keeps them open.
   let open: ReadonlySet<string> = new Set();
+  // The GM asked for the checklist with Setup, after Done.
+  let setupAsked = false;
 
   const toggled = (uuid: string, isOpen: boolean): void => {
     open = isOpen
@@ -205,15 +269,21 @@ export function createConsoleWindow(
   class ImmersiveBastionsConsole extends Base {
     static DEFAULT_OPTIONS = windowOptions;
 
-    override _renderHTML(): Promise<unknown> {
-      return Promise.resolve(consoleHtml(viewOf(deps, open), localize));
+    override async _renderHTML(): Promise<unknown> {
+      return consoleHtml(await viewOf(deps, open, setupAsked), localize);
     }
 
     override _replaceHTML(result: unknown, content: ContentLike): void {
       content.innerHTML = typeof result === "string" ? result : "";
       content.style.overflowY = "auto";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, deps, toggled);
+      wire(content, deps, {
+        toggled,
+        showSetup: (shown) => {
+          setupAsked = shown;
+          this.render().catch(deps.onError);
+        },
+      });
     }
   }
 
@@ -237,4 +307,15 @@ export function createConsoleWindow(
       if (app) redraw();
     },
   };
+}
+
+/** The console over the running Foundry, with its setup checklist. */
+export function createLiveConsoleWindow(
+  base: ApplicationBase,
+  deps: ConsoleDeps,
+): ConsoleWindow {
+  return createConsoleWindow(base, {
+    ...deps,
+    setup: liveConsoleSetup(deps.port, deps.settings),
+  });
 }

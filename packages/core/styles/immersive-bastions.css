@@ -171,7 +171,8 @@
     .ib-tiles,
     .ib-rooms,
     .ib-people,
-    .ib-plan-rooms
+    .ib-plan-rooms,
+    .ib-checks
   ) {
     list-style: none;
     margin: 0;
@@ -236,7 +237,21 @@
     }
   }
 
-  .ib-done .ib-num {
+  .ib-checks li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 4px 8px;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: var(--dnd5e-background-5);
+
+    .ib-row {
+      grid-column: 2;
+    }
+  }
+
+  :is(.ib-done, .ib-ready) .ib-num {
     background: var(--dnd5e-color-gold);
     color: var(--dnd5e-color-black);
   }
@@ -413,9 +428,14 @@
     .ib-st-locked,
     .ib-st-held,
     .ib-ledger-awaiting,
-    .ib-ledger-locked
+    .ib-ledger-locked,
+    .ib-st-check
   ) {
     color: var(--color-level-warning);
+  }
+
+  .ib-st-todo {
+    color: var(--color-level-error);
   }
 
   .ib-ledger-paid {

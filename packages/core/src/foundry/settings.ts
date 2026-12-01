@@ -7,6 +7,7 @@ import {
 } from "../domain/craft-allowed.ts";
 import type { PaymentTiming } from "../domain/payment.ts";
 import type { OverlayVisibility } from "./rooms.ts";
+import { SETUP_DONE_SETTING } from "./setup-setting.ts";
 
 export interface ModuleSettings {
   readonly paymentTiming: PaymentTiming;
@@ -101,21 +102,7 @@ export function registerSettings(store: SettingsStore): void {
       choices: choices(key),
       default: DEFAULT_SETTINGS[key],
     });
-  // Kept out of the settings list; the slot table and charm items have
-  // windows of their own.
-  for (const key of [
-    "bastionState",
-    "categoryOverrides",
-    "slotTable",
-    "charmItems",
-    CRAFT_ALLOWED_SETTING,
-  ])
-    store.register(MODULE_ID, key, {
-      scope: "world",
-      config: false,
-      type: Object,
-      default: {},
-    });
+  registerHidden(store);
   for (const key of BOOLEAN_SETTINGS)
     store.register(MODULE_ID, key, {
       name: `${T}.${key}.name`,
@@ -133,6 +120,33 @@ export function registerSettings(store: SettingsStore): void {
     type: String,
     default: DEFAULT_SETTINGS.eventTable,
   });
+  // The Turn Console's setup checklist, finished by a GM (PLAN-GM.md 3.2).
+  store.register(MODULE_ID, SETUP_DONE_SETTING, {
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+}
+
+/**
+ * Kept out of the settings list; the slot table and charm items have
+ * windows of their own.
+ */
+function registerHidden(store: SettingsStore): void {
+  for (const key of [
+    "bastionState",
+    "categoryOverrides",
+    "slotTable",
+    "charmItems",
+    CRAFT_ALLOWED_SETTING,
+  ])
+    store.register(MODULE_ID, key, {
+      scope: "world",
+      config: false,
+      type: Object,
+      default: {},
+    });
 }
 
 function oneOf<T extends string>(

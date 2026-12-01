@@ -9,6 +9,7 @@ import {
   type ConsoleView,
 } from "../../src/foundry/console-view.ts";
 import type { ConsoleRow } from "../../src/foundry/forecast-read.ts";
+import { checkSetup, type SetupFacts } from "../../src/domain/setup-check.ts";
 
 const M = "immersive-bastions";
 const T = `${M}.console`;
@@ -361,5 +362,63 @@ describe("events held for the GM", () => {
     expect(some).toContain('data-ib-console="apply-all"');
     expect(none).not.toContain("apply-all");
     expect(none).not.toContain(`${T}.held`);
+  });
+});
+
+describe("the setup checklist", () => {
+  const setupFacts = (patch: Partial<SetupFacts> = {}): SetupFacts => ({
+    bastionsOn: true,
+    turnDays: 7,
+    calendar: false,
+    facilities: {
+      open: ["Bastions"],
+      hidden: [],
+      excluded: [],
+      worldItems: false,
+      dmgOff: false,
+    },
+    eventTable: { kind: "own" },
+    confirmEvents: true,
+    ...patch,
+  });
+  const setup = (shown: boolean, patch: Partial<SetupFacts> = {}) => {
+    const f = setupFacts(patch);
+    return { check: checkSetup(f), shown, bastionsOn: f.bastionsOn };
+  };
+
+  it("comes first while it shows, with no Setup button", () => {
+    // Act
+    const html = consoleHtml(view({ setup: setup(true) }), l);
+
+    // Assert
+    expect(html).toContain('class="ib-card ib-setup"');
+    expect(html.indexOf("ib-setup")).toBeLessThan(
+      html.indexOf('data-ib-console="advance"'),
+    );
+    expect(html).not.toContain('data-ib-console="setup"');
+  });
+
+  it("gives way to a Setup button once hidden", () => {
+    // Act
+    const html = consoleHtml(view({ setup: setup(false) }), l);
+
+    // Assert
+    expect(html).not.toContain("ib-setup");
+    expect(html).toContain('data-ib-console="setup"');
+    expect(html).toContain(`${T}.setup.show`);
+  });
+
+  it("shows only the checklist while bastions are off", () => {
+    // Act
+    const html = consoleHtml(
+      view({ setup: setup(true, { bastionsOn: false }) }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain("ib-setup");
+    expect(html).toContain(`${T}.setup.off`);
+    expect(html).not.toContain('data-ib-console="advance"');
+    expect(html).not.toContain("data-ib-row");
   });
 });

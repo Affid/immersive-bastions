@@ -709,7 +709,52 @@
       "heldCount": "{count} to confirm",
       "applyAll": "Apply all held events",
       "appliedAll": "Applied {count} held events; their results are on the cards.",
-      "adopt": "Adoption"
+      "adopt": "Adoption",
+      "setup": {
+        "title": "Set up bastions",
+        "count": "{ready} of {total} ready",
+        "done": "Done",
+        "show": "Setup",
+        "off": "Characters' rows come once bastions are on.",
+        "states": {
+          "ready": "Ready",
+          "check": "Check",
+          "todo": "To do"
+        },
+        "bastions": {
+          "on": "Bastions are on in dnd5e.",
+          "off": "Bastions are off in dnd5e: characters get no Bastion tab and no bastion turns run."
+        },
+        "turns": {
+          "manual": "A bastion turn is {days} day(s). You end each one with Advance the bastion turn.",
+          "calendar": "A bastion turn is {days} day(s). dnd5e's calendar is on: orders progress as the clock moves, and Advance the bastion turn ends the bastion turn (Maintain, Bastion Events)."
+        },
+        "facilities": {
+          "found": "Facilities come from: {names}.",
+          "excluded": "dnd5e's Compendium Browser leaves out the compendiums that hold facilities ({names}), so players' Choose buttons will find nothing.",
+          "hidden": "Players can't open the compendiums that hold facilities ({names}), so their Choose buttons will find nothing. Set their ownership in the Compendium directory.",
+          "dmgOff": "No facilities found: the Dungeon Master's Guide module is installed but not active, so players' Choose buttons will find nothing.",
+          "worldOnly": "Facilities come only from the world's own items, which dnd5e's Compendium Browser doesn't search, so players' Choose buttons will find nothing.",
+          "none": "No facilities found: players' Choose buttons will find nothing. Facilities come from the Dungeon Master's Guide module or from your own items."
+        },
+        "events": {
+          "table": "Bastion Events come from the table \"{name}\".",
+          "own": "Bastion Events use the module's own d100 roll.",
+          "missing": "The Bastion Events table in the module's settings can't be found, so the module's own d100 roll is used."
+        },
+        "confirm": {
+          "on": "Events that change a bastion (an attack, lost hirelings, treasure) wait for your Apply or Dismiss.",
+          "off": "Events apply as soon as they are rolled."
+        },
+        "fix": {
+          "manageModules": "Manage Modules",
+          "createFacility": "Create a facility",
+          "moduleSettings": "Module settings",
+          "ownRoll": "Use the module's own roll",
+          "confirmOff": "Turn off",
+          "confirmOn": "Turn on"
+        }
+      }
     },
     "plan": {
       "title": "Planned orders",

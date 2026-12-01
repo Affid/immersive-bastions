@@ -81,7 +81,7 @@ function createTurnConsole(setup: ConsoleSetup, failed: LoadFailed) {
     ...setup,
     load: {
       console: async () =>
-        (await import("./foundry/console-window.ts")).createConsoleWindow,
+        (await import("./foundry/console-window.ts")).createLiveConsoleWindow,
       run: async () =>
         (await import("./foundry/run-window.ts")).createRunWindow,
     },

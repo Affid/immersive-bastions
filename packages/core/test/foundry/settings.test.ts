@@ -40,6 +40,7 @@ describe("registerSettings", () => {
       "immersive-bastions.applyPresets",
       "immersive-bastions.confirmEvents",
       "immersive-bastions.eventTable",
+      "immersive-bastions.setupDone",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({
       scope: "world",
@@ -61,6 +62,20 @@ describe("registerSettings", () => {
       config: false,
       type: Object,
       default: {},
+    });
+  });
+
+  it("keeps the setup checklist's Done out of the settings list", () => {
+    const s = store();
+
+    registerSettings(s);
+
+    const done = s.register.mock.calls.find(([, key]) => key === "setupDone");
+    expect(done?.[2]).toEqual({
+      scope: "world",
+      config: false,
+      type: Boolean,
+      default: false,
     });
   });
 });

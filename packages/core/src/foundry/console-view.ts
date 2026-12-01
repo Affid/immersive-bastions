@@ -8,6 +8,8 @@ import { escapeHtml } from "./html.ts";
 import type { RoomVisit } from "./room-visits.ts";
 import type { ResearchRequest } from "../domain/research-requests.ts";
 import { researchItemsHtml } from "./research-list.ts";
+import type { SetupCheck } from "../domain/setup-check.ts";
+import { setupHtml } from "./console-setup-view.ts";
 
 type Localize = (
   key: string,
@@ -49,6 +51,15 @@ export interface ConsoleView {
   readonly bastion?: boolean;
   /** The adoption wizard can be opened. */
   readonly adopt?: boolean;
+  /** The setup checklist (docs/PLAN-GM.md 3.2); absent when not read. */
+  readonly setup?: ConsoleSetupView;
+}
+
+export interface ConsoleSetupView {
+  readonly check: SetupCheck;
+  /** It shows at the top; otherwise a Setup button brings it back. */
+  readonly shown: boolean;
+  readonly bastionsOn: boolean;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -220,32 +231,51 @@ function rowHtml(
   ].join("");
 }
 
+/** A toolbar button of the console's, by its action. */
+function consoleButton(action: string, icon: string, key: string, l: Localize) {
+  return `<button type="button" data-ib-console="${action}"><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
+}
+
+function toolbarHtml(view: ConsoleView, l: Localize): string {
+  const held = view.rows.some((r) => (r.held?.length ?? 0) > 0);
+  const buttons = [
+    consoleButton("advance", "fa-chess-rook", "advance", l),
+    ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
+    ...(held
+      ? [consoleButton("apply-all", "fa-check-double", "applyAll", l)]
+      : []),
+    ...(view.setup && !view.setup.shown
+      ? [consoleButton("setup", "fa-list-check", "setup.show", l)]
+      : []),
+    ...(view.adopt
+      ? [consoleButton("adopt", "fa-clipboard-list", "adopt", l)]
+      : []),
+  ];
+  return `<div class="ib-row">${buttons.join("")}</div>`;
+}
+
+function rowsHtml(view: ConsoleView, l: Localize): string {
+  if (view.rows.length === 0) return `<p>${escapeHtml(l(`${T}.empty`))}</p>`;
+  const which = {
+    roster: view.roster === true,
+    bastion: view.bastion === true,
+  };
+  return view.rows
+    .map((r) => rowHtml(r, view.open.has(r.uuid), which, l))
+    .join("");
+}
+
 /** The Turn Console's content: one row per character, opening to its rooms. */
 export function consoleHtml(view: ConsoleView, l: Localize): string {
-  const rows =
-    view.rows.length === 0
-      ? `<p>${escapeHtml(l(`${T}.empty`))}</p>`
-      : view.rows
-          .map((r) =>
-            rowHtml(
-              r,
-              view.open.has(r.uuid),
-              { roster: view.roster === true, bastion: view.bastion === true },
-              l,
-            ),
-          )
-          .join("");
-  const adopt = view.adopt
-    ? `<button type="button" data-ib-console="adopt"><i class="fa-solid fa-clipboard-list" inert></i> ${escapeHtml(l(`${T}.adopt`))}</button>`
-    : "";
-  const applyAll = view.rows.some((r) => (r.held?.length ?? 0) > 0)
-    ? `<button type="button" data-ib-console="apply-all"><i class="fa-solid fa-check-double" inert></i> ${escapeHtml(l(`${T}.applyAll`))}</button>`
-    : "";
-  return [
-    `<div class="ib-panel">`,
-    `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
-    `<div class="ib-row"><button type="button" data-ib-console="advance"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.advance`))}</button>${view.run ? `<button type="button" data-ib-console="run"><i class="fa-solid fa-forward" inert></i> ${escapeHtml(l(`${T}.run`))}</button>` : ""}${applyAll}${adopt}</div>`,
-    rows,
-    `</div>`,
-  ].join("");
+  const { setup } = view;
+  const checklist = setup?.shown ? setupHtml(setup.check, l) : "";
+  const body =
+    setup && !setup.bastionsOn
+      ? [`<p class="hint">${escapeHtml(l(`${T}.setup.off`))}</p>`]
+      : [
+          `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
+          toolbarHtml(view, l),
+          rowsHtml(view, l),
+        ];
+  return [`<div class="ib-panel">`, checklist, ...body, `</div>`].join("");
 }

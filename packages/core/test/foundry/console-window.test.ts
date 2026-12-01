@@ -8,6 +8,8 @@ import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import type { SetupFacts } from "../../src/domain/setup-check.ts";
+import type { ConsoleSetupDeps } from "../../src/foundry/console-setup.ts";
 
 type Handler = () => void;
 
@@ -35,13 +37,18 @@ class FakeContent {
   readonly style: Record<string, string> = {};
   advance = new FakeElement();
   applyAll = new FakeElement();
+  finish = new FakeElement();
+  setupButton = new FakeElement();
   rows: FakeElement[] = [];
+  fixes: FakeElement[] = [];
   querySelector(selector: string): FakeElement | null {
     if (selector.includes("apply-all")) return this.applyAll;
+    if (selector.includes("finish")) return this.finish;
+    if (selector.includes("'setup'")) return this.setupButton;
     return selector.includes("advance") ? this.advance : null;
   }
-  querySelectorAll(): FakeElement[] {
-    return this.rows;
+  querySelectorAll(selector = ""): FakeElement[] {
+    return selector.includes("setup-fix") ? this.fixes : this.rows;
   }
 }
 
@@ -432,5 +439,111 @@ describe("events held for the GM in the Turn Console", () => {
 
     // Assert
     expect(askGm.mock.calls).toEqual([applied(character, "h1")]);
+  });
+});
+
+describe("the setup checklist in the window", () => {
+  const facts: SetupFacts = {
+    bastionsOn: true,
+    turnDays: 7,
+    calendar: false,
+    facilities: {
+      open: ["Bastions"],
+      hidden: [],
+      excluded: [],
+      worldItems: false,
+      dmgOff: false,
+    },
+    eventTable: { kind: "own" },
+    confirmEvents: true,
+  };
+
+  function withSetup(patch: Partial<ConsoleSetupDeps> = {}, startDone = false) {
+    let done = startDone;
+    const setup: ConsoleSetupDeps = {
+      facts: () => Promise.resolve(facts),
+      done: () => done,
+      finish: vi.fn(() => {
+        done = true;
+        return Promise.resolve();
+      }),
+      fix: vi.fn(() => Promise.resolve()),
+      ...patch,
+    };
+    return setup;
+  }
+
+  async function openWith(checklist: ConsoleSetupDeps) {
+    const made = await setup();
+    const console = createConsoleWindow(FakeApplication, {
+      ...made.deps,
+      setup: checklist,
+    });
+    console.open();
+    await flush();
+    return { ...made, console };
+  }
+
+  it("shows the checklist until Done, then a Setup button", async () => {
+    // Arrange
+    const deps = withSetup();
+    const { app } = await openWith(deps);
+    expect(app().content.innerHTML).toContain("ib-setup");
+
+    // Act
+    app().content.finish.fire("click");
+    await flush();
+    await flush();
+
+    // Assert
+    expect(deps.finish).toHaveBeenCalled();
+    expect(app().content.innerHTML).not.toContain("ib-setup");
+    expect(app().content.innerHTML).toContain('data-ib-console="setup"');
+  });
+
+  it("shows it again from the Setup button", async () => {
+    // Arrange
+    const { app } = await openWith(withSetup({}, true));
+    expect(app().content.innerHTML).not.toContain("ib-setup");
+
+    // Act
+    app().content.setupButton.fire("click");
+    await flush();
+
+    // Assert
+    expect(app().content.innerHTML).toContain("ib-setup");
+  });
+
+  it("runs a line's fix, and nothing for an unknown one", async () => {
+    // Arrange
+    const deps = withSetup();
+    const { app } = await openWith(deps);
+    app().content.fixes = [
+      new FakeElement({ ibSetupFix: "confirmOff" }),
+      new FakeElement({ ibSetupFix: "deleteWorld" }),
+    ];
+    await app().render();
+
+    // Act
+    for (const button of app().content.fixes) button.fire("click");
+    await flush();
+
+    // Assert
+    expect(deps.fix).toHaveBeenCalledTimes(1);
+    expect(deps.fix).toHaveBeenCalledWith("confirmOff");
+  });
+
+  it("draws the console without the checklist when its facts can't be read", async () => {
+    // Arrange
+    const failure = new Error("no packs");
+    const deps = withSetup({ facts: () => Promise.reject(failure) });
+
+    // Act
+    const { app, deps: consoleDeps } = await openWith(deps);
+
+    // Assert
+    expect(app().content.innerHTML).not.toContain("ib-setup");
+    expect(app().content.innerHTML).toContain("data-ib-row");
+    expect(consoleDeps.onError).toHaveBeenCalledWith(failure);
   });
 });
