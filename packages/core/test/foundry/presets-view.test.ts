@@ -133,4 +133,14 @@ describe("presetsHtml", () => {
       'class="ib-btn" data-ib-preset="capture" data-ib-state="idle"',
     );
   });
+
+  it("shows a room whose facility is gone without the working look or an owner", () => {
+    const html = presetsHtml({ ...view, now: undefined, owner: "" }, l);
+
+    expect(html).toMatch(
+      /class="ib-badge ib-st-idle"><i [^>]*><\/i> [^<]*presets\.nowUnknown/,
+    );
+    expect(html).toContain(esc(`${T}.on{"scene":"Keep"}`));
+    expect(html).not.toContain(`${T}.where`);
+  });
 });

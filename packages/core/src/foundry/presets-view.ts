@@ -110,7 +110,10 @@ function headerHtml(view: PresetsView, l: Localize): string {
   const showing = view.showing
     ? l(`${T}.showing`, { state: stateLabel(view.showing, l) })
     : l(`${T}.showingNone`);
-  const where = l(`${T}.where`, { owner: view.owner, scene: view.scene });
+  const where = view.owner
+    ? l(`${T}.where`, { owner: view.owner, scene: view.scene })
+    : l(`${T}.on`, { scene: view.scene });
+  const nowCls = view.now ? "ib-st-working" : "ib-st-idle";
   const notes = [
     ...(view.automatic ? [] : [l(`${T}.manual`)]),
     ...(view.dropped > 0
@@ -121,7 +124,7 @@ function headerHtml(view: PresetsView, l: Localize): string {
     `<section class="ib-card">`,
     `<h3 class="ib-card-title">${escapeHtml(view.room)}</h3>`,
     `<p class="ib-muted">${escapeHtml(where)}</p>`,
-    `<div class="ib-row">${badge("ib-st-working", "fa-hourglass-half", now)}${badge("ib-st-idle", "fa-eye", showing)}`,
+    `<div class="ib-row">${badge(nowCls, "fa-hourglass-half", now)}${badge("ib-st-idle", "fa-eye", showing)}`,
     `<button type="button" class="ib-btn ib-end" data-ib-preset="current">${escapeHtml(l(`${T}.current`))}</button></div>`,
     ...notes,
     `</section>`,

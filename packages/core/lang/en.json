@@ -531,6 +531,7 @@
       "open": "Presets",
       "intro": "Arrange the room on the map the way it should look in a state, then press Capture. A capture takes the tiles, lights, sounds, doors and drawings inside the room on its levels, plus anything selected on the canvas. When the room's state changes, it takes that state's look; a state without a capture takes the next one along: a working order falls back to Working, then Idle.",
       "where": "Owned by {owner}, on {scene}",
+      "on": "On {scene}",
       "now": "Now: {state}",
       "nowUnknown": "The room's facility is gone.",
       "showing": "Showing: {state}",

@@ -86,32 +86,34 @@ function consoleButton(
   return `<button type="button" class="${cls}" data-ib-console="${action}">${icon(name)} ${escapeHtml(l(`${T}.${key}`))}</button>`;
 }
 
-/** Advance first; Setup and Adoption at the right. */
+/** Advance first; Setup and Adoption together at the right. */
 function toolbarHtml(view: ConsoleView, l: Localize): string {
   const held = view.rows.some((r) => (r.held?.length ?? 0) > 0);
   const setup = view.setup !== undefined && !view.setup.shown;
-  const button = (...args: Parameters<typeof consoleButton>) =>
-    consoleButton(...args);
   const buttons = [
-    button("advance", "fa-chess-rook", "advance", l, "ib-btn ib-primary"),
-    ...(view.run ? [button("run", "fa-forward", "run", l)] : []),
-    ...(held ? [button("apply-all", "fa-check-double", "applyAll", l)] : []),
-    ...(setup
-      ? [button("setup", "fa-list-check", "setup.show", l, "ib-btn ib-end")]
-      : []),
-    ...(view.adopt
-      ? [
-          button(
-            "adopt",
-            "fa-clipboard-list",
-            "adopt",
-            l,
-            setup ? "ib-btn" : "ib-btn ib-end",
-          ),
-        ]
+    consoleButton(
+      "advance",
+      "fa-chess-rook",
+      "advance",
+      l,
+      "ib-btn ib-primary",
+    ),
+    ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
+    ...(held
+      ? [consoleButton("apply-all", "fa-check-double", "applyAll", l)]
       : []),
   ];
-  return `<div class="ib-row">${buttons.join("")}</div>`;
+  const end = [
+    ...(setup
+      ? [consoleButton("setup", "fa-list-check", "setup.show", l)]
+      : []),
+    ...(view.adopt
+      ? [consoleButton("adopt", "fa-clipboard-list", "adopt", l)]
+      : []),
+  ];
+  const right =
+    end.length > 0 ? `<span class="ib-row ib-end">${end.join("")}</span>` : "";
+  return `<div class="ib-row">${buttons.join("")}${right}</div>`;
 }
 
 function rowsHtml(view: ConsoleView, l: Localize): string {

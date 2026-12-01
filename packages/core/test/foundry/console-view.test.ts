@@ -545,6 +545,16 @@ describe("the console's guidance", () => {
     expect(html).toContain(`${T}.how.end.calendar`);
   });
 
+  it("keeps Setup and Adoption together at the toolbar's end", () => {
+    // Act
+    const html = consoleHtml(view({ setup: setupView(false), adopt: true }), l);
+
+    // Assert
+    expect(html).toMatch(
+      /<span class="ib-row ib-end"><button[^>]*data-ib-console="setup"[\s\S]*?data-ib-console="adopt"[\s\S]*?<\/span>/,
+    );
+  });
+
   it("makes Advance the primary button", () => {
     // Act
     const html = consoleHtml(view(), l);
