@@ -56,7 +56,7 @@ describe("slotTableHtml", () => {
 
     expect(fields).toHaveLength(8);
     expect(fields[1]).toBe(
-      `<input type="text" inputmode="numeric" name="barrack.roomy.defenders" value="12" aria-label="${T}.cell(Barrack|${T}.sizes.roomy|${T}.kinds.defenders)">`,
+      `<input type="text" inputmode="numeric" name="barrack.roomy.defenders" value="12" placeholder="${T}.same" aria-label="${T}.cell(Barrack|${T}.sizes.roomy|${T}.kinds.defenders)">`,
     );
     expect(fields[6]).toContain(`name="pub.vast.hirelings" value="4"`);
     expect(fields[7]).toContain(`name="pub.vast.defenders" value=""`);
@@ -97,6 +97,40 @@ describe("slotTableHtml", () => {
 
     expect(html).not.toContain("aria-invalid");
     expect(html).not.toContain(`${T}.invalid`);
+  });
+
+  it("says why most rows are empty, naming the facilities the rules enlarge", () => {
+    // Act
+    const html = slotTableHtml(
+      view({
+        rows: [
+          { key: "arcaneStudy", label: "Arcane Study" },
+          { key: "barrack", label: "Barrack" },
+          { key: "pub", label: "Pub" },
+        ],
+      }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.rulesNote(Barrack, Pub)`);
+    expect(html).toContain('class="ib-note"');
+  });
+
+  it("shows 'same' in an empty cell", () => {
+    // Act
+    const fields = inputs(slotTableHtml(view(), l));
+
+    // Assert
+    expect(fields.every((f) => f.includes(`placeholder="${T}.same"`))).toBe(
+      true,
+    );
+  });
+
+  it("makes Save the primary button", () => {
+    expect(slotTableHtml(view(), l)).toMatch(
+      /<button type="submit" class="ib-btn ib-primary"/,
+    );
   });
 
   it("has Save, Reset to the rules and Cancel", () => {

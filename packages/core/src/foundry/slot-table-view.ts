@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import {
+  RULES_SLOT_TABLE,
   SLOT_SIZES,
   type SlotKind,
   type SlotSize,
@@ -67,7 +68,8 @@ function fieldHtml(
   const mark = invalid
     ? `<i class="fa-solid fa-circle-exclamation ib-invalid-mark" inert></i>`
     : "";
-  return `<td><input type="text" inputmode="numeric" name="${escapeHtml(name)}" value="${escapeHtml(value)}" aria-label="${escapeHtml(label)}"${marks}${first ? " autofocus" : ""}>${mark}</td>`;
+  const same = escapeHtml(l(`${T}.same`));
+  return `<td><input type="text" inputmode="numeric" name="${escapeHtml(name)}" value="${escapeHtml(value)}" placeholder="${same}" aria-label="${escapeHtml(label)}"${marks}${first ? " autofocus" : ""}>${mark}</td>`;
 }
 
 function rowHtml(
@@ -95,11 +97,29 @@ function buttonsHtml(l: Localize): string {
     `<button ${attributes}><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
   return [
     `<div class="ib-row ib-slot-buttons">`,
-    button(`type="submit"`, "fa-floppy-disk", "save"),
-    button(`type="button" data-ib-slot="reset"`, "fa-rotate-left", "reset"),
-    button(`type="button" data-ib-slot="cancel"`, "fa-xmark", "cancel"),
+    button(`type="submit" class="ib-btn ib-primary"`, "fa-floppy-disk", "save"),
+    button(
+      `type="button" class="ib-btn" data-ib-slot="reset"`,
+      "fa-rotate-left",
+      "reset",
+    ),
+    button(
+      `type="button" class="ib-btn" data-ib-slot="cancel"`,
+      "fa-xmark",
+      "cancel",
+    ),
     `</div>`,
   ].join("");
+}
+
+/** Why most rows are empty: only these facilities gain slots in the rules. */
+function rulesNoteHtml(view: SlotTableView, l: Localize): string {
+  const names = view.rows
+    .filter((row) => Object.hasOwn(RULES_SLOT_TABLE, row.key))
+    .map((row) => row.label);
+  if (names.length === 0) return "";
+  const text = l(`${T}.rulesNote`, { names: names.join(", ") });
+  return `<p class="ib-note"><i class="fa-solid fa-circle-info" inert></i> <span>${escapeHtml(text)}</span></p>`;
 }
 
 export function slotTableHtml(view: SlotTableView, l: Localize): string {
@@ -110,6 +130,7 @@ export function slotTableHtml(view: SlotTableView, l: Localize): string {
   return [
     `<form class="ib-slot-form">`,
     `<p class="hint">${escapeHtml(l(`${T}.intro`))}</p>`,
+    rulesNoteHtml(view, l),
     note,
     `<table class="ib-table">`,
     headHtml(l),

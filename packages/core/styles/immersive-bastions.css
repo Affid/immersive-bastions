@@ -237,18 +237,27 @@
     }
   }
 
+  :is(.ib-checks li, .ib-note) {
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: var(--dnd5e-background-5);
+  }
+
   .ib-checks li {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
     gap: 4px 8px;
     align-items: center;
-    padding: 6px 8px;
-    border-radius: 5px;
-    background: var(--dnd5e-background-5);
 
     .ib-row {
       grid-column: 2;
     }
+  }
+
+  .ib-note {
+    display: flex;
+    gap: 8px;
+    margin: 0;
   }
 
   :is(.ib-done, .ib-ready) .ib-num {

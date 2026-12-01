@@ -591,6 +591,8 @@
     "slotTable": {
       "title": "Slot table",
       "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the facility's count, so a table left all empty changes no slots. \"Reset to the rules\" brings back the rules' numbers.",
+      "rulesNote": "In the rules only these facilities get more slots when enlarged: {names}. The other rows are empty because those facilities keep their slots at any size; fill a cell to give one more.",
+      "same": "same",
       "facility": "Facility",
       "heads": {
         "roomy": {
