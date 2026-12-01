@@ -109,7 +109,7 @@ test("an order is queued through dnd5e's own dialog while the room is busy", asy
   // Act: dnd5e's dialog opens, an item is chosen, and the order queued
   await gm.page.locator(`${PLAN} [data-ib-plan-queue]`).first().click();
   const dialog = gm.page.locator(".application.activity-usage").last();
-  await expect(dialog).toContainText("Queue order: Craft", { timeout: 15_000 });
+  await expect(dialog).toContainText("Plan order: Craft", { timeout: 15_000 });
   await evaluate(
     gm.page,
     `const input = [...document.querySelectorAll(".application.activity-usage [name='craft.item']")].at(-1);
@@ -173,6 +173,6 @@ test("the owning player makes the order repeat, then removes it", async () => {
 
   // Assert
   await waitFor(gm.page, `${STORED} return room === undefined;`, ctx);
-  await expect(plan).toContainText("Nothing queued.");
+  await expect(plan).toContainText("No planned orders.");
   expect(player.errors).toEqual([]);
 });

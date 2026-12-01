@@ -435,7 +435,7 @@ test("Teleportation Circle: the player asks for a Wizard spell up to level 4 in 
   expect(gm.errors).toEqual([]);
 });
 
-test("Guildhall: a recruit order with no guild is refused, with a pointer to the Rooms tab", async () => {
+test("Guildhall: a recruit order with no guild is refused, with a pointer to the Facilities tab", async () => {
   // Arrange
   hall = await makeHero({
     name: "E2E Rest Guild Hero",
@@ -453,7 +453,7 @@ test("Guildhall: a recruit order with no guild is refused, with a pointer to the
   await expect(
     player.page.locator("#notifications .notification", {
       hasText:
-        "Choose the Guildhall's guild on the Bastion window's Rooms tab first.",
+        "Choose the Guildhall's guild on the Bastion window's Facilities tab first.",
     }),
   ).toBeVisible();
   expect(

@@ -3,7 +3,7 @@
     "settings": {
       "paymentTiming": {
         "name": "When order costs are paid",
-        "hint": "The 2024 DMG doesn't say when an order's cost is paid. On issue: the order waits until it's paid. On completion: items wait in the room until they're paid; other orders still pay on issue. GM decides: every cost waits for the GM.",
+        "hint": "The 2024 DMG doesn't say when an order's cost is paid. On issue: the order waits until it's paid. On completion: items wait in the facility until they're paid; other orders still pay on issue. GM decides: every cost waits for the GM.",
         "choices": {
           "issue": "When the order is issued",
           "completion": "When the order completes",
@@ -12,7 +12,7 @@
       },
       "deliveryTarget": {
         "name": "Where finished work goes",
-        "hint": "Bastion storage: each room's results go into its own container on the bastion's storage actor, gold into the bastion's purse. Owner: straight into the character's inventory. Chat: dnd5e's own chat card, as without this module.",
+        "hint": "Bastion storage: each facility's results go into its own container on the bastion's storage actor, gold into the bastion's purse. Owner: straight into the character's inventory. Chat: dnd5e's own chat card, as without this module.",
         "choices": {
           "bastion": "Bastion storage",
           "owner": "The owner's inventory",
@@ -25,7 +25,7 @@
       },
       "autoMaintain": {
         "name": "Maintain when no orders were given",
-        "hint": "A turn that ends without orders counts as the Maintain order, as it does for an absent owner."
+        "hint": "A bastion turn that ends without orders counts as the Maintain order, as it does for an absent owner."
       },
       "rollOnAutoMaintain": {
         "name": "Roll an event for that Maintain",
@@ -33,7 +33,7 @@
       },
       "neglect": {
         "name": "Neglect",
-        "hint": "Warn, and finally abandon the bastion, when an owner who is out of commission gives no orders for as many turns as their level."
+        "hint": "Warn, and finally abandon the bastion, when an owner who is out of commission (dead, captured or lost) gives no orders for as many bastion turns as their level."
       },
       "awayPaysFromPurse": {
         "name": "While away, pay only from the bastion's purse",
@@ -61,13 +61,13 @@
         }
       },
       "autoStaff": {
-        "name": "Hire staff automatically",
+        "name": "Hire hirelings and defenders automatically",
         "hint": "Special facilities get hireling actors up to their slots, named and owned like the character, and a Barrack's recruit order adds up to four defenders."
       },
       "slotTableMenu": {
         "name": "Slots when a facility is enlarged",
         "label": "Slot table",
-        "hint": "dnd5e changes only a facility's size when it is enlarged. The slot table gives the hireling and defender slots it then gets; slots never go down, and an empty cell keeps the room's count."
+        "hint": "dnd5e changes only a facility's size when it is enlarged. The slot table gives the hireling and defender slots it then gets; slots never go down, and an empty cell keeps the facility's count."
       },
       "charmItemsMenu": {
         "name": "Charm items",
@@ -77,7 +77,7 @@
       "adoptionMenu": {
         "name": "Adopt running bastions",
         "label": "Adoption wizard",
-        "hint": "For a world where dnd5e ran bastions before this module: decide held orders, old unpaid order cards, staff placed by hand and Gardens' types."
+        "hint": "For a world where dnd5e ran bastions before this module: decide held orders, old unpaid order cards, hirelings and defenders placed by hand, and Gardens' types."
       }
     },
     "bastion": {
@@ -98,9 +98,9 @@
         "title": "Needs attention",
         "none": "Nothing needs attention.",
         "unpaid": "{count} cost(s) unpaid, {gold} gp in all.",
-        "locked": "{count} room(s) hold finished work until it's paid for.",
-        "undelivered": "{count} room(s) have results still being delivered.",
-        "neglect": "{count} turn(s) in a row without orders: the hirelings may leave.",
+        "locked": "Facilities holding finished work until it's paid for: {count}.",
+        "undelivered": "Facilities whose results are still being delivered: {count}.",
+        "neglect": "{count} bastion turn(s) in a row without orders: the hirelings may leave.",
         "abandoned": "The hirelings have abandoned this bastion.",
         "visit": "{room}: a caster visits, {days} day(s) left."
       },
@@ -163,7 +163,7 @@
           "toolsConfirm": "Keep {names}? Once chosen, only the GM can change them.",
           "garden": "Garden: {names}",
           "gardenNone": "No garden type chosen yet. The Garden harvests nothing until it is.",
-          "gardenHint": "The Garden's Change order switches a type; the room is busy for its 21 days.",
+          "gardenHint": "The Garden's Change order switches a type; the facility is busy for its 21 days.",
           "gardenTitle": "Garden type",
           "gardenConfirm": "Keep {names}? After this, only the Change order or the GM changes it."
         },
@@ -190,7 +190,7 @@
         "caption": "What this bastion owes and has paid",
         "none": "Nothing owed or paid yet.",
         "columns": {
-          "room": "Room",
+          "room": "Facility",
           "what": "What",
           "gold": "Gold (gp)",
           "status": "Status",
@@ -231,7 +231,7 @@
       "veto": {
         "awaiting-payment": "{facility} waits for its last order to be paid.",
         "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first.",
-        "no-guild": "Choose the Guildhall's guild on the Bastion window's Rooms tab first."
+        "no-guild": "Choose the Guildhall's guild on the Bastion window's Facilities tab first."
       },
       "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
       "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
@@ -246,12 +246,12 @@
       "scroll-level": "The Scriptorium scribes spells of level {allowed} or lower.",
       "scroll-list": "The Scriptorium scribes only spells on these lists: {allowed}.",
       "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls.",
-      "no-magic": "This room crafts no magic items.",
+      "no-magic": "This facility crafts no magic items.",
       "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
     },
     "garden": {
       "title": "Change {room}",
-      "intro": "The hireling turns {room} into another type. The new type counts at once; the room is busy for the order's 21 days.",
+      "intro": "The hireling turns {room} into another type. The new type counts at once; the facility is busy for the order's 21 days.",
       "which": "Which garden",
       "slot": "Garden {garden} ({type})",
       "none": "no type yet",
@@ -263,8 +263,8 @@
       "unlisted": "{facility}: no tool list knows this item, so the order waits for the GM to accept it.",
       "elsewhere": "{facility} can't make this. It is made with: {makers}.",
       "notHarvest": "{facility} doesn't harvest this. It harvests: {yields}.",
-      "noTools": "{facility} has no tools picked yet. Pick them on the Rooms tab of the Bastion window.",
-      "noType": "{facility} has no type picked yet. Pick it on the Rooms tab of the Bastion window.",
+      "noTools": "{facility} has no tools picked yet. Pick them on the Facilities tab of the Bastion window.",
+      "noType": "{facility} has no type picked yet. Pick it on the Facilities tab of the Bastion window.",
       "tools": {
         "alchemist": "Alchemist's Supplies",
         "brewer": "Brewer's Supplies",
@@ -324,27 +324,27 @@
       }
     },
     "repair": {
-      "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the room was released.",
+      "released": "{facility}'s ledger entry is gone (was its bastion actor deleted?), so the facility was released.",
       "closed": "{facility} was removed with an open ledger entry; it is now {status}."
     },
     "turns": {
       "refused": {
-        "maintain": "This turn is a Maintain turn: no other orders until the next turn.",
-        "away": "The owner is away and can't reach the hirelings, so the bastion maintains itself this turn.",
-        "out-of-commission": "The owner is out of commission and can't give orders."
+        "maintain": "This bastion turn is Maintain: no other orders until the next bastion turn.",
+        "away": "The owner is away and can't reach the hirelings, so this bastion turn counts as Maintain.",
+        "out-of-commission": "The owner is out of commission (dead, captured or lost) and can't give orders."
       },
       "neglect": {
         "warn": "{name}'s bastion is close to being abandoned: no orders for too long.",
-        "abandon": "{name}'s hirelings have abandoned the bastion: no orders for as many turns as {name}'s level."
+        "abandon": "{name}'s hirelings have abandoned the bastion: no orders for as many bastion turns as {name}'s level."
       },
       "maintain": {
-        "maintained": "The Maintain order is issued for this turn.",
-        "orders-given": "Orders were already given this turn, so Maintain can't be issued.",
+        "maintained": "The Maintain order is issued for this bastion turn.",
+        "orders-given": "Orders were already given this bastion turn, so Maintain can't be issued.",
         "no-bastion": "This character's bastion isn't set up yet.",
         "no-character": "No such character.",
         "forbidden": "Only the owner or a GM can do this.",
-        "away": "The owner is away and can't reach the hirelings; the bastion maintains itself anyway.",
-        "out-of-commission": "The owner is out of commission."
+        "away": "The owner is away and can't reach the hirelings; this bastion turn counts as Maintain anyway.",
+        "out-of-commission": "The owner is out of commission (dead, captured or lost)."
       }
     },
     "panel": {
@@ -392,7 +392,7 @@
       "attack": {
         "rolled": "Rolled {dice}: {rolls}.",
         "deaths": "Defenders lost: {count}.",
-        "shutDown": "{facility} was damaged and can't be used next turn.",
+        "shutDown": "{facility} was damaged and can't be used next bastion turn.",
         "armory": "The Armory's equipment is used up.",
         "monster": "The friendly monster guest defended the bastion: no defenders lost. It leaves now."
       },
@@ -410,11 +410,11 @@
         "magic": "Treasure: a {rarity} magic item from a table of the owner's choice (Arcana, Armaments, Implements or Relics). The GM rolls it and adds it to storage."
       },
       "lostHirelings": {
-        "facility": "{facility} lost its hirelings and can't be used next turn; new ones arrive at no cost after that.",
+        "facility": "{facility} lost its hirelings and can't be used next bastion turn; new ones arrive at no cost after that.",
         "none": "No special facility to lose its hirelings."
       },
       "criminal": {
-        "bribe": "A hireling of {facility} turns out to be a criminal. They stay for a bribe of {gold} gp; otherwise they're arrested and, if the room is left empty, it can't be used next turn.",
+        "bribe": "A hireling of {facility} turns out to be a criminal. They stay for a bribe of {gold} gp; otherwise they're arrested and, if the facility is left empty, it can't be used next bastion turn.",
         "none": "No special facility had a hireling to accuse."
       },
       "notes": {
@@ -467,8 +467,8 @@
         "aid": "Nobody was sent to help.",
         "peace": "Inner Peace: the first roll, {event}, happens.",
         "bribe": "The bribe wasn't paid: a hireling of {facility} was arrested and is replaced at no cost.",
-        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost.",
-        "held": "{event}: no GM applied or dismissed it by the end of the turn, so it happens."
+        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. The hireling is then replaced at no cost.",
+        "held": "{event}: no GM applied or dismissed it by the end of the bastion turn, so it happens."
       },
       "decline": {
         "title": "Choice declined",
@@ -476,7 +476,7 @@
         "aid": "The request for aid was declined; nobody was sent.",
         "discovery": "The magical discovery was left behind.",
         "bribe": "The bribe was refused: a hireling of {facility} was arrested and is replaced at no cost.",
-        "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the room can't be used next turn. The hireling is then replaced at no cost."
+        "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. The hireling is then replaced at no cost."
       },
       "outcome": {
         "declined": "Declined.",
@@ -509,7 +509,7 @@
       },
       "run": {
         "title": "The run stopped for an event",
-        "text": "{owner}: {event} waits for an answer. Answer for the owner, or stop the run; a stopped run leaves the choice open until the end of the next turn."
+        "text": "{owner}: {event} waits for an answer. Answer for the owner, or stop the run; a stopped run leaves the choice open until the end of the next bastion turn."
       }
     },
     "rooms": {
@@ -521,7 +521,7 @@
         "idle": "idle",
         "awaiting": "waits for payment",
         "locked": "finished work waits for payment",
-        "disabled": "out of use this turn",
+        "disabled": "out of use this bastion turn",
         "unbuilt": "not built yet"
       }
     },
@@ -589,7 +589,7 @@
     },
     "slotTable": {
       "title": "Slot table",
-      "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the room's count, so a table left all empty changes no slots. \"Reset to the rules\" brings back the rules' numbers.",
+      "intro": "Slots a facility gets when it is enlarged to this size. An empty cell keeps the facility's count, so a table left all empty changes no slots. \"Reset to the rules\" brings back the rules' numbers.",
       "facility": "Facility",
       "heads": {
         "roomy": {
@@ -618,7 +618,7 @@
       "failed": "The slot table couldn't be saved (the error is in the console).",
       "confirm": {
         "title": "Reset the slot table?",
-        "text": "The table goes back to the rules' numbers, and your own numbers are lost. Rooms keep the slots they have now."
+        "text": "The table goes back to the rules' numbers, and your own numbers are lost. Facilities keep the slots they have now."
       }
     },
     "staff": {
@@ -651,7 +651,7 @@
     "console": {
       "title": "Bastion Turn Console",
       "open": "Bastion Turn Console",
-      "intro": "What the next bastion turn of {days} day(s) will do. Nothing changes until the turn is advanced.",
+      "intro": "What the next bastion turn of {days} day(s) will do. Nothing changes until it is advanced.",
       "advance": "Advance the bastion turn",
       "empty": "No character has a bastion yet.",
       "noBastion": "the bastion isn't set up yet. A GM needs to be online once.",
@@ -661,11 +661,11 @@
         "maintain": "Maintain"
       },
       "end": {
-        "maintainRoll": "When the turn ends: Maintain, and the Bastion Event is rolled.",
-        "maintain": "When the turn ends: Maintain, without an event roll.",
-        "none": "When the turn ends: nothing more."
+        "maintainRoll": "When the bastion turn ends: Maintain, and the Bastion Event is rolled.",
+        "maintain": "When the bastion turn ends: Maintain, without an event roll.",
+        "none": "When the bastion turn ends: nothing more."
       },
-      "eventRolled": "This turn's Bastion Event is rolled.",
+      "eventRolled": "This bastion turn's Bastion Event is rolled.",
       "presence": {
         "present": "At the bastion",
         "away": "Away",
@@ -673,25 +673,25 @@
         "outOfCommission": "Out of commission"
       },
       "neglect": {
-        "count": "Turns in a row without orders, after this one: {count}.",
+        "count": "Bastion turns in a row without orders, after this one: {count}.",
         "warn": "The bastion is close to being abandoned.",
-        "abandon": "The hirelings will abandon the bastion when this turn ends.",
+        "abandon": "The hirelings will abandon the bastion when this bastion turn ends.",
         "abandoned": "The hirelings have abandoned the bastion."
       },
       "unpaid": "Unpaid: {count} entries, {gold} gp in all.",
-      "locked": "Rooms holding finished work until it's paid for: {count}.",
-      "undelivered": "Rooms whose results are still being delivered: {count}.",
-      "room": "Room",
-      "next": "Next turn",
+      "locked": "Facilities holding finished work until it's paid for: {count}.",
+      "undelivered": "Facilities whose results are still being delivered: {count}.",
+      "room": "Facility",
+      "next": "Next bastion turn",
       "item": "{quantity} × {name}",
       "unknownItem": "an item that can't be found",
       "outcome": {
         "awaiting": "Waits for payment: {order} makes no progress.",
-        "repair": "Out of action this turn, then repaired.",
-        "repairPaused": "Out of action this turn, then repaired. {order} is paused, not lost.",
+        "repair": "Out of use this bastion turn, then repaired.",
+        "repairPaused": "Out of use this bastion turn, then repaired. {order} is paused, not lost.",
         "idle": "Idle.",
-        "idleMaintain": "Idle (dnd5e counts it as Maintain).",
-        "progress": "{order}: {days} day(s) left after this turn.",
+        "idleMaintain": "Idle: no order this bastion turn.",
+        "progress": "{order}: {days} day(s) left after this bastion turn.",
         "complete": "{order} completes.",
         "completeWith": "{order} completes: {result}.",
         "owed": "The results wait for {gold} gp.",
@@ -711,26 +711,26 @@
       "adopt": "Adoption"
     },
     "plan": {
-      "title": "Week plan",
-      "intro": "Orders saved for playing through several weeks at once. Each room takes its queued orders one after another, and its repeating order whenever none is left. Nothing here is issued or paid until then.",
-      "totals": "Queued orders: {oneOffs}, {oneOffGp} gp in all. Repeating orders: {repeats}, {repeatGp} gp each week.",
+      "title": "Planned orders",
+      "intro": "Orders saved for playing through several weeks at once. Each facility takes its planned orders one after another, and its repeating order whenever none is left. Nothing here is issued or paid until then.",
+      "totals": "Planned orders: {oneOffs}, {oneOffGp} gp in all. Repeating orders: {repeats}, {repeatGp} gp each week.",
       "dropped": "{count} saved order(s) couldn't be read and were left out.",
-      "empty": "Nothing queued.",
-      "queue": "Queue: {order}",
+      "empty": "No planned orders.",
+      "queue": "Plan: {order}",
       "entry": "{label}: {days} day(s), {gold} gp",
       "everyWeek": "Every week:",
       "sell": "selling",
       "buy": "buying",
-      "dialogButton": "Queue order",
-      "dialogSubtitle": "Queue order: {order}",
+      "dialogButton": "Plan order",
+      "dialogSubtitle": "Plan order: {order}",
       "recruit": {
-        "creatureTitle": "Queue a creature",
-        "troopTitle": "Queue for the War Room",
+        "creatureTitle": "Plan a creature",
+        "troopTitle": "Plan for the War Room",
         "lieutenant": "a lieutenant",
         "soldiers": "{count} soldiers",
         "mounted": "{count} mounted soldiers",
         "gone": "{name} can't be found any more, so it can't be recruited.",
-        "noChoice": "A queued recruit at {facility} has no creature or troops chosen, so it can't be issued."
+        "noChoice": "A planned recruit at {facility} has no creature or troops chosen, so it can't be issued."
       },
       "action": {
         "up": "Move up",
@@ -740,24 +740,24 @@
         "remove": "Remove"
       },
       "outcome": {
-        "queued": "Order queued in the week plan.",
-        "forbidden": "Only the owner or a GM can change the week plan.",
+        "queued": "Order added to the planned orders.",
+        "forbidden": "Only the owner or a GM can change the planned orders.",
         "no-bastion": "This character's bastion isn't set up yet. A GM needs to be online once; then try again.",
-        "not-an-order": "That isn't an order a room can queue.",
-        "full": "This room's queue is full. Remove an order first.",
+        "not-an-order": "That isn't an order a facility can plan.",
+        "full": "This facility has as many planned orders as it can hold. Remove one first.",
         "invalid": "The order's details couldn't be saved. Try again."
       }
     },
     "run": {
       "title": "Play through weeks",
-      "intro": "Plays several bastion turns in a row. Each week, free rooms take their next order from the week plan, owners without orders Maintain as on any turn, and the turn ends with deliveries and events. A run stops to ask when an order can't be paid for.",
+      "intro": "Plays several bastion turns in a row. Each week, free facilities take their next planned order, owners without orders Maintain as on any bastion turn, and each bastion turn ends with deliveries and events. A run stops to ask when an order can't be paid for.",
       "weeks": "Weeks",
       "moveClock": "Also move the game clock",
       "calendar": "Calendar mode: the clock moves {days} day(s) each week.",
       "jump": {
         "passed": "The clock moved {days} day(s) outside a run.",
         "manual": "These weeks play as any others, and the clock doesn't move again.",
-        "calendar": "dnd5e moved the rooms along with the clock already, so these weeks issue no orders and play only the turns' ends: Maintain, events and neglect."
+        "calendar": "dnd5e moved the facilities along with the clock already, so these weeks issue no orders and play only the ends of their bastion turns: Maintain, events and neglect."
       },
       "badWeeks": "Enter a number of weeks from 1 to {max}.",
       "play": "Play {weeks} week(s)",
@@ -768,12 +768,12 @@
         "out": "Out of commission"
       },
       "preview": {
-        "maintains": "Gives no orders: Maintains each week with an event roll, and the queue waits.",
+        "maintains": "Gives no orders: Maintains each week with an event roll, and the planned orders wait.",
         "order": "Week {week}: {room}: {label} ({gold} gp)",
         "totals": "{count} order(s), {gold} gp in all. Money that can pay: {money} gp.",
         "short": "Short by {gold} gp: the run will stop at the first order nobody can pay for.",
         "held": "Held for payment, so taking no orders until paid: {rooms}.",
-        "noOrders": "No orders go out: the rooms moved along with the clock already."
+        "noOrders": "No orders go out: the facilities moved along with the clock already."
       },
       "running": "Playing week {week} of {weeks}...",
       "stopButton": "Stop after this week",
@@ -807,7 +807,7 @@
       "summary": {
         "title": "{name}: {weeks} week(s) played",
         "week": "Week {week}.",
-        "unplayed": "Week {week}, stopped before its turn ended.",
+        "unplayed": "Week {week}, stopped before its bastion turn ended.",
         "issued": "Orders: {list}.",
         "completed": "Done: {list}",
         "paid": "Paid {gold} gp.",
@@ -822,16 +822,16 @@
       "unknown": "Unknown",
       "hirelings": "Hirelings {count} of {max}",
       "defenders": "Defenders {count} of {max}",
-      "over": "More staff than slots",
+      "over": "Over its slots",
       "empty": "Nobody here yet.",
-      "noRooms": "No room of this bastion houses staff yet.",
+      "noRooms": "No facility of this bastion has hirelings or defenders yet.",
       "moveTo": "Move to...",
       "swapWith": "Swap with",
       "swapOption": "{name} ({room})",
       "dismiss": "Dismiss",
       "dismissOne": "Dismiss one",
       "count": "{name}, {count} of them",
-      "unplaced": "Without a room",
+      "unplaced": "Without a facility",
       "role": {
         "hireling": "Hireling",
         "lieutenant": "Lieutenant",
@@ -845,19 +845,19 @@
         "departed": "leaving"
       },
       "refusal": {
-        "forbidden": "Only the owner or the GM can change this bastion's staff.",
-        "away": "The owner is away and out of touch, so the staff can't be directed now.",
-        "out-of-commission": "The owner is out of commission, so the staff can't be directed now."
+        "forbidden": "Only the owner or the GM can change this bastion's hirelings and defenders.",
+        "away": "The owner is away and out of touch, so the hirelings and defenders can't be directed now.",
+        "out-of-commission": "The owner is out of commission, so the hirelings and defenders can't be directed now."
       },
       "outcome": {
-        "full": "That room has no free slot.",
+        "full": "That facility has no free slot.",
         "gone": "The roster changed in the meantime; try again.",
         "fixed": "Lieutenants stay in the War Room, and nobody else moves in.",
-        "same": "That person is already in that room.",
+        "same": "That person already works at that facility.",
         "no-gm": "Dismissing needs a GM online.",
-        "forbidden": "Only the owner or the GM can change this bastion's staff.",
-        "away": "The owner is away and out of touch, so the staff can't be directed now.",
-        "out-of-commission": "The owner is out of commission, so the staff can't be directed now."
+        "forbidden": "Only the owner or the GM can change this bastion's hirelings and defenders.",
+        "away": "The owner is away and out of touch, so the hirelings and defenders can't be directed now.",
+        "out-of-commission": "The owner is out of commission, so the hirelings and defenders can't be directed now."
       },
       "confirm": {
         "title": "Dismiss",
@@ -875,7 +875,7 @@
     "menagerie": {
       "noChoice": "{facility} finished recruiting, but no creature was chosen when the order was issued. Nothing joined.",
       "badChoice": "{facility} finished recruiting, but the chosen creature can't be found or doesn't fit the Menagerie's rules. Nothing joined.",
-      "noSpace": "{facility} finished recruiting, but the Menagerie is full now. The creature waits in the roster, without a room.",
+      "noSpace": "{facility} finished recruiting, but the Menagerie is full now. The creature waits on the Staff tab, without a facility.",
       "size": {
         "tiny": "Tiny",
         "sm": "Small",
@@ -914,7 +914,7 @@
     },
     "circle": {
       "came": "{room}: the recruit roll was {roll}. A friendly spellcaster came through the circle and stays {days} days.",
-      "offer": "They will cast one Wizard spell of level {level} or lower for {owner}, who pays for any costly components. While at the bastion, the owner asks from the Rooms tab of the Bastion window.",
+      "offer": "They will cast one Wizard spell of level {level} or lower for {owner}, who pays for any costly components. While at the bastion, the owner asks from the Facilities tab of the Bastion window.",
       "none": "{room}: the recruit roll was {roll}. Nobody answered this time.",
       "left": "The spellcaster visiting {room} has left.",
       "attacked": "The spellcaster visiting {room} left because of the attack.",
@@ -929,7 +929,7 @@
       },
       "outcome": {
         "cast": "The caster casts the spell. The card in the chat has it.",
-        "no-visit": "No caster visits that room now.",
+        "no-visit": "No caster visits that facility now.",
         "away": "The owner must be at the bastion to ask for a spell.",
         "not-spell": "That isn't a spell.",
         "source": "The caster casts only spells from a compendium you can see but not change.",
@@ -950,7 +950,7 @@
       },
       "barrel": "Barrel of ale",
       "gold": "{room}: the bakers' guild finished its assignment and paid {gold} gp into the bastion's purse. If the owner takes a favour from the host instead, the GM gives it and takes the gold back.",
-      "goods": "{room}: the brewers' guild finished its assignment. {count} barrels of ale, worth {gold} gp each, are in the room's storage.",
+      "goods": "{room}: the brewers' guild finished its assignment. {count} barrels of ale, worth {gold} gp each, are in the facility's storage.",
       "gm": {
         "adventurers": "{room}: the adventurers' guild finished its hunt. The GM gives the result: a trophy from the slain beast, or the captured beast for the Menagerie if it has space.",
         "masons": "{room}: the masons' guild finished its wall. The GM decides where it stands; once walls enclose the bastion, mark it walled on the Overview tab.",
@@ -971,7 +971,7 @@
         "malformed": "The GM's client couldn't read that request.",
         "forbidden": "Only the character's owner or a GM may do that.",
         "not-active-gm": "Another GM is handling requests. Try again.",
-        "missing": "That character, room or entry is gone.",
+        "missing": "That character, facility or entry is gone.",
         "no-bastion": "This character's bastion isn't set up yet. A GM needs to be online once; then try again.",
         "no-card": "The order card is missing, so the order couldn't be recorded.",
         "recorded": "That order is already recorded.",
@@ -979,7 +979,7 @@
         "caps": "The crafting limits refuse that item, so {facility}'s order was cleared.",
         "unlisted": "No tool list knows that item, so {facility}'s order waits for the GM to accept it.",
         "bad-recruit": "{facility}'s recruit can't be read or isn't allowed (a creature it can't take, or no guild chosen), so its order was cleared.",
-        "busy": "The GM's client is busy with this room or with your requests. Try again in a moment.",
+        "busy": "The GM's client is busy with this facility or with your requests. Try again in a moment.",
         "off-tap": "That drink isn't on tap.",
         "away": "The owner isn't at the bastion.",
         "already": "That is already under way."
@@ -989,16 +989,16 @@
       "unrecorded": "{owner}'s {facility} runs an order that costs {gold} gp by the rules, but its cost was never recorded (issued with no GM online, or around the module). It makes no progress until you decide.",
       "changed": "{owner}'s {facility} runs something other than the order that was recorded (another item, size or deal). By the rules it costs {gold} gp. It makes no progress until you decide.",
       "caps": "{owner}'s {facility} runs a craft the crafting limits refuse. By the rules it costs {gold} gp. It makes no progress until you decide.",
-      "unlisted": "{owner}'s {facility} crafts {item}, which no tool list knows. By the rules it costs {gold} gp. Accept lets it run and lets rooms of this type make it from now on; Reset clears the order. It makes no progress until you decide.",
+      "unlisted": "{owner}'s {facility} crafts {item}, which no tool list knows. By the rules it costs {gold} gp. Accept lets it run and lets facilities of this type make it from now on; Reset clears the order. It makes no progress until you decide.",
       "rememberFull": "The list of items you accepted is full, so this one wasn't remembered: the next order of it waits for you again.",
       "accept": "Accept and charge",
       "reset": "Reset the order",
       "gmOnly": "Only a GM's client completes bastion orders.",
       "outcome": {
         "accepted": "Accepted. The order is on the ledger at the rules' price, waiting for payment if it costs anything.",
-        "reset": "The order was cleared from the room.",
-        "item-changed": "The room now crafts another item than the one on this card. It stays held: look at it again, or reset it.",
-        "caps-now": "The crafting limits refuse what the room now crafts. It stays held: reset it, or switch off the limits."
+        "reset": "The order was cleared from the facility.",
+        "item-changed": "The facility now crafts another item than the one on this card. It stays held: look at it again, or reset it.",
+        "caps-now": "The crafting limits refuse what the facility now crafts. It stays held: reset it, or switch off the limits."
       },
       "failed": "{owner}'s {facility} runs an order that couldn't be checked (the error is in the console). It makes no progress until you decide."
     },
@@ -1204,7 +1204,7 @@
     },
     "charmItems": {
       "title": "Charm items",
-      "intro": "Drop an item on a row, or paste its UUID, to give it instead of the module's own charm. The module still marks the copy, gives it one use if it has none, and removes it once used or, for a room's charm, after 7 days. An empty row uses the module's own item.",
+      "intro": "Drop an item on a row, or paste its UUID, to give it instead of the module's own charm. The module still marks the copy, gives it one use if it has none, and removes it once used or, for a facility's charm, after 7 days. An empty row uses the module's own item.",
       "heads": {
         "charm": "Charm",
         "item": "Item UUID",
@@ -1353,18 +1353,18 @@
       }
     },
     "adoption": {
-      "met": "Immersive Bastions met bastions dnd5e has been running on its own. Rooms whose orders it never recorded make no progress until you decide; the adoption wizard lists what needs deciding.",
-      "metRow": "{name}: rooms held, {held}; staff placed by hand, {staff}",
+      "met": "Immersive Bastions met bastions dnd5e has been running on its own. Facilities whose orders it never recorded make no progress until you decide; the adoption wizard lists what needs deciding.",
+      "metRow": "{name}: facilities held, {held}; hirelings and defenders placed by hand, {staff}",
       "open": "Open the adoption wizard",
       "title": "Adopt running bastions",
       "intro": "What bastions dnd5e ran without the module still need you to decide. Each list starts on what the rules suggest; Apply does what the lists say, and anything left on \"Decide later\" or \"Leave\" stays for another time.",
       "nothing": "Nothing waits for adoption.",
       "orders": "Orders under way, held until you decide",
       "cards": "Unpaid dnd5e order cards of orders that finished",
-      "staffList": "Staff placed by hand",
+      "staffList": "Hirelings and defenders placed by hand",
       "gardens": "Gardens without a type",
       "heads": {
-        "room": "Room",
+        "room": "Facility",
         "order": "Order",
         "days": "Days left",
         "price": "Gold",
@@ -1373,7 +1373,7 @@
         "choice": "Decision",
         "name": "Name",
         "role": "Role",
-        "rooms": "Rooms",
+        "rooms": "Facilities",
         "type": "Type"
       },
       "order": {
@@ -1429,7 +1429,7 @@
       "maintained": "This bastion turn is Maintain: no new orders. The GM ends the bastion turn.",
       "absent": {
         "away": "The owner is away and out of touch: the hirelings take no orders until they are back in touch.",
-        "out-of-commission": "The owner is out of commission: the hirelings take no orders."
+        "out-of-commission": "The owner is out of commission (dead, captured or lost): the hirelings take no orders."
       },
       "working": "The {facility} finishes its {order} order in {days} day(s).",
       "nothing": "Nothing to do",
@@ -1465,8 +1465,8 @@
       },
       "open": "Manage bastion",
       "free": {
-        "special": "{count} special facility slot(s) free.",
-        "basic": "{count} basic facility slot(s) free."
+        "special": "Free special facility slots: {count}.",
+        "basic": "Free basic facility slots: {count}."
       },
       "atTurnEnd": "At the end of this bastion turn",
       "tileOf": "Open the {facility} in the Bastion window",

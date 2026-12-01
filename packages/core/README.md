@@ -2,7 +2,7 @@
 
 2024 DMG bastions for the dnd5e system (Foundry VTT v14, dnd5e 6.1), with
 less bookkeeping and rooms on your own maps. The module builds on dnd5e's
-own bastion: facilities, orders and turns work as before, and the module
+own bastion: facilities, orders and bastion turns work as before, and the module
 takes care of what dnd5e leaves to you.
 
 It never generates art or maps, and it ships no DMG text. With the official
@@ -12,55 +12,61 @@ trinkets come from its Common implements).
 
 ## What it does
 
-| Area                 | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage              | Each character with facilities gets a bastion actor: a purse and one container per room, so goods stay at the bastion. Players see it but change it only through the GM's client: dragging an item from storage onto their character's sheet moves it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Finished work        | Crafted and harvested items go into the room's container, sale gold into the purse. dnd5e's turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Costs                | dnd5e's order dialog lets anyone type a cost; the module charges what dnd5e's rules say (the item's craft cost, the size table, the livestock's worth) and fixes the card and the room to match. The GM's client records it in the ledger and pays it at once from the owner's coins, then the bastion's purse, or the room waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. A GM's own typed numbers stand.                                                                                                                                                                                                                                                               |
-| Checks               | Before each advance, the GM's client compares every running order with what it recorded. An order it never recorded, or one changed since (another item, size or deal), makes no progress until a GM accepts it at the rules' price or resets it, from a card only GMs see.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Paying while away    | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion window.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Crafting limits      | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, magic items in a Laboratory or Sanctuary, scrolls above level 3 or off the Cleric and Wizard lists. Ordinary items follow the tools' craft lists (SRD 5.2.1): a Smithy makes what Smith's Tools make, a Laboratory what Alchemist's Supplies make, a Workshop what its chosen tools make; another tool's item is refused, naming the tools that make it. An item no list knows (homebrew, another module's) waits for the GM, whose Accept lets it run and lets rooms of that type make it from then on.                                                                                                                         |
-| Room crafts          | The Laboratory's three poisons cost half their price and take 7 days; the Arcane Study makes an Arcane Focus (free) or a Book (10 gp), the Sanctuary a wooden staff or a Holy Symbol (free), the Sacristy Holy Water (free), each in 7 days. A Garden harvests what its type gives, a Greenhouse a Potion of Healing (Greater) or one of four poisons, and the GM's client sets the harvest to the rules' number (100 Rations, 10 Healer's Kits...). The Workshop's six tools (nine when Vast) and the Garden's type are picked on the room's card; a Garden's Change order asks the new type, which counts at once while the room is busy for 21 days.                                                                                                                    |
-| Turns                | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Events               | Attacks, lost hirelings, visitors, refugees, guests and treasure wait for a GM's Apply or Dismiss (only GMs see them), then are applied for you. Events that need the owner's answer wait on their card and on the Bastion window's Overview: an Extraordinary Opportunity (pay 500 gp, and another event is rolled), a Request for Aid (tick the defenders to send), a Magical Discovery (an Uncommon potion, or a scroll of a level 2 or 3 spell, picked in dnd5e's Compendium Browser) and a criminal hireling's bribe. Left unanswered to the end of the next turn they lapse, and an unpaid bribe shuts its room for a turn; a discovery waits. After an Empower order at a Meditation Chamber (Inner Peace), the next event is rolled twice and the owner picks one. |
-| Research             | The Library, Archive, Trophy Room and Pub ask what to look into when their research order is issued or queued: a topic, the Trophy Room's trinket hunt, or a creature for the Pub's spies. When the order finishes, the question becomes a page in the character's lore journal, hidden from the players until the GM writes the answer and marks it answered; the player then gets a card with a link. The trinket hunt rolls a die: on an even roll a Common implement from the DMG's table goes into the Trophy Room's storage, or the GM picks one in dnd5e's Compendium Browser.                                                                                                                                                                                      |
-| Gaming Hall          | Its trade order costs nothing and sells nothing. When it finishes, a d100 sets how many d6 the house wins, times ten in gold, into the bastion's purse.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Benefits             | The Training Area's trainer, the Pub's drinks on tap and the Archive's reference books are chosen on the room's card (drinks once a turn, books once). Pouring a drink, a finished training and Fortify Self become Active Effects on the characters, timed in hours or days so Foundry ends them: Bigby's Burden grows the drinker as Enlarge does, Kiss of the Spider Queen gives a climbing speed, Moonlight Serenade darkvision, Positive Reinforcement necrotic resistance; Skills Expert a skill and Weapon Expert a weapon's proficiency or mastery; Fortify Self advantage on two saves rolled on a d6. A new benefit replaces an older one of the same kind.                                                                                                      |
-| Rests                | A rest at the bastion (a box in dnd5e's rest dialogs, ticked when the owner is home) gives the owner each charm room's charm after a long rest: Arcane Study (Identify), Sanctuary (Healing Word), Reliquary (Greater Restoration), Sanctum (Heal) and Observatory (Contact Other Plane), cast without a spell slot from dnd5e's own spells, for 7 days or until used. A short rest gives the Workshop's Heroic Inspiration and the Sacristy's spell slot (picked in the dialog), once per long rest. The Sanctum's and Demiplane's Empower give temporary hit points at long rests for 7 days; the Observatory's may give a charm the owner picks; the Theater's gives Theater dice. The GM can give other items as the charms.                                           |
-| Neglect              | An owner marked out of commission for as many turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Staff                | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor. Enlarging a facility raises its slots to the GM's slot table (the rules' numbers to begin with: a Vast Pub has four hirelings, a Vast Barrack 25 defenders) and hires for the new hireling slots.                                                                                                                                                                                                                                                                                                                          |
-| Bastion window       | One window per character, for its owners and the GM, opened from the "Bastion" button on dnd5e's Bastion tab: Overview (the turn, Maintain, presence, the purse and Deposit, what needs attention), Rooms (each room's state, progress, next turn, staff, storage and orders, the week plan, the GM's presets), Staff (the roster) and Ledger (what is owed and paid).                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Roster               | Everyone in a character's bastion, room by room, on the Bastion window's Staff tab: move or swap hirelings between rooms (a list, or drag and drop), never over a room's slots, and dismiss staff. It replaces dnd5e's combined defender list, which can remove the wrong defender.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Menagerie            | Its recruit order opens dnd5e's Compendium Browser on creatures of challenge rating 3 or less, Large or smaller, from every source it shows. The price follows the challenge rating; the creature joins when the order completes, as a defender. Space goes by size: four Large, and four Small or Medium share one Large's space. On the Staff tab the owner can take a creature off defence: it then neither counts nor dies in attacks.                                                                                                                                                                                                                                                                                                                                 |
-| War Room             | Its recruit order adds a lieutenant (a copy of the Warrior Veteran, up to ten) or musters soldiers, on foot or mounted, into one army actor with a headcount. Each lieutenant takes a die off an attack.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Teleportation Circle | Its recruit order rolls 1d2 when it completes: on an even roll a caster visits for 14 days (counted down as turns pass, and ended by an attack). The owner, at the bastion, asks from the Rooms tab for one Wizard spell up to level 4 (8 from level 17), picked in dnd5e's Compendium Browser from a compendium the owner can see but not change; the GM's client checks it, takes its costly components' price from the purse, then the owner's coins, and posts a card for the GM to play it out.                                                                                                                                                                                                                                                                       |
-| Guildhall            | The owner picks the guild once on the room's card (the GM can change it). Each recruit order is one assignment: the Bakers' guild pays 500 gp into the purse, the Brewers' guild leaves 50 barrels of ale in the Guildhall's storage, and the others end with a card telling the GM what to decide. Adventurers' and Thieves' assignments take 1d6 + 1 days.                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Upkeep               | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Rooms on the map     | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Room presets         | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                                                                                                                                                                                                                                                                                        |
-| Turn Console         | The GM sees what the next turn will do, before it happens: for each character, the turn's mode and how it ends, presence, neglect, unpaid costs; for each room, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Week plan            | Owners queue orders per room through dnd5e's own order dialog, even while the room is busy, and pick one order to repeat every week. Nothing is issued or paid yet: the plan is for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when queued, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: rooms take their queued orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                        |
-| Adoption             | On a world where dnd5e ran bastions before the module, the GM's first login holds the rooms whose orders the module never recorded and posts one card for the GMs. Its adoption wizard decides them all in one window: orders dnd5e marked paid stay paid, unpaid ones wait for payment at the rules' price, old unpaid order cards are let go or kept as debts, staff placed by hand become the module's (never deleted by it), and Gardens get their type.                                                                                                                                                                                                                                                                                                               |
+| Area                 | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Storage              | Each character with facilities gets a bastion actor: a purse and one container per facility, so goods stay at the bastion. Players see it but change it only through the GM's client: dragging an item from storage onto their character's sheet moves it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Finished work        | Crafted and harvested items go into the facility's container, sale gold into the purse. dnd5e's bastion turn card marks them claimed. Interrupted deliveries resume when the GM logs in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Costs                | dnd5e's order dialog lets anyone type a cost; the module charges what dnd5e's rules say (the item's craft cost, the size table, the livestock's worth) and fixes the card and the facility to match. The GM's client records it in the ledger and pays it at once from the owner's coins, then the bastion's purse, or the facility waits (and makes no progress) until it's paid from the order card. With "pay on completion", finished items stay locked until paid or forfeited. A GM's own typed numbers stand.                                                                                                                                                                                                                                                                           |
+| Checks               | Before each advance, the GM's client compares every running order with what it recorded. An order it never recorded, or one changed since (another item, size or deal), makes no progress until a GM accepts it at the rules' price or resets it, from a card only GMs see.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Paying while away    | An owner who is away pays from the bastion's purse only: their coins travel with them. Before leaving, they deposit coins into the purse from the Bastion window.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Crafting limits      | Orders the DMG doesn't allow are refused: magic items above Uncommon, magic items before level 9, items from another facility's category, magic items in a Laboratory or Sanctuary, scrolls above level 3 or off the Cleric and Wizard lists. Ordinary items follow the tools' craft lists (SRD 5.2.1): a Smithy makes what Smith's Tools make, a Laboratory what Alchemist's Supplies make, a Workshop what its chosen tools make; another tool's item is refused, naming the tools that make it. An item no list knows (homebrew, another module's) waits for the GM, whose Accept lets it run and lets facilities of that type make it from then on.                                                                                                                                        |
+| Facility crafts      | The Laboratory's three poisons cost half their price and take 7 days; the Arcane Study makes an Arcane Focus (free) or a Book (10 gp), the Sanctuary a wooden staff or a Holy Symbol (free), the Sacristy Holy Water (free), each in 7 days. A Garden harvests what its type gives, a Greenhouse a Potion of Healing (Greater) or one of four poisons, and the GM's client sets the harvest to the rules' number (100 Rations, 10 Healer's Kits...). The Workshop's six tools (nine when Vast) and the Garden's type are picked on the facility's card; a Garden's Change order asks the new type, which counts at once while the facility is busy for 21 days.                                                                                                                                |
+| Turns                | Each bastion turn is an Orders turn or a Maintain turn. Maintain bars other orders and rolls the Bastion Events table; an absent owner always maintains.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Events               | Attacks, lost hirelings, visitors, refugees, guests and treasure wait for a GM's Apply or Dismiss (only GMs see them), then are applied for you. Events that need the owner's answer wait on their card and on the Bastion window's Overview: an Extraordinary Opportunity (pay 500 gp, and another event is rolled), a Request for Aid (tick the defenders to send), a Magical Discovery (an Uncommon potion, or a scroll of a level 2 or 3 spell, picked in dnd5e's Compendium Browser) and a criminal hireling's bribe. Left unanswered to the end of the next bastion turn they lapse, and an unpaid bribe shuts its facility for a bastion turn; a discovery waits. After an Empower order at a Meditation Chamber (Inner Peace), the next event is rolled twice and the owner picks one. |
+| Research             | The Library, Archive, Trophy Room and Pub ask what to look into when their research order is issued or planned: a topic, the Trophy Room's trinket hunt, or a creature for the Pub's spies. When the order finishes, the question becomes a page in the character's lore journal, hidden from the players until the GM writes the answer and marks it answered; the player then gets a card with a link. The trinket hunt rolls a die: on an even roll a Common implement from the DMG's table goes into the Trophy Room's storage, or the GM picks one in dnd5e's Compendium Browser.                                                                                                                                                                                                         |
+| Gaming Hall          | Its trade order costs nothing and sells nothing. When it finishes, a d100 sets how many d6 the house wins, times ten in gold, into the bastion's purse.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Benefits             | The Training Area's trainer, the Pub's drinks on tap and the Archive's reference books are chosen on the facility's card (drinks once a bastion turn, books once). Pouring a drink, a finished training and Fortify Self become Active Effects on the characters, timed in hours or days so Foundry ends them: Bigby's Burden grows the drinker as Enlarge does, Kiss of the Spider Queen gives a climbing speed, Moonlight Serenade darkvision, Positive Reinforcement necrotic resistance; Skills Expert a skill and Weapon Expert a weapon's proficiency or mastery; Fortify Self advantage on two saves rolled on a d6. A new benefit replaces an older one of the same kind.                                                                                                              |
+| Rests                | A rest at the bastion (a box in dnd5e's rest dialogs, ticked when the owner is home) gives the owner each charm facility's charm after a long rest: Arcane Study (Identify), Sanctuary (Healing Word), Reliquary (Greater Restoration), Sanctum (Heal) and Observatory (Contact Other Plane), cast without a spell slot from dnd5e's own spells, for 7 days or until used. A short rest gives the Workshop's Heroic Inspiration and the Sacristy's spell slot (picked in the dialog), once per long rest. The Sanctum's and Demiplane's Empower give temporary hit points at long rests for 7 days; the Observatory's may give a charm the owner picks; the Theater's gives Theater dice. The GM can give other items as the charms.                                                           |
+| Neglect              | An owner marked out of commission (dead, captured or lost) for as many bastion turns as their level gets warned, then the bastion is noted as abandoned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Hirelings            | Special facilities get hireling actors up to their slots, named and owned like the character; a War Room starts with two lieutenants. A Barrack's recruit order adds up to four defenders, all entries for one shared "Bastion Defender" actor. Enlarging a facility raises its slots to the GM's slot table (the rules' numbers to begin with: a Vast Pub has four hirelings, a Vast Barrack 25 defenders) and hires for the new hireling slots.                                                                                                                                                                                                                                                                                                                                              |
+| Bastion tab          | dnd5e's Bastion tab shows the module's overview in place of dnd5e's facility lists. Until the first special facility, "Start your bastion" counts the facilities chosen and opens dnd5e's own picker. Then: the bastion turn and what waits, the purse, special facilities of those allowed, hirelings and defenders, the next three steps with their buttons, and a tile per facility saying what the end of the bastion turn does to it; a tile opens the Bastion window at that facility.                                                                                                                                                                                                                                                                                                   |
+| Bastion window       | One window per character, for its owners and the GM, opened from "Manage bastion" on dnd5e's Bastion tab: Overview (next steps, the bastion turn, Orders and Maintain, presence, the purse and Deposit, what needs attention), Facilities (how many of those allowed, choosing more through dnd5e's own picker, and a card per facility: its state, progress, the next bastion turn, hirelings and defenders, storage and orders, the GM's presets), Plan (planned orders), Staff (the roster) and Ledger (what is owed and paid).                                                                                                                                                                                                                                                             |
+| Roster               | Everyone in a character's bastion, facility by facility, on the Bastion window's Staff tab: move or swap hirelings between facilities (a list, or drag and drop), never over a facility's slots, and dismiss hirelings and defenders. It replaces dnd5e's combined defender list, which can remove the wrong defender.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Menagerie            | Its recruit order opens dnd5e's Compendium Browser on creatures of challenge rating 3 or less, Large or smaller, from every source it shows. The price follows the challenge rating; the creature joins when the order completes, as a defender. Space goes by size: four Large, and four Small or Medium share one Large's space. On the Staff tab the owner can take a creature off defence: it then neither counts nor dies in attacks.                                                                                                                                                                                                                                                                                                                                                     |
+| War Room             | Its recruit order adds a lieutenant (a copy of the Warrior Veteran, up to ten) or musters soldiers, on foot or mounted, into one army actor with a headcount. Each lieutenant takes a die off an attack.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Teleportation Circle | Its recruit order rolls 1d2 when it completes: on an even roll a caster visits for 14 days (counted down as bastion turns pass, and ended by an attack). The owner, at the bastion, asks from the Facilities tab for one Wizard spell up to level 4 (8 from level 17), picked in dnd5e's Compendium Browser from a compendium the owner can see but not change; the GM's client checks it, takes its costly components' price from the purse, then the owner's coins, and posts a card for the GM to play it out.                                                                                                                                                                                                                                                                              |
+| Guildhall            | The owner picks the guild once on the facility's card (the GM can change it). Each recruit order is one assignment: the Bakers' guild pays 500 gp into the purse, the Brewers' guild leaves 50 barrels of ale in the Guildhall's storage, and the others end with a card telling the GM what to decide. Adventurers' and Thieves' assignments take 1d6 + 1 days.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Upkeep               | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Rooms on the map     | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Room presets         | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                                                                                                                                                                                                                                                                                                            |
+| Turn Console         | The GM sees what the next bastion turn will do, before it happens: for each character, the bastion turn's mode and how it ends, presence, neglect, unpaid costs; for each facility, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Planned orders       | On the Bastion window's Plan tab, owners plan orders per facility through dnd5e's own order dialog, even while the facility is busy, and pick one order to repeat every week. Nothing is issued or paid yet: planned orders are for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when planned, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: facilities take their planned orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                                      |
+| Adoption             | On a world where dnd5e ran bastions before the module, the GM's first login holds the facilities whose orders the module never recorded and posts one card for the GMs. Its adoption wizard decides them all in one window: orders dnd5e marked paid stay paid, unpaid ones wait for payment at the rules' price, old unpaid order cards are let go or kept as debts, hirelings and defenders placed by hand become the module's (never deleted by it), and Gardens get their type.                                                                                                                                                                                                                                                                                                            |
 
 ## How to use it
 
 1. Switch on bastions in dnd5e's system settings, and give characters
-   facilities as usual. The GM needs to be online once, so the module can
+   facilities as usual: the Bastion tab's "Start your bastion" steps
+   open dnd5e's own picker. The GM needs to be online once, so the module can
    create each character's bastion actor.
 2. Issue orders from the character sheet as usual. Costs, delivery and
    limits happen on their own; payments that wait show Pay buttons on the
    order card. The GM's client records and pays each order, so orders that
    cost something, paying, deposits, taking goods out of storage, Maintain
    and presence need a GM online; free orders don't.
-3. On the character sheet's Bastion tab, the "Bastion" button opens the
-   Bastion window. Its Overview tab shows this turn's mode, a "Maintain
-   this turn" button and the owner's presence (the GM also marks out of
-   commission and walls there), the bastion's purse with a Deposit form
-   that moves coins from the character into it, and what needs attention.
-   The Rooms tab shows each room's state, progress, next turn, staff,
-   storage and orders; the Ledger tab what the bastion owes and has paid,
-   with Pay, Forfeit and, for the GM, Waive. Its tabs work with the arrow
+3. On the character sheet's Bastion tab, "Manage bastion" opens the
+   Bastion window. Its Overview tab shows the next steps, this bastion
+   turn's mode with Orders and Maintain each explained, the owner's
+   presence (the GM also marks out of commission, for an owner who is
+   dead, captured or lost, and walls there), the bastion's purse with a
+   Deposit form that moves coins from the character into it, and what
+   needs attention. The Facilities tab counts the facilities of those
+   allowed, with buttons that open dnd5e's own picker while a slot is
+   free, and has a card per facility: its state, progress, the next
+   bastion turn, hirelings and defenders, storage and orders. The Ledger
+   tab shows what the bastion owes and has paid, with Pay, Forfeit and,
+   for the GM, Waive. Its tabs work with the arrow
    keys, Home and End, and with screen readers.
 4. To show rooms on a map: open a region's configuration, and on its
    Appearance tab pick the facility under "Bastion room". Its "Presets"
@@ -73,16 +79,16 @@ trinkets come from its Common implements).
    Show previews a state; "Show the current state" puts the room back.
    What the GM changes by hand in a room stays when its state changes:
    a room changes only what its last preset set.
-5. On the Rooms tab, below the rooms, the week plan lists each room that takes orders.
-   "Queue" opens dnd5e's order dialog and saves the choice instead of
-   issuing it; arrows reorder the queue, and one order per room can
-   repeat every week.
-6. Before a turn, the GM opens the Bastion Turn Console from the button
+5. The Plan tab lists each facility that takes orders, with its planned
+   orders. "Plan" opens dnd5e's order dialog and saves the choice instead
+   of issuing it; arrows reorder the planned orders, and one order per
+   facility can repeat every week.
+6. Before a bastion turn, the GM opens the Bastion Turn Console from the button
    under dnd5e's turn button (or in its place when that button is off).
-   Each character's row opens to its rooms. The window follows changes as
+   Each character's row opens to its facilities. The window follows changes as
    they happen; its "Advance the bastion turn" button runs dnd5e's own
    turn, confirmation and all.
-7. "Play through weeks" in the console plays several turns at once. Pick
+7. "Play through weeks" in the console plays several bastion turns at once. Pick
    the weeks, each owner's availability for the whole run (from the
    Bastion window), and in manual mode whether the game clock moves too; in
    calendar mode it always does. The preview lists each owner's orders by
@@ -90,17 +96,17 @@ trinkets come from its Common implements).
    run asks: try again after a deposit, issue it waiting for payment, skip
    it this week, remove it from the plan, or stop. Weeks played stay
    played, and each character's summary card covers them.
-8. The Staff button on the Bastion tab (or under a character in the Turn
-   Console) opens the Bastion window's Staff tab, the roster. Each hireling has a "Move to" list: rooms
-   with a free slot, then swaps with the people of full rooms. Dragging a
-   row onto a room does the same. Lieutenants stay in the War Room.
+8. The Bastion window's Staff tab (also the Staff button under a
+   character in the Turn Console) is the roster. Each hireling has a
+   "Move to" list: facilities with a free slot, then swaps with the people
+   of full facilities. Dragging a row onto a facility does the same. Lieutenants stay in the War Room.
    Dismissing asks first; a player's dismissal needs a GM online, whose
    client deletes the actor. The GM can also change an army's headcount.
 9. Recruiting in a Menagerie opens dnd5e's Compendium Browser; pick a
    creature, then confirm its price. Recruiting in a War Room asks for a
-   lieutenant or soldiers, and how many. Queueing either in the week plan
-   asks the same, counting the recruit under way and those queued before
-   it: two lieutenants can queue a third, then the 300 soldiers the three
+   lieutenant or soldiers, and how many. Planning either on the Plan tab
+   asks the same, counting the recruit under way and those planned before
+   it: two lieutenants can plan a third, then the 300 soldiers the three
    will muster. When a run reaches a recruit that can't be had any more
    (no space left, ten lieutenants, an army already, the creature gone),
    it stops and asks, as for an order nobody can pay for. On the Staff
@@ -110,22 +116,23 @@ trinkets come from its Common implements).
    tab and its upkeep goes on, as the rules charge it every day. The GM
    changes the headcount for its losses, adds the gold back to the purse
    when someone else feeds it, and disbands it if it doesn't come back.
-10. When the GM moves the clock a turn or more outside a run, the module
+10. When the GM moves the clock a bastion turn or more outside a run, the module
     offers to play the missed weeks: the run window opens with them filled
     in. In manual mode they play as usual without moving the clock again;
-    in calendar mode, where dnd5e moved the rooms along already, they play
-    only the turns' ends (Maintain, events, neglect). Close the window to
+    in calendar mode, where dnd5e moved the facilities along already, they
+    play only the ends of the bastion turns (Maintain, events, neglect). Close the window to
     skip them.
 11. The GM edits the slot table from the "Slot table" button in the
     module's settings: one row per facility type, the hireling and defender
-    slots it gets at Roomy and Vast. An empty cell keeps the room's own
-    count. Saving checks the numbers (hirelings 0 to 12, defenders 0 to
+    slots it gets at Roomy and Vast. An empty cell keeps the facility's
+    own count. Saving checks the numbers (hirelings 0 to 12, defenders 0 to
     25); "Reset to the rules" puts the rules' numbers back. Slots only ever
-    rise, when a facility grows; rooms enlarged before keep their counts.
-12. When a Teleportation Circle's caster visits, its card on the Rooms tab
+    rise, when a facility grows; facilities enlarged before keep their
+    counts.
+12. When a Teleportation Circle's caster visits, its card on the Facilities tab
     shows the days left and "Ask for a spell". The owner can ask only while
     at the bastion; the GM always can.
-13. A Guildhall's card on the Rooms tab asks for the guild before its first
+13. A Guildhall's card on the Facilities tab asks for the guild before its first
     recruit order; a recruit without one is refused.
 14. An event that needs an answer shows its buttons on its card and under
     "Events waiting for an answer" on the Overview, for the owner and the
@@ -136,14 +143,15 @@ trinkets come from its Common implements).
     of touch, or out of commission, can't answer; the GM answers for them.
     Left unanswered to the end of the next bastion turn, an opportunity or
     a request for aid is declined, a bribe goes unpaid (the hireling is
-    arrested, and a room left without hirelings can't be used next turn),
+    arrested, and a facility left without hirelings can't be used next
+    bastion turn),
     and Inner Peace takes its first roll; a discovery waits until picked.
     The Turn Console counts each character's waiting events. In "Play
     through weeks", a week that leaves one stops the run: the GM answers
     for the owner, leaves a discovery to them, or stops the run.
     An Attack, Lost Hirelings, Friendly Visitors, Refugees, a Guest or
     Treasure waits for a GM while "Confirm event effects" is on (the
-    default), whichever way it came (a Maintain, a turn's end, a run, the
+    default), whichever way it came (a Maintain, a bastion turn's end, a run, the
     reroll after an opportunity, Inner Peace's pick). Its card goes to the
     GMs only, and so does the Bastion Events table's draw. A GM presses
     Apply (its dice are rolled then, and its usual card posts for
@@ -154,8 +162,8 @@ trinkets come from its Common implements).
     A run stops for one like for a choice: Apply, Dismiss or stop.
 15. Research at a Library, Archive, Trophy Room or Pub asks first: type
     the topic (the Trophy Room can hunt for a trinket instead; the Pub's
-    spies can look for a creature you name). Queuing research in the week
-    plan asks the same, and the run uses it. When the order finishes, the
+    spies can look for a creature you name). Planning research on the Plan
+    tab asks the same, and the run uses it. When the order finishes, the
     Overview shows the question under "Waiting for the GM". The GM sees it
     under "For the GM" on the Overview, on the Turn Console and on its
     card: "Write" opens the question's page in the character's lore
@@ -163,7 +171,7 @@ trinkets come from its Common implements).
     the character's owners and sends them a card with a link, and "Drop"
     sets it aside, hidden. A trinket for the GM to pick has "Pick" (dnd5e's
     Compendium Browser, Common items) and "Nothing found".
-16. On the Rooms tab, a Training Area's card picks its trainer, a Pub's
+16. On the Facilities tab, a Training Area's card picks its trainer, a Pub's
     its drinks on tap (one, two when Vast; the owner can change them once
     per bastion turn) and an Archive's its reference books (picked once;
     the GM can change them). "Pour" next to a drink asks who drinks among
@@ -175,13 +183,13 @@ trinkets come from its Common implements).
     Chamber's card has "Meditate" for Fortify Self: after 7 days at the
     bastion its owner gets advantage on two saves for 7 days; being away
     when the days are counted loses it, and "Stop" ends it early.
-17. Rest as usual with dnd5e. An owner whose bastion has a room that gives
+17. Rest as usual with dnd5e. An owner whose bastion has a facility that gives
     something on rests sees a "Bastion" part in the rest dialog: "Rested
     at the bastion" (untick it for a rest elsewhere) and, on a short rest
     with a Sacristy, the spell level to get back. The GM's client gives
-    what the rooms allow and posts a card; charms are features on the
+    what the facilities allow and posts a card; charms are features on the
     character, gone once used or after 7 days. A Sanctum's card on the
-    Rooms tab names whom its Fortifying Rites are for when its Empower is
+    Facilities tab names whom its Fortifying Rites are for when its Empower is
     issued. When an Observatory's Empower finds a charm, or a Theater's
     rehearsals end, its card and the Overview have a button: pick the
     charm and who gets it, or tick who contributed and type how many
@@ -189,24 +197,25 @@ trinkets come from its Common implements).
     a feature with one use that rolls the die. The GM picks other items
     for the charms in "Charm items" in the module's settings: drop an item
     on a row, or paste its UUID.
-18. On the Rooms tab, a Workshop's card picks its artisan's tools (six,
+18. On the Facilities tab, a Workshop's card picks its artisan's tools (six,
     nine when Vast) and a Garden's card its type (two when Vast), each
-    once; the GM can change them. Each craft or harvest room's card says
+    once; the GM can change them. Each craft or harvest facility's card says
     what it makes. A Garden's Change order asks which garden turns into
     which type. Craft and harvest as usual with dnd5e's order dialog: an
-    item the room can't make is refused with the reason, and a harvest's
+    item the facility can't make is refused with the reason, and a harvest's
     quantity is set to the rules' number when the GM's client records it.
 19. Installing on a running campaign: at the GM's first login, every
     order dnd5e started without the module that costs something is held
     (it makes no progress), and one card tells the GMs. Its "Open the
     adoption wizard" button (also "Adoption wizard" in the module's
     settings and "Adoption" in the Turn Console) lists, per character,
-    the held rooms, dnd5e's unpaid order cards of orders that finished,
-    staff placed by hand, and Gardens without a type. Each list starts on
+    the held facilities, dnd5e's unpaid order cards of orders that
+    finished, hirelings and defenders placed by hand, and Gardens without
+    a type. Each list starts on
     what the rules suggest: "Paid already" when dnd5e's card says paid
     (a paid ledger entry at its number; no coins move), "Owner pays" (the
     rules' price, waiting for payment) otherwise, "Let it go" for old
-    cards, "Link" for staff that were already in the slots when the
+    cards, "Link" for those that were already in the slots when the
     module met the bastion ("Leave" for any placed later), and the Garden
     type its harvest belongs to. An NPC that another player can see
     isn't offered for linking, and dnd5e's cards count only when a GM or
@@ -216,14 +225,15 @@ trinkets come from its Common implements).
     Items players already claimed from dnd5e's turn cards stay with
     their characters: nothing marks them as the bastion's, so the module
     can't tell them from bought ones. Drop the ones that belong in
-    storage into a room's container yourself.
+    storage into a facility's container yourself.
 
 For macros, `game.modules.get("immersive-bastions").api.bastion` offers
 `maintain(characterUuid)`, `setPresence(characterUuid, presence)`,
 `rollEvent(characterUuid)` (GM), `rooms(sceneUuid)`, `console()` (GM,
 opens the Turn Console), `presets(regionUuid)` (GM, opens a room's
 presets), `open(characterUuid, tab)` (owner or GM, opens the Bastion
-window, on "overview", "rooms", "staff" or "ledger" if named) and
+window, on "overview", "facilities", "plan", "staff" or "ledger" if
+named; "rooms" still opens Facilities) and
 `roster(characterUuid)` (owner or GM, opens its Staff tab),
 `slotTable()` (GM, opens the slot table), `charmItems()` (GM, opens
 the charm items) and `adopt()` (GM, opens the adoption wizard).
@@ -235,7 +245,7 @@ the charm items) and `adopt()` (GM, opens the adoption wizard).
 | When order costs are paid                     | When issued     | Or when the order completes (items only), or the GM decides each time.                    |
 | Where finished work goes                      | Bastion storage | Or the owner's inventory, or dnd5e's chat card only.                                      |
 | Crafting limits                               | On              | The DMG's limits on what hirelings craft.                                                 |
-| Maintain when no orders were given            | On              | A turn that ends without orders counts as Maintain.                                       |
+| Maintain when no orders were given            | On              | A bastion turn that ends without orders counts as Maintain.                               |
 | Roll an event for that Maintain               | On              | Off rolls only when the owner chose Maintain or was away.                                 |
 | Neglect                                       | On              | Warnings and abandonment for owners out of commission.                                    |
 | While away, pay only from the bastion's purse | On              | Away owners pay from the purse only, even when in touch by magic, and can't deposit.      |
@@ -264,7 +274,7 @@ the charm items) and `adopt()` (GM, opens the adoption wizard).
 - "Fully Stock" has no price rule in dnd5e: the player's number is
   recorded and the order waits for a GM to pay or waive it.
 - A run's preview, and its stop for an order nobody can pay for, use the
-  numbers saved in the week plan; the GM's client then charges the rules'
+  numbers saved in the planned orders; the GM's client then charges the rules'
   price.
 - Containers stay in storage (take what's inside), and players can't put
   items into storage themselves yet; the GM can.
@@ -272,12 +282,12 @@ the charm items) and `adopt()` (GM, opens the adoption wizard).
   changed order; Accept, then Waive the entry if it shouldn't cost.
 - A GM logged in twice (two browsers, or two tabs on a table served over
   plain http) can answer one request twice.
-- Moving and dismissing staff run on the owner's client: they change only
+- Moving and dismissing hirelings and defenders run on the owner's client: they change only
   the owner's own facilities. A player's dismissal only marks the actor;
-  the GM's client deletes it, and only the module's own staff of a
-  character that player owns.
+  the GM's client deletes it, and only the module's own hirelings and
+  defenders of a character that player owns.
 - "Play through weeks" doesn't show upkeep in its preview.
-- A queued recruit is chosen counting the recruits ahead of it. Moving or
+- A planned recruit is chosen counting the recruits ahead of it. Moving or
   removing one of those, or skipping it in a run, leaves the choices
   after it as they were: the run checks each when it comes, and stops for
   one that can't be had.
@@ -312,7 +322,7 @@ the charm items) and `adopt()` (GM, opens the adoption wizard).
 - A spell scroll from a Magical Discovery is made by dnd5e from the
   compendium spell; whoever uses it must be able to see that spell's
   compendium.
-- `rollEvent` from a macro rolls even when this turn's event was rolled.
+- `rollEvent` from a macro rolls even when this bastion turn's event was rolled.
 - Research used without dnd5e's dialog (from a macro or another module)
   asks nothing; it waits for the GM with no topic.
 - A research topic is a flag on the facility, which its owner can edit;

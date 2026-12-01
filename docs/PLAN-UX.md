@@ -298,6 +298,10 @@ entry to 350 kB, the stylesheet to 16 kB. The stylesheet ends close to its 12 kB
 5. The Bastion window: header, Overview with Next steps, the Facilities
    grid, the Plan tab, Staff and Ledger restyled, the focus fix.
 6. The vocabulary pass over every string, the README and docs (3.7).
+   Only the texts changed: string keys and placeholders keep their old
+   names (`bastion.ledger.columns.room`, `{room}`), and "Staff" stays
+   as the tab's and the roster's name. "Out of commission" is
+   explained (dead, captured or lost) where it refuses something.
 7. The guide: its tab, sections and "?" links.
 8. The test cleanup after the suite; end to end (`ux.spec.ts`: a fresh
    level 5 character sees the start steps; with facilities, the summary's

@@ -96,9 +96,11 @@ test("the GM's button opens the console with a known forecast", async () => {
   await row.locator("summary").click();
   await expect(row).toContainText("No orders yet");
   await expect(row).toContainText(
-    "When the turn ends: Maintain, and the Bastion Event is rolled.",
+    "When the bastion turn ends: Maintain, and the Bastion Event is rolled.",
   );
-  await expect(row).toContainText("Research: 7 day(s) left after this turn.");
+  await expect(row).toContainText(
+    "Research: 7 day(s) left after this bastion turn.",
+  );
   await expect(row).toContainText("Craft completes: 2 × E2E Console Sword.");
 });
 

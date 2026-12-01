@@ -164,7 +164,7 @@ async function queueBear(): Promise<void> {
   await browser.locator("button[type='submit']").click();
   const confirmBear = player.page
     .locator("dialog.application")
-    .filter({ hasText: "Queue a creature" });
+    .filter({ hasText: "Plan a creature" });
   await expect(confirmBear).toContainText("1000 gp", { timeout: 20_000 });
   await confirmBear.locator("button[data-action='yes']").click();
 }
@@ -178,7 +178,7 @@ async function queueTroops(
   await queueButton(ctx.warRoomId, ctx.warRoomRecruit).click();
   const ask = player.page
     .locator("dialog.application")
-    .filter({ hasText: "Queue for the War Room" });
+    .filter({ hasText: "Plan for the War Room" });
   await expect(ask).toContainText(upTo, { timeout: 20_000 });
   if (count) await ask.locator("input[name='count']").fill(String(count));
   await ask.locator(`button[data-action='${action}']`).click();
