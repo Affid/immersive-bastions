@@ -11,6 +11,8 @@ export default defineConfig({
   testMatch: "*.spec.ts",
   outputDir: "test-results/foundry-e2e",
   globalSetup: "./tests/foundry/global-setup.ts",
+  // Deletes what the run left in the shared world (tests/foundry/leftovers.ts).
+  globalTeardown: "./tests/foundry/global-teardown.ts",
   forbidOnly: true,
   // One Foundry, one world: tests take turns.
   workers: 1,

@@ -315,6 +315,13 @@ entry to 350 kB, the stylesheet to 16 kB. The stylesheet ends close to its 12 kB
    level 5 character sees the start steps; with facilities, the summary's
    next step opens the right facility; the guide opens from "?"; the folders
    hold the new actors); screenshots for the owner.
+   Built: Playwright's global teardown (`tests/foundry/global-teardown.ts`)
+   deletes, from rows worked out in `leftovers.ts` (unit-tested), the
+   module's actors whose character is gone, bastion chat cards (the
+   module's, or dnd5e's order, turn and attack messages) of characters
+   that are gone, and the module's character folders left empty;
+   nothing it can't check. `ux.spec.ts` (5 tests) advances no turns.
+   The next step's Order opens dnd5e's activity choice, as before.
 9. README; reviews (code and security, in parallel, read-only, given
    the diff); the fresh-clone check; the full end-to-end suite; the fold
    into PLAN.md; CLAUDE.md's status.
