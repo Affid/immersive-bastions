@@ -4,7 +4,7 @@ import type { HookBus } from "./completions.ts";
 import { REFRESH_HOOKS } from "./console.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
 import { maintainAndTell } from "./gm-turns.ts";
-import { lazyLoad } from "./lazy-load.ts";
+import { lazyUse } from "./lazy-load.ts";
 import type { SheetBastionChunk, SheetBastionDeps } from "./sheet-bastion.ts";
 import type { SheetView } from "./sheet-bastion-view.ts";
 import { readSheetInput } from "./sheet-model.ts";
@@ -95,17 +95,16 @@ function placeSection(tab: TabLike): NodeLike | undefined {
 export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
   const { load } = deps;
   if (!load) return;
-  const chunk = lazyLoad(load, deps.failed ?? deps.onError);
+  // A chunk that fails to load is reported once; a draw that fails, each time.
+  const use = lazyUse(load, deps.failed ?? deps.onError, deps.onError);
   const handed = chunkDeps(deps);
   const drawn = new Set<Drawn>();
   const paint = (d: Drawn): void => {
-    chunk()
-      .then((view) => {
-        if (d.section.isConnected === false) return;
-        const input = readSheetInput(d.character, d.view, deps);
-        view.draw(d.section as never, d.character, input, handed);
-      })
-      .catch(() => undefined);
+    use((view) => {
+      if (d.section.isConnected === false) return;
+      const input = readSheetInput(d.character, d.view, deps);
+      view.draw(d.section as never, d.character, input, handed);
+    });
   };
   const refresh = throttle(() => {
     for (const d of drawn) {

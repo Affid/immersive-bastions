@@ -120,6 +120,23 @@ describe("installSheetControls", () => {
     );
   });
 
+  it("reports a draw that fails, apart from a chunk that fails to load", async () => {
+    // Arrange
+    const ctx = setup();
+    const broken = new Error("dnd5e changed");
+    ctx.draw.mockImplementation(() => {
+      throw broken;
+    });
+
+    // Act
+    render(ctx);
+    await flush();
+
+    // Assert
+    expect(ctx.deps.onError).toHaveBeenCalledWith(broken);
+    expect(ctx.deps.failed).not.toHaveBeenCalled();
+  });
+
   it("hands the chunk a sheet that can't be edited as such", async () => {
     const ctx = setup();
 
