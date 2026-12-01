@@ -61,7 +61,11 @@ present, never required. Its compendiums are never copied into the repo.
 
 `pnpm test:foundry` needs Foundry running the test world
 (`pnpm foundry:start`, `pnpm foundry:setup`) and the module built and
-linked (`pnpm build && pnpm foundry:link`).
+linked (`pnpm build && pnpm foundry:link`). After the run, a teardown
+(`tests/foundry/global-teardown.ts`) deletes what tests leave in the
+shared world: the module's actors whose character is gone, bastion chat
+cards of characters that are gone, and the module's empty character
+folders. It touches nothing it can't tie to a deleted character.
 
 A new machine needs Playwright's Chromium once:
 `pnpm exec playwright install chromium`.
