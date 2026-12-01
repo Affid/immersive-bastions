@@ -98,4 +98,39 @@ describe("presetsHtml", () => {
 
     expect(html).toContain(`${T}.nowUnknown`);
   });
+
+  it("draws the room as a card with its state now and shown as badges", () => {
+    const html = presetsHtml(view, l);
+
+    expect(html).toContain('<section class="ib-card">');
+    expect(html).toMatch(/<h3 class="ib-card-title">Forge &lt;b&gt;<\/h3>/);
+    expect(html).toMatch(
+      /class="ib-badge ib-st-working"><i [^>]*><\/i> [^<]*presets\.now/,
+    );
+    expect(html).toMatch(
+      /class="ib-badge ib-st-idle"><i [^>]*><\/i> [^<]*presets\.showing/,
+    );
+  });
+
+  it("shows what each capture holds as chips, missing ones marked", () => {
+    const html = presetsHtml(view, l);
+
+    expect(html).toContain(
+      `<span class="ib-chip">${esc(`${T}.types.Tile{"count":"2"}`)}</span>`,
+    );
+    expect(html).toContain(
+      `<span class="ib-chip ib-st-awaiting">${esc(`${T}.missing{"count":"1"}`)}</span>`,
+    );
+  });
+
+  it("makes Capture the primary button for a state not captured yet", () => {
+    const html = presetsHtml(view, l);
+
+    expect(html).toContain(
+      'class="ib-btn ib-primary" data-ib-preset="capture" data-ib-state="working:craft"',
+    );
+    expect(html).toContain(
+      'class="ib-btn" data-ib-preset="capture" data-ib-state="idle"',
+    );
+  });
 });

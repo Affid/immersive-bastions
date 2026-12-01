@@ -35,12 +35,7 @@
     padding-left: 1.25em;
   }
 
-  .ib-preset {
-    padding: 0.25rem 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  :is(.ib-preset, .ib-slot-buttons) button {
+  .ib-slot-buttons button {
     flex: 0 0 auto;
     width: auto;
   }

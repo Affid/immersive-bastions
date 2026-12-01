@@ -49,14 +49,15 @@ export function stateLabel(state: PresetState, l: Localize): string {
   });
 }
 
-function summaryText(summary: PresetSummary | undefined, l: Localize): string {
-  if (!summary) return l(`${T}.notCaptured`);
+/** What a capture holds, each part a chip; missing and doubled ones marked. */
+function summaryHtml(summary: PresetSummary | undefined, l: Localize): string {
+  if (!summary)
+    return `<span class="ib-muted">${escapeHtml(l(`${T}.notCaptured`))}</span>`;
   const counts = PLACEABLE_TYPES.flatMap((type) => {
     const count = summary.counts[type];
     return count ? [l(`${T}.types.${type}`, { count: String(count) })] : [];
   });
-  const parts = [
-    counts.length > 0 ? counts.join(", ") : l(`${T}.empty`),
+  const marked = [
     ...(summary.missing > 0
       ? [l(`${T}.missing`, { count: String(summary.missing) })]
       : []),
@@ -64,37 +65,43 @@ function summaryText(summary: PresetSummary | undefined, l: Localize): string {
       ? [l(`${T}.duplicates`, { count: String(summary.duplicates) })]
       : []),
   ];
-  return parts.join("; ");
+  const chip = (text: string, cls = "ib-chip"): string =>
+    `<span class="${cls}">${escapeHtml(text)}</span>`;
+  return [
+    ...(counts.length > 0 ? counts : [l(`${T}.empty`)]).map((t) => chip(t)),
+    ...marked.map((t) => chip(t, "ib-chip ib-st-awaiting")),
+  ].join("");
 }
 
 function button(
   action: string,
   row: PresetRow,
   label: string,
-  enabled: boolean,
+  options: { readonly enabled: boolean; readonly primary: boolean },
 ): string {
   const state = escapeHtml(row.state);
-  const disabled = enabled ? "" : " disabled";
-  return `<button type="button" data-ib-preset="${action}" data-ib-state="${state}" aria-label="${escapeHtml(label)}"${disabled}>`;
+  const disabled = options.enabled ? "" : " disabled";
+  const cls = options.primary ? "ib-btn ib-primary" : "ib-btn";
+  return `<button type="button" class="${cls}" data-ib-preset="${action}" data-ib-state="${state}" aria-label="${escapeHtml(label)}"${disabled}>`;
 }
 
 function rowHtml(row: PresetRow, l: Localize): string {
   const name = stateLabel(row.state, l);
   const captured = row.summary !== undefined;
-  const act = (action: string, enabled = captured): string =>
-    `${button(action, row, l(`${T}.${action}.label`, { state: name }), enabled)}${escapeHtml(l(`${T}.${action}.name`))}</button>`;
+  const act = (action: string, enabled = captured, primary = false): string =>
+    `${button(action, row, l(`${T}.${action}.label`, { state: name }), { enabled, primary })}${escapeHtml(l(`${T}.${action}.name`))}</button>`;
   const forget = (row.summary?.missing ?? 0) > 0 ? act("forget") : "";
   return [
-    `<li class="ib-row ib-preset">`,
-    `<span class="ib-grow"><strong>${escapeHtml(name)}</strong>`,
-    ` <span class="ib-muted">${escapeHtml(summaryText(row.summary, l))}</span></span>`,
-    act("capture", true),
-    act("show"),
-    act("clear"),
-    forget,
+    `<li class="ib-preset">`,
+    `<span class="ib-head-main"><strong>${escapeHtml(name)}</strong>`,
+    `<span class="ib-row">${summaryHtml(row.summary, l)}</span></span>`,
+    `<span class="ib-row">${forget}${act("capture", true, !captured)}${act("show")}${act("clear")}</span>`,
     `</li>`,
   ].join("");
 }
+
+const badge = (cls: string, icon: string, text: string): string =>
+  `<span class="ib-badge ${cls}"><i class="fa-solid ${icon}" inert></i> ${escapeHtml(text)}</span>`;
 
 function headerHtml(view: PresetsView, l: Localize): string {
   const now = view.now
@@ -103,11 +110,7 @@ function headerHtml(view: PresetsView, l: Localize): string {
   const showing = view.showing
     ? l(`${T}.showing`, { state: stateLabel(view.showing, l) })
     : l(`${T}.showingNone`);
-  const where = l(`${T}.where`, {
-    room: view.room,
-    owner: view.owner,
-    scene: view.scene,
-  });
+  const where = l(`${T}.where`, { owner: view.owner, scene: view.scene });
   const notes = [
     ...(view.automatic ? [] : [l(`${T}.manual`)]),
     ...(view.dropped > 0
@@ -115,11 +118,12 @@ function headerHtml(view: PresetsView, l: Localize): string {
       : []),
   ].map((n) => `<p class="ib-muted">${escapeHtml(n)}</p>`);
   return [
-    `<section class="ib-section">`,
-    `<p><strong>${escapeHtml(where)}</strong></p>`,
-    `<p>${escapeHtml(now)} ${escapeHtml(showing)}</p>`,
+    `<section class="ib-card">`,
+    `<h3 class="ib-card-title">${escapeHtml(view.room)}</h3>`,
+    `<p class="ib-muted">${escapeHtml(where)}</p>`,
+    `<div class="ib-row">${badge("ib-st-working", "fa-hourglass-half", now)}${badge("ib-st-idle", "fa-eye", showing)}`,
+    `<button type="button" class="ib-btn ib-end" data-ib-preset="current">${escapeHtml(l(`${T}.current`))}</button></div>`,
     ...notes,
-    `<button type="button" data-ib-preset="current">${escapeHtml(l(`${T}.current`))}</button>`,
     `</section>`,
   ].join("");
 }
@@ -128,7 +132,8 @@ export function presetsHtml(view: PresetsView, l: Localize): string {
   return [
     `<p class="hint">${escapeHtml(l(`${T}.intro`))}</p>`,
     headerHtml(view, l),
-    `<ul class="ib-list" aria-label="${escapeHtml(l(`${T}.states.label`))}">`,
+    `<h3 class="ib-label">${escapeHtml(l(`${T}.states.label`))}</h3>`,
+    `<ul class="ib-next" aria-label="${escapeHtml(l(`${T}.states.label`))}">`,
     ...view.rows.map((row) => rowHtml(row, l)),
     `</ul>`,
   ].join("");
