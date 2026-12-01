@@ -223,6 +223,39 @@ describe("the Turn Console", () => {
       expect(listeners.has(hook)).toBe(true);
   });
 
+  it("puts its button in the Actors directory each time it draws, even with bastions off", async () => {
+    // Arrange
+    const { env, page, call } = setup({ gm: true, enabled: false });
+    const appended: { click?: () => void }[] = [];
+    const button = {
+      setAttribute: vi.fn(),
+      addEventListener: (_event: string, fn: () => void) => {
+        Object.assign(button, { click: fn });
+      },
+    } as {
+      click?: () => void;
+      setAttribute: unknown;
+      addEventListener: unknown;
+    };
+    page.createElement.mockReturnValue(button);
+    const actions = {
+      querySelector: () => null,
+      append: (node: { click?: () => void }) => appended.push(node),
+    };
+    const root = { querySelector: () => actions };
+
+    // Act
+    createConsole(env).install();
+    call("renderActorDirectory", {}, root);
+    appended[0]?.click?.();
+    await settle();
+
+    // Assert
+    expect(page.getElementById).toHaveBeenCalledWith("actors");
+    expect(appended).toHaveLength(1);
+    expect(FakeApplication.count).toBe(1);
+  });
+
   it("places the button again after dnd5e's settings change", () => {
     // Arrange
     vi.useFakeTimers();

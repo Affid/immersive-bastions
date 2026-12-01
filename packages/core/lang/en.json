@@ -652,6 +652,7 @@
     "console": {
       "title": "Bastion Turn Console",
       "open": "Bastion Turn Console",
+      "directory": "Bastions",
       "intro": "What the next bastion turn of {days} day(s) will do. Nothing changes until it is advanced.",
       "advance": "Advance the bastion turn",
       "empty": "No character has a bastion yet.",

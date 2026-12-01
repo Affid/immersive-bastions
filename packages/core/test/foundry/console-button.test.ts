@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   CONSOLE_BUTTON_ID,
+  DIRECTORY_BUTTON_CLASS,
   placeConsoleButton,
+  placeDirectoryButton,
   type ButtonDocument,
 } from "../../src/foundry/console-button.ts";
 
@@ -125,5 +127,81 @@ describe("placeConsoleButton", () => {
     placeConsoleButton(undefined, deps());
 
     expect(page.order()).toEqual(["players"]);
+  });
+});
+
+/** The Actors directory's header, as the button sees it. */
+class FakeActions {
+  readonly children: FakeNode[] = [];
+  querySelector(selector: string): FakeNode | null {
+    return this.children.find((c) => selector === `.${c.className}`) ?? null;
+  }
+  append(node: FakeNode): void {
+    this.children.push(node);
+  }
+}
+
+function directory(withActions = true) {
+  const actions = new FakeActions();
+  const root = {
+    querySelector: (selector: string) =>
+      withActions && selector === ".header-actions" ? actions : null,
+  };
+  return { root, actions, page: new FakePage([]) };
+}
+
+const directoryDeps = (gm = true) => ({
+  isGM: () => gm,
+  label: "Bastions <b>",
+  tooltip: "Bastion Turn Console",
+  open: vi.fn(),
+});
+
+describe("placeDirectoryButton", () => {
+  it("adds a Bastions button to the Actors directory's header for a GM", () => {
+    // Arrange
+    const { root, actions, page } = directory();
+    const d = directoryDeps();
+
+    // Act
+    placeDirectoryButton(root, page, d);
+    actions.children[0]?.click?.();
+
+    // Assert
+    expect(actions.children).toHaveLength(1);
+    const button = actions.children[0];
+    expect(button?.className).toBe(DIRECTORY_BUTTON_CLASS);
+    expect(button?.type).toBe("button");
+    expect(button?.innerHTML).toContain("Bastions &lt;b&gt;");
+    expect(button?.innerHTML).toContain("fa-chess-rook");
+    expect(button?.attributes.get("data-tooltip")).toBe("Bastion Turn Console");
+    expect(d.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds it once, however often the directory draws", () => {
+    // Arrange
+    const { root, actions, page } = directory();
+
+    // Act
+    placeDirectoryButton(root, page, directoryDeps());
+    placeDirectoryButton(root, page, directoryDeps());
+
+    // Assert
+    expect(actions.children).toHaveLength(1);
+  });
+
+  it("adds nothing for a player, or without the header", () => {
+    // Arrange
+    const forPlayer = directory();
+    const bare = directory(false);
+
+    // Act
+    placeDirectoryButton(forPlayer.root, forPlayer.page, directoryDeps(false));
+    placeDirectoryButton(bare.root, bare.page, directoryDeps());
+    placeDirectoryButton(null, bare.page, directoryDeps());
+
+    // Assert
+    expect(forPlayer.actions.children).toHaveLength(0);
+    expect(bare.actions.children).toHaveLength(0);
   });
 });

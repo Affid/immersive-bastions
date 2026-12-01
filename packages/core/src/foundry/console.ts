@@ -1,7 +1,12 @@
 import { MODULE_ID } from "../constants.ts";
 import { missedWeeks } from "../domain/run.ts";
 import type { HookBus } from "./completions.ts";
-import { placeConsoleButton, type ButtonDocument } from "./console-button.ts";
+import {
+  placeConsoleButton,
+  placeDirectoryButton,
+  type ButtonDocument,
+  type DirectoryRoot,
+} from "./console-button.ts";
 import type {
   ApplicationBase,
   ConsoleDeps,
@@ -167,10 +172,22 @@ export function createConsole(env: ConsoleEnv): TurnConsole {
     runWindow.open();
   });
 
+  const l = (key: string): string => env.deps.port.localize(key);
   const place = (): void => {
     placeConsoleButton(env.ui.document(), {
       enabled: () => env.isGM() && env.ui.bastionsEnabled(),
-      label: env.deps.port.localize(`${MODULE_ID}.console.open`),
+      label: l(`${MODULE_ID}.console.open`),
+      open: () => {
+        consoleWindow.open();
+      },
+    });
+  };
+
+  const placeInDirectory = (root: unknown): void => {
+    placeDirectoryButton(root as DirectoryRoot | null, env.ui.document(), {
+      isGM: env.isGM,
+      label: l(`${MODULE_ID}.console.directory`),
+      tooltip: l(`${MODULE_ID}.console.open`),
       open: () => {
         consoleWindow.open();
       },
@@ -181,6 +198,11 @@ export function createConsole(env: ConsoleEnv): TurnConsole {
     open: consoleWindow.open,
     install: () => {
       place();
+      // The directory may have drawn before `ready`; then on each draw.
+      placeInDirectory(env.ui.document()?.getElementById("actors"));
+      env.hooks.on("renderActorDirectory", (_app: unknown, html: unknown) => {
+        placeInDirectory(html);
+      });
       listen(env, {
         place,
         refresh: () => {

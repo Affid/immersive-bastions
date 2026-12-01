@@ -72,3 +72,46 @@ export function placeConsoleButton(
   button.addEventListener("click", deps.open);
   anchor.after(button);
 }
+
+export const DIRECTORY_BUTTON_CLASS = `${MODULE_ID}-directory-button`;
+
+/** The Actors directory's header actions, as far as the button touches them. */
+interface DirectoryActions {
+  querySelector(selector: string): unknown;
+  append(node: ButtonElement): void;
+}
+
+/** The Actors directory, as far as its button touches it. */
+export interface DirectoryRoot {
+  querySelector(selector: string): DirectoryActions | null;
+}
+
+export interface DirectoryDeps {
+  readonly isGM: () => boolean;
+  readonly label: string;
+  readonly tooltip: string;
+  readonly open: () => void;
+}
+
+/**
+ * A "Bastions" button in the Actors directory's header for GMs, beside
+ * "Create Actor" and "Create Folder", as dnd5e puts its Compendium Browser
+ * button in the Compendium directory's (docs/PLAN-GM.md 3.5). Shown with
+ * bastions off too, so the setup checklist can say how to turn them on.
+ */
+export function placeDirectoryButton(
+  root: DirectoryRoot | null | undefined,
+  doc: ButtonDocument | undefined,
+  deps: DirectoryDeps,
+): void {
+  if (!root || !doc || !deps.isGM()) return;
+  const actions = root.querySelector(".header-actions");
+  if (!actions || actions.querySelector(`.${DIRECTORY_BUTTON_CLASS}`)) return;
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = DIRECTORY_BUTTON_CLASS;
+  button.setAttribute("data-tooltip", deps.tooltip);
+  button.innerHTML = `<i class="fa-solid fa-chess-rook" inert></i> <span>${escapeHtml(deps.label)}</span>`;
+  button.addEventListener("click", deps.open);
+  actions.append(button);
+}
