@@ -407,6 +407,11 @@
     color: var(--dnd5e-color-black, #000);
   }
 
+  .ib-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   .ib-badge {
     display: inline-flex;
     align-items: center;
