@@ -79,19 +79,6 @@ const queueable = (
 ): a is ActivityLike & { order: string } =>
   a?.type === "order" && typeof a.order === "string" && isQueueable(a.order);
 
-/** Every order the room offers, each by its activity, to issue now. */
-export function orderActivities(
-  facility: FacilityItem,
-): readonly { readonly activityId: string; readonly order: string }[] {
-  const activities = activitiesOf(facility);
-  if (!activities) return [];
-  return [...activities.values()].flatMap((a) =>
-    a.type === "order" && typeof a.order === "string"
-      ? [{ activityId: a.id, order: a.order }]
-      : [],
-  );
-}
-
 /** The room's orders that can be queued, each by its activity. */
 export function queueableActivities(
   facility: FacilityItem,

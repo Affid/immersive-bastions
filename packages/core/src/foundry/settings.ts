@@ -31,6 +31,8 @@ export interface ModuleSettings {
   readonly applyPresets: boolean;
   /** Events that change the bastion wait for a GM's Apply or Dismiss. */
   readonly confirmEvents: boolean;
+  /** dnd5e's own facility lists on its Bastion tab, not the module's rows. */
+  readonly nativeFacilityLists: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   awayPaysFromPurse: true,
   applyPresets: true,
   confirmEvents: true,
+  nativeFacilityLists: false,
   craftAllowed: {},
 });
 
@@ -61,6 +64,7 @@ const BOOLEAN_SETTINGS = [
   "awayPaysFromPurse",
   "applyPresets",
   "confirmEvents",
+  "nativeFacilityLists",
 ] as const;
 
 export interface SettingsStore {
@@ -174,6 +178,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
     applyPresets: readBoolean(store, "applyPresets"),
     confirmEvents: readBoolean(store, "confirmEvents"),
+    nativeFacilityLists: readBoolean(store, "nativeFacilityLists"),
     craftAllowed: readCraftAllowed(store.get(MODULE_ID, CRAFT_ALLOWED_SETTING)),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(

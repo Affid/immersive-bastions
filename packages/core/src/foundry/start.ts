@@ -106,6 +106,7 @@ import {
   visitsBeforeAdvance,
 } from "./visit-watch.ts";
 import { installSheetControls } from "./sheet-controls.ts";
+import type { SheetBastionChunk } from "./sheet-bastion.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
@@ -492,11 +493,14 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
 
 /** Windows the sheet can open, made before Foundry is ready. */
 export interface StartUi {
-  readonly openRoster?: (characterUuid: string) => unknown;
   /** Opens a room's presets for a GM. */
   readonly openPresets?: (regionUuid: string) => unknown;
-  /** Opens a character's Bastion window. */
-  readonly openBastion?: (characterUuid: string) => unknown;
+  /** Opens a character's Bastion window, on a tab if one is named. */
+  readonly openBastion?: (characterUuid: string, tab?: string) => unknown;
+  /** The middle of dnd5e's Bastion tab, from its chunk (docs/PLAN-UX.md 3.1). */
+  readonly sheetBastion?: () => Promise<SheetBastionChunk>;
+  /** A chunk that failed to load, reported to the user. */
+  readonly failed?: (error: unknown) => void;
   /** Foundry's yes/no dialog. */
   readonly confirm?: PickDeps["confirm"];
   /** dnd5e's Compendium Browser in selection mode. */
@@ -693,9 +697,9 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
     ...turns,
     isGM: env.isGM,
     canManage: payment.canManage,
-    categoryOf,
-    ...(ui.openRoster ? { openRoster: ui.openRoster } : {}),
     ...(ui.openBastion ? { openBastion: ui.openBastion } : {}),
+    ...(ui.sheetBastion ? { load: ui.sheetBastion } : {}),
+    ...(ui.failed ? { failed: ui.failed } : {}),
   });
   installRegionBinding(env.hooks, {
     port: env.port,

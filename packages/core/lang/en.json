@@ -47,6 +47,10 @@
         "name": "Confirm event effects",
         "hint": "An Attack, Lost Hirelings, Friendly Visitors, Refugees, Guest or Treasure waits for a GM's Apply or Dismiss, shown only to GMs. One left until the end of the next bastion turn applies. Off, they apply as soon as they are rolled."
       },
+      "nativeFacilityLists": {
+        "name": "Use dnd5e's own facility lists",
+        "hint": "Show dnd5e's own lists of facilities on the character's Bastion tab, under the module's summary, instead of the module's facility rows."
+      },
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
@@ -1384,6 +1388,73 @@
     },
     "folders": {
       "root": "Bastions"
+    },
+    "steps": {
+      "title": "Next steps",
+      "next": "Next:",
+      "pay": "The {facility} waits for payment of its {order} order: {gold} gp.",
+      "locked": "The {facility} finished its {order} order; the results wait for payment: {gold} gp.",
+      "held": "The {facility}'s order waits for the GM to accept it.",
+      "answer": "{count} Bastion Event(s) wait for your answer.",
+      "idle": "The {facility} is idle: give it an order.",
+      "choose": "No orders yet this bastion turn: give an order, or choose Maintain.",
+      "busy": "All facilities are working. The GM ends the bastion turn.",
+      "maintained": "This bastion turn is Maintain: no new orders. The GM ends the bastion turn.",
+      "absent": {
+        "away": "The owner is away and out of touch: the hirelings take no orders until they are back in touch.",
+        "out-of-commission": "The owner is out of commission: the hirelings take no orders."
+      },
+      "working": "The {facility} finishes its {order} order in {days} day(s).",
+      "nothing": "Nothing to do",
+      "buttons": {
+        "pay": "Pay {gold} gp",
+        "answer": "Answer",
+        "order": "Order",
+        "maintain": "Maintain"
+      },
+      "orderIn": "Give the {facility} an order",
+      "payFor": "Pay {gold} gp for the {facility}'s order"
+    },
+    "sheet": {
+      "start": {
+        "title": "Start your bastion",
+        "intro": "From level 5, {name} runs a bastion: facilities and hirelings that work between adventures, one bastion turn every {days} days.",
+        "basic": "Choose {count} basic facilities",
+        "basicHint": "Places to live and keep things, such as a bedroom or storage.",
+        "special": "Choose {count} special facilities",
+        "specialHint": "Each has orders its hirelings carry out: craft, trade, recruit, research and more.",
+        "order": "Give each special facility its first order",
+        "orderHint": "From its row here or in the Bastion window. The GM ends each bastion turn."
+      },
+      "label": "Your bastion",
+      "turn": "Bastion turn {turn}: {mode}",
+      "purse": "Purse",
+      "counts": {
+        "working": "{count} working",
+        "idle": "{count} idle",
+        "awaiting": "{count} waiting for payment",
+        "locked": "{count} holding finished work",
+        "disabled": "{count} out of use",
+        "unbuilt": "{count} being built"
+      },
+      "countsLine": "Facilities: {list}.",
+      "open": "Open bastion",
+      "choose": {
+        "basic": "Choose a basic facility",
+        "special": "Choose a special facility",
+        "build": "Build a basic facility"
+      },
+      "status": {
+        "working": "Working",
+        "idle": "Idle",
+        "awaiting": "Waiting for payment",
+        "locked": "Waiting for payment",
+        "disabled": "Out of use",
+        "unbuilt": "Being built",
+        "held": "Waiting for the GM"
+      },
+      "daysLeft": "{days} day(s) left",
+      "progress": "{order}: {days} day(s) left"
     }
   }
 }

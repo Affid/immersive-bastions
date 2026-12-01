@@ -18,7 +18,7 @@ import { outcomeText } from "./outcome-text.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
-import { orderActivities } from "./queue-order.ts";
+import { orderActivities } from "./facility-orders.ts";
 import { facilityRoomState } from "./rooms.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { Redraws } from "./turn-panel.ts";

@@ -1,8 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Presence, TurnMode } from "../domain/turn-mode.ts";
 import { readTurnRecord } from "./flags.ts";
-import { askMaintain, askPresence } from "./gm-turns.ts";
-import { isTransportRefusal, refusalText } from "./gm-refusal.ts";
+import { askPresence, maintainAndTell } from "./gm-turns.ts";
 import { escapeHtml } from "./html.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -74,16 +73,8 @@ export function wirePanel(
   );
   button?.addEventListener("click", () => {
     button.disabled = true;
-    askMaintain(character, deps)
-      .then((outcome) => {
-        deps.port.notify(
-          "info",
-          isTransportRefusal(outcome)
-            ? refusalText(outcome, deps.port)
-            : deps.port.localize(`${MODULE_ID}.turns.maintain.${outcome}`),
-        );
-        app.render();
-      })
+    maintainAndTell(character, deps)
+      .then(() => app.render())
       .catch(deps.onError);
   });
   for (const input of panel.querySelectorAll<HTMLInputElement>(

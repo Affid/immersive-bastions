@@ -167,9 +167,12 @@ function ready(
 ): void {
   try {
     startModule(env, {
-      openRoster: ui.openRoster,
       openPresets: ui.openPresets,
       openBastion: ui.openBastion,
+      // The middle of dnd5e's Bastion tab loads on the sheet's first render.
+      sheetBastion: async () =>
+        (await import("./foundry/sheet-bastion.ts")).sheetBastion,
+      failed: loadFailure(env.port, logError),
       confirm: liveConfirm,
       browseActor: liveBrowseActor,
       ask: liveAsk,

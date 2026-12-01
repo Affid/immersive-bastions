@@ -1,4 +1,6 @@
+import { MODULE_ID } from "../constants.ts";
 import type { Presence } from "../domain/turn-mode.ts";
+import { isTransportRefusal, refusalText } from "./gm-refusal.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy } from "./gm-owned.ts";
 import { refused } from "./gm-request.ts";
@@ -87,6 +89,20 @@ export async function askMaintain(
   });
   if (!answer.ok) return answer.code;
   return typeof answer.value === "string" ? answer.value : "failed";
+}
+
+/** Asks for Maintain and tells the user how it went. */
+export async function maintainAndTell(
+  character: ActorDocument,
+  deps: Pick<TurnDeps, "askGm" | "port">,
+): Promise<void> {
+  const outcome = await askMaintain(character, deps);
+  deps.port.notify(
+    "info",
+    isTransportRefusal(outcome)
+      ? refusalText(outcome, deps.port)
+      : deps.port.localize(`${MODULE_ID}.turns.maintain.${outcome}`),
+  );
 }
 
 /** Asks the GM's client to change where the owner is; true when it did. */

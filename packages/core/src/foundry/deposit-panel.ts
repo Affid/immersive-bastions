@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { EMPTY_COINS, type Coins, type Denomination } from "../domain/money.ts";
 import { tellOutcome } from "./chat.ts";
+import { coinLabel, formatCoins } from "./coins-text.ts";
 import { depositBlocked } from "./deposit.ts";
 import { DEPOSIT_ACTION } from "./gm-settle.ts";
 import { escapeHtml } from "./html.ts";
@@ -25,16 +26,7 @@ const ROW_STYLE =
   "display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em";
 const LABEL_STYLE = "display: flex; align-items: center; gap: 0.25em";
 
-const coinLabel = (d: Denomination, l: Localize): string =>
-  l(`${MODULE_ID}.coins.${d}`);
-
-/** "1 pp, 30 gp": the coins there are, largest first; "0 gp" for none. */
-export function formatCoins(coins: Coins, l: Localize): string {
-  const parts = DENOMINATIONS.filter((d) => coins[d] > 0).map(
-    (d) => `${String(coins[d])} ${coinLabel(d, l)}`,
-  );
-  return parts.length > 0 ? parts.join(", ") : `0 ${coinLabel("gp", l)}`;
-}
+export { formatCoins };
 
 function field(d: Denomination, held: Coins, l: Localize): string {
   const max = String(Math.max(0, Math.floor(held[d])));
