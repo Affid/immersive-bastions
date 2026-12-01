@@ -68,16 +68,15 @@ function rowHtml(row: LedgerRow, access: LedgerAccess, l: Localize): string {
         action: text,
         room: row.room || whatText(entry, l),
       });
-      return `<button type="button" data-ib-ledger-how="${how}" data-ib-ledger-entry="${id}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
+      const cls = how === "pay" ? "ib-btn ib-primary" : "ib-btn";
+      return `<button type="button" class="${cls}" data-ib-ledger-how="${how}" data-ib-ledger-entry="${id}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
     })
     .join("");
-  const cells = [
-    row.room,
-    whatText(entry, l),
-    String(entry.amountGp),
-    l(`${T}.status.${entry.status}`),
-  ].map((text) => `<td>${escapeHtml(text)}</td>`);
-  return `<tr data-ib-ledger-row="${id}">${cells.join("")}<td class="ib-row">${buttons}</td></tr>`;
+  const cells = [row.room, whatText(entry, l), String(entry.amountGp)].map(
+    (text) => `<td>${escapeHtml(text)}</td>`,
+  );
+  const status = `<td><span class="ib-badge ib-ledger-${entry.status}">${escapeHtml(l(`${T}.status.${entry.status}`))}</span></td>`;
+  return `<tr data-ib-ledger-row="${id}">${cells.join("")}${status}<td class="ib-row">${buttons}</td></tr>`;
 }
 
 export function ledgerHtml(

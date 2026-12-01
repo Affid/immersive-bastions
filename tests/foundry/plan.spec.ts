@@ -52,12 +52,12 @@ const STORED = `
   const room = hero.getFlag("${M}", "weekPlan")?.[arg.facilityId];
 `;
 
-/** Opens the hero's Bastion window on its Rooms tab, on this page. */
+/** Opens the hero's Bastion window on its Plan tab, on this page. */
 async function openRoomsTab(page: Page): Promise<void> {
   await evaluate(
     page,
     `const hero = game.actors.get(arg.heroId);
-     game.modules.get("${M}").api.bastion.open(hero.uuid, "rooms");`,
+     game.modules.get("${M}").api.bastion.open(hero.uuid, "plan");`,
     ctx,
   );
   await expect(page.locator(PLAN).first()).toBeVisible({ timeout: 15_000 });

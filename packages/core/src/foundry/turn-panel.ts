@@ -7,62 +7,114 @@ import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The turn panel: this turn's mode, "Maintain this turn", the owner's
- * presence and, for the GM, out of commission and walls
- * (docs/PLAN.md 8.1). Shown on the Bastion window's Overview tab.
+ * The Overview's "This bastion turn" and "Where is ...?" cards
+ * (docs/PLAN-UX.md 3.4): Orders and Maintain each explained in a line,
+ * Maintain offered while the turn is undecided; the owner's place in
+ * plain words; and, for the GM, out of commission and walls.
  */
 
 export interface PanelState {
+  /** The character's id, so two windows' choices stay apart. */
+  readonly id: string;
+  readonly name: string;
   readonly mode: TurnMode;
   readonly presence: Presence;
   readonly walled: boolean;
   readonly canManage: boolean;
   readonly isGM: boolean;
+  /** While away, costs come from the purse only (setting). */
+  readonly purseOnly: boolean;
 }
 
-type Localize = (key: string) => string;
+type Localize = (
+  key: string,
+  data?: Readonly<Record<string, string>>,
+) => string;
 
 const T = `${MODULE_ID}.panel`;
-const PRESENCE_KEYS = ["away", "canCommunicate", "outOfCommission"] as const;
+
+export type Place = "home" | "touch" | "cut";
+
+const PLACES: readonly Place[] = ["home", "touch", "cut"];
+
+const PATCH: Readonly<Record<Place, Partial<Presence>>> = {
+  home: { away: false, canCommunicate: false },
+  touch: { away: true, canCommunicate: true },
+  cut: { away: true, canCommunicate: false },
+};
+
+/** Where the owner is, from the presence flags. */
+export function placeOf(presence: Presence): Place {
+  if (!presence.away) return "home";
+  return presence.canCommunicate ? "touch" : "cut";
+}
 
 /** What redraws after a change: the window the panel is in. */
 export interface Redraws {
   render(): unknown;
 }
 
-function toggle(
-  key: (typeof PRESENCE_KEYS)[number],
+const check = `<i class="fa-solid fa-check" inert></i> `;
+
+function choiceHtml(
+  key: "orders" | "maintain",
   state: PanelState,
   l: Localize,
+  extra = "",
 ): string {
-  const checked = state.presence[key] ? " checked" : "";
-  const locked = key === "outOfCommission" ? !state.isGM : !state.canManage;
-  const disabled = locked ? " disabled" : "";
-  return `<label><input type="checkbox" data-ib-presence="${key}"${checked}${disabled}> ${escapeHtml(l(`${T}.${key}`))}</label>`;
+  const on = state.mode === key;
+  const title = l(`${T}.${key === "orders" ? "orders" : "maintainTitle"}`);
+  return `<div class="ib-choice${on ? " ib-on" : ""}" data-ib-choice="${key}"><strong>${on ? check : ""}${escapeHtml(title)}</strong><span class="ib-muted">${escapeHtml(l(`${T}.${key}Hint`))}</span>${extra}</div>`;
 }
 
-function walledToggle(state: PanelState, l: Localize): string {
-  if (!state.isGM) return "";
-  const checked = state.walled ? " checked" : "";
-  return `<label><input type="checkbox" data-ib-walled${checked}> ${escapeHtml(l(`${T}.walled`))}</label>`;
-}
-
-/** The turn panel's HTML. */
-export function turnPanelHtml(state: PanelState, l: Localize): string {
+function turnCard(state: PanelState, l: Localize): string {
   const button =
     state.mode === "undecided" && state.canManage
-      ? `<button type="button" data-ib-turn="maintain"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.maintain`))}</button>`
+      ? `<button type="button" class="ib-btn" data-ib-turn="maintain"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.maintain`))}</button>`
       : "";
   return [
-    `<section class="immersive-bastions-turn">`,
-    `<p><strong>${escapeHtml(l(`${T}.thisTurn`))}</strong> ${escapeHtml(l(`${T}.mode.${state.mode}`))}</p>`,
-    button,
-    `<div class="presence">${PRESENCE_KEYS.map((k) => toggle(k, state, l)).join("")}${walledToggle(state, l)}</div>`,
+    `<section class="ib-card immersive-bastions-turn">`,
+    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.turnTitle`))}</h3>`,
+    `<div class="ib-choices">${choiceHtml("orders", state, l)}${choiceHtml("maintain", state, l, button)}</div>`,
     `</section>`,
   ].join("");
 }
 
-export function wirePanel(
+function placeHint(place: Place, state: PanelState): string {
+  return place === "touch" && state.purseOnly ? "touchPurse" : place;
+}
+
+function gmToggles(state: PanelState, l: Localize): string {
+  if (!state.isGM) return "";
+  const box = (attr: string, on: boolean, key: string): string =>
+    `<label><input type="checkbox" ${attr}${on ? " checked" : ""}> ${escapeHtml(l(`${T}.${key}`))}</label>`;
+  return `<div class="ib-gm">${box('data-ib-presence="outOfCommission"', state.presence.outOfCommission, "outOfCommission")}${box("data-ib-walled", state.walled, "walled")}</div>`;
+}
+
+function placeCard(state: PanelState, l: Localize): string {
+  const at = placeOf(state.presence);
+  const disabled = state.canManage ? "" : " disabled";
+  const options = PLACES.map(
+    (p) =>
+      `<label><input type="radio" name="ib-place-${escapeHtml(state.id)}" data-ib-place="${p}"${p === at ? " checked" : ""}${disabled}> ${escapeHtml(l(`${T}.place.${p}`))}</label>`,
+  ).join("");
+  const where = l(`${T}.where`, { name: state.name });
+  return [
+    `<section class="ib-card">`,
+    `<h3 class="ib-card-title">${escapeHtml(where)}</h3>`,
+    `<div class="ib-seg" role="radiogroup" aria-label="${escapeHtml(where)}">${options}</div>`,
+    `<p class="ib-muted">${escapeHtml(l(`${T}.placeHint.${placeHint(at, state)}`))}</p>`,
+    gmToggles(state, l),
+    `</section>`,
+  ].join("");
+}
+
+/** The two cards, side by side where there is room. */
+export function turnPanelHtml(state: PanelState, l: Localize): string {
+  return `<div class="ib-two">${turnCard(state, l)}${placeCard(state, l)}</div>`;
+}
+
+function wireMaintain(
   panel: Element,
   app: Redraws,
   character: ActorDocument,
@@ -77,17 +129,34 @@ export function wirePanel(
       .then(() => app.render())
       .catch(deps.onError);
   });
+}
+
+export function wirePanel(
+  panel: Element,
+  app: Redraws,
+  character: ActorDocument,
+  deps: TurnDeps,
+): void {
+  wireMaintain(panel, app, character, deps);
   for (const input of panel.querySelectorAll<HTMLInputElement>(
-    "[data-ib-presence]",
+    "[data-ib-place]",
   )) {
-    const key = PRESENCE_KEYS.find((k) => k === input.dataset.ibPresence);
-    if (!key) continue;
+    const place = PLACES.find((p) => p === input.dataset.ibPlace);
+    if (!place) continue;
     input.addEventListener("change", () => {
-      askPresence(character, { [key]: input.checked }, deps)
+      askPresence(character, PATCH[place], deps)
         .then(() => app.render())
         .catch(deps.onError);
     });
   }
+  panel
+    .querySelector<HTMLInputElement>("[data-ib-presence='outOfCommission']")
+    ?.addEventListener("change", (event) => {
+      const outOfCommission = (event.currentTarget as HTMLInputElement).checked;
+      askPresence(character, { outOfCommission }, deps)
+        .then(() => app.render())
+        .catch(deps.onError);
+    });
   panel
     .querySelector<HTMLInputElement>("[data-ib-walled]")
     ?.addEventListener("change", (event) => {
@@ -107,10 +176,13 @@ export function panelState(
   deps: TurnDeps,
 ): PanelState {
   return {
+    id: character.id,
+    name: character.name,
     mode: readTurnRecord(bastion).mode,
     presence: presenceOf(bastion, deps),
     walled: deps.gm.get(bastion.id).walled,
     canManage: deps.canManage(character),
     isGM: deps.isGM(),
+    purseOnly: deps.settings().awayPaysFromPurse,
   };
 }

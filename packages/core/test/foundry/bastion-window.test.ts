@@ -80,7 +80,7 @@ function setup() {
   const world = fakeWorld();
   const { character } = characterWithFacility(world);
   const wired: { tab: string; character: ActorDocument }[] = [];
-  const part = (tab: "overview" | "rooms"): TabPart<object> => ({
+  const part = (tab: "overview" | "facilities"): TabPart<object> => ({
     tab,
     html: (c) => `<p>${tab} of ${c.name}</p>`,
     wire: (_panel, _app, c) => {
@@ -91,7 +91,7 @@ function setup() {
   const windows = createBastionWindows(
     FakeApplication as unknown as ApplicationBase,
     deps,
-    [part("overview"), part("rooms")],
+    [part("overview"), part("facilities")],
   );
   return { world, character, windows, wired, deps };
 }
@@ -116,7 +116,7 @@ describe("createBastionWindows", () => {
     expect(app().content.innerHTML).toMatch(
       /data-ib-tab="overview" aria-selected="true"|aria-selected="true" tabindex="0" data-ib-tab="overview"/,
     );
-    expect(app().content.innerHTML).toContain("<p>rooms of Hero</p>");
+    expect(app().content.innerHTML).toContain("<p>facilities of Hero</p>");
   });
 
   it("wires every tab's panel with the window and the character", async () => {
@@ -125,17 +125,17 @@ describe("createBastionWindows", () => {
     windows.open(character);
     await flush();
 
-    expect(wired.map((w) => w.tab)).toEqual(["overview", "rooms"]);
+    expect(wired.map((w) => w.tab)).toEqual(["overview", "facilities"]);
     expect(wired[0]?.character).toBe(character);
   });
 
   it("opens on the asked tab, and moves an open window to it", async () => {
     const { character, windows } = setup();
 
-    windows.open(character, "rooms");
+    windows.open(character, "facilities");
     await flush();
     expect(app().content.innerHTML).toContain(
-      'aria-selected="true" tabindex="0" data-ib-tab="rooms"',
+      'aria-selected="true" tabindex="0" data-ib-tab="facilities"',
     );
 
     windows.open(character, "overview");

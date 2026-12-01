@@ -99,7 +99,7 @@ test.afterAll(async () => {
   await gm.close();
 });
 
-test("the owner opens the Staff tab from the sheet's Staff button and swaps two hirelings", async () => {
+test("the owner opens the Staff tab from the sheet's Open bastion and swaps two hirelings", async () => {
   // Arrange
   const before = await evaluate<{ smithy: string[]; garden: string[] }>(
     gm.page,
@@ -114,7 +114,7 @@ test("the owner opens the Staff tab from the sheet's Staff button and swaps two 
     ctx,
   );
   const button = player.page.locator(
-    ".immersive-bastions-staff [data-ib-roster]",
+    ".immersive-bastions-sheet [data-ib-open-bastion]",
   );
   await expect(button).toBeVisible({ timeout: 15_000 });
   await expect(
@@ -123,6 +123,9 @@ test("the owner opens the Staff tab from the sheet's Staff button and swaps two 
 
   // Act: open, then swap the Smithy's hireling with the Garden's first
   await button.click();
+  await player.page
+    .locator(`#${M}-bastion-${ctx.heroId} [data-ib-tab="staff"]`)
+    .click();
   const roster = windowOf(player.page);
   await expect(roster).toContainText("E2E Roster Garden", { timeout: 15_000 });
   await roster

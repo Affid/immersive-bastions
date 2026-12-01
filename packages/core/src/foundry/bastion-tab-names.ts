@@ -4,10 +4,22 @@
  * a tab's name without it.
  */
 
-export const BASTION_TABS = ["overview", "rooms", "staff", "ledger"] as const;
+export const BASTION_TABS = [
+  "overview",
+  "facilities",
+  "plan",
+  "staff",
+  "ledger",
+] as const;
 
 export type BastionTab = (typeof BASTION_TABS)[number];
 
 export function isBastionTab(value: unknown): value is BastionTab {
   return BASTION_TABS.some((t) => t === value);
+}
+
+/** A tab by the name the api was given; "rooms" is the Facilities tab's old name. */
+export function tabNamed(value: unknown): BastionTab | undefined {
+  if (value === "rooms") return "facilities";
+  return isBastionTab(value) ? value : undefined;
 }

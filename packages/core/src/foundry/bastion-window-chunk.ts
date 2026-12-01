@@ -1,4 +1,7 @@
+import { summarize } from "../domain/next-steps.ts";
+import { headerHtml } from "./bastion-header.ts";
 import { ledgerPart } from "./bastion-ledger.ts";
+import { planPart } from "./bastion-plan.ts";
 import { overviewPart } from "./bastion-overview.ts";
 import { roomsPart } from "./bastion-rooms.ts";
 import { createBastionWindows, type BastionWindows } from "./bastion-window.ts";
@@ -7,9 +10,30 @@ import { liveAsk, liveBrowseActor } from "./live-env.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { staffPart } from "./roster-panel.ts";
 import type { BastionDeps, BastionWindowDeps } from "./start.ts";
+import type { ActorDocument } from "./types.ts";
+
+/** The window's header: the character and its bastion at a glance. */
+function header(
+  character: ActorDocument,
+  deps: BastionDeps,
+  l: (key: string, data?: Readonly<Record<string, string>>) => string,
+): string {
+  const state = deps.bastionState?.(character);
+  const bastion = (character.system as { bastion?: { name?: unknown } })
+    .bastion;
+  return headerHtml(
+    {
+      name: character.name,
+      img: character.img ?? null,
+      bastionName: typeof bastion?.name === "string" ? bastion.name : "",
+    },
+    state ? summarize(state) : undefined,
+    l,
+  );
+}
 
 /**
- * The Bastion window with its four tabs (docs/PLAN.md 8.9): the root of
+ * The Bastion window with its header and tabs (docs/PLAN-UX.md 3.4): the root of
  * the chunk the window loads from, so none of its tabs is in the entry.
  * It adds the Teleportation Circle's spell picker: dnd5e's Compendium
  * Browser and its Wizard list; and the recruit pickers' dialogs.
@@ -29,10 +53,10 @@ export function bastionWindows(
       ask: liveAsk,
     },
   };
-  return createBastionWindows<BastionDeps>(base, full, [
-    overviewPart,
-    roomsPart,
-    staffPart,
-    ledgerPart,
-  ]);
+  return createBastionWindows<BastionDeps>(
+    base,
+    full,
+    [overviewPart, roomsPart, planPart, staffPart, ledgerPart],
+    header,
+  );
 }

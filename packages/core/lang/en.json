@@ -110,8 +110,8 @@
       "rooms": {
         "none": "This character has no facilities yet.",
         "progress": "Progress: {days} day(s) left",
-        "hirelings": "Hirelings: {count} of {max}",
-        "defenders": "Defenders: {count}",
+        "hirelings": "{count} of {max} hirelings",
+        "defenders": "{count} defender(s)",
         "storage": "Storage",
         "presets": "Presets ({scene})",
         "storageOf": "Storage of {room}",
@@ -174,7 +174,9 @@
           "tools": "Crafts with: {names}",
           "own": "Its own items: {names}",
           "harvests": "Harvests: {names}"
-        }
+        },
+        "daysOf": "{left} of {max} days left",
+        "noOrder": "No order this bastion turn"
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -209,7 +211,8 @@
         "waiting": "{event}: waiting for your answer.",
         "heldWaiting": "{event}: waiting for a GM to apply or dismiss it.",
         "peace": "Inner Peace: the next Bastion Event is rolled twice, and you pick one."
-      }
+      },
+      "waiting": "{count} waiting for payment"
     },
     "delivery": {
       "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"
@@ -343,11 +346,26 @@
         "orders": "orders given",
         "maintain": "Maintain"
       },
-      "maintain": "Maintain this turn",
-      "away": "Away from the bastion",
-      "canCommunicate": "Can reach the hirelings by magic",
-      "outOfCommission": "Out of commission (GM)",
-      "walled": "Completely walled (GM): attacks roll 2 fewer dice"
+      "maintain": "Maintain this bastion turn",
+      "outOfCommission": "Out of commission (GM): the owner is dead, captured or lost, and the hirelings take no orders",
+      "walled": "Completely walled (GM): attacks roll 2 fewer dice",
+      "turnTitle": "This bastion turn",
+      "orders": "Orders",
+      "ordersHint": "Facilities carry out the orders you give them on the Facilities tab.",
+      "maintainTitle": "Maintain",
+      "maintainHint": "No new orders this bastion turn: the bastion is looked after, and the GM rolls a Bastion Event.",
+      "where": "Where is {name}?",
+      "place": {
+        "home": "At the bastion",
+        "touch": "Away, in touch",
+        "cut": "Away, out of touch"
+      },
+      "placeHint": {
+        "home": "At the bastion: give orders as usual.",
+        "touch": "Away, but able to reach the hirelings by magic: you still give orders.",
+        "touchPurse": "Away, but able to reach the hirelings by magic: you still give orders, and costs come from the purse only.",
+        "cut": "Away and out of touch: the hirelings take no orders, and each bastion turn counts as Maintain."
+      }
     },
     "events": {
       "names": {
@@ -607,7 +625,8 @@
       "cp": "cp"
     },
     "deposit": {
-      "purse": "Bastion purse:",
+      "purse": "Purse:",
+      "hint": "Orders are paid from the character's coins, then the purse; while the character is away, from the purse only. Move coins in from the character's own:",
       "submit": "Deposit",
       "awayNote": "While the owner is away, costs come from this purse only, and coins can't be deposited until they're back.",
       "outcome": {

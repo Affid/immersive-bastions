@@ -25,11 +25,47 @@ const forge: RoomCard = {
 };
 
 describe("roomsHtml", () => {
-  it("shows each room's state in words with a symbol, and what the next turn does", () => {
+  it("draws the facility's picture and size, its staff as slots, its orders first", () => {
+    // Act
+    const html = roomsHtml(
+      [{ ...forge, img: "forge.webp", size: "roomy" }],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    // Assert
+    expect(html).toContain('<img class="ib-fart-img" src="forge.webp" alt="">');
+    expect(html).toContain("DND5E.FACILITY.Sizes.roomy");
+    expect(html.match(/class="ib-slot"/g)).toHaveLength(1);
+    expect(html.match(/class="ib-slot ib-empty"/g)).toHaveLength(1);
+    expect(html).toContain('class="ib-btn ib-primary" data-ib-room-order');
+    expect(html.indexOf("data-ib-room-order")).toBeLessThan(
+      html.indexOf("data-ib-room-storage"),
+    );
+  });
+
+  it("tells an idle room, a held one and one waiting for payment apart", () => {
+    const html = roomsHtml(
+      [
+        { ...forge, id: "i", status: "idle", order: "", progress: null },
+        { ...forge, id: "h", status: "awaiting", held: true },
+        { ...forge, id: "a", status: "awaiting" },
+      ],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).toContain(`${T}.noOrder`);
+    expect(html).toContain("ib-st-held");
+    expect(html).toContain("ib-st-awaiting");
+  });
+
+  it("shows each room's state as a badge with its order, and what the next turn does", () => {
     const html = roomsHtml([forge], { canManage: true, isGM: false }, l);
 
     expect(html).toContain("Forge &lt;b&gt;");
-    expect(html).toContain("▶");
+    expect(html).toContain('class="ib-badge ib-st-working"');
+    expect(html).toContain("immersive-bastions.sheet.status.working");
     expect(html).toContain(
       esc(
         `immersive-bastions.rooms.status.working{"order":"DND5E.FACILITY.Orders.craft.present","days":"4"}`,

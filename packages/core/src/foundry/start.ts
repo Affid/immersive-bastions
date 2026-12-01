@@ -51,6 +51,8 @@ import { installOrderHooks, orderSettled } from "./orders.ts";
 import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
 import { linkedRegions } from "./preset-docs.ts";
 import type { RoomsDeps } from "./bastion-rooms.ts";
+import type { SummaryDeps } from "./bastion-overview.ts";
+import { readBastionState } from "./bastion-summary.ts";
 import type { SpellPicker } from "./circle-ask.ts";
 import type { RosterWindowDeps } from "./roster-panel.ts";
 import { installRegionBinding } from "./region-binding.ts";
@@ -516,6 +518,7 @@ let startedCategories:
 /** What every tab of the Bastion window needs. */
 export type BastionDeps = RoomsDeps &
   RosterWindowDeps &
+  SummaryDeps &
   Pick<ChoiceDeps, "eventAsk"> & {
     /** Wires the GM's research buttons (docs/PLAN.md 8.6). */
     readonly wireResearch?: (root: ParentNode) => void;
@@ -541,6 +544,7 @@ export function bastionWindowDeps(
     ...(eventAsk ? { eventAsk } : {}),
     ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
     wireResearch: gmResearchWire(env),
+    bastionState: (character) => readBastionState(character, turnDeps(env)),
   };
 }
 

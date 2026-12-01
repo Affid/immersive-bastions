@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe("createBastionUi", () => {
-  it("opens a character's window for its owner or a GM, on a known tab", async () => {
+  it("opens a character's window for its owner or a GM, on a known tab or its old name", async () => {
     // Arrange
     const { ui, character } = setup();
 
@@ -98,7 +98,7 @@ describe("createBastionUi", () => {
     // Assert
     expect(opened).toEqual([true, true]);
     expect(FakeApplication.instances).toHaveLength(1);
-    expect(FakeApplication.instances[0]?.tab).toBe("rooms");
+    expect(FakeApplication.instances[0]?.tab).toBe("facilities");
   });
 
   it("refuses other users, and uuids that aren't characters, without loading", async () => {

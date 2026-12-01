@@ -35,6 +35,13 @@ export interface TabPart<D> {
   wire(panel: Element, app: Redraws, character: ActorDocument, deps: D): void;
 }
 
+/** The header above the tabs, given the window's deps. */
+export type HeaderPart<D> = (
+  character: ActorDocument,
+  deps: D,
+  l: Localize,
+) => string;
+
 export interface BastionWindowBase {
   readonly port: FoundryPort;
   readonly onError: (error: unknown) => void;
@@ -101,6 +108,7 @@ function windowHtml<D extends BastionWindowBase>(
   app: BastionApp,
   deps: D,
   parts: readonly TabPart<D>[],
+  header?: HeaderPart<D>,
 ): string {
   const l: Localize = (key, data) => deps.port.localize(key, data);
   const prefix = `${MODULE_ID}-bastion-${app.character.id}`;
@@ -109,7 +117,11 @@ function windowHtml<D extends BastionWindowBase>(
     panelHtml(part.tab, app.tab, prefix, part.html(app.character, deps, l)),
   );
   // Foundry focuses `[autofocus]` once it first shows the window.
-  return [tabsHtml(tabs, app.tab, prefix, l, !app.drawn), ...panels].join("");
+  return [
+    header?.(app.character, deps, l) ?? "",
+    tabsHtml(tabs, app.tab, prefix, l, !app.drawn),
+    ...panels,
+  ].join("");
 }
 
 /** Wires the freshly drawn tabs and panels. */
@@ -157,6 +169,7 @@ function bastionAppClass<D extends BastionWindowBase>(
   base: ApplicationBase,
   deps: D,
   parts: readonly TabPart<D>[],
+  header?: HeaderPart<D>,
 ): new (character: ActorDocument, tab: BastionTab) => BastionApp {
   const Base = base as unknown as new (options: object) => ApplicationLike;
   return class ImmersiveBastionsBastion extends Base {
@@ -179,7 +192,7 @@ function bastionAppClass<D extends BastionWindowBase>(
     }
 
     _renderHTML(): Promise<unknown> {
-      return Promise.resolve(windowHtml(this, deps, parts));
+      return Promise.resolve(windowHtml(this, deps, parts, header));
     }
 
     _replaceHTML(result: unknown, content: ContentLike): void {
@@ -206,8 +219,9 @@ export function createBastionWindows<D extends BastionWindowBase>(
   base: ApplicationBase,
   deps: D,
   parts: readonly TabPart<D>[],
+  header?: HeaderPart<D>,
 ): BastionWindows {
-  const BastionWindow = bastionAppClass(base, deps, parts);
+  const BastionWindow = bastionAppClass(base, deps, parts, header);
   const apps = new Map<string, BastionApp>();
   const redraw = throttle(() => {
     for (const app of apps.values()) app.render().catch(deps.onError);

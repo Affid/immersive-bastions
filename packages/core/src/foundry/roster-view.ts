@@ -15,7 +15,7 @@ import type {
 } from "./roster.ts";
 
 /**
- * The roster window's content, built in code: one section per room, each
+ * The Staff tab's content, built in code: one card per room, each
  * person with a "Move to" list and a Dismiss button, each Menagerie
  * creature with a shield that says whether it defends. Every name and
  * image path is escaped; no player text goes into a tooltip.
@@ -36,17 +36,6 @@ export interface RosterView {
 
 const T = `${MODULE_ID}.roster`;
 
-// The module has no stylesheet.
-const COLUMN = "display: flex; flex-direction: column; gap: 0.75em";
-const SECTION =
-  "border: 1px solid var(--color-border, #999); border-radius: 4px; padding: 0.5em";
-const LIST =
-  "list-style: none; margin: 0.25em 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.25em";
-const ROW = "display: flex; align-items: center; gap: 0.5em";
-const PORTRAIT = "width: 28px; height: 28px; border: none; object-fit: cover";
-const GROW = "flex: 1";
-const BUTTON = "flex: 0 0 auto; width: auto";
-
 const unknown = (uuid: string, l: Localize): RosterPerson => ({
   uuid,
   name: l(`${T}.unknown`),
@@ -62,15 +51,15 @@ const who = (data: RosterData, uuid: string, l: Localize): RosterPerson =>
 
 function portrait(p: RosterPerson): string {
   return p.img
-    ? `<img src="${escapeHtml(p.img)}" alt="" style="${PORTRAIT}">`
-    : `<i class="fa-solid fa-user" inert style="width: 28px; text-align: center"></i>`;
+    ? `<img class="ib-portrait" src="${escapeHtml(p.img)}" alt="">`
+    : `<i class="fa-solid fa-user ib-portrait" inert></i>`;
 }
 
 function label(p: RosterPerson, l: Localize, extra = "", note = ""): string {
   const role = l(`${T}.role.${p.role}`);
   const status = p.status ? `, ${l(`${T}.status.${p.status}`)}` : "";
   const more = note ? `, ${note}` : "";
-  return `<span style="${GROW}"><strong>${escapeHtml(extra || p.name)}</strong> <span class="hint">${escapeHtml(role + status + more)}</span></span>`;
+  return `<span class="ib-grow"><strong>${escapeHtml(extra || p.name)}</strong> <span class="ib-muted">${escapeHtml(role + status + more)}</span></span>`;
 }
 
 function targetOption(
@@ -109,7 +98,7 @@ function moveList(
 }
 
 const dismissButton = (key: string, text: string): string =>
-  `<button type="button" data-ib-dismiss="${escapeHtml(key)}" style="${BUTTON}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(text)}</button>`;
+  `<button type="button" class="ib-btn" data-ib-dismiss="${escapeHtml(key)}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(text)}</button>`;
 
 function hirelingRow(
   room: RoomSlots,
@@ -119,7 +108,7 @@ function hirelingRow(
 ): string {
   const p = who(view.data, room.hirelings[index] ?? "", l);
   if (view.refusal !== undefined)
-    return `<li style="${ROW}">${portrait(p)}${label(p, l)}</li>`;
+    return `<li class="ib-person">${portrait(p)}${label(p, l)}</li>`;
   const list = moveList(room, index, view.data, l);
   // Only someone with somewhere to go can be dragged.
   const drag = list
@@ -129,7 +118,7 @@ function hirelingRow(
     `${room.id}:hirelings:${String(index)}`,
     l(`${T}.dismiss`),
   );
-  return `<li style="${ROW}"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
+  return `<li class="ib-person"${drag}>${portrait(p)}${label(p, l)}${list}${dismiss}</li>`;
 }
 
 /**
@@ -138,8 +127,7 @@ function hirelingRow(
  */
 function defendButton(key: string, p: RosterPerson, l: Localize): string {
   const text = l(`${T}.defend.label`, { name: p.name });
-  const dim = p.defends ? "" : ` style="opacity: 0.4"`;
-  return `<button type="button" data-ib-defend="${escapeHtml(key)}" aria-pressed="${String(p.defends)}" aria-label="${escapeHtml(text)}" title="${escapeHtml(l(`${T}.defend.toggle`))}" style="${BUTTON}"><i class="fa-solid fa-shield-halved" inert${dim}></i></button>`;
+  return `<button type="button" class="ib-btn" data-ib-defend="${escapeHtml(key)}" aria-pressed="${String(p.defends)}" aria-label="${escapeHtml(text)}" title="${escapeHtml(l(`${T}.defend.toggle`))}"><i class="fa-solid fa-shield-halved" inert></i></button>`;
 }
 
 interface DefenderRowParts {
@@ -158,7 +146,7 @@ function defenderRow(
   const button = row.button ? dismissButton(row.key, row.button) : "";
   const note = row.pet && !p.defends ? l(`${T}.defend.note`) : "";
   const shield = row.pet === "edit" ? defendButton(row.key, p, l) : "";
-  return `<li style="${ROW}">${portrait(p)}${label(p, l, row.text, note)}${shield}${button}</li>`;
+  return `<li class="ib-person">${portrait(p)}${label(p, l, row.text, note)}${shield}${button}</li>`;
 }
 
 /** The shared defender once with its count; anyone else one by one. */
@@ -197,6 +185,16 @@ function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
   return [...groups, ...singles].join("");
 }
 
+/** The hireling slots as dots, filled for each one taken. */
+function dots(room: RoomSlots): string {
+  const shown = Math.min(Math.max(room.hirelingMax, room.hirelings.length), 12);
+  return Array.from(
+    { length: shown },
+    (_v, i) =>
+      `<span class="ib-slot${i < room.hirelings.length ? "" : " ib-empty"}"></span>`,
+  ).join("");
+}
+
 function slotCounts(room: RoomSlots, l: Localize): string {
   const parts = [
     ...(room.hirelingMax > 0 || room.hirelings.length > 0
@@ -221,7 +219,7 @@ function slotCounts(room: RoomSlots, l: Localize): string {
     room.defenders.length > room.defenderMax
       ? ` <strong>${escapeHtml(l(`${T}.over`))}</strong>`
       : "";
-  return `<span class="hint">${escapeHtml(parts.join(", "))}</span>${over}`;
+  return `<span class="ib-slots">${dots(room)}${escapeHtml(parts.join(", "))}${over}</span>`;
 }
 
 /** A War Room's army: its headcount, upkeep, and what can be done. */
@@ -233,13 +231,13 @@ function armyRow(army: RosterArmy, view: RosterView, l: Localize): string {
     gold: String(army.upkeepGp),
   });
   const guards = view.gm
-    ? `<input type="number" data-ib-guards="${escapeHtml(army.roomId)}" min="1" value="${String(army.guards)}" aria-label="${escapeHtml(l(`${T}.guards`))}" style="width: 5em; flex: 0 0 auto">`
+    ? `<input type="number" class="ib-guards" data-ib-guards="${escapeHtml(army.roomId)}" min="1" value="${String(army.guards)}" aria-label="${escapeHtml(l(`${T}.guards`))}">`
     : "";
   const disband =
     view.refusal === undefined
-      ? `<button type="button" data-ib-disband="${escapeHtml(army.roomId)}" style="${BUTTON}"><i class="fa-solid fa-flag" inert></i> ${escapeHtml(l(`${T}.disband`))}</button>`
+      ? `<button type="button" class="ib-btn" data-ib-disband="${escapeHtml(army.roomId)}"><i class="fa-solid fa-flag" inert></i> ${escapeHtml(l(`${T}.disband`))}</button>`
       : "";
-  return `<li style="${ROW}"><i class="fa-solid fa-people-group" inert style="width: 28px; text-align: center"></i><span style="${GROW}">${escapeHtml(text)}</span>${guards}${disband}</li>`;
+  return `<li class="ib-person"><i class="fa-solid fa-people-group ib-portrait" inert></i><span class="ib-grow">${escapeHtml(text)}</span>${guards}${disband}</li>`;
 }
 
 function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
@@ -253,11 +251,11 @@ function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
     .join("");
   const rows = hirelings + defenderRows(room, view, l) + armies;
   return [
-    `<section data-ib-room="${escapeHtml(room.id)}" style="${SECTION}">`,
-    `<h3 style="margin: 0; display: flex; gap: 0.5em; align-items: baseline">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,
+    `<section class="ib-card" data-ib-room="${escapeHtml(room.id)}">`,
+    `<h3 class="ib-card-title">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,
     rows
-      ? `<ul style="${LIST}">${rows}</ul>`
-      : `<p class="hint" style="margin: 0.25em 0 0">${escapeHtml(l(`${T}.empty`))}</p>`,
+      ? `<ul class="ib-people">${rows}</ul>`
+      : `<p class="ib-muted">${escapeHtml(l(`${T}.empty`))}</p>`,
     `</section>`,
   ].join("");
 }
@@ -269,22 +267,22 @@ function unplacedSection(view: RosterView, l: Localize): string {
     .map((uuid, i) => {
       const p = who(view.data, uuid, l);
       const button = edit
-        ? `<button type="button" data-ib-unplaced="${String(i)}" style="${BUTTON}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
+        ? `<button type="button" class="ib-btn" data-ib-unplaced="${String(i)}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
         : "";
-      return `<li style="${ROW}">${portrait(p)}${label(p, l)}${button}</li>`;
+      return `<li class="ib-person">${portrait(p)}${label(p, l)}${button}</li>`;
     })
     .join("");
-  return `<section style="${SECTION}"><h3 style="margin: 0">${escapeHtml(l(`${T}.unplaced`))}</h3><ul style="${LIST}">${rows}</ul></section>`;
+  return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.unplaced`))}</h3><ul class="ib-people">${rows}</ul></section>`;
 }
 
 /** The roster: every room that houses staff, then staff without a room. */
 export function rosterHtml(view: RosterView, l: Localize): string {
   const refusal = view.refusal
-    ? `<p class="hint">${escapeHtml(l(`${T}.refusal.${view.refusal}`))}</p>`
+    ? `<p class="ib-muted">${escapeHtml(l(`${T}.refusal.${view.refusal}`))}</p>`
     : "";
   const rooms =
     view.data.rooms.length === 0
       ? `<p>${escapeHtml(l(`${T}.noRooms`))}</p>`
       : view.data.rooms.map((r) => roomSection(r, view, l)).join("");
-  return `<div class="immersive-bastions-roster" style="${COLUMN}">${refusal}${rooms}${unplacedSection(view, l)}</div>`;
+  return `<div class="immersive-bastions-roster">${refusal}${rooms}${unplacedSection(view, l)}</div>`;
 }

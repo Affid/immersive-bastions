@@ -21,40 +21,36 @@ type Localize = (key: string) => string;
 const T = `${MODULE_ID}.deposit`;
 const DENOMINATIONS: readonly Denomination[] = ["pp", "gp", "ep", "sp", "cp"];
 
-// The module has no stylesheet: one row of small fields, wrapping on narrow sheets.
-const ROW_STYLE =
-  "display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em";
-const LABEL_STYLE = "display: flex; align-items: center; gap: 0.25em";
-
 export { formatCoins };
 
 function field(d: Denomination, held: Coins, l: Localize): string {
   const max = String(Math.max(0, Math.floor(held[d])));
-  return `<label style="${LABEL_STYLE}">${escapeHtml(coinLabel(d, l))} <input type="number" data-ib-deposit="${d}" min="0" max="${max}" step="1" placeholder="0" style="width: 4.5em"></label>`;
+  return `<label>${escapeHtml(coinLabel(d, l))} <input type="number" data-ib-deposit="${d}" min="0" max="${max}" step="1" placeholder="0"></label>`;
 }
 
 function form(state: DepositPanelState, l: Localize): string {
   if (state.blocked)
-    return `<p class="hint">${escapeHtml(l(`${T}.awayNote`))}</p>`;
+    return `<p class="ib-muted">${escapeHtml(l(`${T}.awayNote`))}</p>`;
   return [
-    `<div class="deposit" style="${ROW_STYLE}">`,
+    `<p class="ib-muted">${escapeHtml(l(`${T}.hint`))}</p>`,
+    `<div class="ib-coins">`,
     DENOMINATIONS.map((d) => field(d, state.held, l)).join(""),
-    `<button type="button" data-ib-deposit-submit><i class="fa-solid fa-coins" inert></i> ${escapeHtml(l(`${T}.submit`))}</button>`,
+    `<button type="button" class="ib-btn" data-ib-deposit-submit><i class="fa-solid fa-coins" inert></i> ${escapeHtml(l(`${T}.submit`))}</button>`,
     `</div>`,
   ].join("");
 }
 
-/** The purse and the Deposit form, added to the turn panel. */
+/** The purse and the Deposit form, as a card on the Overview. */
 export function depositPanelHtml(
   state: DepositPanelState,
   l: Localize,
 ): string {
   if (!state.canManage) return "";
   return [
-    `<div class="immersive-bastions-purse">`,
-    `<p><strong>${escapeHtml(l(`${T}.purse`))}</strong> ${escapeHtml(formatCoins(state.purse, l))}</p>`,
+    `<section class="ib-card immersive-bastions-purse">`,
+    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.purse`))} ${escapeHtml(formatCoins(state.purse, l))}</h3>`,
     form(state, l),
-    `</div>`,
+    `</section>`,
   ].join("");
 }
 

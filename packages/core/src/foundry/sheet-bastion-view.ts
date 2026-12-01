@@ -9,8 +9,8 @@ import {
   type Slots,
   type StepFacility,
 } from "../domain/next-steps.ts";
-import type { RoomStatus } from "../domain/room-state.ts";
 import { formatCoins } from "./coins-text.ts";
+import { badgeStatus, statusBadgeHtml } from "./facility-status.ts";
 import { escapeHtml } from "./html.ts";
 import { stepButtonHtml, stepText } from "./next-steps-view.ts";
 
@@ -85,15 +85,6 @@ export function sheetModel(input: SheetInput): SheetModel {
 
 const T = `${MODULE_ID}.sheet`;
 const SIZES: ReadonlySet<string> = new Set(["cramped", "roomy", "vast"]);
-const STATUS_ICON: Readonly<Record<RoomStatus | "held", string>> = {
-  working: "fa-hammer",
-  idle: "fa-pause",
-  awaiting: "fa-coins",
-  locked: "fa-lock",
-  disabled: "fa-screwdriver-wrench",
-  unbuilt: "fa-trowel-bricks",
-  held: "fa-hourglass-half",
-};
 const COUNTED: readonly (keyof FacilityCounts)[] = [
   "working",
   "idle",
@@ -177,16 +168,11 @@ function notReadyHtml(l: Localize): string {
   return `<div class="ib-card"><p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p><div class="ib-row">${openButton(l)}</div></div>`;
 }
 
-function statusOf(f: StepFacility): RoomStatus | "held" {
-  return f.status === "awaiting" && f.held ? "held" : f.status;
-}
-
 function stateHtml(row: SheetRow, l: Localize): string {
   const f = row.facility;
   // A basic facility with nothing to do needs no word.
   if (!f.special && f.status === "idle") return "";
-  const status = statusOf(f);
-  const badge = `<span class="ib-badge ib-st-${status}">${icon(STATUS_ICON[status])} ${escapeHtml(l(`${T}.status.${status}`))}</span>`;
+  const badge = statusBadgeHtml(badgeStatus(f), l);
   const { progress } = row;
   if (!progress || progress.max <= 0 || f.status !== "working") return badge;
   const done = Math.min(Math.max(progress.value, 0), progress.max);

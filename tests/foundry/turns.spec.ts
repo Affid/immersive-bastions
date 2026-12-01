@@ -176,7 +176,7 @@ test("the Bastion tab's button opens the Bastion window, whose Maintain button w
      await game.actors.get(arg.heroId).sheet.render({ force: true });`,
     ctx,
   );
-  const opener = ".immersive-bastions-open [data-ib-open-bastion]";
+  const opener = ".immersive-bastions-sheet [data-ib-open-bastion]";
   await expect(gm.page.locator(opener).first()).toBeAttached({
     timeout: 15_000,
   });

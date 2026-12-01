@@ -17,8 +17,8 @@ import { askForSpell, type SpellAskDeps } from "./circle-ask.ts";
 import { outcomeText } from "./outcome-text.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
-import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
 import { orderActivities } from "./facility-orders.ts";
+import { holdOf } from "./room-store.ts";
 import { facilityRoomState } from "./rooms.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { Redraws } from "./turn-panel.ts";
@@ -30,8 +30,8 @@ import {
 } from "./types.ts";
 
 /**
- * The Bastion window's Rooms tab (docs/PLAN.md 8.9): a card per
- * room, then the week plan, moved off dnd5e's Bastion tab. Orders go
+ * The Bastion window's Facilities tab (docs/PLAN-UX.md 3.4): a card
+ * per facility; the week plan has a tab of its own. Orders go
  * through dnd5e's own use of the facility's activity, as on the sheet; a
  * visiting caster is asked for a spell through `circle-ask.ts`.
  */
@@ -161,10 +161,15 @@ function readCards(
     const state = facilityRoomState(facility, deps.port);
     const { progress, hirelings, defenders } = facility.system;
     const room = forecast?.rooms.find((r) => r.id === facility.id);
+    const size = (facility.system as { size?: unknown }).size;
+    const held = holdOf(bastion, facility.id) !== undefined;
     return {
       id: facility.id,
       name: facility.name,
+      img: (facility as { img?: string | null }).img ?? "",
+      size: typeof size === "string" ? size : "",
       status: state.status,
+      ...(held ? { held } : {}),
       order: state.order,
       outcome: room ? outcomeText(room.outcome, l) : "",
       progress: state.order
@@ -292,19 +297,14 @@ function wireCards(
 }
 
 export const roomsPart: TabPart<RoomsDeps> = {
-  tab: "rooms",
+  tab: "facilities",
   html: (character, deps, l) =>
-    [
-      roomsHtml(
-        readCards(character, deps, l),
-        { canManage: deps.canManage(character), isGM: deps.isGM() },
-        l,
-      ),
-      planPanelHtml(planState(character, deps), l),
-    ].join(""),
+    roomsHtml(
+      readCards(character, deps, l),
+      { canManage: deps.canManage(character), isGM: deps.isGM() },
+      l,
+    ),
   wire: (panel, app, character, deps) => {
     wireCards(panel, app, character, deps);
-    const plan = panel.querySelector(`.${MODULE_ID}-plan`);
-    if (plan) wirePlan(plan, app, character, deps);
   },
 };

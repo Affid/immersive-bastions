@@ -45,13 +45,6 @@ export interface PlanPanelState {
 
 const T = `${MODULE_ID}.plan`;
 
-// The module has no stylesheet.
-const ROW = "display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em";
-const LIST = "margin: 0.25em 0 0.5em 1.25em; padding: 0";
-const ICON = "flex: 0 0 auto; width: auto; padding: 0 0.4em; line-height: 1.6";
-const GROW = "flex: 1 1 12em";
-const ROOM = "margin-bottom: 0.75em";
-
 interface IconButton {
   readonly action: string;
   readonly icon: string;
@@ -66,7 +59,7 @@ function iconButton(
 ): string {
   const label = escapeHtml(l(`${T}.action.${b.action}`));
   const disabled = b.disabled ? " disabled" : "";
-  return `<button type="button" data-ib-plan-action="${b.action}" data-ib-plan-room="${escapeHtml(roomId)}" data-ib-plan-entry="${escapeHtml(entry.id)}" title="${label}" aria-label="${label}" style="${ICON}"${disabled}><i class="fa-solid ${b.icon}" inert></i></button>`;
+  return `<button type="button" data-ib-plan-action="${b.action}" data-ib-plan-room="${escapeHtml(roomId)}" data-ib-plan-entry="${escapeHtml(entry.id)}" title="${label}" aria-label="${label}" class="ib-btn ib-icon"${disabled}><i class="fa-solid ${b.icon}" inert></i></button>`;
 }
 
 const entryText = (entry: QueuedOrder, l: Localize): string =>
@@ -86,7 +79,7 @@ function entryRow(
   const controls = state.canManage
     ? buttons.map((b) => iconButton(b, roomId, entry, l)).join("")
     : "";
-  return `<span style="${GROW}">${escapeHtml(entryText(entry, l))}</span>${controls}`;
+  return `<span class="ib-chip ib-grow">${escapeHtml(entryText(entry, l))}</span>${controls}`;
 }
 
 function queueList(
@@ -107,9 +100,9 @@ function queueList(
       { action: "repeat", icon: "fa-repeat" },
       { action: "remove", icon: "fa-xmark" },
     ];
-    return `<li style="${ROW}">${entryRow(entry, buttons, view.id, state, l)}</li>`;
+    return `<li class="ib-row">${entryRow(entry, buttons, view.id, state, l)}</li>`;
   });
-  return `<ol style="${LIST}">${rows.join("")}</ol>`;
+  return `<ol class="ib-plan-list">${rows.join("")}</ol>`;
 }
 
 function repeatLine(
@@ -123,7 +116,7 @@ function repeatLine(
     { action: "unrepeat", icon: "fa-ban" },
     { action: "remove", icon: "fa-xmark" },
   ];
-  return `<p style="${ROW}"><i class="fa-solid fa-repeat" inert></i> ${escapeHtml(l(`${T}.everyWeek`))} ${entryRow(repeat, buttons, view.id, state, l)}</p>`;
+  return `<p class="ib-row"><i class="fa-solid fa-repeat" inert></i> ${escapeHtml(l(`${T}.everyWeek`))} ${entryRow(repeat, buttons, view.id, state, l)}</p>`;
 }
 
 function queueButtons(
@@ -135,7 +128,7 @@ function queueButtons(
   return view.orders
     .map(
       (o) =>
-        `<button type="button" data-ib-plan-queue="${escapeHtml(o.activityId)}" data-ib-plan-room="${escapeHtml(view.id)}" style="${ICON}"><i class="fa-solid fa-plus" inert></i> ${escapeHtml(l(`${T}.queue`, { order: l(`DND5E.FACILITY.Orders.${o.order}.inf`) }))}</button>`,
+        `<button type="button" data-ib-plan-queue="${escapeHtml(o.activityId)}" data-ib-plan-room="${escapeHtml(view.id)}" class="ib-btn"><i class="fa-solid fa-plus" inert></i> ${escapeHtml(l(`${T}.queue`, { order: l(`DND5E.FACILITY.Orders.${o.order}.inf`) }))}</button>`,
     )
     .join("");
 }
@@ -147,11 +140,11 @@ function roomHtml(
 ): string {
   const empty =
     view.room.queue.length === 0 && !view.room.repeat
-      ? `<p class="hint">${escapeHtml(l(`${T}.empty`))}</p>`
+      ? `<p class="ib-muted">${escapeHtml(l(`${T}.empty`))}</p>`
       : "";
   return [
-    `<li data-ib-plan-room="${escapeHtml(view.id)}" style="${ROOM}">`,
-    `<div style="${ROW}"><strong style="${GROW}">${escapeHtml(view.name)}</strong>${queueButtons(view, state, l)}</div>`,
+    `<li class="ib-card" data-ib-plan-room="${escapeHtml(view.id)}">`,
+    `<div class="ib-row"><strong class="ib-grow">${escapeHtml(view.name)}</strong>${queueButtons(view, state, l)}</div>`,
     queueList(view, state, l),
     repeatLine(view, state, l),
     empty,
@@ -159,18 +152,17 @@ function roomHtml(
   ].join("");
 }
 
-/** The week plan on the Bastion tab: each room's queue and its repeat. */
+/** The Plan tab: each facility's planned orders and its repeat. */
 export function planPanelHtml(state: PlanPanelState, l: Localize): string {
   if (state.rooms.length === 0) return "";
   const { costs } = state;
   const dropped =
     state.dropped > 0
-      ? `<p class="hint">${escapeHtml(l(`${T}.dropped`, { count: String(state.dropped) }))}</p>`
+      ? `<p class="ib-muted">${escapeHtml(l(`${T}.dropped`, { count: String(state.dropped) }))}</p>`
       : "";
   return [
     `<section class="immersive-bastions-plan">`,
-    `<h3 class="icon"><i class="fa-solid fa-list-ol" inert></i> <span class="roboto-upper">${escapeHtml(l(`${T}.title`))}</span></h3>`,
-    `<p class="hint">${escapeHtml(l(`${T}.intro`))}</p>`,
+    `<p class="ib-muted">${escapeHtml(l(`${T}.intro`))}</p>`,
     `<p>${escapeHtml(
       l(`${T}.totals`, {
         oneOffs: String(costs.oneOffs),
@@ -180,7 +172,7 @@ export function planPanelHtml(state: PlanPanelState, l: Localize): string {
       }),
     )}</p>`,
     dropped,
-    `<ul class="unlist">${state.rooms.map((r) => roomHtml(r, state, l)).join("")}</ul>`,
+    `<ul class="ib-plan-rooms">${state.rooms.map((r) => roomHtml(r, state, l)).join("")}</ul>`,
     `</section>`,
   ].join("");
 }

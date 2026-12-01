@@ -360,7 +360,7 @@ test("Teleportation Circle: an even roll at the recruit's end brings a caster fo
       && text.includes("A friendly spellcaster came through the circle");`,
     { ...circle, card: "circle" },
   );
-  const rooms = await openTab(circle, "rooms");
+  const rooms = await openTab(circle, "facilities");
   await expect(rooms).toContainText(
     "E2E Rest Circle: a caster visits, 14 day(s) left",
   );
@@ -380,7 +380,7 @@ test("Teleportation Circle: the visit counts down a week at a time", async () =>
   });
 
   // Assert
-  const rooms = await openTab(circle, "rooms");
+  const rooms = await openTab(circle, "facilities");
   await expect(rooms).toContainText(
     "E2E Rest Circle: a caster visits, 7 day(s) left",
   );
@@ -394,7 +394,7 @@ test("Teleportation Circle: the player asks for a Wizard spell up to level 4 in 
     `${ROOM} return purse + hero.system.currency.gp;`,
     circle,
   );
-  const rooms = await openTab(circle, "rooms");
+  const rooms = await openTab(circle, "facilities");
 
   // Act: "Ask for a spell" opens the browser, locked to level 4 and below
   await rooms.locator(`[data-ib-room-spell="${circle.roomId}"]`).click();
@@ -468,7 +468,7 @@ test("Guildhall: a recruit order with no guild is refused, with a pointer to the
 
 test("Guildhall: the player chooses the Bakers' guild once, on the room's card", async () => {
   // Arrange
-  const rooms = await openTab(hall, "rooms");
+  const rooms = await openTab(hall, "facilities");
 
   // Act
   await rooms

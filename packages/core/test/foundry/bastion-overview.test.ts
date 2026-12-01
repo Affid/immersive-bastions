@@ -86,6 +86,7 @@ describe("overviewPart", () => {
     const panel = {
       querySelector: vi.fn(() => null),
       querySelectorAll: vi.fn(() => []),
+      addEventListener: vi.fn(),
     };
 
     // Act
@@ -102,6 +103,35 @@ describe("overviewPart", () => {
     );
     expect(panel.querySelector).toHaveBeenCalledWith(
       "[data-ib-deposit-submit]",
+    );
+    expect(panel.addEventListener).toHaveBeenCalledWith(
+      "click",
+      expect.any(Function),
+    );
+  });
+
+  it("starts with the next steps when the entry hands over the bastion's state", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    const withState = {
+      ...deps,
+      bastionState: () => ({
+        facilities: [],
+        mode: "undecided" as const,
+        choices: 0,
+        turn: 1,
+        purse: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+      }),
+    };
+
+    // Act
+    const html = overviewPart.html(character, withState, (k) => k);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.steps.title");
+    expect(html).toContain("data-ib-step-maintain");
+    expect(html.indexOf("data-ib-step-maintain")).toBeLessThan(
+      html.indexOf("data-ib-turn"),
     );
   });
 });

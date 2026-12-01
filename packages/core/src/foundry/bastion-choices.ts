@@ -53,7 +53,7 @@ export function choicesPanelHtml(
     return `<li>${text}${choiceButtonsHtml(choice, character, deps)}</li>`;
   });
   if (peace) items.push(`<li>${escapeHtml(l(`${T}.peace`))}</li>`);
-  return `<section class="ib-section"><h3>${escapeHtml(l(`${T}.title`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
+  return `<section class="ib-section" data-ib-choices><h3>${escapeHtml(l(`${T}.title`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
 }
 
 export function wireChoicesPanel(

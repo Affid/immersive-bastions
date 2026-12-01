@@ -186,10 +186,10 @@ async function queueTroops(
 }
 
 test("the owner queues a creature, a lieutenant and soldiers; a 2-week run brings them in", async () => {
-  // Arrange: the player's Bastion window on its Rooms tab
+  // Arrange: the player's Bastion window on its Plan tab
   await evaluate(
     player.page,
-    `game.modules.get("${M}").api.bastion.open(arg.heroUuid, "rooms");`,
+    `game.modules.get("${M}").api.bastion.open(arg.heroUuid, "plan");`,
     ctx,
   );
 

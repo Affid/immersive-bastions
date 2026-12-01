@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { summarize, type BastionState } from "../domain/next-steps.ts";
 import { alertsHtml, alertsOf, visitAlerts } from "./bastion-alerts.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import {
@@ -19,20 +20,31 @@ import { meditationLineHtml } from "./benefit-overview.ts";
 import { restPanelHtml, wireRestButtons } from "./rest-overview.ts";
 import { escapeHtml } from "./html.ts";
 import { roomVisits } from "./room-visits.ts";
+import { stepsHtml, wireSteps } from "./bastion-steps.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
+import type { ActorDocument } from "./types.ts";
+
+/** The bastion's state, read in the entry (docs/PLAN.md 13, item 185). */
+export interface SummaryDeps {
+  readonly bastionState?: (
+    character: ActorDocument,
+  ) => BastionState | undefined;
+}
 
 /**
- * The Bastion window's Overview tab (docs/PLAN.md 8.9): the
- * turn panel, the purse with Deposit, and what needs attention. The first
- * two used to sit on dnd5e's Bastion tab.
+ * The Bastion window's Overview tab (docs/PLAN-UX.md 3.4): next steps,
+ * this bastion turn and where the owner is, the purse with Deposit, then
+ * events to answer, research, benefits and what needs attention.
  */
-export const overviewPart: TabPart<ChoicePanelDeps> = {
+export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
   tab: "overview",
   html: (character, deps, l) => {
     const bastion = findBastionActor(character, deps.port);
     if (!bastion)
       return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
+    const state = deps.bastionState?.(character);
     return [
+      state ? stepsHtml(summarize(state), l) : "",
       turnPanelHtml(panelState(character, bastion, deps), l),
       depositPanelHtml(depositState(character, bastion, deps), l),
       choicesPanelHtml(character, bastion, deps, l),
@@ -50,6 +62,7 @@ export const overviewPart: TabPart<ChoicePanelDeps> = {
     ].join("");
   },
   wire: (panel, app, character, deps) => {
+    wireSteps(panel, app, character, deps);
     wirePanel(panel, app, character, deps);
     wireDeposit(panel, app, character, deps);
     wireChoicesPanel(panel, character, deps);

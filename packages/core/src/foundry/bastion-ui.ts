@@ -1,4 +1,4 @@
-import { isBastionTab } from "./bastion-tab-names.ts";
+import { tabNamed } from "./bastion-tab-names.ts";
 import type { BastionWindowBase, BastionWindows } from "./bastion-window.ts";
 import type { HookBus } from "./completions.ts";
 import { REFRESH_HOOKS } from "./console.ts";
@@ -71,7 +71,7 @@ export function createBastionUi<D extends BastionUiDeps>(
         const character = manageable(env.deps, uuid);
         if (!character) return;
         windows ??= make(base, env.deps);
-        windows.open(character, isBastionTab(tab) ? tab : undefined, opener);
+        windows.open(character, tabNamed(tab), opener);
       });
       return true;
     },

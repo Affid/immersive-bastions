@@ -94,7 +94,7 @@ test("the player opens the window from the sheet's button and moves between tabs
     `await game.actors.get(arg.heroId).sheet.render({ force: true });`,
     ctx,
   );
-  const opener = ".immersive-bastions-open [data-ib-open-bastion]";
+  const opener = ".immersive-bastions-sheet [data-ib-open-bastion]";
   await expect(player.page.locator(opener).first()).toBeAttached({
     timeout: 15_000,
   });
@@ -102,18 +102,18 @@ test("the player opens the window from the sheet's button and moves between tabs
   // Act: the sheet's Bastion tab needn't be the one shown
   await evaluate(player.page, `document.querySelector("${opener}")?.click();`);
   const bastion = windowOf(player.page);
-  await expect(bastion.locator('[role="tab"]')).toHaveCount(4, {
+  await expect(bastion.locator('[role="tab"]')).toHaveCount(5, {
     timeout: 15_000,
   });
 
   // Assert: the open tab has the focus; the arrow keys and End move it
   await expect(bastion.locator('[data-ib-tab="overview"]')).toBeFocused();
   await player.page.keyboard.press("ArrowRight");
-  await expect(bastion.locator('[data-ib-tab="rooms"]')).toHaveAttribute(
+  await expect(bastion.locator('[data-ib-tab="facilities"]')).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await expect(bastion.locator('[data-ib-panel="rooms"]')).toBeVisible();
+  await expect(bastion.locator('[data-ib-panel="facilities"]')).toBeVisible();
   await expect(bastion.locator('[data-ib-panel="overview"]')).toBeHidden();
   await player.page.keyboard.press("End");
   await expect(bastion.locator('[data-ib-tab="ledger"]')).toBeFocused();
@@ -123,7 +123,7 @@ test("the player opens the window from the sheet's button and moves between tabs
 test("the player opens a room's storage from the Rooms tab", async () => {
   // Arrange
   const bastion = windowOf(player.page);
-  await bastion.locator('[data-ib-tab="rooms"]').click();
+  await bastion.locator('[data-ib-tab="facilities"]').click();
 
   // Act
   await bastion.locator(`[data-ib-room-storage="${ctx.smithyId}"]`).click();

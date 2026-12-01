@@ -390,10 +390,10 @@ test("the Gaming Hall's week wins the band's dice in gold, into the purse", asyn
 });
 
 test("research queued in the week plan asks its topic, and a run replays it", async () => {
-  // Arrange: the player queues the Library's research from the Rooms tab
+  // Arrange: the player queues the Library's research from the Plan tab
   await evaluate(
     player.page,
-    `game.modules.get("${M}").api.bastion.open(arg.heroUuid, "rooms");`,
+    `game.modules.get("${M}").api.bastion.open(arg.heroUuid, "plan");`,
     ctx,
   );
   const window = player.page.locator(`#${M}-bastion-${ctx.heroId}`);

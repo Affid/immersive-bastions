@@ -9,51 +9,56 @@ import {
 
 const T = "immersive-bastions.bastion";
 const l = (key: string): string => key;
-const TABS: readonly BastionTab[] = ["overview", "rooms", "staff", "ledger"];
+const TABS: readonly BastionTab[] = [
+  "overview",
+  "facilities",
+  "staff",
+  "ledger",
+];
 
 describe("nextTab", () => {
   it("moves with the arrow keys, wrapping round", () => {
-    expect(nextTab(TABS, "overview", "ArrowRight")).toBe("rooms");
+    expect(nextTab(TABS, "overview", "ArrowRight")).toBe("facilities");
     expect(nextTab(TABS, "ledger", "ArrowRight")).toBe("overview");
     expect(nextTab(TABS, "overview", "ArrowLeft")).toBe("ledger");
-    expect(nextTab(TABS, "rooms", "ArrowDown")).toBe("staff");
-    expect(nextTab(TABS, "rooms", "ArrowUp")).toBe("overview");
+    expect(nextTab(TABS, "facilities", "ArrowDown")).toBe("staff");
+    expect(nextTab(TABS, "facilities", "ArrowUp")).toBe("overview");
   });
 
   it("goes to the first and last tab with Home and End", () => {
     expect(nextTab(TABS, "staff", "Home")).toBe("overview");
-    expect(nextTab(TABS, "rooms", "End")).toBe("ledger");
+    expect(nextTab(TABS, "facilities", "End")).toBe("ledger");
   });
 
   it("ignores other keys", () => {
-    expect(nextTab(TABS, "rooms", "Enter")).toBeUndefined();
+    expect(nextTab(TABS, "facilities", "Enter")).toBeUndefined();
   });
 });
 
 describe("tabsHtml and panelHtml", () => {
   it("marks the tabs up for screen readers, the active one selected and reachable", () => {
-    const html = tabsHtml(TABS, "rooms", "ib-x", l);
+    const html = tabsHtml(TABS, "facilities", "ib-x", l);
 
     expect(html).toContain('role="tablist"');
     expect(html).toContain(`aria-label="${T}.tabs.label"`);
     expect(html).toContain(
-      'role="tab" id="ib-x-tab-rooms" aria-controls="ib-x-panel-rooms" aria-selected="true" tabindex="0"',
+      'role="tab" id="ib-x-tab-facilities" aria-controls="ib-x-panel-facilities" aria-selected="true" tabindex="0"',
     );
     expect(html).toContain(
       'role="tab" id="ib-x-tab-staff" aria-controls="ib-x-panel-staff" aria-selected="false" tabindex="-1"',
     );
     expect(html).toContain(`${T}.tabs.ledger`);
     expect(html).not.toContain("autofocus");
-    expect(tabsHtml(TABS, "rooms", "ib-x", l, true)).toContain(
-      'data-ib-tab="rooms" autofocus',
+    expect(tabsHtml(TABS, "facilities", "ib-x", l, true)).toContain(
+      'data-ib-tab="facilities" autofocus',
     );
   });
 
   it("hides the panels of the other tabs", () => {
-    expect(panelHtml("rooms", "rooms", "ib-x", "<p>in</p>")).toBe(
-      '<section role="tabpanel" id="ib-x-panel-rooms" aria-labelledby="ib-x-tab-rooms" data-ib-panel="rooms" class="ib-panel"><p>in</p></section>',
+    expect(panelHtml("facilities", "facilities", "ib-x", "<p>in</p>")).toBe(
+      '<section role="tabpanel" id="ib-x-panel-facilities" aria-labelledby="ib-x-tab-facilities" data-ib-panel="facilities" class="ib-panel"><p>in</p></section>',
     );
-    expect(panelHtml("staff", "rooms", "ib-x", "")).toContain(" hidden>");
+    expect(panelHtml("staff", "facilities", "ib-x", "")).toContain(" hidden>");
   });
 });
 
@@ -123,7 +128,7 @@ describe("wireTabs", () => {
 
     const event = r.tabs[0]?.fire("keydown", { key: "ArrowRight" });
 
-    expect(selected).toHaveBeenCalledWith("rooms");
+    expect(selected).toHaveBeenCalledWith("facilities");
     expect(r.tabs[1]?.focus).toHaveBeenCalled();
     expect(
       (event as { preventDefault: () => void } | undefined)?.preventDefault,

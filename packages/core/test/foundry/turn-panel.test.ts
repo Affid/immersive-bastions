@@ -1,58 +1,74 @@
 import { describe, expect, it } from "vitest";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
-import { turnPanelHtml } from "../../src/foundry/turn-panel.ts";
+import { placeOf, turnPanelHtml } from "../../src/foundry/turn-panel.ts";
 
-const l = (key: string) => key.split(".").pop() ?? key;
+const l = (key: string) => key.split(".").slice(-2).join(".");
+
+const state = {
+  id: "a1",
+  name: "Seren",
+  mode: "undecided" as const,
+  presence: PRESENT,
+  walled: false,
+  canManage: true,
+  isGM: false,
+  purseOnly: true,
+};
 
 describe("turnPanelHtml", () => {
-  it("offers Maintain on an undecided turn to whoever manages the bastion", () => {
-    const html = turnPanelHtml(
-      {
-        mode: "undecided",
-        presence: PRESENT,
-        walled: false,
-        canManage: true,
-        isGM: false,
-      },
-      l,
-    );
+  it("explains Orders and Maintain and offers Maintain on an undecided turn", () => {
+    // Act
+    const html = turnPanelHtml(state, l);
 
+    // Assert
+    expect(html).toContain("panel.ordersHint");
+    expect(html).toContain("panel.maintainHint");
     expect(html).toContain('data-ib-turn="maintain"');
-    expect(html).toContain('data-ib-presence="outOfCommission" disabled');
-    expect(html).not.toContain('data-ib-presence="away" disabled');
+    expect(html).not.toContain("ib-on");
   });
 
-  it("offers no Maintain once the turn is decided, and no toggles to others", () => {
+  it("marks the turn's choice and offers no Maintain once decided", () => {
+    const orders = turnPanelHtml({ ...state, mode: "orders" }, l);
+    const maintained = turnPanelHtml({ ...state, mode: "maintain" }, l);
+
+    expect(orders).not.toContain("data-ib-turn");
+    expect(orders).toMatch(/ib-choice ib-on" data-ib-choice="orders"/);
+    expect(maintained).toMatch(/ib-choice ib-on" data-ib-choice="maintain"/);
+  });
+
+  it("asks where the owner is in plain words, with the hint for the place chosen", () => {
+    // Act
     const html = turnPanelHtml(
-      {
-        mode: "orders",
-        presence: { ...PRESENT, away: true },
-        walled: false,
-        canManage: false,
-        isGM: false,
-      },
+      { ...state, presence: { ...PRESENT, away: true, canCommunicate: true } },
       l,
     );
 
-    expect(html).not.toContain("data-ib-turn");
-    expect(html).toContain('data-ib-presence="away" checked disabled');
+    // Assert
+    expect(html).toContain("panel.where");
+    expect(html).toContain('name="ib-place-a1"');
+    expect(html).toContain('data-ib-place="touch" checked');
+    expect(html).not.toContain('data-ib-place="home" checked');
+    expect(html).toContain("placeHint.touchPurse");
+  });
+
+  it("locks the places for others and leaves the GM's toggles to the GM", () => {
+    const player = turnPanelHtml({ ...state, canManage: false }, l);
+    const gm = turnPanelHtml({ ...state, isGM: true, walled: true }, l);
+
+    expect(player).toContain('data-ib-place="home" checked disabled');
+    expect(player).not.toContain("data-ib-presence");
+    expect(player).not.toContain("data-ib-walled");
+    expect(gm).toContain('data-ib-presence="outOfCommission"');
+    expect(gm).toContain("data-ib-walled checked");
   });
 });
 
-describe("the walls toggle", () => {
-  it("is shown to a GM only", () => {
-    const state = {
-      mode: "orders" as const,
-      presence: PRESENT,
-      walled: true,
-      canManage: true,
-    };
-
-    expect(turnPanelHtml({ ...state, isGM: true }, l)).toContain(
-      "data-ib-walled checked",
+describe("placeOf", () => {
+  it("reads the owner's place from the presence flags", () => {
+    expect(placeOf(PRESENT)).toBe("home");
+    expect(placeOf({ ...PRESENT, away: true, canCommunicate: true })).toBe(
+      "touch",
     );
-    expect(turnPanelHtml({ ...state, isGM: false }, l)).not.toContain(
-      "data-ib-walled",
-    );
+    expect(placeOf({ ...PRESENT, away: true })).toBe("cut");
   });
 });
