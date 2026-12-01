@@ -7,7 +7,12 @@ import type { ChoiceDeps } from "../../src/foundry/choice-buttons.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  FakeActor,
+} from "../fakes.ts";
 import type { SetupFacts } from "../../src/domain/setup-check.ts";
 import type { ConsoleSetupDeps } from "../../src/foundry/console-setup.ts";
 
@@ -37,6 +42,7 @@ class FakeContent {
   readonly style: Record<string, string> = {};
   advance = new FakeElement();
   applyAll = new FakeElement();
+  how = new FakeElement();
   finish = new FakeElement();
   setupButton = new FakeElement();
   rows: FakeElement[] = [];
@@ -44,10 +50,13 @@ class FakeContent {
   querySelector(selector: string): FakeElement | null {
     if (selector.includes("apply-all")) return this.applyAll;
     if (selector.includes("finish")) return this.finish;
+    if (selector.includes("data-ib-how")) return this.how;
     if (selector.includes("'setup'")) return this.setupButton;
     return selector.includes("advance") ? this.advance : null;
   }
+  sheets: FakeElement[] = [];
   querySelectorAll(selector = ""): FakeElement[] {
+    if (selector.includes("data-ib-sheet")) return this.sheets;
     return selector.includes("setup-fix") ? this.fixes : this.rows;
   }
 }
@@ -468,6 +477,7 @@ describe("the setup checklist in the window", () => {
         return Promise.resolve();
       }),
       fix: vi.fn(() => Promise.resolve()),
+      openSheet: vi.fn(() => Promise.resolve()),
       ...patch,
     };
     return setup;
@@ -545,5 +555,82 @@ describe("the setup checklist in the window", () => {
     expect(app().content.innerHTML).not.toContain("ib-setup");
     expect(app().content.innerHTML).toContain("data-ib-row");
     expect(consoleDeps.onError).toHaveBeenCalledWith(failure);
+  });
+});
+
+describe("the rows and the guidance in the window", () => {
+  it("shows each row's portrait and dnd5e's name for the bastion", async () => {
+    // Arrange
+    const { character, console, app } = await setup();
+    Object.assign(character, { img: "portraits/hero.webp" });
+    character.system.bastion = { name: "Hero's Keep" };
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    expect(app().content.innerHTML).toContain('src="portraits/hero.webp"');
+    expect(app().content.innerHTML).toContain("Hero&#39;s Keep");
+  });
+
+  it("keeps the steps open or folded as the GM left them", async () => {
+    // Arrange
+    const { console, app } = await setup();
+    console.open();
+    await flush();
+    expect(app().content.innerHTML).toContain("data-ib-how>");
+
+    // Act
+    app().content.how.open = true;
+    app().content.how.fire("toggle");
+    await app().render();
+
+    // Assert
+    expect(app().content.innerHTML).toContain("data-ib-how open>");
+  });
+
+  it("names characters who could start a bastion and opens one's sheet", async () => {
+    // Arrange
+    vi.stubGlobal("CONFIG", {
+      DND5E: {
+        facilities: { advancement: { basic: { 5: 2 }, special: { 5: 2 } } },
+      },
+    });
+    const { world, deps, character } = await setup();
+    const kira = new FakeActor({
+      name: "Kira",
+      type: "character",
+      system: { details: { level: 5 } },
+    });
+    const young = new FakeActor({
+      name: "Young",
+      type: "character",
+      system: { details: { level: 3 } },
+    });
+    world.actors.push(kira, young);
+    const openSheet = vi.fn();
+    const console = createConsoleWindow(FakeApplication, {
+      ...deps,
+      openSheet,
+    });
+    console.open();
+    await flush();
+    const content = FakeApplication.instances[0]?.content;
+    if (!content) throw new Error("The window wasn't created");
+    content.sheets = [new FakeElement({ ibSheet: kira.uuid })];
+    await FakeApplication.instances[0]?.render();
+
+    // Act
+    content.sheets[0]?.fire("click");
+
+    // Assert
+    expect(content.innerHTML).toContain(`data-ib-sheet="${kira.uuid}"`);
+    expect(content.innerHTML).not.toContain(
+      `data-ib-sheet="${character.uuid}"`,
+    );
+    expect(content.innerHTML).not.toContain('data-ib-sheet="Actor.' + "hero");
+    expect(openSheet).toHaveBeenCalledWith(kira.uuid);
+    vi.unstubAllGlobals();
   });
 });

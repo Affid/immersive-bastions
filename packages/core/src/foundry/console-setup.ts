@@ -44,6 +44,8 @@ export interface ConsoleSetupDeps {
   readonly done: () => boolean;
   readonly finish: () => Promise<unknown>;
   readonly fix: (fix: SetupFix) => Promise<unknown>;
+  /** Opens a character's sheet on dnd5e's Bastion tab. */
+  readonly openSheet: (characterUuid: string) => Promise<unknown>;
 }
 
 async function eventTableFacts(src: SetupSource): Promise<EventTableFacts> {

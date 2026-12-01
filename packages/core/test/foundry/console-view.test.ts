@@ -72,7 +72,7 @@ describe("consoleHtml", () => {
     const html = consoleHtml(view({ rows: [] }), l);
 
     expect(html).toContain(`${T}.empty`);
-    expect(html).not.toContain("<details");
+    expect(html).not.toContain("data-ib-row");
   });
 
   it("offers each character's Bastion window when it can be opened", () => {
@@ -99,8 +99,12 @@ describe("consoleHtml", () => {
     const html = consoleHtml(view({ rows, open: new Set(["Actor.aria"]) }), l);
 
     // Assert
-    expect(html).toContain(`<details data-ib-row="Actor.hero">`);
-    expect(html).toContain(`<details data-ib-row="Actor.aria" open>`);
+    expect(html).toContain(
+      `<details class="ib-prow" data-ib-row="Actor.hero">`,
+    );
+    expect(html).toContain(
+      `<details class="ib-prow" data-ib-row="Actor.aria" open>`,
+    );
   });
 
   it("lists each caster visiting the character's bastion with its row's facts", () => {
@@ -310,7 +314,7 @@ describe("research waiting for the GM", () => {
     const html = consoleHtml(view({ rows: [{ ...row(), research }] }), l);
 
     // Assert
-    expect(html).toContain(`${T}.research[count=1]`);
+    expect(html).toContain(`${T}.badge.gm[count=1]`);
     expect(html).toContain(`${M}.research.panel.gm`);
     expect(html).toContain('data-ib-research="answered"');
     expect(html).toContain('data-ib-character="Actor.hero"');
@@ -420,5 +424,148 @@ describe("the setup checklist", () => {
     expect(html).toContain(`${T}.setup.off`);
     expect(html).not.toContain('data-ib-console="advance"');
     expect(html).not.toContain("data-ib-row");
+  });
+});
+
+describe("a character's row", () => {
+  it("puts the portrait, the bastion's name and what waits in its head", () => {
+    // Arrange
+    const r = {
+      img: "portraits/hero.webp",
+      bastionName: "Hero's <Keep>",
+      ...row({
+        forecast: forecast({
+          mode: "orders",
+          presence: {
+            away: true,
+            canCommunicate: false,
+            outOfCommission: false,
+          },
+          unpaid: { count: 1, totalGp: 25 },
+          neglect: "warn",
+          choices: 1,
+        }),
+      }),
+      held: [{ id: "h1", event: "attack" as const }],
+      trainings: 1,
+      restChoices: 1,
+    };
+
+    // Act
+    const html = consoleHtml(view({ rows: [r] }), l);
+    const start = html.indexOf('<summary class="ib-phead">');
+    const head = html.slice(start, html.indexOf("</summary>", start));
+
+    // Assert
+    expect(head).toContain(
+      '<img class="ib-avatar" src="portraits/hero.webp" alt="">',
+    );
+    expect(head).toContain("Hero&#39;s &lt;Keep&gt;");
+    expect(head).toContain(`${T}.turn.orders`);
+    expect(head).toContain(`${T}.presence.away`);
+    expect(head).toContain(`${T}.badge.unpaid[gold=25]`);
+    expect(head).toContain(`${T}.heldCount[count=1]`);
+    expect(head).toContain(`${T}.badge.owner[count=3]`);
+    expect(head).toContain(`${T}.badge.warn`);
+    expect(head).not.toContain("<button");
+  });
+
+  it("shows a quiet bastion with its mode alone", () => {
+    // Act
+    const html = consoleHtml(view(), l);
+    const start = html.indexOf('<summary class="ib-phead">');
+    const head = html.slice(start, html.indexOf("</summary>", start));
+
+    // Assert
+    expect(head.match(/ib-badge/g)).toHaveLength(1);
+  });
+
+  it("says an abandoned bastion is abandoned", () => {
+    // Act
+    const html = consoleHtml(
+      view({ rows: [row({ forecast: forecast({ abandoned: true }) })] }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.badge.abandoned`);
+  });
+});
+
+describe("the console's guidance", () => {
+  const setupView = (shown: boolean, calendar = false) => ({
+    check: checkSetup({
+      bastionsOn: true,
+      turnDays: 7,
+      calendar,
+      facilities: {
+        open: ["Bastions"],
+        hidden: [],
+        excluded: [],
+        worldItems: false,
+        dmgOff: false,
+      },
+      eventTable: { kind: "own" },
+      confirmEvents: true,
+    }),
+    shown,
+    bastionsOn: true,
+    calendar,
+  });
+
+  it("explains a bastion turn in three steps, open while the checklist shows", () => {
+    // Act
+    const open = consoleHtml(view({ setup: setupView(true) }), l);
+    const folded = consoleHtml(view({ setup: setupView(false) }), l);
+
+    // Assert
+    expect(open).toContain(`<details class="ib-card ib-how" data-ib-how open>`);
+    expect(folded).toContain(`<details class="ib-card ib-how" data-ib-how>`);
+    for (const key of ["orders", "check", "end"])
+      expect(open).toContain(`${T}.how.${key}.title`);
+    expect(open).toContain(`${T}.how.end.manual`);
+  });
+
+  it("follows the GM's own choice to open or fold the steps", () => {
+    // Act
+    const html = consoleHtml(
+      view({ setup: setupView(false), howOpen: true }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`data-ib-how open>`);
+  });
+
+  it("says how a bastion turn ends with dnd5e's calendar on", () => {
+    // Act
+    const html = consoleHtml(view({ setup: setupView(true, true) }), l);
+
+    // Assert
+    expect(html).toContain(`${T}.how.end.calendar`);
+  });
+
+  it("makes Advance the primary button", () => {
+    // Act
+    const html = consoleHtml(view(), l);
+
+    // Assert
+    expect(html).toMatch(
+      /class="ib-btn ib-primary"[^>]*data-ib-console="advance"/,
+    );
+  });
+
+  it("names the characters who could start a bastion, each opening its sheet", () => {
+    // Act
+    const html = consoleHtml(
+      view({ startable: [{ uuid: "Actor.kira", name: "Kira <b>" }] }),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.start`);
+    expect(html).toContain('data-ib-sheet="Actor.kira"');
+    expect(html).toContain("Kira &lt;b&gt;");
+    expect(consoleHtml(view(), l)).not.toContain(`${T}.start`);
   });
 });

@@ -6,7 +6,11 @@ import {
   consoleHtml,
   type ConsoleView,
   type ConsoleViewRow,
+  type StartableCharacter,
 } from "./console-view.ts";
+import { readSlotInput } from "./facility-slots-read.ts";
+import { freeSlots } from "../domain/next-steps.ts";
+import { isFacility } from "./types.ts";
 import {
   consoleRows,
   type ConsoleRow,
@@ -69,6 +73,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly choices?: ChoiceDeps;
   /** The setup checklist (PLAN-GM.md 3.2); absent, the console has none. */
   readonly setup?: ConsoleSetupDeps;
+  /** Opens a character's sheet on its Bastion tab; absent, names are text. */
+  readonly openSheet?: (characterUuid: string) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -90,10 +96,28 @@ const windowOptions = {
   position: { width: 600, height: "auto" },
 };
 
-/** What the window keeps between draws: open rows, the checklist shown. */
+/** What the window keeps between draws: open rows, the steps, the checklist. */
 interface ConsoleUiState {
   readonly toggled: (uuid: string, isOpen: boolean) => void;
+  readonly howToggled: (isOpen: boolean) => void;
   readonly showSetup: (shown: boolean) => void;
+}
+
+/** The steps' fold and the names of characters who could start a bastion. */
+function wireGuidance(
+  content: ContentLike,
+  deps: ConsoleDeps,
+  ui: ConsoleUiState,
+): void {
+  const how = content.querySelector("details[data-ib-how]") as RowLike | null;
+  how?.addEventListener("toggle", () => {
+    ui.howToggled(how.open);
+  });
+  for (const button of content.querySelectorAll("[data-ib-sheet]"))
+    button.addEventListener("click", () => {
+      const uuid = button.dataset.ibSheet;
+      if (uuid) deps.openSheet?.(uuid);
+    });
 }
 
 /** The checklist's Done, its fixes, and the toolbar's Setup. */
@@ -152,6 +176,7 @@ function wire(
   deps.wireResearch?.(content as unknown as ParentNode);
   wireHeld(content, deps);
   wireSetup(content, deps, ui);
+  wireGuidance(content, deps, ui);
   for (const row of content.querySelectorAll("details[data-ib-row]"))
     row.addEventListener("toggle", () => {
       const uuid = row.dataset.ibRow;
@@ -195,6 +220,12 @@ function benefitsOf(
   };
 }
 
+/** dnd5e's name for the character's bastion; empty when not given. */
+function bastionNameOf(character: ActorDocument): string {
+  const { bastion } = character.system as { bastion?: { name?: unknown } };
+  return typeof bastion?.name === "string" ? bastion.name : "";
+}
+
 /** A row with the casters visiting the bastion and its waiting research. */
 function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   const character = deps.port.characters().find((c) => c.uuid === row.uuid);
@@ -202,9 +233,23 @@ function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
   const bastion = findBastionActor(character, deps.port);
   return {
     ...row,
+    img: character.img ?? null,
+    bastionName: bastionNameOf(character),
     visits: roomVisits(character, bastion),
     ...(bastion ? benefitsOf(character, bastion) : {}),
   };
+}
+
+/** Characters whose level allows special facilities and who have none yet. */
+function startable(deps: ConsoleDeps): readonly StartableCharacter[] {
+  return deps.port
+    .characters()
+    .filter((character) => {
+      if (character.items.filter(isFacility).length > 0) return false;
+      const { level, chosen, advancement } = readSlotInput(character);
+      return freeSlots(advancement ?? {}, level, chosen).special.max > 0;
+    })
+    .map((c) => ({ uuid: c.uuid, name: c.name }));
 }
 
 /** The checklist as it stands; undefined when it can't be read. */
@@ -218,7 +263,12 @@ async function setupOf(
     const facts = await setup.facts();
     const check = checkSetup(facts);
     const shown = asked || setupShown(check, setup.done());
-    return { check, shown, bastionsOn: facts.bastionsOn };
+    return {
+      check,
+      shown,
+      bastionsOn: facts.bastionsOn,
+      calendar: facts.calendar,
+    };
   } catch (error: unknown) {
     deps.onError(error);
     return undefined;
@@ -226,14 +276,13 @@ async function setupOf(
 }
 
 /** What the console shows now, and which windows its buttons open. */
-async function viewOf(
-  deps: ConsoleDeps,
-  open: ReadonlySet<string>,
-  setupAsked: boolean,
-): Promise<ConsoleView> {
-  const setup = await setupOf(deps, setupAsked);
+async function viewOf(deps: ConsoleDeps, ui: Remembered): Promise<ConsoleView> {
+  const { open } = ui;
+  const setup = await setupOf(deps, ui.setupAsked);
   return {
     ...(setup ? { setup } : {}),
+    ...(ui.howOpen === undefined ? {} : { howOpen: ui.howOpen }),
+    startable: startable(deps),
     rows: consoleRows(deps).map((row) => withVisits(row, deps)),
     days: deps.port.turnDays(),
     open,
@@ -241,6 +290,38 @@ async function viewOf(
     roster: deps.openRoster !== undefined,
     bastion: deps.openBastion !== undefined,
     adopt: deps.openAdoption !== undefined,
+  };
+}
+
+/** What the window remembers between draws. */
+interface Remembered {
+  /** The rows the GM opened, so a refresh keeps them open. */
+  readonly open: ReadonlySet<string>;
+  /** The GM asked for the checklist with Setup, after Done. */
+  readonly setupAsked: boolean;
+  /** The GM opened or folded the steps; absent, they follow the checklist. */
+  readonly howOpen?: boolean;
+}
+
+function windowMemory() {
+  let remembered: Remembered = { open: new Set(), setupAsked: false };
+  return {
+    get: (): Remembered => remembered,
+    toggled: (uuid: string, isOpen: boolean): void => {
+      const { open } = remembered;
+      remembered = {
+        ...remembered,
+        open: isOpen
+          ? new Set([...open, uuid])
+          : new Set([...open].filter((u) => u !== uuid)),
+      };
+    },
+    howToggled: (isOpen: boolean): void => {
+      remembered = { ...remembered, howOpen: isOpen };
+    },
+    askSetup: (shown: boolean): void => {
+      remembered = { ...remembered, setupAsked: shown };
+    },
   };
 }
 
@@ -255,22 +336,13 @@ export function createConsoleWindow(
   const Base = base as unknown as new () => ApplicationLike;
   const localize = (key: string, data?: Readonly<Record<string, string>>) =>
     deps.port.localize(key, data);
-  // Which rows the GM opened, so a refresh keeps them open.
-  let open: ReadonlySet<string> = new Set();
-  // The GM asked for the checklist with Setup, after Done.
-  let setupAsked = false;
-
-  const toggled = (uuid: string, isOpen: boolean): void => {
-    open = isOpen
-      ? new Set([...open, uuid])
-      : new Set([...open].filter((u) => u !== uuid));
-  };
+  const memory = windowMemory();
 
   class ImmersiveBastionsConsole extends Base {
     static DEFAULT_OPTIONS = windowOptions;
 
     override async _renderHTML(): Promise<unknown> {
-      return consoleHtml(await viewOf(deps, open, setupAsked), localize);
+      return consoleHtml(await viewOf(deps, memory.get()), localize);
     }
 
     override _replaceHTML(result: unknown, content: ContentLike): void {
@@ -278,9 +350,10 @@ export function createConsoleWindow(
       content.style.overflowY = "auto";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
       wire(content, deps, {
-        toggled,
+        toggled: memory.toggled,
+        howToggled: memory.howToggled,
         showSetup: (shown) => {
-          setupAsked = shown;
+          memory.askSetup(shown);
           this.render().catch(deps.onError);
         },
       });
@@ -314,8 +387,12 @@ export function createLiveConsoleWindow(
   base: ApplicationBase,
   deps: ConsoleDeps,
 ): ConsoleWindow {
+  const setup = liveConsoleSetup(deps.port, deps.settings);
   return createConsoleWindow(base, {
     ...deps,
-    setup: liveConsoleSetup(deps.port, deps.settings),
+    setup,
+    openSheet: (uuid) => {
+      setup.openSheet(uuid).catch(deps.onError);
+    },
   });
 }

@@ -156,6 +156,15 @@ const FIXES: Readonly<Record<SetupFix, () => Promise<unknown>>> = {
   confirmOn: () => setModule("confirmEvents", true),
 };
 
+/** A character's sheet, opened on dnd5e's Bastion tab. */
+async function openBastionTab(port: FoundryPort, uuid: string): Promise<void> {
+  const actor = port.fromUuidSync(uuid) as
+    { sheet?: SettingsSheet | null } | null | undefined;
+  const sheet = actor?.sheet;
+  await sheet?.render({ force: true });
+  sheet?.changeTab?.("bastion", "primary");
+}
+
 /** The checklist's facts, Done and fixes, over the running Foundry. */
 export function liveConsoleSetup(
   port: FoundryPort,
@@ -167,5 +176,6 @@ export function liveConsoleSetup(
     done: () => g().game.settings.get(MODULE_ID, SETUP_DONE_SETTING) === true,
     finish: () => setModule(SETUP_DONE_SETTING, true),
     fix: (fix) => FIXES[fix](),
+    openSheet: (uuid) => openBastionTab(port, uuid),
   };
 }

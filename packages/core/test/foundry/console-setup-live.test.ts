@@ -94,6 +94,12 @@ function stubFoundry(
   return { rendered, sheet, set, createDialog, stored };
 }
 
+const portWith = (sheet: object) =>
+  ({
+    turnDays: () => 7,
+    fromUuidSync: (uuid: string) => (uuid === "Actor.kira" ? { sheet } : null),
+  }) as unknown as FoundryPort;
+
 const port = (
   table: unknown = { documentName: "RollTable", name: "Bastion Events" },
 ) =>
@@ -220,5 +226,24 @@ describe("liveConsoleSetup", () => {
       [M, "confirmEvents", false],
       [M, "confirmEvents", true],
     ]);
+  });
+
+  it("opens a character's sheet on dnd5e's Bastion tab", async () => {
+    // Arrange
+    stubFoundry();
+    const sheet = {
+      render: vi.fn(() => Promise.resolve()),
+      changeTab: vi.fn(),
+    };
+    const setup = liveConsoleSetup(portWith(sheet), () => DEFAULT_SETTINGS);
+
+    // Act
+    await setup.openSheet("Actor.kira");
+    await setup.openSheet("Actor.gone");
+
+    // Assert
+    expect(sheet.render).toHaveBeenCalledTimes(1);
+    expect(sheet.render).toHaveBeenCalledWith({ force: true });
+    expect(sheet.changeTab).toHaveBeenCalledWith("bastion", "primary");
   });
 });

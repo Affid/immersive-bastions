@@ -754,6 +754,32 @@
           "confirmOff": "Turn off",
           "confirmOn": "Turn on"
         }
+      },
+      "facts": "This bastion turn",
+      "start": "Can start a bastion:",
+      "badge": {
+        "unpaid": "{gold} gp unpaid",
+        "gm": "{count} for the GM",
+        "owner": "{count} waiting for the owner",
+        "warn": "Close to abandoned",
+        "abandon": "Abandoned when this bastion turn ends",
+        "abandoned": "Abandoned"
+      },
+      "how": {
+        "title": "How to run a bastion turn",
+        "orders": {
+          "title": "Players give orders",
+          "text": "Each player opens Manage bastion on their character's Bastion tab and gives each special facility an order, or chooses Maintain."
+        },
+        "check": {
+          "title": "Check what waits",
+          "text": "Each character's row below says what the end of the bastion turn does. Answer what waits for you: events to confirm, research for the GM."
+        },
+        "end": {
+          "title": "End the bastion turn",
+          "manual": "Advance the bastion turn, or Play through weeks for several.",
+          "calendar": "Days pass with the game clock and orders progress each day. Advance the bastion turn ends the bastion turn: Maintain, Bastion Events, neglect."
+        }
       }
     },
     "plan": {
