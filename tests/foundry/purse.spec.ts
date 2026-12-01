@@ -141,7 +141,7 @@ test("a player can't deposit while away, and sees why", async () => {
   const panel = await evaluate<{ note: boolean; form: boolean }>(
     player.page,
     `const purse = document.querySelector(".immersive-bastions-purse");
-     return { note: !!purse.querySelector(".hint"), form: !!purse.querySelector("[data-ib-deposit]") };`,
+     return { note: !!purse.querySelector("p.ib-muted"), form: !!purse.querySelector("[data-ib-deposit]") };`,
   );
   expect(panel).toEqual({ note: true, form: false });
 });

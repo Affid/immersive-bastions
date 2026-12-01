@@ -97,6 +97,20 @@ describe("rosterHtml", () => {
     expect(html).not.toContain('draggable="true"');
   });
 
+  it("lets a row be dragged by its portrait, not the picture on its own", () => {
+    const people = new Map([person("A", "Alden", { img: "alden.webp" })]);
+    const rooms = [room({ id: "smithy", hirelings: ["A"] })];
+
+    const html = rosterHtml(
+      { data: data({ people, rooms }), refusal: undefined },
+      l,
+    );
+
+    expect(html).toContain(
+      '<img class="ib-portrait" src="alden.webp" alt="" draggable="false">',
+    );
+  });
+
   it("escapes every name and image path", () => {
     const people = new Map([
       person("A", "<b>Alden</b>", { img: 'x" onerror="alert(1)' }),

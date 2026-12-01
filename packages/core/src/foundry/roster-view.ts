@@ -50,9 +50,10 @@ const unknown = (uuid: string, l: Localize): RosterPerson => ({
 const who = (data: RosterData, uuid: string, l: Localize): RosterPerson =>
   data.people.get(uuid) ?? unknown(uuid, l);
 
+/** A face; never dragged on its own, so a drag from it moves the row. */
 function portrait(p: RosterPerson): string {
   return p.img
-    ? `<img class="ib-portrait" src="${escapeHtml(p.img)}" alt="">`
+    ? `<img class="ib-portrait" src="${escapeHtml(p.img)}" alt="" draggable="false">`
     : `<i class="fa-solid fa-user ib-portrait" inert></i>`;
 }
 
