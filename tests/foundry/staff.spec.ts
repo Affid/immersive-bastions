@@ -27,8 +27,12 @@ async function waitFor(
     .toBe(true);
 }
 
+// Only this spec's heroes and the module's actors for them: the shared
+// world holds the owner's own characters and their staff.
 const CLEAN = `
-  for (const a of game.actors.filter((a) => a.name.includes("E2E Staff") || a.getFlag("${M}", "role"))) await a.delete();
+  const heroes = new Set(game.actors.filter((a) => a.name.startsWith("E2E Staff")).map((a) => a.uuid));
+  for (const a of game.actors.filter((a) => a.name.includes("E2E Staff") || heroes.has(a.getFlag("${M}", "ownerUuid"))))
+    if (game.actors.has(a.id)) await a.delete();
 `;
 
 test.beforeAll(async ({ browser }) => {
