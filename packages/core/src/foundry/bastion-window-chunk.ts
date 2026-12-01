@@ -1,4 +1,5 @@
 import { summarize } from "../domain/next-steps.ts";
+import { guidePart } from "./bastion-guide.ts";
 import { headerHtml } from "./bastion-header.ts";
 import { ledgerPart } from "./bastion-ledger.ts";
 import { planPart } from "./bastion-plan.ts";
@@ -56,7 +57,7 @@ export function bastionWindows(
   return createBastionWindows<BastionDeps>(
     base,
     full,
-    [overviewPart, roomsPart, planPart, staffPart, ledgerPart],
+    [overviewPart, roomsPart, planPart, staffPart, ledgerPart, guidePart],
     header,
   );
 }

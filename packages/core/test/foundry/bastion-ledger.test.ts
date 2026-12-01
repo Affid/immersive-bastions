@@ -36,6 +36,7 @@ describe("ledgerHtml", () => {
     const html = ledgerHtml([row({})], { canManage: true, isGM: false }, l);
 
     expect(html).toContain("<table");
+    expect(html).toContain('data-ib-guide-link="money"');
     expect(html).toContain('<th scope="col">');
     expect(html).toContain("Forge");
     expect(html).toContain(`${T}.status.awaiting`);

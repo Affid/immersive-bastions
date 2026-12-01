@@ -83,12 +83,15 @@ interface TabRoot {
   querySelectorAll(selector: string): Iterable<unknown>;
 }
 
-/** Wires the tabs: a click or an arrow key shows its panel. */
+/**
+ * Wires the tabs: a click or an arrow key shows its panel. Hands back the
+ * way to show a tab, for links that open one.
+ */
 export function wireTabs(
   root: TabRoot,
   tabs: readonly BastionTab[],
   onSelect: (tab: BastionTab) => void,
-): void {
+): (tab: BastionTab) => void {
   const buttons = [...root.querySelectorAll("[data-ib-tab]")] as TabElement[];
   const panels = [
     ...root.querySelectorAll("[data-ib-panel]"),
@@ -116,4 +119,5 @@ export function wireTabs(
       buttons.find((b) => b.dataset.ibTab === next)?.focus();
     });
   }
+  return select;
 }

@@ -67,6 +67,7 @@ describe("rosterHtml", () => {
     const html = rosterHtml({ data: data(), refusal: undefined }, l);
 
     expect(html).toContain('data-ib-room="smithy"');
+    expect(html).toContain('data-ib-guide-link="people"');
     expect(html).toContain(
       shown("immersive-bastions.roster.hirelings", { count: "2", max: "2" }),
     );

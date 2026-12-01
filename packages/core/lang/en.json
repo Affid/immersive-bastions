@@ -92,7 +92,8 @@
         "facilities": "Facilities",
         "plan": "Plan",
         "staff": "Staff",
-        "ledger": "Ledger"
+        "ledger": "Ledger",
+        "guide": "Guide"
       },
       "alerts": {
         "title": "Needs attention",
@@ -690,7 +691,7 @@
         "repair": "Out of use this bastion turn, then repaired.",
         "repairPaused": "Out of use this bastion turn, then repaired. {order} is paused, not lost.",
         "idle": "Idle.",
-        "idleMaintain": "Idle: no order this bastion turn.",
+        "idleMaintain": "Nothing comes of this bastion turn without an order.",
         "progress": "{order}: {days} day(s) left after this bastion turn.",
         "complete": "{order} completes.",
         "completeWith": "{order} completes: {result}.",
@@ -1483,6 +1484,89 @@
         "disabled": "Out of use",
         "unbuilt": "Being built",
         "held": "Waiting for the GM"
+      }
+    },
+    "guide": {
+      "open": "How bastions work",
+      "help": "Guide: {section}",
+      "intro": "Bastions in a few words, and what this module does for you. The Bastions chapter of the 2024 Dungeon Master's Guide has the full rules.",
+      "inModule": "In this module:",
+      "bastion": {
+        "title": "Your bastion",
+        "body": "From level 5, a character can run a bastion: a home base of facilities, worked by hirelings while the party is away. It grows as the character gains levels. Time there passes in bastion turns, 7 days each unless the GM sets another length.",
+        "module": "Each character with facilities gets a bastion actor in the Bastions folder. It holds the bastion's purse and one container of storage per facility. Players can see it; changes to it go through the GM's client. The next steps on the Overview and on the sheet's Bastion tab say what to do now."
+      },
+      "facilities": {
+        "title": "Facilities",
+        "body": "Basic facilities, such as a bedroom, a kitchen or storage, are places to live and keep things; they take no orders. Special facilities each have orders their hirelings carry out. A character chooses two special facilities at level 5, then four at level 9, five at 13 and six at 17, and two basic facilities at level 5. Facilities come in sizes (Cramped, Roomy, Vast): bigger ones have more space and sometimes more hirelings.",
+        "module": "The sheet's Bastion tab and the Facilities tab count what is chosen of what the level allows, and open dnd5e's own picker while a slot is free. Each facility's card shows its state, progress, what the end of the bastion turn does, its hirelings and its orders."
+      },
+      "turns": {
+        "title": "Bastion turns",
+        "body": "Each bastion turn, the owner either gives orders to special facilities or chooses Maintain: no new orders, the bastion is looked after, and a Bastion Event is rolled. An owner who is away and out of touch can't give orders, so the bastion turn counts as Maintain. An owner who is out of commission (dead, captured or lost) gives none either. The GM ends each bastion turn: orders move on by its days, and finished ones deliver.",
+        "module": "The Overview shows this bastion turn's choice and where the owner is. The GM sees the coming bastion turn on the Turn Console, and can play several weeks at once from there."
+      },
+      "orders": {
+        "title": "Orders",
+        "body": "An order keeps a special facility's hirelings busy for some days. Each facility has its own orders:",
+        "module": "dnd5e's order dialog works as before. The module charges what dnd5e's rules say an order costs, refuses what the facility isn't allowed to make, and puts the results in the facility's storage. The Plan tab saves orders for weeks played at once."
+      },
+      "orderLines": {
+        "craft": "Craft: makes an item, taking its time and the cost to make it.",
+        "harvest": "Harvest: gathers what the facility grows or produces.",
+        "trade": "Trade: buys or sells goods, animals or services.",
+        "recruit": "Recruit: brings in defenders, creatures, soldiers or a visiting spellcaster, or sends a guild on an assignment.",
+        "research": "Research: finds something out, which the GM answers.",
+        "empower": "Empower: gives a benefit, such as training or a charm.",
+        "enlarge": "Enlarge: makes the facility bigger, for gold and days.",
+        "build": "Build: adds a basic facility, for gold and days."
+      },
+      "money": {
+        "title": "Money",
+        "body": "Many orders cost gold: an item's cost to make, a facility's new size, what a recruit or a trade costs. Others are free. The owner pays, from their own coins or from the bastion's purse.",
+        "module": "The GM's client takes each cost from the owner's coins, then from the purse. What can't be paid waits, and makes no progress, until someone presses Pay on its card or in the Ledger. Deposit on the Overview moves coins into the purse."
+      },
+      "people": {
+        "title": "Hirelings and defenders",
+        "body": "Hirelings work the special facilities and carry out their orders; each facility has room for a set number. Defenders protect the bastion: a Barrack's recruits, a Menagerie's creatures. When an attack comes, defenders may fall, and a bastion without any can lose the use of a facility for a bastion turn.",
+        "module": "Hirelings and defenders are actors the module creates, names and files in the character's bastion folder. The Staff tab lists everyone, facility by facility: move, swap or dismiss them there."
+      },
+      "events": {
+        "title": "Bastion Events",
+        "body": "Each Maintain rolls on the Bastion Events table. Most bastion turns all is well, but visitors, a treasure, an opportunity or an attack can come. Some events ask the owner to decide, such as paying for an opportunity or sending defenders to help.",
+        "module": "Events are rolled and applied for you. Those that need an answer wait on their card and on the Overview until the end of the next bastion turn. With \"Confirm event effects\" on, a GM applies or dismisses each event that changes the bastion."
+      },
+      "about": {
+        "basic": "A place to live or keep things. It takes no orders.",
+        "arcaneStudy": "A study for arcane work: crafts an Arcane Focus, a book or, from level 9, an arcane magic item. A long rest at the bastion gives a charm of Identify.",
+        "armory": "Weapons and armor for the defenders: its trade stocks it, and stocked, its defenders roll bigger dice when the bastion is attacked.",
+        "barrack": "Quarters for defenders: its recruit order brings in up to four at no cost.",
+        "garden": "Grows plants by its type: its harvest gives food, healing herbs, poisons or decorations.",
+        "library": "Books and scholars: its research looks into a topic, and the GM answers.",
+        "sanctuary": "A holy place: crafts a Druidic Focus, a Holy Symbol or, from level 9, a divine magic item. A long rest at the bastion gives a charm of Healing Word.",
+        "smithy": "A forge: crafts what Smith's Tools make and, from level 9, magic weapons and armor.",
+        "storehouse": "Room for goods: its trade buys goods to store, or sells them at a profit.",
+        "workshop": "Artisan's tools: crafts what its chosen tools make and, from level 9, magic implements. A short rest at the bastion gives Heroic Inspiration.",
+        "gamingHall": "Games of chance: a week of gambling trade puts the house's winnings in the purse.",
+        "greenhouse": "Rare plants: its harvest gives a Potion of Healing (Greater) or a poison.",
+        "laboratory": "Alchemy: crafts what Alchemist's Supplies make, and poisons at half their price.",
+        "sacristy": "Sacred stores: crafts Holy Water or a divine magic item. A short rest at the bastion gives back a spell slot.",
+        "scriptorium": "Scribes: copies books, writes spell scrolls and draws up paperwork.",
+        "stable": "Mounts: its trade buys or sells horses and other animals.",
+        "teleportationCircle": "A circle for travellers: its recruit order may bring a spellcaster who casts a Wizard spell for the owner.",
+        "theater": "A stage: its empower order rehearses a show that can give Theater dice.",
+        "trainingArea": "An expert trainer: its empower order gives those who train a benefit for 7 days.",
+        "trophyRoom": "Trophies and relics: its research looks into a topic, or hunts for a trinket.",
+        "archive": "Rare records: its research looks into a topic, and its reference books help with chosen subjects.",
+        "meditationChamber": "Calm: its empower order rolls the next Bastion Event twice, and 7 days of meditation fortify the owner's saves.",
+        "menagerie": "Creatures in pens: its recruit order brings in a creature that defends the bastion.",
+        "observatory": "The night sky: its empower order may find a charm. A long rest at the bastion gives a charm of Contact Other Plane.",
+        "pub": "Drinks and rumours: its research sends spies for news, and its drinks on tap give short benefits.",
+        "reliquary": "Holy relics: a long rest at the bastion gives a charm of Greater Restoration.",
+        "demiplane": "A pocket of another plane: its empower order gives temporary hit points at long rests for 7 days.",
+        "guildhall": "A guild of the owner's choice: each recruit order is an assignment for the guild.",
+        "sanctum": "A shrine of rites: its empower order gives temporary hit points at long rests for 7 days. A long rest at the bastion gives a charm of Heal.",
+        "warRoom": "Command of forces: its recruit order adds a lieutenant or musters soldiers for an army."
       }
     }
   }

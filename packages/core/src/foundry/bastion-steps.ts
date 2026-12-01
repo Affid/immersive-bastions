@@ -3,6 +3,7 @@ import type { BastionSummary } from "../domain/next-steps.ts";
 import { tellOutcome } from "./chat.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
 import { maintainAndTell } from "./gm-turns.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import { stepButtonHtml, stepText } from "./next-steps-view.ts";
 import type { TurnDeps } from "./turn-engine.ts";
@@ -37,7 +38,7 @@ export function stepsHtml(summary: BastionSummary, l: Localize): string {
       });
       return `<li><span>${escapeHtml(text)}</span><span class="ib-chip">${escapeHtml(l(`${T}.nothing`))}</span></li>`;
     });
-  return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.title`))}</h3><ul class="ib-next">${[...steps, ...working].join("")}</ul></section>`;
+  return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.title`))} ${guideLinkHtml("bastion", l)}</h3><ul class="ib-next">${[...steps, ...working].join("")}</ul></section>`;
 }
 
 interface ButtonLike {

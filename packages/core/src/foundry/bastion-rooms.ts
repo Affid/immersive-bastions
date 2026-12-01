@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import type { RoomOutcome } from "../domain/forecast.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
@@ -15,6 +16,7 @@ import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
 import { askForSpell, type SpellAskDeps } from "./circle-ask.ts";
 import { outcomeText } from "./outcome-text.ts";
+import { aboutKey } from "./facility-about.ts";
 import { chooseFacility } from "./facility-choose.ts";
 import { readSlotInput } from "./facility-slots-read.ts";
 import { slotsLineHtml } from "./facility-slots-view.ts";
@@ -136,6 +138,21 @@ function makesField(
   return makes ? { makes } : {};
 }
 
+/**
+ * What the end of the bastion turn does, for the card; nothing for a
+ * basic facility at rest, whose badge already says it.
+ */
+function cardOutcome(outcome: RoomOutcome, l: Localize): string {
+  if (outcome.kind === "idle" && !outcome.maintain) return "";
+  return outcomeText(outcome, l);
+}
+
+function aboutField(facility: FacilityItem): Pick<RoomCard, "about"> {
+  const { value, subtype } = facility.system.type;
+  const about = aboutKey(value, subtype);
+  return about ? { about } : {};
+}
+
 function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
   const restNote = restNoteKey(subtype);
   return restNote ? { restNote } : {};
@@ -175,7 +192,7 @@ function readCards(
       status: state.status,
       ...(held ? { held } : {}),
       order: state.order,
-      outcome: room ? outcomeText(room.outcome, l) : "",
+      outcome: room ? cardOutcome(room.outcome, l) : "",
       progress: state.order
         ? { value: progress.value, max: progress.max ?? 0 }
         : null,
@@ -191,6 +208,7 @@ function readCards(
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...aboutField(facility),
       ...restNoteField(facility.system.type.subtype),
       ...modeField(facility, character, bastion, deps),
       ...makesField(facility, deps),

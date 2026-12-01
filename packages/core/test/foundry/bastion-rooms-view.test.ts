@@ -44,6 +44,21 @@ describe("roomsHtml", () => {
     );
   });
 
+  it("says what the facility is for, under its state", () => {
+    const html = roomsHtml(
+      [{ ...forge, about: "immersive-bastions.guide.about.smithy" }],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).toContain(
+      '<p class="ib-muted">immersive-bastions.guide.about.smithy</p>',
+    );
+    expect(html.indexOf("guide.about.smithy")).toBeGreaterThan(
+      html.indexOf("ib-badge"),
+    );
+  });
+
   it("names each card with a button that opens the facility's sheet", () => {
     const html = roomsHtml([forge], { canManage: false, isGM: false }, l);
 

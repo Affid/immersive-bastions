@@ -13,6 +13,7 @@ describe("isBastionTab", () => {
       "plan",
       "staff",
       "ledger",
+      "guide",
     ]);
     for (const tab of BASTION_TABS) expect(isBastionTab(tab)).toBe(true);
     expect(isBastionTab("history")).toBe(false);
@@ -22,6 +23,7 @@ describe("isBastionTab", () => {
 describe("tabNamed", () => {
   it("reads a tab's name, and the Rooms tab's old name as Facilities", () => {
     expect(tabNamed("plan")).toBe("plan");
+    expect(tabNamed("guide")).toBe("guide");
     expect(tabNamed("rooms")).toBe("facilities");
     expect(tabNamed("history")).toBeUndefined();
     expect(tabNamed(undefined)).toBeUndefined();

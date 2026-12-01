@@ -4,6 +4,7 @@ import { tellOutcome } from "./chat.ts";
 import { coinLabel, formatCoins } from "./coins-text.ts";
 import { depositBlocked } from "./deposit.ts";
 import { DEPOSIT_ACTION } from "./gm-settle.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -48,7 +49,7 @@ export function depositPanelHtml(
   if (!state.canManage) return "";
   return [
     `<section class="ib-card immersive-bastions-purse">`,
-    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.purse`))} ${escapeHtml(formatCoins(state.purse, l))}</h3>`,
+    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.purse`))} ${escapeHtml(formatCoins(state.purse, l))} ${guideLinkHtml("money", l)}</h3>`,
     form(state, l),
     `</section>`,
   ].join("");

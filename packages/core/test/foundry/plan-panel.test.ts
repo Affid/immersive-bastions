@@ -61,6 +61,7 @@ describe("planPanelHtml", () => {
     const html = planPanelHtml(state({ rooms }), l);
 
     // Assert
+    expect(html).toContain('data-ib-guide-link="orders"');
     expect(html).toContain(`data-ib-plan-queue="craftOrder000000"`);
     expect(html).toContain(`data-ib-plan-queue="harvestOrder0000"`);
     expect(html).toContain(
@@ -142,7 +143,12 @@ describe("planPanelHtml", () => {
     const html = planPanelHtml(state({ rooms, canManage: false }), l);
 
     expect(html).toContain("Craft a");
-    expect(html).not.toContain("<button");
+    // The guide's "?" is for anyone; nothing else is a button.
+    const rest = html.replace(
+      /<button[^>]*data-ib-guide-link[^>]*>\?<\/button>/,
+      "",
+    );
+    expect(rest).not.toContain("<button");
   });
 
   it("escapes names and labels chosen by players", () => {

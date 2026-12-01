@@ -40,6 +40,7 @@ describe("the Overview's open choices", () => {
 
     // Assert
     expect(html).toContain(`${T}.title`);
+    expect(html).toContain('data-ib-guide-link="events"');
     expect(html).toContain(`${T}.waiting`);
     expect(html).toContain('data-ib-choice="send"');
   });

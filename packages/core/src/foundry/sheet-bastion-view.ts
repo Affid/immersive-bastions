@@ -11,6 +11,7 @@ import type { RoomStatus } from "../domain/room-state.ts";
 import { escapeHtml } from "./html.ts";
 import {
   chooseButton,
+  guideButton,
   openButton,
   overviewHtml,
 } from "./sheet-overview-view.ts";
@@ -150,7 +151,8 @@ function startHtml(model: SheetModel, l: Localize): string {
     name: model.name,
     days: String(model.days),
   });
-  return `<div class="ib-card"><h3 class="ib-card-title">${icon("fa-chess-rook")} ${escapeHtml(l(`${T}.start.title`))}</h3><p>${escapeHtml(intro)}</p><ol class="ib-steps">${steps.join("")}</ol></div>`;
+  const title = `<h3 class="ib-card-title">${icon("fa-chess-rook")} ${escapeHtml(l(`${T}.start.title`))}</h3>`;
+  return `<div class="ib-card"><div class="ib-row">${title}<span class="ib-end">${guideButton(l)}</span></div><p>${escapeHtml(intro)}</p><ol class="ib-steps">${steps.join("")}</ol></div>`;
 }
 
 function notReadyHtml(l: Localize): string {

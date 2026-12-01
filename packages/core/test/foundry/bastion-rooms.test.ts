@@ -116,10 +116,33 @@ describe("roomsPart", () => {
     const html = roomsPart.html(character, deps, l);
 
     expect(html).toContain("Smithy");
+    expect(html).toContain("immersive-bastions.guide.about.smithy");
     expect(html).toContain('aria-valuenow="3"');
     expect(html).toContain("data-ib-room-storage=");
     expect(html).toContain('data-ib-room-order="');
     expect(html).toContain('data-ib-room-presets="Scene.s.Region.r"');
+  });
+
+  it("says what a basic facility is for, without repeating that it's idle", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    character.addItem({
+      name: "Bedroom",
+      type: "facility",
+      system: {
+        type: { value: "basic", subtype: "bedroom" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.guide.about.basic");
+    expect(html).not.toContain("immersive-bastions.console.outcome.idle");
   });
 
   it("shows a visiting caster on its room's card", async () => {

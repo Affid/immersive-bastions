@@ -5,6 +5,7 @@ import type { TabPart } from "./bastion-window.ts";
 import { tellOutcome } from "./chat.ts";
 import { readLedger } from "./flags.ts";
 import { SETTLE_ACTION, type SettleHow } from "./gm-settle.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -90,7 +91,7 @@ export function ledgerHtml(
     .map((c) => `<th scope="col">${escapeHtml(l(`${T}.columns.${c}`))}</th>`)
     .join("");
   return [
-    `<table class="ib-ledger"><caption>${escapeHtml(l(`${T}.caption`))}</caption>`,
+    `<table class="ib-ledger"><caption>${escapeHtml(l(`${T}.caption`))} ${guideLinkHtml("money", l)}</caption>`,
     `<thead><tr>${heads}</tr></thead><tbody>`,
     ...rows.map((r) => rowHtml(r, access, l)),
     `</tbody></table>`,

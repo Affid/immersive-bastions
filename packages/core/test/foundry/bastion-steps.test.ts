@@ -54,6 +54,7 @@ describe("stepsHtml", () => {
 
     // Assert
     expect(html).toContain("immersive-bastions.steps.title");
+    expect(html).toContain('data-ib-guide-link="bastion"');
     expect(html).toContain('data-ib-step-pay="e1"');
     expect(html).toContain('data-ib-step-order="f3"');
     expect(html).toContain(

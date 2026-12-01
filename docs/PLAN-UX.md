@@ -303,6 +303,14 @@ entry to 350 kB, the stylesheet to 16 kB. The stylesheet ends close to its 12 kB
    as the tab's and the roster's name. "Out of commission" is
    explained (dead, captured or lost) where it refuses something.
 7. The guide: its tab, sections and "?" links.
+   Built: the Guide tab last (End reaches it); seven sections, each
+   ending "In this module:"; a "?" on Next steps (Your bastion),
+   This bastion turn (Bastion turns), the purse and the Ledger
+   (Money), events to answer (Bastion Events), the slot line
+   (Facilities), the Plan tab (Orders) and the Staff tab (Hirelings
+   and defenders); "How bastions work" on the sheet's start card and
+   overview; a line per facility type on its card (`facility-about.ts`;
+   none for homebrew subtypes).
 8. The test cleanup after the suite; end to end (`ux.spec.ts`: a fresh
    level 5 character sees the start steps; with facilities, the summary's
    next step opens the right facility; the guide opens from "?"; the folders

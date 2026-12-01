@@ -6,6 +6,7 @@ import {
   type MoveTarget,
   type RoomSlots,
 } from "../domain/roster.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import type {
   RosterArmy,
@@ -284,5 +285,6 @@ export function rosterHtml(view: RosterView, l: Localize): string {
     view.data.rooms.length === 0
       ? `<p>${escapeHtml(l(`${T}.noRooms`))}</p>`
       : view.data.rooms.map((r) => roomSection(r, view, l)).join("");
-  return `<div class="immersive-bastions-roster">${refusal}${rooms}${unplacedSection(view, l)}</div>`;
+  const help = `<div class="ib-row"><span class="ib-end">${guideLinkHtml("people", l)}</span></div>`;
+  return `<div class="immersive-bastions-roster">${help}${refusal}${rooms}${unplacedSection(view, l)}</div>`;
 }

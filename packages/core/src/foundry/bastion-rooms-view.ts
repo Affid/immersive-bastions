@@ -69,6 +69,8 @@ export interface RoomCard {
   readonly research?: ResearchNote;
   /** The language key of what the room gives on rests (M6 part 3). */
   readonly restNote?: string;
+  /** The language key of what the facility is for. */
+  readonly about?: string;
   /** The room's mode: trainer, drinks or books (M6 part 2). */
   readonly modes?: ModeCard;
   /** Fortify Self on a Meditation Chamber (M6 part 2). */
@@ -288,6 +290,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     progressHtml(room, l),
     room.outcome ? `<p>${escapeHtml(room.outcome)}</p>` : "",
     researchHtml(room, l),
+    room.about ? `<p class="ib-muted">${escapeHtml(l(room.about))}</p>` : "",
     room.restNote
       ? `<p class="ib-muted">${escapeHtml(l(room.restNote))}</p>`
       : "",

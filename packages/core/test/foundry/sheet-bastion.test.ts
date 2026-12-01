@@ -87,6 +87,18 @@ describe("drawSheet", () => {
     );
   });
 
+  it("opens the Bastion window's guide from How bastions work", () => {
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const d = deps();
+    const section = new FakeSection();
+
+    drawSheet(section, character, model, d);
+    section.click({ ibOpenGuide: "" });
+
+    expect(d.openBastion).toHaveBeenCalledWith(character.uuid, "guide");
+  });
+
   it("gives an idle facility an order through dnd5e's own use", () => {
     // Arrange
     const world = fakeWorld();

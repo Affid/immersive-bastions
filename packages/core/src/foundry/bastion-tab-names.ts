@@ -10,6 +10,7 @@ export const BASTION_TABS = [
   "plan",
   "staff",
   "ledger",
+  "guide",
 ] as const;
 
 export type BastionTab = (typeof BASTION_TABS)[number];

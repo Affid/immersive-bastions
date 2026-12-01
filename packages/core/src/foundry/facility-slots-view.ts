@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { FacilityKind, Slots } from "../domain/next-steps.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 
 /**
@@ -64,5 +65,5 @@ export function slotsLineHtml(
   const counts =
     countHtml("special", slots.special, l) + countHtml("basic", slots.basic, l);
   const buttons = canManage ? buttonsHtml(slots, l) : "";
-  return `<div class="ib-slotbar ib-row">${counts}${buttons}</div>`;
+  return `<div class="ib-slotbar ib-row">${counts}${guideLinkHtml("facilities", l)}${buttons}</div>`;
 }

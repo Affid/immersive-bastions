@@ -76,7 +76,7 @@ function ask(
 }
 
 const STEP_BUTTONS =
-  "[data-ib-open-bastion], [data-ib-tile], [data-ib-step-pay], [data-ib-step-maintain], [data-ib-step-answer], [data-ib-step-order]";
+  "[data-ib-open-bastion], [data-ib-open-guide], [data-ib-tile], [data-ib-step-pay], [data-ib-step-maintain], [data-ib-step-answer], [data-ib-step-order]";
 
 /** One click handler for the module's own buttons; dnd5e runs the rest. */
 function onClick(
@@ -89,6 +89,8 @@ function onClick(
   const data = button?.dataset;
   if (!button || !data) return;
   if (data.ibOpenBastion !== undefined) deps.openBastion(character.uuid);
+  else if (data.ibOpenGuide !== undefined)
+    deps.openBastion(character.uuid, "guide");
   else if (data.ibTile)
     deps.openBastion(character.uuid, "facilities", data.ibTile);
   else if (data.ibStepAnswer !== undefined)

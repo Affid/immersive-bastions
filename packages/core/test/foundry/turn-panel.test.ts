@@ -23,6 +23,7 @@ describe("turnPanelHtml", () => {
     // Assert
     expect(html).toContain("panel.ordersHint");
     expect(html).toContain("panel.maintainHint");
+    expect(html).toContain('data-ib-guide-link="turns"');
     expect(html).toContain('data-ib-turn="maintain"');
     expect(html).not.toContain("ib-on");
   });

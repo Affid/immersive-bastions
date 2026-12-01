@@ -20,6 +20,7 @@ describe("slotsLineHtml", () => {
     expect(html).toContain(`${R}.slots.special(value=3,max=4)`);
     expect(html).toContain(`${R}.slots.free(count=1)`);
     expect(html).toContain(`${R}.slots.basic(value=2,max=2)`);
+    expect(html).toContain('data-ib-guide-link="facilities"');
     expect(html).toContain(
       `class="ib-btn ib-primary" data-ib-room-choose="special"`,
     );

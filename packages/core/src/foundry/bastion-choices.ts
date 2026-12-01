@@ -9,6 +9,7 @@ import {
 } from "./choice-buttons.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import { FLAG } from "./flags.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
 import type { TurnDeps } from "./turn-engine.ts";
@@ -53,7 +54,7 @@ export function choicesPanelHtml(
     return `<li>${text}${choiceButtonsHtml(choice, character, deps)}</li>`;
   });
   if (peace) items.push(`<li>${escapeHtml(l(`${T}.peace`))}</li>`);
-  return `<section class="ib-section" data-ib-choices><h3>${escapeHtml(l(`${T}.title`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
+  return `<section class="ib-section" data-ib-choices><h3>${escapeHtml(l(`${T}.title`))} ${guideLinkHtml("events", l)}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
 }
 
 export function wireChoicesPanel(

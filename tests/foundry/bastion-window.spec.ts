@@ -1,6 +1,7 @@
 // The Bastion window, end to end with a GM and a player in two browsers:
-// the player opens it from the sheet's Bastion button and moves between
-// its tabs by keyboard, opens a room's storage from the Rooms tab, pays a
+// the player opens it from the sheet's Manage bastion and moves between
+// its tabs by keyboard, opens the guide from a "?", opens a facility's
+// storage from the Facilities tab, pays a
 // cost waiting for payment from the Ledger tab through the GM's client,
 // and maintains from the Overview tab; the GM waives an entry from the
 // same window. Everything is named "E2E Window".
@@ -102,7 +103,7 @@ test("the player opens the window from the sheet's button and moves between tabs
   // Act: the sheet's Bastion tab needn't be the one shown
   await evaluate(player.page, `document.querySelector("${opener}")?.click();`);
   const bastion = windowOf(player.page);
-  await expect(bastion.locator('[role="tab"]')).toHaveCount(5, {
+  await expect(bastion.locator('[role="tab"]')).toHaveCount(6, {
     timeout: 15_000,
   });
 
@@ -116,11 +117,32 @@ test("the player opens the window from the sheet's button and moves between tabs
   await expect(bastion.locator('[data-ib-panel="facilities"]')).toBeVisible();
   await expect(bastion.locator('[data-ib-panel="overview"]')).toBeHidden();
   await player.page.keyboard.press("End");
-  await expect(bastion.locator('[data-ib-tab="ledger"]')).toBeFocused();
+  await expect(bastion.locator('[data-ib-tab="guide"]')).toBeFocused();
+  await expect(bastion.locator('[data-ib-panel="guide"]')).toBeVisible();
   expect(player.errors).toEqual([]);
 });
 
-test("the player opens a room's storage from the Rooms tab", async () => {
+test("a '?' opens the guide at its section", async () => {
+  // Arrange: the window from the test above, back on the Overview
+  const bastion = windowOf(player.page);
+  await bastion.locator('[data-ib-tab="overview"]').click();
+
+  // Act
+  await bastion
+    .locator('[data-ib-panel="overview"] [data-ib-guide-link="turns"]')
+    .click();
+
+  // Assert
+  await expect(bastion.locator('[data-ib-panel="guide"]')).toBeVisible();
+  await expect(bastion.locator('[data-ib-guide-sec="turns"]')).toBeFocused();
+  await expect(bastion.locator('[data-ib-tab="guide"]')).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("the player opens a facility's storage from the Facilities tab", async () => {
   // Arrange
   const bastion = windowOf(player.page);
   await bastion.locator('[data-ib-tab="facilities"]').click();

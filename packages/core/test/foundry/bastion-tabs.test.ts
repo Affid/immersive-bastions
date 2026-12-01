@@ -104,6 +104,21 @@ function root() {
 }
 
 describe("wireTabs", () => {
+  it("hands back a way to show a tab, as a click does", () => {
+    // Arrange
+    const r = root();
+    const selected = vi.fn();
+    const select = wireTabs(r, TABS, selected);
+
+    // Act
+    select("ledger");
+
+    // Assert
+    expect(selected).toHaveBeenCalledWith("ledger");
+    expect(r.tabs[3]?.attributes.get("aria-selected")).toBe("true");
+    expect(r.panels.map((p) => p.hidden)).toEqual([true, true, true, false]);
+  });
+
   it("shows the clicked tab's panel and marks it selected", () => {
     // Arrange
     const r = root();

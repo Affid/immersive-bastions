@@ -27,6 +27,7 @@ describe("depositPanelHtml", () => {
     );
 
     expect(html).toContain("1 pp, 30 gp");
+    expect(html).toContain('data-ib-guide-link="money"');
     expect(html).toContain('data-ib-deposit="gp" min="0" max="25"');
     expect(html).toContain('data-ib-deposit="sp" min="0" max="3"');
     expect(html).toContain("data-ib-deposit-submit");

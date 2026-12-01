@@ -38,6 +38,8 @@ describe("sheetHtml before any special facility", () => {
     expect(html.match(/data-facility-type="special"/g)).toHaveLength(1);
     expect(html).toContain(`${T}.choose.button`);
     expect(html).toContain(`aria-label="${T}.choose.special"`);
+    expect(html).toContain("data-ib-open-guide");
+    expect(html).toContain("immersive-bastions.guide.open");
   });
 
   it("draws no placeholders", () => {
@@ -90,6 +92,7 @@ describe("sheetHtml with special facilities", () => {
     expect(html).toContain(
       `${T}.turn(turn=3,mode=immersive-bastions.panel.mode.orders)`,
     );
+    expect(html).toContain("data-ib-open-guide");
   });
 
   it("says the bastion isn't set up when its actor is missing", () => {

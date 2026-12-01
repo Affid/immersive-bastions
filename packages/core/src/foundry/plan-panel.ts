@@ -10,6 +10,7 @@ import {
   type RoomPlan,
   type WeekPlan,
 } from "../domain/week-plan.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import {
   queueableActivities,
@@ -162,7 +163,7 @@ export function planPanelHtml(state: PlanPanelState, l: Localize): string {
       : "";
   return [
     `<section class="immersive-bastions-plan">`,
-    `<p class="ib-muted">${escapeHtml(l(`${T}.intro`))}</p>`,
+    `<p class="ib-muted">${escapeHtml(l(`${T}.intro`))} ${guideLinkHtml("orders", l)}</p>`,
     `<p>${escapeHtml(
       l(`${T}.totals`, {
         oneOffs: String(costs.oneOffs),

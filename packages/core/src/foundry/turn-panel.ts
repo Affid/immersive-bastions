@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { Presence, TurnMode } from "../domain/turn-mode.ts";
 import { readTurnRecord } from "./flags.ts";
 import { askPresence, maintainAndTell } from "./gm-turns.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -74,7 +75,7 @@ function turnCard(state: PanelState, l: Localize): string {
       : "";
   return [
     `<section class="ib-card immersive-bastions-turn">`,
-    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.turnTitle`))}</h3>`,
+    `<h3 class="ib-card-title">${escapeHtml(l(`${T}.turnTitle`))} ${guideLinkHtml("turns", l)}</h3>`,
     `<div class="ib-choices">${choiceHtml("orders", state, l)}${choiceHtml("maintain", state, l, button)}</div>`,
     `</section>`,
   ].join("");

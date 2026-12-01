@@ -53,6 +53,11 @@ export function openButton(l: Localize, enabled = true): string {
   return `<button type="button" class="ib-btn ib-primary" data-ib-open-bastion${off}>${icon("fa-chess-rook")} ${escapeHtml(l(`${T}.open`))}</button>`;
 }
 
+/** "How bastions work": the Bastion window's Guide tab. */
+export function guideButton(l: Localize): string {
+  return `<button type="button" class="ib-btn" data-ib-open-guide>${icon("fa-circle-question")} ${escapeHtml(l(`${MODULE_ID}.guide.open`))}</button>`;
+}
+
 function topHtml(summary: BastionSummary, l: Localize): string {
   const mode = l(`${MODULE_ID}.panel.mode.${summary.mode}`);
   const turn = l(`${T}.turn`, { turn: String(summary.turn), mode });
@@ -60,7 +65,7 @@ function topHtml(summary: BastionSummary, l: Localize): string {
     (k) =>
       `<span class="ib-badge ib-st-${k}">${escapeHtml(l(`${T}.counts.${k}`, { count: String(summary.counts[k]) }))}</span>`,
   );
-  return `<div class="ib-row"><span class="ib-badge">${icon("fa-hourglass-half")} ${escapeHtml(turn)}</span>${waiting.join("")}<span class="ib-end">${openButton(l)}</span></div>`;
+  return `<div class="ib-row"><span class="ib-badge">${icon("fa-hourglass-half")} ${escapeHtml(turn)}</span>${waiting.join("")}<span class="ib-end ib-row">${guideButton(l)}${openButton(l)}</span></div>`;
 }
 
 function stat(value: string, label: string, note = ""): string {
