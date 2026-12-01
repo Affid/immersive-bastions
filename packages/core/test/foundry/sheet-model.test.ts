@@ -10,7 +10,7 @@ import {
   type FakeWorld,
 } from "../fakes.ts";
 
-const view = { editable: true, native: false };
+const view = { editable: true };
 
 function deps(world: FakeWorld) {
   return {
@@ -22,7 +22,7 @@ function deps(world: FakeWorld) {
 }
 
 describe("readSheetInput", () => {
-  it("reads a new level 5 character with nothing chosen and no rows", () => {
+  it("reads a new level 5 character with nothing chosen and no facilities", () => {
     // Arrange
     const world = fakeWorld();
     const character = new FakeActor({
@@ -38,8 +38,7 @@ describe("readSheetInput", () => {
       name: "Seren",
       days: 7,
       editable: true,
-      native: false,
-      rows: [],
+      facilities: 0,
       level: 5,
       chosen: { basic: 0, special: 0 },
       advancement: { basic: { 5: 2 }, special: { 5: 2, 9: 4 } },
@@ -47,14 +46,10 @@ describe("readSheetInput", () => {
     expect(model.state).toBeUndefined();
   });
 
-  it("reads a row per facility with its picture, size and progress", async () => {
+  it("counts the facilities, and the ones dnd5e counts against its limits", async () => {
     // Arrange
     const world = fakeWorld();
-    const { character, facility } = characterWithFacility(world, "smithy", {
-      size: "roomy",
-      progress: { value: 3, max: 7, order: "craft" },
-    });
-    Object.assign(facility, { img: "smithy.webp" });
+    const { character } = characterWithFacility(world, "smithy");
     character.addItem({
       name: "Bedroom",
       type: "facility",
@@ -81,19 +76,9 @@ describe("readSheetInput", () => {
     // Act
     const model = readSheetInput(character, view, deps(world));
 
-    // Assert: the free room isn't counted
-    expect(model.rows.map((r) => r.facility.name)).toEqual([
-      "Smithy",
-      "Free room",
-      "Bedroom",
-    ]);
-    expect(model.rows[0]).toMatchObject({
-      uuid: facility.uuid,
-      img: "smithy.webp",
-      size: "roomy",
-      progress: { value: 3, max: 7 },
-    });
-    expect(model.rows[1]?.progress).toBeNull();
+    // Assert: the free room isn't counted against the limits
+    expect(model.facilities).toBe(3);
+    expect("rows" in model).toBe(false);
     expect(model.chosen).toEqual({ basic: 1, special: 1 });
     expect(model.level).toBe(9);
     expect(model.state?.turn).toBe(1);

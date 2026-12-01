@@ -67,7 +67,7 @@ function stepFacility(
  * The character's facilities as next steps read them, special ones
  * first; without a bastion actor, nothing is owed or held.
  */
-export function readFacilities(
+function readFacilities(
   character: ActorDocument,
   deps: ForecastDeps,
 ): readonly StepFacility[] {

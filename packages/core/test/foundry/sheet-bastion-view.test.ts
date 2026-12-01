@@ -7,7 +7,6 @@ import {
   sheetHtml,
   sheetModel,
   type SheetModel,
-  type SheetRow,
 } from "../../src/foundry/sheet-bastion-view.ts";
 
 const T = "immersive-bastions.sheet";
@@ -29,9 +28,8 @@ function model(over: Partial<SheetModel> = {}): SheetModel {
     name: "Seren",
     days: 7,
     editable: true,
-    native: false,
+    facilities: 0,
     slots: slots(2, 2),
-    rows: [],
     ...over,
   };
 }
@@ -46,17 +44,6 @@ function step(over: Partial<StepFacility> = {}): StepFacility {
     daysLeft: 4,
     orders: 1,
     ...over,
-  };
-}
-
-function row(over: Partial<StepFacility> = {}, extra: Partial<SheetRow> = {}) {
-  return {
-    facility: step(over),
-    uuid: `Actor.a.Item.${over.id ?? "f1"}`,
-    img: "smithy.webp",
-    size: "roomy",
-    progress: { value: 3, max: 7 },
-    ...extra,
   };
 }
 
@@ -96,10 +83,20 @@ describe("sheetHtml without facilities", () => {
       ),
     ).toHaveLength(2);
     expect(html.match(/data-facility-type="special"/g) ?? []).toHaveLength(2);
+    expect(html.indexOf(`${T}.choose.basic`)).toBeLessThan(
+      html.indexOf(`${T}.choose.special`),
+    );
   });
 
   it("leaves the pickers out of a sheet that can't be edited", () => {
     expect(sheetHtml(model({ editable: false }), l)).not.toContain("findItem");
+  });
+
+  it("starts again once every facility is gone, though the bastion stays", () => {
+    const html = sheetHtml(model({ summary: summary() }), l);
+
+    expect(html).toContain(`${T}.start.title`);
+    expect(html).not.toContain(`${T}.turn`);
   });
 });
 
@@ -108,7 +105,7 @@ describe("sheetHtml with facilities", () => {
     // Act
     const html = sheetHtml(
       model({
-        rows: [row()],
+        facilities: 4,
         summary: summary({
           steps: [
             {
@@ -134,127 +131,78 @@ describe("sheetHtml with facilities", () => {
     expect(html).toContain(`${T}.counts.idle(count=1)`);
     expect(html).not.toContain(`${T}.counts.locked`);
     expect(html).toContain('data-ib-step-pay="e1"');
-    expect(html).toContain("data-ib-open-bastion");
+    expect(html).toContain(`data-ib-open-bastion>`);
+    expect(html).toContain(`${T}.open`);
   });
 
-  it("draws a row per facility with dnd5e's menu, sheet and order attributes", () => {
-    // Act
-    const html = sheetHtml(model({ rows: [row()], summary: summary() }), l);
+  it("lists no facilities: they are in the Bastion window", () => {
+    const html = sheetHtml(
+      model({ facilities: 4, slots: slots(0, 0), summary: summary() }),
+      l,
+    );
+
+    expect(html).not.toContain('class="facility');
+    expect(html).not.toContain("useFacility");
+    expect(html).not.toContain("showDocument");
+    expect(html).not.toContain(`${T}.start.title`);
+  });
+
+  it("offers dnd5e's pickers after the card: free special slots, then build a basic facility", () => {
+    // Arrange: no basic slot left, so dnd5e's "build" picker
+    const html = sheetHtml(
+      model({ facilities: 3, slots: slots(0, 1), summary: summary() }),
+      l,
+    );
 
     // Assert
-    expect(html).toContain(
-      'class="facility ib-frow" data-item-id="f1" data-facility-id="f1"',
+    expect(html.indexOf("data-ib-open-bastion")).toBeLessThan(
+      html.indexOf(`${T}.choose.special`),
     );
-    expect(html).toContain(
-      'data-action="showDocument" data-uuid="Actor.a.Item.f1"',
+    expect(html.indexOf(`${T}.choose.special`)).toBeLessThan(
+      html.indexOf(`${T}.choose.build`),
     );
-    expect(html).toContain("DND5E.FACILITY.Sizes.roomy");
-    expect(html).toContain(`${T}.status.working`);
-    expect(html).toContain('role="progressbar"');
-    expect(html).toContain('aria-valuenow="3"');
-    expect(html).toContain(`${T}.daysLeft(days=4)`);
-    expect(html).toMatch(/class="ib-btn rollable" data-action="useFacility"/);
-  });
-
-  it("offers Pay instead of an order on a room waiting for payment", () => {
-    const html = sheetHtml(
-      model({
-        rows: [
-          row(
-            {
-              status: "awaiting",
-              owed: { entryId: "e9", gp: 25, order: "craft" },
-            },
-            { progress: null },
-          ),
-        ],
-        summary: summary(),
-      }),
-      l,
-    );
-
-    expect(html).toContain('data-ib-step-pay="e9"');
-    expect(html).not.toContain('data-action="useFacility"');
-  });
-
-  it("gives no order button to a room out of use or without orders", () => {
-    const html = sheetHtml(
-      model({
-        rows: [
-          row({ status: "disabled" }),
-          row({ id: "f2", orders: 0, status: "idle" }),
-        ],
-        summary: summary(),
-      }),
-      l,
-    );
-
-    expect(html).not.toContain("useFacility");
-  });
-
-  it("puts special facilities first and the free slots after each list", () => {
-    // Arrange
-    const html = sheetHtml(
-      model({
-        slots: slots(0, 1),
-        rows: [
-          row({ id: "b1", name: "Bedroom", special: false, status: "idle" }),
-          row({ id: "s1", name: "Smithy" }),
-        ],
-        summary: summary(),
-      }),
-      l,
-    );
-
-    // Assert: no basic slot left, so dnd5e's "build" picker
-    expect(html.indexOf("Smithy")).toBeLessThan(html.indexOf("Bedroom"));
-    expect(html).toContain(`${T}.choose.special`);
-    expect(html).toContain(`${T}.choose.build`);
     expect(html).not.toContain(`${T}.choose.basic`);
   });
 
-  it("shows a quiet basic facility without a state", () => {
+  it("offers a free basic slot as a choice", () => {
     const html = sheetHtml(
-      model({
-        rows: [row({ special: false, status: "idle", orders: 0 })],
-        summary: summary(),
-      }),
+      model({ facilities: 3, slots: slots(1, 0), summary: summary() }),
       l,
     );
 
-    expect(html).not.toContain(`${T}.status.idle`);
+    expect(html).toContain(`${T}.choose.basic`);
+    expect(html).not.toContain(`${T}.choose.build`);
+    expect(html).not.toContain(`${T}.choose.special`);
   });
 
   it("says the bastion isn't set up when its actor is missing", () => {
-    const html = sheetHtml(model({ rows: [row()] }), l);
+    const html = sheetHtml(model({ facilities: 1 }), l);
 
     expect(html).toContain("immersive-bastions.bastion.notReady");
     expect(html).toContain("data-ib-open-bastion");
   });
 
-  it("draws only the card above dnd5e's own lists", () => {
-    const html = sheetHtml(
-      model({ native: true, rows: [row()], summary: summary() }),
-      l,
-    );
-
-    expect(html).toContain("data-ib-open-bastion");
-    expect(html).not.toContain("ib-frow");
-    expect(html).not.toContain("findItem");
-  });
-
   it("escapes the names it draws", () => {
-    const html = sheetHtml(
+    const start = sheetHtml(model({ name: "<i>Seren</i>" }), l);
+    const card = sheetHtml(
       model({
-        name: "<i>Seren</i>",
-        rows: [row({ name: "<img src=x onerror=alert(1)>" })],
-        summary: summary(),
+        facilities: 1,
+        summary: summary({
+          steps: [
+            {
+              kind: "idle",
+              facilityId: "f1",
+              name: "<img src=x onerror=alert(1)>",
+            },
+          ],
+        }),
       }),
       l,
     );
 
-    expect(html).not.toContain("<img src=x");
-    expect(html).toContain("&lt;img src=x");
+    expect(start).not.toContain("<i>Seren");
+    expect(card).not.toContain("<img src=x");
+    expect(card).toContain("&lt;img src=x");
   });
 });
 
@@ -265,11 +213,10 @@ describe("sheetModel", () => {
       name: "Seren",
       days: 7,
       editable: true,
-      native: false,
+      facilities: 3,
       level: 9,
       chosen: { basic: 2, special: 1 },
       advancement: { basic: { 5: 2 }, special: { 5: 2, 9: 4 } },
-      rows: [],
       state: {
         facilities: [step({ status: "idle", order: "" })],
         mode: "undecided",
@@ -286,6 +233,7 @@ describe("sheetModel", () => {
     });
     expect(built.summary?.steps.map((s) => s.kind)).toEqual(["idle", "choose"]);
     expect(built.summary?.counts.idle).toBe(1);
+    expect(built.facilities).toBe(3);
     expect("level" in built).toBe(false);
   });
 
@@ -294,11 +242,10 @@ describe("sheetModel", () => {
       name: "Seren",
       days: 7,
       editable: true,
-      native: false,
+      facilities: 0,
       level: 9,
       chosen: { basic: 0, special: 0 },
       advancement: undefined,
-      rows: [],
     });
 
     expect(built.slots.special.max).toBe(0);

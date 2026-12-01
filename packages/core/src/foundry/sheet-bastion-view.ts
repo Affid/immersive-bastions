@@ -7,19 +7,18 @@ import {
   type FacilityCounts,
   type FacilityKind,
   type Slots,
-  type StepFacility,
 } from "../domain/next-steps.ts";
 import { formatCoins } from "./coins-text.ts";
-import { badgeStatus, statusBadgeHtml } from "./facility-status.ts";
 import { escapeHtml } from "./html.ts";
 import { stepButtonHtml, stepText } from "./next-steps-view.ts";
 
 /**
  * The middle of dnd5e's Bastion tab, drawn by the module
- * (docs/PLAN-UX.md 3.1): "Start your bastion" before any facility, then a
- * summary and a compact row per facility. Rows and pickers carry dnd5e's
- * own attributes, so dnd5e's sheet runs their actions, item menu and
- * order dialog. Every name is escaped.
+ * (docs/PLAN-UX.md 3.1): "Start your bastion" before any facility, then
+ * the bastion's overview with "Manage bastion", which opens the Bastion
+ * window, where the facilities are. dnd5e's pickers for free slots follow;
+ * they carry dnd5e's own attributes, so dnd5e's sheet runs them. Every
+ * name is escaped.
  */
 
 type Localize = (
@@ -27,30 +26,19 @@ type Localize = (
   data?: Readonly<Record<string, string>>,
 ) => string;
 
-export interface SheetRow {
-  readonly facility: StepFacility;
-  readonly uuid: string;
-  readonly img: string;
-  /** dnd5e's size key; empty when unknown. */
-  readonly size: string;
-  /** The order's days done and needed; null without one. */
-  readonly progress: { readonly value: number; readonly max: number } | null;
-}
-
 /** How dnd5e's tab is shown. */
 export interface SheetView {
-  /** dnd5e's sheet can be edited: its pickers and orders work. */
+  /** dnd5e's sheet can be edited: its pickers work. */
   readonly editable: boolean;
-  /** dnd5e's own lists are shown: the module draws only its card. */
-  readonly native: boolean;
 }
 
 export interface SheetModel extends SheetView {
   readonly name: string;
   /** The length of a bastion turn. */
   readonly days: number;
+  /** How many facilities the character has. */
+  readonly facilities: number;
   readonly slots: Readonly<Record<FacilityKind, Slots>>;
-  readonly rows: readonly SheetRow[];
   /** Absent while the bastion actor isn't set up. */
   readonly summary?: BastionSummary;
 }
@@ -64,7 +52,8 @@ export interface SheetInput extends SheetView {
   readonly chosen: Readonly<Record<FacilityKind, number>>;
   /** dnd5e's `CONFIG.DND5E.facilities.advancement`, unchecked. */
   readonly advancement: unknown;
-  readonly rows: readonly SheetRow[];
+  /** How many facilities the character has. */
+  readonly facilities: number;
   /** Absent while the bastion actor isn't set up. */
   readonly state?: BastionState;
 }
@@ -84,7 +73,6 @@ export function sheetModel(input: SheetInput): SheetModel {
 }
 
 const T = `${MODULE_ID}.sheet`;
-const SIZES: ReadonlySet<string> = new Set(["cramped", "roomy", "vast"]);
 const COUNTED: readonly (keyof FacilityCounts)[] = [
   "working",
   "idle",
@@ -101,19 +89,20 @@ function pickerHtml(kind: FacilityKind, label: string, l: Localize): string {
   return `<li><button type="button" class="ib-choose" data-action="findItem" data-item-type="facility" data-facility-type="${kind}">${icon("fa-plus")} ${escapeHtml(l(`${T}.choose.${label}`))}</button></li>`;
 }
 
-function pickersHtml(model: SheetModel, kind: FacilityKind, l: Localize) {
+function pickersHtml(
+  model: SheetModel,
+  kinds: readonly FacilityKind[],
+  l: Localize,
+): string {
   if (!model.editable) return "";
-  const free = model.slots[kind].free;
-  if (kind === "basic" && free === 0) return pickerHtml("basic", "build", l);
-  return Array.from({ length: free }, () => pickerHtml(kind, kind, l)).join("");
-}
-
-/** A list's heading, as dnd5e draws its own. */
-function headingHtml(model: SheetModel, kind: FacilityKind, l: Localize) {
-  const label = kind === "basic" ? "Basic" : "Special";
-  const fa = kind === "basic" ? "fa-chess-rook" : "fa-building-columns";
-  const { value, max } = model.slots[kind];
-  return `<h3 class="icon"><i class="fas ${fa}" inert></i><span class="roboto-upper">${escapeHtml(l(`DND5E.FACILITY.Types.${label}.Label.other`))}</span><span class="counter">${String(value)} &sol; ${String(max)}</span></h3>`;
+  const items = kinds.map((kind) => {
+    const free = model.slots[kind].free;
+    if (kind === "basic" && free === 0) return pickerHtml("basic", "build", l);
+    return Array.from({ length: free }, () => pickerHtml(kind, kind, l)).join(
+      "",
+    );
+  });
+  return `<ul class="unlist ib-pickers">${items.join("")}</ul>`;
 }
 
 function startHtml(model: SheetModel, l: Localize): string {
@@ -168,73 +157,10 @@ function notReadyHtml(l: Localize): string {
   return `<div class="ib-card"><p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p><div class="ib-row">${openButton(l)}</div></div>`;
 }
 
-function stateHtml(row: SheetRow, l: Localize): string {
-  const f = row.facility;
-  // A basic facility with nothing to do needs no word.
-  if (!f.special && f.status === "idle") return "";
-  const badge = statusBadgeHtml(badgeStatus(f), l);
-  const { progress } = row;
-  if (!progress || progress.max <= 0 || f.status !== "working") return badge;
-  const done = Math.min(Math.max(progress.value, 0), progress.max);
-  const pct = Math.round((done / progress.max) * 100);
-  const days = l(`${T}.daysLeft`, { days: String(f.daysLeft) });
-  return `${badge}<span class="ib-mini" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(done)}" aria-label="${escapeHtml(days)}"><span style="width: ${String(pct)}%"></span></span><span class="ib-muted">${escapeHtml(days)}</span>`;
-}
-
-function actionHtml(row: SheetRow, editable: boolean, l: Localize): string {
-  const f = row.facility;
-  if (f.owed && !f.held)
-    return stepButtonHtml(
-      { kind: "pay", facilityId: f.id, name: f.name, ...f.owed },
-      l,
-    );
-  const can = !["disabled", "unbuilt", "awaiting", "locked"].includes(f.status);
-  if (!editable || f.orders === 0 || !can) return "";
-  const primary = f.status === "idle" ? " ib-primary" : "";
-  const label = l(`${MODULE_ID}.steps.orderIn`, { facility: f.name });
-  return `<button type="button" class="ib-btn rollable${primary}" data-action="useFacility" aria-label="${escapeHtml(label)}">${escapeHtml(l(`${MODULE_ID}.steps.buttons.order`))}</button>`;
-}
-
-function rowHtml(row: SheetRow, editable: boolean, l: Localize): string {
-  const f = row.facility;
-  const id = escapeHtml(f.id);
-  const size = SIZES.has(row.size)
-    ? `<span class="ib-muted">${escapeHtml(l(`DND5E.FACILITY.Sizes.${row.size}`))}</span>`
-    : "";
-  return [
-    `<li class="facility ib-frow" data-item-id="${id}" data-facility-id="${id}">`,
-    `<img class="ib-thumb" src="${escapeHtml(row.img)}" alt="">`,
-    `<div class="ib-frow-main"><div class="ib-frow-title"><a class="ib-frow-name" data-action="showDocument" data-uuid="${escapeHtml(row.uuid)}">${escapeHtml(f.name)}</a>${size}</div>`,
-    `<div class="ib-frow-state">${stateHtml(row, l)}</div></div>`,
-    `<div class="ib-frow-actions">${actionHtml(row, editable, l)}</div>`,
-    `</li>`,
-  ].join("");
-}
-
-function listHtml(model: SheetModel, kind: FacilityKind, l: Localize) {
-  const rows = model.rows
-    .filter((r) => r.facility.special === (kind === "special"))
-    .map((r) => rowHtml(r, model.editable, l));
-  const items = [...rows, pickersHtml(model, kind, l)].join("");
-  return `<section class="ib-sheet-list">${headingHtml(model, kind, l)}<ul class="unlist ib-frows">${items}</ul></section>`;
-}
-
 /** The module's part of dnd5e's Bastion tab. */
 export function sheetHtml(model: SheetModel, l: Localize): string {
-  if (model.rows.length === 0 && !model.summary) {
-    const start = startHtml(model, l);
-    if (model.native) return start;
-    return [
-      start,
-      listHtml(model, "basic", l),
-      listHtml(model, "special", l),
-    ].join("");
-  }
+  if (model.facilities === 0)
+    return startHtml(model, l) + pickersHtml(model, ["basic", "special"], l);
   const card = model.summary ? summaryHtml(model.summary, l) : notReadyHtml(l);
-  if (model.native) return card;
-  return [
-    card,
-    listHtml(model, "special", l),
-    listHtml(model, "basic", l),
-  ].join("");
+  return card + pickersHtml(model, ["special", "basic"], l);
 }

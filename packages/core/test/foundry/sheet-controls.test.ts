@@ -42,7 +42,7 @@ class FakeTab {
   }
 }
 
-function setup(settings = DEFAULT_SETTINGS) {
+function setup() {
   const world = fakeWorld();
   const listeners = new Map<string, Listener[]>();
   const draw = vi.fn();
@@ -52,7 +52,7 @@ function setup(settings = DEFAULT_SETTINGS) {
   const askGm = vi.fn(() => Promise.resolve({ ok: true as const }));
   const deps: SheetDeps = {
     port: world.port,
-    settings: () => settings,
+    settings: () => DEFAULT_SETTINGS,
     onError: vi.fn(),
     rollEvent: vi.fn(),
     gm: memoryGmState(),
@@ -115,24 +115,18 @@ describe("installSheetControls", () => {
     expect(ctx.draw).toHaveBeenCalledWith(
       tab.section,
       character,
-      expect.objectContaining({ editable: true, native: false, name: "Hero" }),
+      expect.objectContaining({ editable: true, name: "Hero" }),
       expect.anything(),
     );
   });
 
-  it("puts only the card above dnd5e's lists when they are asked for", async () => {
-    const ctx = setup({ ...DEFAULT_SETTINGS, nativeFacilityLists: true });
+  it("hands the chunk a sheet that can't be edited as such", async () => {
+    const ctx = setup();
 
-    const { tab } = render(ctx, false);
+    render(ctx, false);
     await flush();
 
-    expect(tab.contents.hidden).toBe(false);
-    expect(tab.roster.hidden).toBe(true);
-    expect(tab.section?.where).toBe("beforebegin");
-    expect(ctx.draw.mock.calls[0]?.[2]).toMatchObject({
-      editable: false,
-      native: true,
-    });
+    expect(ctx.draw.mock.calls[0]?.[2]).toMatchObject({ editable: false });
   });
 
   it("leaves dnd5e's tab alone for someone who can't manage the bastion", async () => {
@@ -186,24 +180,5 @@ describe("installSheetControls", () => {
 
     // Assert
     expect(ctx.draw).toHaveBeenCalledTimes(2);
-  });
-
-  it("renders dnd5e's sheet again when the lists setting changes", async () => {
-    // Arrange
-    let native = false;
-    const ctx = setup();
-    Object.assign(ctx.deps, {
-      settings: () => ({ ...DEFAULT_SETTINGS, nativeFacilityLists: native }),
-    });
-    const { app } = render(ctx);
-    await flush();
-
-    // Act
-    native = true;
-    ctx.call("updateSetting", {}, {});
-    await flush();
-
-    // Assert
-    expect(app.render).toHaveBeenCalledTimes(1);
   });
 });

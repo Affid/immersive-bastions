@@ -38,11 +38,10 @@ const model: SheetInput = {
   name: "Seren",
   days: 7,
   editable: true,
-  native: false,
+  facilities: 0,
   level: 5,
   chosen: { basic: 0, special: 0 },
   advancement: { basic: { 5: 2 }, special: { 5: 2 } },
-  rows: [],
 };
 
 describe("drawSheet", () => {

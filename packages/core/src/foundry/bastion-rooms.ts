@@ -213,6 +213,31 @@ function issue(
     .catch(deps.onError);
 }
 
+interface Deletable {
+  deleteDialog?(): Promise<unknown>;
+}
+
+/** The facility's own sheet, from its name on the card. */
+function openSheet(character: ActorDocument, roomId: string): void {
+  const facility = character.items.get(roomId) as
+    { sheet?: { render(force: boolean): unknown } } | undefined;
+  facility?.sheet?.render(true);
+}
+
+/**
+ * Deletes a facility after dnd5e's own confirmation, as its item menu on
+ * the sheet did; the module's `deleteItem` hook then lets its staff go.
+ */
+function deleteFacility(
+  character: ActorDocument,
+  roomId: string,
+  deps: RoomsDeps,
+): void {
+  if (!deps.canManage(character)) return;
+  const facility = character.items.get(roomId) as Deletable | undefined;
+  facility?.deleteDialog?.().catch(deps.onError);
+}
+
 function openStorage(
   character: ActorDocument,
   roomId: string,
@@ -266,10 +291,14 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
+      "[data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
     );
     const data = button?.dataset ?? {};
-    if (data.ibRoomStorage) openStorage(character, data.ibRoomStorage, deps);
+    if (data.ibRoomSheet) openSheet(character, data.ibRoomSheet);
+    else if (data.ibRoomDelete)
+      deleteFacility(character, data.ibRoomDelete, deps);
+    else if (data.ibRoomStorage)
+      openStorage(character, data.ibRoomStorage, deps);
     else if (data.ibRoomOrder) issue(character, data.ibRoomOrder, app, deps);
     else if (data.ibRoomPresets) deps.openPresets?.(data.ibRoomPresets);
     else if (data.ibRoomSpell)

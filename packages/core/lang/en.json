@@ -47,10 +47,6 @@
         "name": "Confirm event effects",
         "hint": "An Attack, Lost Hirelings, Friendly Visitors, Refugees, Guest or Treasure waits for a GM's Apply or Dismiss, shown only to GMs. One left until the end of the next bastion turn applies. Off, they apply as soon as they are rolled."
       },
-      "nativeFacilityLists": {
-        "name": "Use dnd5e's own facility lists",
-        "hint": "Show dnd5e's own lists of facilities on the character's Bastion tab, under the module's summary, instead of the module's facility rows."
-      },
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
@@ -177,7 +173,10 @@
           "harvests": "Harvests: {names}"
         },
         "daysOf": "{left} of {max} days left",
-        "noOrder": "No order this bastion turn"
+        "noOrder": "No order this bastion turn",
+        "sheetOf": "Open the sheet of {room}",
+        "delete": "Delete",
+        "deleteOf": "Delete {room}"
       },
       "ledger": {
         "caption": "What this bastion owes and has paid",
@@ -1444,9 +1443,8 @@
         "special": "Choose {count} special facilities",
         "specialHint": "Each has orders its hirelings carry out: craft, trade, recruit, research and more.",
         "order": "Give each special facility its first order",
-        "orderHint": "From its row here or in the Bastion window. The GM ends each bastion turn."
+        "orderHint": "From its card in the Bastion window, under Manage bastion. The GM ends each bastion turn."
       },
-      "label": "Your bastion",
       "turn": "Bastion turn {turn}: {mode}",
       "purse": "Purse",
       "counts": {
@@ -1458,7 +1456,7 @@
         "unbuilt": "{count} being built"
       },
       "countsLine": "Facilities: {list}.",
-      "open": "Open bastion",
+      "open": "Manage bastion",
       "choose": {
         "basic": "Choose a basic facility",
         "special": "Choose a special facility",
@@ -1472,9 +1470,7 @@
         "disabled": "Out of use",
         "unbuilt": "Being built",
         "held": "Waiting for the GM"
-      },
-      "daysLeft": "{days} day(s) left",
-      "progress": "{order}: {days} day(s) left"
+      }
     }
   }
 }

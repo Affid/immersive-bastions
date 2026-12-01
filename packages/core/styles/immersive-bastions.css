@@ -184,8 +184,7 @@
   width: auto;
 }
 
-/* dnd5e's Bastion tab (docs/PLAN-UX.md 3.1); rows keep dnd5e's
-   `facility` class for its item menu, so these match dnd5e's rules. */
+/* dnd5e's Bastion tab (docs/PLAN-UX.md 3.1). */
 
 .dnd5e2.sheet.actor.character .tab[data-tab="bastion"] {
   > section.contents[hidden] {
@@ -195,53 +194,12 @@
   .immersive-bastions-sheet {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
 
-    .ib-frows {
+    .ib-pickers {
       display: flex;
       flex-direction: column;
       gap: 6px;
-    }
-
-    .ib-frow.facility {
-      display: grid;
-      grid-template-columns: 54px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 8px;
-      border-radius: 5px;
-
-      > :last-child {
-        padding-bottom: 0;
-      }
-    }
-
-    .ib-thumb {
-      width: 54px;
-      height: 40px;
-      border: none;
-      border-radius: 4px;
-      object-fit: cover;
-      background: var(--dnd5e-background-alt-2);
-    }
-
-    .ib-frow-title {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-    }
-
-    .ib-frow-name {
-      font-family: var(--dnd5e-font-roboto-slab);
-      font-weight: bold;
-    }
-
-    .ib-frow-state {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
     }
 
     .ib-choose {
@@ -388,21 +346,6 @@
   .ib-st-disabled,
   .ib-st-unbuilt {
     color: var(--color-text-secondary);
-  }
-
-  .ib-mini {
-    display: inline-block;
-    width: 90px;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: var(--color-border);
-
-    > span {
-      display: block;
-      height: 100%;
-      background: var(--dnd5e-color-blue);
-    }
   }
 }
 
@@ -605,6 +548,20 @@
 
     h3 {
       font-family: var(--dnd5e-font-roboto-slab);
+    }
+
+    .ib-fname {
+      all: unset;
+      cursor: pointer;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--dnd5e-color-gold);
+        outline-offset: 2px;
+      }
     }
 
     small {

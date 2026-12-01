@@ -39,7 +39,6 @@ describe("registerSettings", () => {
       "immersive-bastions.awayPaysFromPurse",
       "immersive-bastions.applyPresets",
       "immersive-bastions.confirmEvents",
-      "immersive-bastions.nativeFacilityLists",
       "immersive-bastions.eventTable",
     ]);
     expect(s.register.mock.calls[0]?.[2]).toMatchObject({
@@ -76,13 +75,6 @@ describe("readSettings", () => {
     expect(readSettings(store({ confirmEvents: false })).confirmEvents).toBe(
       false,
     );
-  });
-
-  it("draws the module's facility rows on dnd5e's tab unless dnd5e's lists are asked for", () => {
-    expect(readSettings(store()).nativeFacilityLists).toBe(false);
-    expect(
-      readSettings(store({ nativeFacilityLists: true })).nativeFacilityLists,
-    ).toBe(true);
   });
 
   it("reads stored values", () => {

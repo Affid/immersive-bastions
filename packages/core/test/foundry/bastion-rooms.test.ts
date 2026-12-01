@@ -159,6 +159,48 @@ describe("roomsPart", () => {
     expect(render).toHaveBeenCalledWith(true);
   });
 
+  it("opens the facility's sheet from its name", async () => {
+    const { character, facility, deps } = await setup();
+    const render = vi.fn();
+    Object.assign(facility, { sheet: { render } });
+    const p = panel();
+    roomsPart.wire(
+      p as unknown as Element,
+      { render: vi.fn() },
+      character,
+      deps,
+    );
+
+    p.click({ ibRoomSheet: facility.id });
+
+    expect(render).toHaveBeenCalledWith(true);
+  });
+
+  it("deletes a facility through dnd5e's own confirmation, for those who manage it", async () => {
+    // Arrange
+    const owner = await setup();
+    const other = await setup(false, false);
+    const asks = [owner, other].map(({ character, facility, deps }) => {
+      const deleteDialog = vi.fn(() => Promise.resolve());
+      Object.assign(facility, { deleteDialog });
+      const p = panel();
+      roomsPart.wire(
+        p as unknown as Element,
+        { render: vi.fn() },
+        character,
+        deps,
+      );
+
+      // Act
+      p.click({ ibRoomDelete: facility.id });
+      return deleteDialog;
+    });
+
+    // Assert
+    expect(asks[0]).toHaveBeenCalledTimes(1);
+    expect(asks[1]).not.toHaveBeenCalled();
+  });
+
   it("issues an order through dnd5e's own use", async () => {
     const { character, facility, deps, use } = await setup();
     const p = panel();

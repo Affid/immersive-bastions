@@ -44,6 +44,23 @@ describe("roomsHtml", () => {
     );
   });
 
+  it("names each card with a button that opens the facility's sheet", () => {
+    const html = roomsHtml([forge], { canManage: false, isGM: false }, l);
+
+    expect(html).toContain('data-ib-room-sheet="f1"');
+    expect(html).toContain(esc(`${T}.sheetOf{"room":"Forge &lt;b&gt;"}`));
+    expect(html).toMatch(/data-ib-room-sheet="f1"[^>]*>Forge &lt;b&gt;</);
+  });
+
+  it("offers Delete only to those who manage the bastion, naming the facility", () => {
+    const owner = roomsHtml([forge], { canManage: true, isGM: false }, l);
+    const other = roomsHtml([forge], { canManage: false, isGM: false }, l);
+
+    expect(owner).toContain('data-ib-room-delete="f1"');
+    expect(owner).toContain(esc(`${T}.deleteOf{"room":"Forge &lt;b&gt;"}`));
+    expect(other).not.toContain("data-ib-room-delete");
+  });
+
   it("tells an idle room, a held one and one waiting for payment apart", () => {
     const html = roomsHtml(
       [

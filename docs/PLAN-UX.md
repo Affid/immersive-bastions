@@ -26,6 +26,12 @@ Already decided with the owner (2026-12-01):
   summary and compact facility rows in their place, reusing dnd5e's own
   actions; dnd5e's bastion name and description stay (3.1). Not chosen:
   replacing the whole tab; keeping dnd5e's lists with a card on top.
+  After the screenshots of steps 4 and 5 (2026-12-01) the owner chose
+  the overview alone: the tab shows the summary card and "Manage
+  bastion", which opens the Bastion window, where the facilities are;
+  no facility rows on the sheet and no "Use dnd5e's own facility lists"
+  setting. Not chosen: a short list of facility names under the card;
+  the rows as built.
 - **Vocabulary:** dnd5e's terms everywhere (3.7). Not chosen: "room" as
   the module's own word, used consistently.
 - The test world's leftovers were deleted: 20 orphaned bastion actors
@@ -71,10 +77,11 @@ dnd5e facts the design rests on:
 The tab keeps dnd5e's bastion name (`section.name`) and description
 (`section.description`). Between them, the module hides dnd5e's
 `section.contents` (the defender list and the basic and special facility
-lists) and draws its own, for the character's owners and GMs. Others see
-dnd5e's tab as it is. A world setting, "Use dnd5e's own facility lists"
-(default off), brings dnd5e's lists back for tables that prefer them,
-with the module's summary card above them.
+lists) and draws its own overview, for the character's owners and GMs.
+Others see dnd5e's tab as it is. The facilities themselves are in the
+Bastion window (3.4), opened from "Manage bastion" (the owner's choice
+after the screenshots of steps 4 and 5; the facility rows first built
+here and the "Use dnd5e's own facility lists" setting were removed).
 
 - **No facilities yet:** "Start your bastion" and three steps (choose 2
   basic facilities, choose 2 special facilities, give each special
@@ -84,27 +91,26 @@ with the module's summary card above them.
   `facilities.basic.available` and `.special.available` counts), each
   running dnd5e's own `findItem` action (`data-item-type="facility"`,
   `data-facility-type`), which opens dnd5e's Compendium Browser locked
-  to that type and the character's level.
-- **With facilities:** a summary: the bastion turn as a badge, the
+  to that type and the character's level. The picker runs on dnd5e's
+  sheet (`_onDropCreateItems`), so these buttons stay on the tab.
+- **With facilities:** a summary card: the bastion turn as a badge, the
   purse, one line of the facilities' state ("2 facilities working, 1
   idle, 1 waiting for payment"), the first next step with its button
-  (3.2), "Open bastion" and "How bastions work". Then a compact row per
-  facility, special facilities first: dnd5e's image as a thumbnail, the
-  name and size (the name opens the facility's sheet, dnd5e's
-  `showDocument`), a status badge, a small progress bar with days left,
-  and an "Order" button that runs dnd5e's `useFacility` (a `rollable`
-  element inside `[data-facility-id]`, so dnd5e offers the facility's
-  orders), or "Pay" when it waits for payment. Free slots show the
-  "Choose" buttons; a "Build a basic facility" button where dnd5e offers
-  one.
+  (3.2), "Manage bastion" and "How bastions work". Below it, a "Choose a
+  special facility" button per free slot, and "Choose a basic facility"
+  per free basic slot or "Build a basic facility" when none is free.
+- **In the Bastion window instead:** each facility's card on the
+  Facilities tab (3.4) has its name as a button that opens the
+  facility's sheet, and Delete (for owners and GMs) through dnd5e's own
+  `deleteDialog`, as dnd5e's item menu on its list did; the module's
+  `deleteItem` hook then lets its staff go.
 - **Gone:** the loose "Bastion" and "Staff" buttons and dnd5e's
   combined defender list (whose delete removes the wrong defender when
   several facilities hold defenders, 4.5); staff are on the bastion
-  window's Staff tab.
-- **Still dnd5e's:** right-click menus and drag and drop on facilities
-  are checked in step 3: whichever dnd5e binds to its own list's
-  elements are rebuilt on the rows with the same attributes, or reached
-  through the facility's sheet.
+  window's Staff tab. Dropping an actor onto a facility's occupant slots
+  was only possible on dnd5e's lists (dnd5e's facility sheet sets only
+  the counts); the module hires staff itself and the Staff tab moves
+  them.
 - The view's code comes from a small chunk loaded on the first render;
   the entry keeps the hook, hides dnd5e's lists and shows a placeholder
   (size, 4).
@@ -263,7 +269,9 @@ entry to 350 kB, the stylesheet to 16 kB. The stylesheet ends close to its 12 kB
 3. Folders (`gm-services`), with the move at the GM's login.
 4. Next steps (pure rules), then dnd5e's tab with its middle replaced
    (its chunk), with the "Use dnd5e's own facility lists" setting;
-   checking which of dnd5e's menus and drops its lists carry.
+   checking which of dnd5e's menus and drops its lists carry. After the
+   screenshots, the tab became the overview alone: rows and setting
+   removed, the facility's sheet and Delete on the window's cards (3.1).
 5. The Bastion window: header, Overview with Next steps, the Facilities
    grid, the Plan tab, Staff and Ledger restyled, the focus fix.
 6. The vocabulary pass over every string, the README and docs (3.7).

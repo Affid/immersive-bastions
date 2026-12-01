@@ -1,6 +1,6 @@
-import { readBastionState, readFacilities } from "./bastion-summary.ts";
+import { readBastionState } from "./bastion-summary.ts";
 import type { ForecastDeps } from "./forecast-read.ts";
-import type { SheetInput, SheetRow, SheetView } from "./sheet-bastion-view.ts";
+import type { SheetInput, SheetView } from "./sheet-bastion-view.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
@@ -27,31 +27,6 @@ function liveAdvancement(): unknown {
 const facilitiesOf = (character: ActorDocument): FacilityItem[] =>
   character.items.filter(isFacility) as FacilityItem[];
 
-function rowsOf(
-  character: ActorDocument,
-  steps: ReturnType<typeof readFacilities>,
-): SheetRow[] {
-  const facilities = facilitiesOf(character);
-  return steps.flatMap((step) => {
-    const item = facilities.find((f) => f.id === step.id);
-    if (!item) return [];
-    const { progress } = item.system;
-    const size = (item.system as { size?: unknown }).size;
-    const progressOf = progress.max
-      ? { value: progress.value, max: progress.max }
-      : null;
-    return [
-      {
-        facility: step,
-        uuid: item.uuid,
-        img: (item as { img?: string | null }).img ?? "",
-        size: typeof size === "string" ? size : "",
-        progress: progressOf,
-      },
-    ];
-  });
-}
-
 /** Basic facilities and the special ones that aren't free, as dnd5e counts. */
 function chosenOf(character: ActorDocument) {
   const facilities = facilitiesOf(character);
@@ -71,7 +46,6 @@ export function readSheetInput(
   deps: SheetModelDeps,
 ): SheetInput {
   const state = readBastionState(character, deps);
-  const steps = state?.facilities ?? readFacilities(character, deps);
   return {
     name: character.name,
     days: deps.port.turnDays(),
@@ -79,7 +53,7 @@ export function readSheetInput(
     level: character.system.details?.level ?? 0,
     chosen: chosenOf(character),
     advancement: (deps.advancement ?? liveAdvancement)(),
-    rows: rowsOf(character, steps),
+    facilities: facilitiesOf(character).length,
     ...(state ? { state } : {}),
   };
 }

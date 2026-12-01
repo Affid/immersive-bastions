@@ -15,10 +15,9 @@ import type { ActorDocument } from "./types.ts";
 /**
  * dnd5e's Bastion tab with its middle replaced (docs/PLAN-UX.md 3.1): for
  * the character's owners and the GM, dnd5e's defender list and facility
- * lists are hidden and the module's view, from a small chunk, is drawn
- * between dnd5e's bastion name and description. With "Use dnd5e's own
- * facility lists" on, only the module's card is drawn, above dnd5e's
- * lists. Others see dnd5e's tab as it is.
+ * lists are hidden and the module's overview, from a small chunk, is
+ * drawn between dnd5e's bastion name and description. Others see dnd5e's
+ * tab as it is.
  */
 
 export type SheetDeps = TurnDeps & {
@@ -33,7 +32,6 @@ export type SheetDeps = TurnDeps & {
 interface SheetApp {
   readonly actor?: ActorDocument;
   readonly isEditable?: boolean;
-  render(): unknown;
 }
 
 interface NodeLike {
@@ -75,15 +73,15 @@ function chunkDeps(deps: SheetDeps): SheetBastionDeps {
 }
 
 /** Hides dnd5e's middle and puts the module's empty section in place. */
-function placeSection(tab: TabLike, native: boolean): NodeLike | undefined {
+function placeSection(tab: TabLike): NodeLike | undefined {
   (tab.querySelector(`.${SECTION}`) as NodeLike | null)?.remove?.();
   const roster = tab.querySelector("section.roster") as NodeLike | null;
   if (roster) roster.hidden = true;
   const contents = tab.querySelector("section.contents") as NodeLike | null;
   if (!contents?.insertAdjacentHTML) return undefined;
-  contents.hidden = !native;
+  contents.hidden = true;
   contents.insertAdjacentHTML(
-    native ? "beforebegin" : "afterend",
+    "afterend",
     `<section class="${SECTION}"></section>`,
   );
   return (tab.querySelector(`.${SECTION}`) as NodeLike | null) ?? undefined;
@@ -105,13 +103,9 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
       .catch(() => undefined);
   };
   const refresh = throttle(() => {
-    const native = deps.settings().nativeFacilityLists;
     for (const d of drawn) {
       if (d.section.isConnected === false) drawn.delete(d);
-      else if (d.view.native !== native) {
-        drawn.delete(d);
-        d.app.render();
-      } else paint(d);
+      else paint(d);
     }
   }, REFRESH_MS);
   for (const hook of REFRESH_HOOKS)
@@ -124,14 +118,13 @@ export function installSheetControls(hooks: HookBus, deps: SheetDeps): void {
       '.tab[data-tab="bastion"]',
     ) as TabLike | null;
     if (!character || !tab || !deps.canManage(character)) return;
-    const native = deps.settings().nativeFacilityLists;
-    const section = placeSection(tab, native);
+    const section = placeSection(tab);
     if (!section) return;
     for (const d of drawn) if (d.app === app) drawn.delete(d);
     const d: Drawn = {
       section,
       character,
-      view: { editable: app.isEditable !== false, native },
+      view: { editable: app.isEditable !== false },
       app,
     };
     drawn.add(d);

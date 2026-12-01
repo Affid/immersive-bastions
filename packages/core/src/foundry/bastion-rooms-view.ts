@@ -14,7 +14,8 @@ import { escapeHtml } from "./html.ts";
  * bar, what the next bastion turn does, a visiting caster, a Guildhall's
  * guild, its staff as filled and empty slots, its orders as the main
  * buttons, and smaller ones for its storage, asking the caster for a
- * spell and, for the GM, its presets on each scene. Every name is escaped.
+ * spell, for the GM its presets on each scene, and Delete. The name opens
+ * the facility's sheet. Every name is escaped.
  */
 
 type Localize = (
@@ -85,7 +86,7 @@ const T = `${MODULE_ID}.bastion.rooms`;
 
 const SIZES: ReadonlySet<string> = new Set(["cramped", "roomy", "vast"]);
 
-/** The picture as a banner, with the name and size over it. */
+/** The picture as a banner, with the name, which opens the sheet, and size. */
 function artHtml(room: RoomCard, l: Localize): string {
   const img = room.img
     ? `<img class="ib-fart-img" src="${escapeHtml(room.img)}" alt="">`
@@ -94,7 +95,9 @@ function artHtml(room: RoomCard, l: Localize): string {
     room.size && SIZES.has(room.size)
       ? `<small>${escapeHtml(l(`DND5E.FACILITY.Sizes.${room.size}`))}</small>`
       : "";
-  return `<div class="ib-fart">${img}<h3>${escapeHtml(room.name)}</h3>${size}</div>`;
+  const label = escapeHtml(l(`${T}.sheetOf`, { room: room.name }));
+  const name = `<button type="button" class="ib-fname" data-ib-room-sheet="${escapeHtml(room.id)}" aria-label="${label}">${escapeHtml(room.name)}</button>`;
+  return `<div class="ib-fart">${img}<h3>${name}</h3>${size}</div>`;
 }
 
 /** The state as a badge, with the running order or "no order" beside it. */
@@ -216,7 +219,7 @@ function ordersHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   return `<div class="ib-row">${buttons.join("")}</div>`;
 }
 
-/** Storage, a visiting caster and the GM's presets, in a smaller row. */
+/** Storage, a visiting caster, the GM's presets and Delete, in a smaller row. */
 function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   const buttons = [
     ...(room.storage
@@ -244,6 +247,16 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
           const text = l(`${T}.presets`, { scene: r.scene });
           return button("presets", r.uuid, text, text);
         })
+      : []),
+    ...(access.canManage
+      ? [
+          button(
+            "delete",
+            room.id,
+            l(`${T}.delete`),
+            l(`${T}.deleteOf`, { room: room.name }),
+          ),
+        ]
       : []),
   ];
   return buttons.length > 0
