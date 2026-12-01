@@ -771,17 +771,17 @@
 }
 
 /* The Turn Console's rows (docs/PLAN-GM.md 3.4). */
+.immersive-bastions-window :is(.ib-prow, .ib-adopt-character) .ib-avatar {
+  width: 40px;
+  height: 40px;
+}
+
 .immersive-bastions-console {
   .ib-prow {
     overflow: hidden;
     border: var(--dnd5e-border-gold);
     border-radius: 6px;
     background: var(--dnd5e-background-card);
-
-    .ib-avatar {
-      width: 40px;
-      height: 40px;
-    }
   }
 
   .ib-phead {

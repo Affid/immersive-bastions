@@ -79,6 +79,8 @@ export interface GardenRow {
 export interface CharacterRows {
   readonly uuid: string;
   readonly name: string;
+  /** The character's portrait. */
+  readonly img?: string;
   readonly orders: readonly OrderRow[];
   readonly cards: readonly CardRow[];
   readonly staff: readonly StaffRowView[];
@@ -223,6 +225,7 @@ export function scanAdoption(deps: ScanDeps): readonly CharacterRows[] {
     const rows: CharacterRows = {
       uuid: character.uuid,
       name: character.name,
+      ...(character.img ? { img: character.img } : {}),
       orders: orderRows(character, bastion, cards, deps.port),
       cards: cardRows(character, cards),
       staff: staffView(character, bastion, deps.port),

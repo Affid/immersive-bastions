@@ -48,16 +48,20 @@ function table(
 ): string {
   if (rows.length === 0) return "";
   const head = heads.map((h) => `<th scope="col">${text(h)}</th>`).join("");
-  return `<table class="ib-table"><caption>${text(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  const count = `<span class="ib-chip">${String(rows.length)}</span>`;
+  return `<table class="ib-table"><caption>${text(caption)} ${count}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 const orderName = (order: string, l: Localize): string =>
   order ? l(`DND5E.FACILITY.Orders.${order}.inf`) : "";
 
-function cardText(row: OrderRow, l: Localize): string {
-  if (!row.card) return l(`${T}.noCard`);
+/** dnd5e's card for the order: paid or unpaid as a badge, or none. */
+function cardHtml(row: OrderRow, l: Localize): string {
+  if (!row.card) return text(l(`${T}.noCard`));
   const key = row.card.paid ? "cardPaid" : "cardUnpaid";
-  return l(`${T}.${key}`, { gold: String(row.card.gold) });
+  const cls = row.card.paid ? "ib-ledger-paid" : "ib-ledger-awaiting";
+  const label = l(`${T}.${key}`, { gold: String(row.card.gold) });
+  return `<span class="ib-badge ${cls}">${text(label)}</span>`;
 }
 
 function orderRow(c: CharacterRows, row: OrderRow, l: Localize): string {
@@ -67,14 +71,15 @@ function orderRow(c: CharacterRows, row: OrderRow, l: Localize): string {
     label: l(`${T}.order.${value}`),
   }));
   const label = l(`${T}.decide`, { room: row.room });
+  const cell = (value: string): string => `<td>${text(value)}</td>`;
   const cells = [
-    row.room,
-    what,
-    String(row.daysLeft),
-    l(`${T}.gold`, { gold: String(row.rulesGp) }),
-    cardText(row, l),
-    l(`${T}.reason.${row.reason}`),
-  ].map((cell) => `<td>${text(cell)}</td>`);
+    cell(row.room),
+    cell(what),
+    cell(String(row.daysLeft)),
+    cell(l(`${T}.gold`, { gold: String(row.rulesGp) })),
+    `<td>${cardHtml(row, l)}</td>`,
+    cell(l(`${T}.reason.${row.reason}`)),
+  ];
   const choice = select(
     fieldName("o", c.uuid, row.facilityId, row.order),
     label,
@@ -151,8 +156,9 @@ function gardenRow(c: CharacterRows, row: GardenRow, l: Localize): string {
 function characterHtml(c: CharacterRows, l: Localize): string {
   const h = (key: string): string => l(`${T}.heads.${key}`);
   return [
-    `<section class="ib-adopt-character">`,
-    `<h3>${text(c.name)}</h3>`,
+    `<section class="ib-card ib-adopt-character">`,
+    `<div class="ib-row">${c.img ? `<img class="ib-avatar" src="${text(c.img)}" alt="">` : ""}`,
+    `<h3 class="ib-card-title">${text(c.name)}</h3></div>`,
     table(
       l(`${T}.orders`),
       [
@@ -187,9 +193,9 @@ function characterHtml(c: CharacterRows, l: Localize): string {
 
 function buttons(l: Localize, applies: boolean): string {
   const apply = applies
-    ? `<button type="submit"><i class="fa-solid fa-check" inert></i> ${text(l(`${T}.apply`))}</button>`
+    ? `<button type="submit" class="ib-btn ib-primary"><i class="fa-solid fa-check" inert></i> ${text(l(`${T}.apply`))}</button>`
     : "";
-  return `<div class="ib-row">${apply}<button type="button" data-ib-adopt="close"><i class="fa-solid fa-xmark" inert></i> ${text(l(`${T}.close`))}</button></div>`;
+  return `<div class="ib-row ib-slot-buttons">${apply}<button type="button" class="ib-btn" data-ib-adopt="close"><i class="fa-solid fa-xmark" inert></i> ${text(l(`${T}.close`))}</button></div>`;
 }
 
 export function adoptionHtml(
@@ -198,7 +204,7 @@ export function adoptionHtml(
 ): string {
   const body =
     rows.length === 0
-      ? `<p>${text(l(`${T}.nothing`))}</p>`
+      ? `<div class="ib-card ib-done"><p class="ib-row"><span class="ib-num"><i class="fa-solid fa-check" inert></i></span> ${text(l(`${T}.nothing`))}</p></div>`
       : rows.map((c) => characterHtml(c, l)).join("");
   return [
     `<form class="ib-adopt-form">`,

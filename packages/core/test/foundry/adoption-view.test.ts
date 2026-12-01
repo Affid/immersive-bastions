@@ -81,4 +81,48 @@ describe("adoptionHtml", () => {
     );
     expect(html).toContain("adoption.noCard");
   });
+
+  it("draws each character as a card with its portrait", () => {
+    const html = adoptionHtml([{ ...rows, img: "portraits/hero.webp" }], l);
+    expect(html).toContain('<section class="ib-card ib-adopt-character">');
+    expect(html).toContain(
+      '<img class="ib-avatar" src="portraits/hero.webp" alt="">',
+    );
+    expect(html).toMatch(/<h3 class="ib-card-title">Hero &lt;b&gt;<\/h3>/);
+  });
+
+  it("counts each list in its caption", () => {
+    const html = adoptionHtml([rows], l);
+    expect(html).toContain(
+      '<caption>immersive-bastions.adoption.staffList <span class="ib-chip">2</span></caption>',
+    );
+  });
+
+  it("shows dnd5e's card as a badge, paid or unpaid", () => {
+    const unpaid = {
+      ...rows,
+      orders: rows.orders.map((o) => ({
+        ...o,
+        card: { gold: 8, paid: false },
+      })),
+    };
+    expect(adoptionHtml([rows], l)).toContain(
+      'class="ib-badge ib-ledger-paid"',
+    );
+    expect(adoptionHtml([unpaid], l)).toContain(
+      'class="ib-badge ib-ledger-awaiting"',
+    );
+  });
+
+  it("makes Apply the primary button", () => {
+    expect(adoptionHtml([rows], l)).toContain(
+      '<button type="submit" class="ib-btn ib-primary">',
+    );
+  });
+
+  it("says nothing waits in a card with a tick", () => {
+    const html = adoptionHtml([], l);
+    expect(html).toContain('class="ib-card ib-done"');
+    expect(html).toContain("fa-check");
+  });
 });
