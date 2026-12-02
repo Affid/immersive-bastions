@@ -4,9 +4,8 @@ import type {
 } from "./charm-items-window.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import type { WritableSettings } from "./gm-state.ts";
-import { createGmWindowUi } from "./gm-window-ui.ts";
-import { liveConfirm, liveConsoleUi } from "./live-env.ts";
-import { registerWindowMenu, type MenuRegistry } from "./settings-menu.ts";
+import { liveGmWindow } from "./gm-window-live.ts";
+import { liveConfirm } from "./live-env.ts";
 import type { StartEnv } from "./start.ts";
 
 /**
@@ -21,7 +20,7 @@ export type MakeCharmItemsWindow = (
 ) => CharmItemsWindow;
 
 interface CharmItemsGlobals {
-  game: { settings: WritableSettings & MenuRegistry };
+  game: { settings: WritableSettings };
 }
 
 /** Sets up the charm items window; returns its opener. */
@@ -31,11 +30,9 @@ export function liveCharmItems(
   load: () => Promise<MakeCharmItemsWindow>,
 ): () => boolean {
   const g = globalThis as unknown as CharmItemsGlobals;
-  const { applicationBase } = liveConsoleUi();
-  const ui = createGmWindowUi({
-    applicationBase,
-    isGM: env.isGM,
-    deps: {
+  return liveGmWindow(
+    env.isGM,
+    {
       port: env.port,
       settings: g.game.settings,
       confirm: liveConfirm,
@@ -43,11 +40,6 @@ export function liveCharmItems(
     },
     load,
     failed,
-  });
-  registerWindowMenu(g.game.settings, applicationBase(), {
-    key: "charmItemsMenu",
-    icon: "fa-solid fa-gem",
-    open: ui.open,
-  });
-  return ui.open;
+    { key: "charmItemsMenu", icon: "fa-solid fa-gem" },
+  );
 }

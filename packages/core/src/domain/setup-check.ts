@@ -15,6 +15,7 @@ export const SETUP_FIXES = [
   "packSources",
   "manageModules",
   "createFacility",
+  "makeFacilities",
   "moduleSettings",
   "ownRoll",
   "confirmOff",
@@ -99,8 +100,8 @@ function facilitiesLine(f: FacilityFacts): SetupLine {
   if (f.hidden.length > 0)
     return line(key, "check", "hidden", [], names(f.hidden));
   if (f.dmgOff) return line(key, "todo", "dmgOff", ["manageModules"]);
-  if (f.worldItems) return line(key, "check", "worldOnly");
-  return line(key, "todo", "none", ["createFacility"]);
+  if (f.worldItems) return line(key, "check", "worldOnly", ["makeFacilities"]);
+  return line(key, "todo", "none", ["makeFacilities", "createFacility"]);
 }
 
 function eventsLine(table: EventTableFacts): SetupLine {

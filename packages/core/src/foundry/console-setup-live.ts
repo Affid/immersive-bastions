@@ -6,6 +6,7 @@ import {
   type PackFacts,
   type SetupSource,
 } from "./console-setup.ts";
+import { FACILITY_ITEMS_MENU } from "./facility-items-live.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ModuleSettings } from "./settings.ts";
 import { SETUP_DONE_SETTING } from "./setup-setting.ts";
@@ -150,6 +151,8 @@ const FIXES: Readonly<Record<SetupFix, () => Promise<unknown>>> = {
   },
   createFacility: () =>
     g().CONFIG.Item.documentClass.createDialog({ type: "facility" }),
+  // The facility maker's settings button opens it, loading its chunk.
+  makeFacilities: () => openMenu(`${MODULE_ID}.${FACILITY_ITEMS_MENU}`),
   moduleSettings: openModuleSettings,
   ownRoll: () => setModule("eventTable", ""),
   confirmOff: () => setModule("confirmEvents", false),

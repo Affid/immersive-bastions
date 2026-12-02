@@ -22,6 +22,7 @@ import { createPresetsUi } from "./foundry/presets-ui.ts";
 import { readSettings, registerSettings } from "./foundry/settings.ts";
 import { liveSlotTable } from "./foundry/slot-table-live.ts";
 import { liveAdoption } from "./foundry/adoption-live.ts";
+import { liveFacilityItems } from "./foundry/facility-items-live.ts";
 import { liveCharmItems } from "./foundry/charm-items-live.ts";
 import {
   bastionWindowDeps,
@@ -118,6 +119,13 @@ function createGmWindows(env: StartEnv, failed: LoadFailed) {
       async () =>
         (await import("./foundry/adoption-chunk.ts")).adoption.createWindow,
     ),
+    openFacilityItems: liveFacilityItems(
+      env,
+      failed,
+      async () =>
+        (await import("./foundry/facility-items-window.ts"))
+          .createFacilityItemsWindow,
+    ),
   };
 }
 
@@ -162,10 +170,8 @@ function createUi(
   ): boolean => bastionUi.open(uuid, tab, facilityId);
   // The roster is the Bastion window's Staff tab.
   const openRoster = (uuid: string): boolean => bastionUi.open(uuid, "staff");
-  const { openSlotTable, openCharmItems, openAdoption } = createGmWindows(
-    env,
-    failed,
-  );
+  const { openSlotTable, openCharmItems, openAdoption, openFacilityItems } =
+    createGmWindows(env, failed);
   const setup = consoleEnv(
     env,
     liveConsoleUi(),
@@ -192,6 +198,7 @@ function createUi(
     openSlotTable,
     openCharmItems,
     openAdoption,
+    openFacilityItems,
   };
 }
 
@@ -265,6 +272,7 @@ Hooks.once("init", () => {
       openSlotTable: ui.openSlotTable,
       openCharmItems: ui.openCharmItems,
       openAdoption: ui.openAdoption,
+      openFacilityItems: ui.openFacilityItems,
       revert: async (uuid) => revertResult(await revert.undo(uuid)),
     })),
     onReady: () => {

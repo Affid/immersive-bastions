@@ -78,6 +78,11 @@
         "name": "Adopt running bastions",
         "label": "Adoption wizard",
         "hint": "For a world where dnd5e ran bastions before this module: decide held orders, old unpaid order cards, hirelings and defenders placed by hand, and Gardens' types."
+      },
+      "facilityItemsMenu": {
+        "name": "Facility items",
+        "label": "Facility items",
+        "hint": "Makes facility items for worlds without the Dungeon Master's Guide module, in a compendium that players' Choose buttons search. Facilities already there are left as they are."
       }
     },
     "bastion": {
@@ -776,8 +781,8 @@
           "excluded": "dnd5e's Compendium Browser leaves out the compendiums that hold facilities ({names}), so players' Choose buttons will find nothing.",
           "hidden": "Players can't open the compendiums that hold facilities ({names}), so their Choose buttons will find nothing. Set their ownership in the Compendium directory.",
           "dmgOff": "No facilities found: the Dungeon Master's Guide module is installed but not active, so players' Choose buttons will find nothing.",
-          "worldOnly": "Facilities come only from the world's own items, which dnd5e's Compendium Browser doesn't search, so players' Choose buttons will find nothing.",
-          "none": "No facilities found: players' Choose buttons will find nothing. Facilities come from the Dungeon Master's Guide module or from your own items."
+          "worldOnly": "Facilities come only from the world's own items, which dnd5e's Compendium Browser doesn't search, so players' Choose buttons will find nothing. The module can make facility items in a compendium it searches.",
+          "none": "No facilities found: players' Choose buttons will find nothing. Facilities come from the Dungeon Master's Guide module, from a compendium of your own, or from the facility items the module makes."
         },
         "events": {
           "table": "Bastion Events come from the table \"{name}\".",
@@ -794,7 +799,8 @@
           "moduleSettings": "Module settings",
           "ownRoll": "Use the module's own roll",
           "confirmOff": "Turn off",
-          "confirmOn": "Turn on"
+          "confirmOn": "Turn on",
+          "makeFacilities": "Make facility items"
         }
       },
       "facts": "This bastion turn",
@@ -1791,6 +1797,37 @@
         "recordsChanged": "The bastion's records changed since the bastion turn",
         "turnChanged": "Another bastion turn was played"
       }
+    },
+    "facilityItems": {
+      "title": "Facility items",
+      "heading": "Make facility items",
+      "intro": "dnd5e ships no facility items, so without the Dungeon Master's Guide module players' Choose buttons find nothing. This makes one item for each facility dnd5e lists, with the rules' numbers and no rules text, in a world compendium, {pack}, that dnd5e's Compendium Browser searches.",
+      "kept": "Facilities already in the compendium are left as they are. Change numbers and write descriptions afterwards in dnd5e's item sheets.",
+      "dmg": "The Dungeon Master's Guide module is on: its facilities, with their descriptions and art, are already in the Compendium Browser.",
+      "pack": "Bastion facilities",
+      "present": "In the compendium",
+      "tick": "Make {name}",
+      "heads": {
+        "make": "Make",
+        "facility": "Facility",
+        "level": "Level",
+        "order": "Order",
+        "size": "Size",
+        "hirelings": "Hirelings"
+      },
+      "caption": {
+        "special": "Special facilities: {count} of {total} to make",
+        "basic": "Basic facilities: {count} of {total} to make"
+      },
+      "note": {
+        "defenders": "{count} defenders",
+        "stock": "stock up to {gold} gp",
+        "creatures": "{count} animals"
+      },
+      "make": "Make {count} facility item(s)",
+      "cancel": "Cancel",
+      "made": "Made {count} facility item(s) in {pack}.",
+      "failed": "The facility items couldn't be made. The console has the details."
     }
   }
 }

@@ -61,10 +61,13 @@ function stubFoundry(
       get: (ns: string, key: string) => stored[`${ns}.${key}`],
       set,
       menus: {
-        get: (key: string) =>
-          key === "dnd5e.bastionConfiguration"
-            ? { type: renderable("bastion") }
-            : undefined,
+        get: (key: string) => {
+          if (key === "dnd5e.bastionConfiguration")
+            return { type: renderable("bastion") };
+          if (key === `${M}.facilityItemsMenu`)
+            return { type: renderable("facilityItems") };
+          return undefined;
+        },
       },
       sheet,
     },
@@ -199,11 +202,13 @@ describe("liveConsoleSetup", () => {
     await setup.fix("manageModules");
     await setup.fix("moduleSettings");
     await setup.fix("createFacility");
+    await setup.fix("makeFacilities");
 
     // Assert
     expect(rendered).toEqual([
       'bastion:{"force":true}',
       'modules:{"force":true}',
+      'facilityItems:{"force":true}',
     ]);
     expect(sheet.render).toHaveBeenCalledWith({ force: true });
     expect(sheet.changeTab).toHaveBeenCalledWith(M, "categories");

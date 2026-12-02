@@ -139,7 +139,7 @@ describe("checkSetup", () => {
     });
   });
 
-  it("warns that the world's own facilities aren't in dnd5e's browser", () => {
+  it("offers the module's facility items when the world's own aren't in dnd5e's browser", () => {
     // Act
     const world = line(facilities({ worldItems: true }), "facilities");
 
@@ -147,11 +147,11 @@ describe("checkSetup", () => {
     expect(world).toMatchObject({
       state: "check",
       message: "worldOnly",
-      fixes: [],
+      fixes: ["makeFacilities"],
     });
   });
 
-  it("offers to create a facility when there are none at all", () => {
+  it("offers the module's facility items first, then creating one, when there are none", () => {
     // Act
     const none = line(facilities({}), "facilities");
 
@@ -159,7 +159,7 @@ describe("checkSetup", () => {
     expect(none).toMatchObject({
       state: "todo",
       message: "none",
-      fixes: ["createFacility"],
+      fixes: ["makeFacilities", "createFacility"],
     });
   });
 

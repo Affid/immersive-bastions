@@ -1,8 +1,6 @@
 import type { ApplicationBase } from "./console-window.ts";
 import type { AdoptionWindow, AdoptionWindowDeps } from "./adoption-window.ts";
-import { createGmWindowUi } from "./gm-window-ui.ts";
-import { liveConsoleUi } from "./live-env.ts";
-import { registerWindowMenu, type MenuRegistry } from "./settings-menu.ts";
+import { liveGmWindow } from "./gm-window-live.ts";
 import type { StartEnv } from "./start.ts";
 
 /**
@@ -15,10 +13,6 @@ export type MakeAdoptionWindow = (
   deps: AdoptionWindowDeps,
 ) => AdoptionWindow;
 
-interface AdoptionGlobals {
-  game: { settings: MenuRegistry };
-}
-
 /** Sets up the wizard; returns its opener, false where it can't open. */
 export function liveAdoption(
   env: Pick<
@@ -28,12 +22,9 @@ export function liveAdoption(
   failed: (error: unknown) => void,
   load: () => Promise<MakeAdoptionWindow>,
 ): () => boolean {
-  const g = globalThis as unknown as AdoptionGlobals;
-  const { applicationBase } = liveConsoleUi();
-  const ui = createGmWindowUi({
-    applicationBase,
-    isGM: env.isGM,
-    deps: {
+  return liveGmWindow(
+    env.isGM,
+    {
       port: env.port,
       messages: env.messages,
       canUserManage: env.canUserManage,
@@ -42,11 +33,6 @@ export function liveAdoption(
     },
     load,
     failed,
-  });
-  registerWindowMenu(g.game.settings, applicationBase(), {
-    key: "adoptionMenu",
-    icon: "fa-solid fa-clipboard-list",
-    open: ui.open,
-  });
-  return ui.open;
+    { key: "adoptionMenu", icon: "fa-solid fa-clipboard-list" },
+  );
 }
