@@ -186,16 +186,29 @@ function bastionAppClass<D extends BastionWindowBase>(
   return class ImmersiveBastionsBastion extends Base {
     static DEFAULT_OPTIONS = windowOptions;
     readonly character: ActorDocument;
-    tab: BastionTab;
     drawn = false;
     opener: Focusable | null = null;
     /** What was last drawn: a redraw drawing the same changes nothing. */
     private drawnHtml: string | undefined;
+    private shown: BastionTab;
 
     constructor(character: ActorDocument, tab: BastionTab) {
       super({ id: `${MODULE_ID}-bastion-${character.id}` });
       this.character = character;
-      this.tab = tab;
+      this.shown = tab;
+    }
+
+    get tab(): BastionTab {
+      return this.shown;
+    }
+
+    /**
+     * A tab picked inside the window shows its panel without a redraw, so
+     * what was last drawn no longer matches it: the next draw fills again.
+     */
+    set tab(tab: BastionTab) {
+      if (tab !== this.shown) this.drawnHtml = undefined;
+      this.shown = tab;
     }
 
     get title(): string {

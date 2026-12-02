@@ -274,4 +274,23 @@ describe("createBastionWindows", () => {
     expect(wired.length).toBe(before);
     expect(app().element.style.maxHeight).toBe("calc(100vh - 32px)");
   });
+
+  it("draws again when asked for the tab it last drew, after another was picked inside", async () => {
+    // Arrange: drawn twice, so the first draw's autofocus is gone
+    const { character, windows, wired } = setup();
+    windows.open(character, "overview");
+    await flush();
+    windows.refresh();
+    await flush();
+    const before = wired.length;
+    // A tab picked inside the window shows its panel without a redraw.
+    (app() as unknown as { tab: string }).tab = "facilities";
+
+    // Act
+    windows.open(character, "overview");
+    await flush();
+
+    // Assert
+    expect(wired.length).toBeGreaterThan(before);
+  });
 });
