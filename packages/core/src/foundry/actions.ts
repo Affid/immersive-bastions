@@ -42,6 +42,11 @@ export interface BastionActions {
   charmItems(): boolean;
   /** GM only: opens the adoption wizard; false when it can't open. */
   adopt(): boolean;
+  /**
+   * GM only: undoes the character's last bastion turn, with no preview
+   * (docs/PLAN-REVERT.md 3.9): "reverted", "changed" or why not.
+   */
+  revert(characterUuid: string): Promise<string>;
 }
 
 export interface ActionDeps extends TurnDeps {
@@ -60,6 +65,8 @@ export interface ActionDeps extends TurnDeps {
   readonly openCharmItems?: () => boolean;
   /** Opens the adoption wizard for a GM. */
   readonly openAdoption?: () => boolean;
+  /** Asks the active GM's client to undo a character's last turn. */
+  readonly revert?: (characterUuid: string) => Promise<string>;
 }
 
 function characterFrom(
@@ -106,5 +113,11 @@ export function createActions(deps: () => ActionDeps): BastionActions {
     slotTable: () => deps().openSlotTable?.() ?? false,
     charmItems: () => deps().openCharmItems?.() ?? false,
     adopt: () => deps().openAdoption?.() ?? false,
+    revert: async (uuid: string) => {
+      const d = deps();
+      if (!d.isGM()) return "forbidden";
+      if (!characterFrom(uuid, d)) return "no-character";
+      return d.revert ? d.revert(uuid) : "failed";
+    },
   });
 }

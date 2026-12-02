@@ -37,6 +37,12 @@ import {
 } from "./foundry/start.ts";
 import { installModule } from "./install.ts";
 import { logError } from "./log.ts";
+import {
+  REVERT_ACTION,
+  revertAction,
+  revertResult,
+  revertUi,
+} from "./foundry/turn-undo-wiring.ts";
 
 /** A chunk that failed to load, reported the same way for every window. */
 type LoadFailed = (error: unknown) => void;
@@ -114,11 +120,35 @@ function createGmWindows(env: StartEnv, failed: LoadFailed) {
   };
 }
 
-/** The windows: the run, the roster, the presets and the Turn Console. */
-function createUi(env: StartEnv, eventAsk: LazyUse<EventAsk>) {
+/** "Play through weeks": made before the requests, which ask if one runs. */
+function createRun(env: StartEnv) {
   const live = liveRun();
   const runner = createRunner(runnerDeps(env, live));
   runner.install(env.hooks);
+  return { runner, live };
+}
+
+/** The GM's requests; the undo asks whether a run is under way. */
+function installGmRequests(
+  env: StartEnv,
+  gm: ReturnType<typeof liveGmChannel>,
+  run: ReturnType<typeof createRun>,
+) {
+  const isRunning = () => run.runner.isRunning();
+  gm.install(
+    { ...gmActions(env), [REVERT_ACTION]: revertAction(env, isRunning) },
+    () => env.port.isActiveGM(),
+    characterQueue,
+  );
+  return revertUi(env, isRunning);
+}
+
+/** The windows: the run, the roster, the presets and the Turn Console. */
+function createUi(
+  env: StartEnv,
+  eventAsk: LazyUse<EventAsk>,
+  { runner, live }: ReturnType<typeof createRun>,
+) {
   const failed = loadFailure(env.port, logError);
   const presetsUi = createPresetsWindowUi(env, failed);
   const openPresets = (uuid: string): boolean => presetsUi.open(uuid);
@@ -205,14 +235,15 @@ Hooks.once("init", () => {
     // The adoption wizard, GM-only, loads on demand (docs/PLAN.md 8.10).
     async () => (await import("./foundry/adoption-chunk.ts")).adoption,
   );
-  gm.install(gmActions(env), () => env.port.isActiveGM(), characterQueue);
+  const run = createRun(env);
+  const revert = installGmRequests(env, gm, run);
   // Event choices' dialogs load on the first click (docs/PLAN.md 8.7).
   const eventAsk = lazyUse(
     async () => (await import("./foundry/event-ask.ts")).eventAsk,
     loadFailure(env.port, logError),
     logError,
   );
-  const ui = createUi(env, eventAsk);
+  const ui = createUi(env, eventAsk, run);
   startEarly(env, eventAsk, () => {
     ui.openAdoption();
   });
@@ -231,6 +262,7 @@ Hooks.once("init", () => {
       openSlotTable: ui.openSlotTable,
       openCharmItems: ui.openCharmItems,
       openAdoption: ui.openAdoption,
+      revert: async (uuid) => revertResult(await revert.undo(uuid)),
     })),
     onReady: () => {
       ready(env, ui, gm);

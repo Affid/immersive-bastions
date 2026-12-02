@@ -1057,7 +1057,8 @@
         "busy": "The GM's client is busy with this facility or with your requests. Try again in a moment.",
         "off-tap": "That drink isn't on tap.",
         "away": "The owner isn't at the bastion.",
-        "already": "That is already under way."
+        "already": "That is already under way.",
+        "stale": "A newer bastion turn was played since; look at the preview again."
       }
     },
     "holds": {
@@ -1641,6 +1642,91 @@
         "guildhall": "A guild of the owner's choice: each recruit order is an assignment for the guild.",
         "sanctum": "A shrine of rites: its empower order gives temporary hit points at long rests for 7 days. A long rest at the bastion gives a charm of Heal.",
         "warRoom": "Command of forces: its recruit order adds a lieutenant or musters soldiers for an army."
+      }
+    },
+    "revert": {
+      "unknown": "something no longer here",
+      "done": "The GM undid bastion turn {turn} of {name}'s bastion.",
+      "stopped": "Undoing bastion turn {turn} of {name}'s bastion stopped part way.",
+      "stoppedDone": "Undone: {steps}.",
+      "stoppedAt": "Not undone: {step} and what comes after it. Finish by hand.",
+      "step": {
+        "facilities": "facilities",
+        "character": "the character's coins and items",
+        "effects": "effects",
+        "staff": "hirelings and defenders",
+        "storage": "storage",
+        "pages": "research pages",
+        "cards": "dnd5e's card",
+        "bastion": "the bastion's records and purse",
+        "gm": "the bastion turn count"
+      },
+      "noUndo": {
+        "big": "Too much changed in it to undo.",
+        "late": "Its deliveries hadn't finished when it was recorded.",
+        "mixed": "Something else was removed while it ran."
+      },
+      "line": {
+        "order": "{facility}: its order ({order}) runs again, at {days} of {max} days",
+        "progress": "{facility}: its order back to day {days}",
+        "shut": "{facility}: out of use again",
+        "open": "{facility}: back in use",
+        "unbuilt": "{facility}: not built again",
+        "size": "{facility}: back to its size before",
+        "changed": "{facility}: back as it was",
+        "defendersOut": "{facility}: {count} defender(s) removed",
+        "defendersBack": "{facility}: {count} defender(s) back",
+        "hirelingsOut": "{facility}: {count} hireling(s) removed",
+        "hirelingsBack": "{facility}: {count} hireling(s) back",
+        "stored": "Storage: {count} × {name} taken back out",
+        "carried": "{count} × {name} taken back from {character}",
+        "quantity": "{name}: back to {count}",
+        "staffOut": "{name} leaves the bastion",
+        "staffBack": "{name} is alive again",
+        "staffReset": "{name}: back as before",
+        "effectOut": "{name} ends",
+        "pageOut": "The research page is removed from the lore journal",
+        "purseOut": "Purse: {gold} gp taken back",
+        "purseIn": "Purse: {gold} gp given back",
+        "coinsOut": "{gold} gp taken back from {character}",
+        "coinsIn": "{gold} gp given back to {character}",
+        "ledgerOut": "Ledger: {count} entry(s) removed",
+        "ledgerBack": "Ledger: {count} entry(s) back",
+        "ledgerChanged": "Ledger: {count} entry(s) back as they were",
+        "choicesOut": "{count} event(s) waiting for an answer removed",
+        "choicesBack": "{count} event choice(s) open again",
+        "choicesChanged": "{count} event choice(s) back as they were",
+        "waitingOut": "{count} waiting choice(s) or request(s) removed",
+        "waitingBack": "{count} waiting choice(s) or request(s) back",
+        "waitingChanged": "{count} waiting choice(s) or request(s) back as they were",
+        "lockedOut": "Locked results of {count} facility(s) removed",
+        "lockedBack": "Locked results of {count} facility(s) back",
+        "lockedChanged": "Locked results of {count} facility(s) back as they were",
+        "guests": "Guests back as they were",
+        "visits": "Visiting casters back as they were",
+        "meditation": "Fortify Self back as it was",
+        "event": "Bastion Event ({event}) undone",
+        "card": "dnd5e's card can't be claimed from any more",
+        "neglect": "Neglect count back to {count}",
+        "turn": "Bastion turn count back to {turn}"
+      },
+      "block": {
+        "facilityOrder": "{facility} has a new order, or its progress changed",
+        "facilityChanged": "{facility} changed since the bastion turn",
+        "facilityGone": "{facility} was removed",
+        "itemGone": "{name} is no longer where the bastion turn put it",
+        "itemChanged": "{name} was used, moved or changed",
+        "staffGone": "{name} is gone",
+        "staffChanged": "{name} changed since the bastion turn",
+        "effectChanged": "{name} was removed or changed",
+        "pageChanged": "The research page was changed or removed",
+        "purseSpent": "The purse no longer holds the coins the bastion turn brought",
+        "coinsSpent": "{character} no longer has the coins the bastion turn brought",
+        "claimed": "Results were claimed from dnd5e's card",
+        "ledgerChanged": "A ledger entry was paid, waived or changed",
+        "choiceAnswered": "An event choice was answered",
+        "recordsChanged": "The bastion's records changed since the bastion turn",
+        "turnChanged": "Another bastion turn was played"
       }
     }
   }

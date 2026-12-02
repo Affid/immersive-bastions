@@ -2,6 +2,8 @@ import { liveLoreJournals } from "./live-journal.ts";
 import type { TurnLogChunk } from "./turn-log-chunk.ts";
 import type { TurnLogEnv } from "./turn-log-write.ts";
 import type { JournalDoc } from "./turn-snapshot.ts";
+import type { UndoEnv, UndoPreview } from "./turn-undo-run.ts";
+import type { GmAnswer } from "./gm-request.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -13,6 +15,9 @@ import type { ActorDocument } from "./types.ts";
 /** What the entry hands over; the chunk adds the rest. */
 export type TurnLogHandover = Omit<TurnLogEnv, "journals" | "wait">;
 
+/** What the entry hands over for the undo. */
+export type UndoHandover = Omit<UndoEnv, "journals">;
+
 const liveJournals = {
   get: (id: string): JournalDoc | undefined =>
     liveLoreJournals.get(id) as unknown as JournalDoc | undefined,
@@ -23,6 +28,10 @@ const timer = (ms: number): Promise<void> =>
 
 function logEnv(env: TurnLogHandover): TurnLogEnv {
   return { ...env, journals: liveJournals, wait: timer };
+}
+
+function undoEnv(env: UndoHandover): UndoEnv {
+  return { ...env, journals: liveJournals };
 }
 
 let loaded: TurnLogChunk | undefined;
@@ -62,4 +71,22 @@ export const turnServices = Object.freeze({
   /** Whether a character's turn is still being recorded. */
   recording: (characterUuid: string): boolean =>
     loaded?.recording(characterUuid) ?? false,
+  /** Whether any character's last turn has an undo record. */
+  undoable: async (
+    characters: readonly ActorDocument[],
+    env: Pick<UndoHandover, "port">,
+  ): Promise<boolean> => (await chunk()).undoable(characters, env),
+  /** The Turn Console's preview of undoing each last turn. */
+  previewUndo: async (
+    characters: readonly ActorDocument[],
+    env: UndoHandover,
+  ): Promise<readonly UndoPreview[]> =>
+    (await chunk()).previewUndo(characters, undoEnv(env)),
+  /** The undo request's work, on the active GM's client. */
+  revertTurn: async (
+    character: ActorDocument,
+    raw: unknown,
+    env: UndoHandover,
+  ): Promise<GmAnswer> =>
+    (await chunk()).revertTurn(character, raw, undoEnv(env)),
 });

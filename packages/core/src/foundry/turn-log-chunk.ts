@@ -1,4 +1,5 @@
 import { endTurnLog, recording, startTurnLog } from "./turn-log-write.ts";
+import { previewUndo, revertTurn, undoable } from "./turn-undo-run.ts";
 
 /**
  * The turn log and its undo (docs/PLAN-REVERT.md): a chunk of its own,
@@ -9,6 +10,9 @@ export const turnLogChunk = Object.freeze({
   startTurnLog,
   endTurnLog,
   recording,
+  previewUndo,
+  undoable,
+  revertTurn,
 });
 
 export type TurnLogChunk = typeof turnLogChunk;

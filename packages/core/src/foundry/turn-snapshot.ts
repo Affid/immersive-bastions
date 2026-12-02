@@ -32,6 +32,7 @@ export interface PageDoc {
   readonly name: string;
   readonly text?: { readonly content?: string | null } | null;
   readonly ownership: Readonly<Record<string, number>>;
+  delete?(): Promise<unknown>;
 }
 
 export interface JournalDoc {
