@@ -1,11 +1,11 @@
 # Plan: the History tab
 
-Status: draft 1, 2026-12-02. Branch `history`, from `main`. Each choice
-below has a recommendation; nothing is built until the owner approves
-this plan and the mockup. The mockup, dark and light, the GM's and the
-player's view side by side:
-https://claude.ai/artifact/CAWv4uP41eJoM3dk9npvTC (private). When done, this file folds into PLAN.md (7.1, 8.1, 8.7,
-8.9, 9, 10, 11, 13, 14, 17) and is deleted.
+Status: approved by the owner on 2026-12-02, each choice as recommended
+("Looks nice"). Branch `history`, from `main`. The mockup, dark and
+light, the GM's and the player's view side by side:
+https://claude.ai/artifact/CAWv4uP41eJoM3dk9npvTC (private). When done,
+this file folds into PLAN.md (7.1, 8.1, 8.7, 8.9, 9, 10, 11, 13, 14, 17)
+and is deleted.
 
 ## 1. Goal
 
