@@ -14,7 +14,7 @@ import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Bastion window's History tab (docs/PLAN-HISTORY.md 3): the turn
+ * The Bastion window's History tab (docs/PLAN.md 8.9): the turn
  * log, newest bastion turn first, a card per turn. It only reads; its
  * one button opens the Ledger tab.
  */
@@ -167,7 +167,7 @@ function lastEvent(row: HistoryRow, l: Localize): string {
 }
 
 /**
- * The Overview's line on the newest turn (docs/PLAN-HISTORY.md 3.9),
+ * The Overview's line on the newest turn (docs/PLAN.md 8.9, 13 item 245),
  * with a button that opens the History tab; nothing before the first.
  */
 export function lastTurnHtml(history: TurnHistory, l: Localize): string {

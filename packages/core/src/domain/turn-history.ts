@@ -8,7 +8,7 @@ import {
 } from "./turn-log-read.ts";
 
 /**
- * The History tab's rows (docs/PLAN-HISTORY.md 3), read from the turn
+ * The History tab's rows (docs/PLAN.md 8.9), read from the turn
  * log for one viewer, newest bastion turn first. A held event's name is
  * the GM's alone, as on the cards (8.7); so is whether the newest turn
  * can be undone.

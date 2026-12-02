@@ -163,7 +163,7 @@ async function writeEntry(
 /**
  * The event rolled earlier in the turn, at Maintain, from its card: the
  * GM's state says this turn's event was rolled, and the card carries
- * that turn (docs/PLAN-HISTORY.md 3.10).
+ * that turn (docs/PLAN.md 13, item 246).
  */
 function rolledEarlier(
   character: ActorDocument,

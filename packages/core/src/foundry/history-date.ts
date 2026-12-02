@@ -1,7 +1,7 @@
 /**
  * A world time as dnd5e's calendar shows dates, in the date format the
  * user picked in dnd5e's calendar preferences, as dnd5e's calendar does
- * (docs/PLAN-HISTORY.md 3.1). Empty when there is no such format or the
+ * (docs/PLAN.md 8.9). Empty when there is no such format or the
  * world's calendar can't format it. In the Bastion window's chunk.
  */
 
