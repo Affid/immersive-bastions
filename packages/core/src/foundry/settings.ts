@@ -120,7 +120,7 @@ export function registerSettings(store: SettingsStore): void {
     type: String,
     default: DEFAULT_SETTINGS.eventTable,
   });
-  // The Turn Console's setup checklist, finished by a GM (PLAN-GM.md 3.2).
+  // The Turn Console's setup checklist, finished by a GM (PLAN.md 8.1).
   store.register(MODULE_ID, SETUP_DONE_SETTING, {
     scope: "world",
     config: false,

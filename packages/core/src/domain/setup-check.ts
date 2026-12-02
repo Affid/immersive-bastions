@@ -1,5 +1,5 @@
 /**
- * The Turn Console's setup checklist (docs/PLAN-GM.md 3.2): facts about
+ * The Turn Console's setup checklist (docs/PLAN.md 8.1): facts about
  * the world in, a line per thing a GM sets up out, each with its state and
  * the fixes the console offers. Framework-free; the console reads the
  * facts and draws the lines.

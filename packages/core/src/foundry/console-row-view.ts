@@ -10,7 +10,7 @@ import { researchItemsHtml } from "./research-list.ts";
 import type { RoomVisit } from "./room-visits.ts";
 
 /**
- * A character's row on the Turn Console (docs/PLAN-GM.md 3.4): a card
+ * A character's row on the Turn Console (docs/PLAN.md 8.1): a card
  * whose head shows the portrait, the names and what waits as badges, and
  * which opens to what the end of the bastion turn does.
  */

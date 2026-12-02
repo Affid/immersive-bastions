@@ -5,8 +5,8 @@ import type {
 } from "../domain/setup-check.ts";
 
 /**
- * What the Turn Console's setup checklist reads and does (docs/PLAN-GM.md
- * 3.2), in the console's own chunk. The facts come from a source the live
+ * What the Turn Console's setup checklist reads and does (docs/PLAN.md
+ * 8.1), in the console's own chunk. The facts come from a source the live
  * side fills from Foundry and dnd5e; tests give a plain one.
  */
 

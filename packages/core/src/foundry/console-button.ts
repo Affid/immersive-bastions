@@ -96,7 +96,7 @@ export interface DirectoryDeps {
 /**
  * A "Bastions" button in the Actors directory's header for GMs, beside
  * "Create Actor" and "Create Folder", as dnd5e puts its Compendium Browser
- * button in the Compendium directory's (docs/PLAN-GM.md 3.5). Shown with
+ * button in the Compendium directory's (docs/PLAN.md 8.1). Shown with
  * bastions off too, so the setup checklist can say how to turn them on.
  */
 export function placeDirectoryButton(

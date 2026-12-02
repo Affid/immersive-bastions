@@ -7,7 +7,7 @@ import { escapeHtml } from "./html.ts";
 export type { ConsoleViewRow, HeldRow } from "./console-row-view.ts";
 
 /**
- * The Turn Console's content (docs/PLAN-GM.md 3.2 to 3.4): the setup
+ * The Turn Console's content (docs/PLAN.md 8.1): the setup
  * checklist, how to run a bastion turn, the toolbar, a row per character
  * and the characters who could start a bastion. Built in code, every name
  * escaped.
@@ -47,7 +47,7 @@ export interface ConsoleView {
   readonly bastion?: boolean;
   /** The adoption wizard can be opened. */
   readonly adopt?: boolean;
-  /** The setup checklist (docs/PLAN-GM.md 3.2); absent when not read. */
+  /** The setup checklist (docs/PLAN.md 8.1); absent when not read. */
   readonly setup?: ConsoleSetupView;
   /** The GM opened or folded the steps; absent, they follow the checklist. */
   readonly howOpen?: boolean;

@@ -8,7 +8,7 @@ import type {
 import { escapeHtml } from "./html.ts";
 
 /**
- * The Turn Console's setup checklist (docs/PLAN-GM.md 3.2): a card with a
+ * The Turn Console's setup checklist (docs/PLAN.md 8.1): a card with a
  * line per thing a GM sets up, its state as a word and an icon, never
  * colour alone, and its fixes; Done once no line is To do.
  */

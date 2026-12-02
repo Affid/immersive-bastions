@@ -71,7 +71,7 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly wireResearch?: (root: ParentNode) => void;
   /** Answers held events: Apply, Dismiss, Apply all (PLAN.md 8.7). */
   readonly choices?: ChoiceDeps;
-  /** The setup checklist (PLAN-GM.md 3.2); absent, the console has none. */
+  /** The setup checklist (PLAN.md 8.1); absent, the console has none. */
   readonly setup?: ConsoleSetupDeps;
   /** Opens a character's sheet on its Bastion tab; absent, names are text. */
   readonly openSheet?: (characterUuid: string) => void;

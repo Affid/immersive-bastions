@@ -771,7 +771,7 @@
   }
 }
 
-/* The Turn Console's rows (docs/PLAN-GM.md 3.4). */
+/* The Turn Console's rows (docs/PLAN.md 8.1). */
 .immersive-bastions-window :is(.ib-prow, .ib-adopt-character) .ib-avatar {
   width: 40px;
   height: 40px;

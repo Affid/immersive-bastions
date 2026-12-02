@@ -11,8 +11,8 @@ import type { ModuleSettings } from "./settings.ts";
 import { SETUP_DONE_SETTING } from "./setup-setting.ts";
 
 /**
- * The setup checklist over the running Foundry and dnd5e (docs/PLAN-GM.md
- * 3.2), in the console's chunk: what it reads, and its fixes, which open
+ * The setup checklist over the running Foundry and dnd5e (docs/PLAN.md
+ * 8.1), in the console's chunk: what it reads, and its fixes, which open
  * dnd5e's and Foundry's own windows and change only the module's settings.
  */
 
