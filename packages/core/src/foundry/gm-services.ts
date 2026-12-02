@@ -42,6 +42,7 @@ import { refused, type GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readSlotTableSetting } from "./slot-table-setting.ts";
+import { turnServices } from "./turn-services.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
@@ -50,6 +51,8 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
  * entry and players never fetch it.
  */
 export const gmServices = Object.freeze({
+  /** The turn log and its undo (docs/PLAN-REVERT.md). */
+  ...turnServices,
   /** The character's loose bastion actor and staff into its folder. */
   fileCharacter: (
     character: ActorDocument,

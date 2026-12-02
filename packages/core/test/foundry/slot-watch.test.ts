@@ -6,7 +6,10 @@ import { characterWithFacility, fakeWorld, FakeActor } from "../fakes.ts";
 
 type Listener = (...args: unknown[]) => unknown;
 
-function watch(stored: Record<string, unknown> = {}) {
+function watch(
+  stored: Record<string, unknown> = {},
+  serial?: (key: string, task: () => Promise<unknown>) => Promise<unknown>,
+) {
   const world = fakeWorld();
   const listeners = new Map<string, Listener[]>();
   const services = vi.fn<LoadServices>(() => Promise.resolve(gmServices));
@@ -25,6 +28,7 @@ function watch(stored: Record<string, unknown> = {}) {
     },
     services,
     onError,
+    ...(serial ? { serial: serial as never } : {}),
   });
   const call = (hook: string, ...args: unknown[]) => {
     for (const fn of listeners.get(hook) ?? []) fn(...args);
@@ -41,6 +45,24 @@ const pubGoneVast = (ctx: ReturnType<typeof watch>) =>
   });
 
 describe("installSlotWatch", () => {
+  it("runs in the character's queue when given one", async () => {
+    // Arrange
+    const keys: string[] = [];
+    const ctx = watch({}, (key, task) => {
+      keys.push(key);
+      return task();
+    });
+    const { character, facility } = pubGoneVast(ctx);
+
+    // Act
+    ctx.call("updateItem", facility, { system: { size: "vast" } }, {}, "u1");
+    await flush();
+
+    // Assert
+    expect(keys).toEqual([character.uuid]);
+    expect(facility.system.hirelings).toMatchObject({ max: 4 });
+  });
+
   it("raises a facility's slots and hires when its size changes", async () => {
     // Arrange
     const ctx = watch();

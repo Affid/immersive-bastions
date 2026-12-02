@@ -86,7 +86,7 @@ export const COIN_KEYS: readonly (keyof Coins)[] = [
   "cp",
 ];
 
-const ID = "[A-Za-z0-9]{16}";
+const ID = "[A-Za-z0-9]{1,64}";
 const DOC_KEYS: readonly [DocKind, RegExp][] = [
   ["bastion", /^bastion$/],
   ["character", /^character$/],

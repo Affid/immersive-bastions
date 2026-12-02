@@ -115,6 +115,11 @@ export interface CompletionDeps {
   readonly onOutcome?: (facility: FacilityItem, order: string) => Promise<void>;
   /** What an outcome needs loaded first (the GM's chunk). */
   readonly readyForOutcome?: (facility: FacilityItem) => Promise<void>;
+  /** The turn log (docs/PLAN-REVERT.md): a turn starts, and it ended. */
+  readonly turnLog?: {
+    start(actor: ActorDocument, days: number): Promise<void>;
+    end(actor: ActorDocument): Promise<void>;
+  };
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
     facility: FacilityItem,
@@ -464,10 +469,76 @@ async function passDays(
   }
 }
 
+/**
+ * Opens the turn log's snapshot for a turn's end on the active GM's
+ * client, after the check before an advance; true when it did.
+ */
+async function startLog(
+  actor: ActorDocument,
+  options: AdvanceOptions | undefined,
+  last: Map<string, LastBoundary>,
+  deps: CompletionDeps,
+): Promise<boolean> {
+  const { port, turnLog } = deps;
+  const call = options ?? {};
+  if (!turnLog || !port.isActiveGM() || !isTurnBoundary(call, port.turnDays()))
+    return false;
+  if (
+    !call.runWeek &&
+    isRepeat(last.get(actor.uuid), port.worldTime(), port.now())
+  )
+    return false;
+  try {
+    await turnLog.start(
+      actor,
+      advanceDays(call, port.turnDays(), port.calendarOn()),
+    );
+    return true;
+  } catch (error: unknown) {
+    deps.onError(error);
+    return false;
+  }
+}
+
+interface AdvanceMemory {
+  readonly last: Map<string, LastBoundary>;
+  readonly daysBefore: Map<string, LastBoundary>;
+  readonly daysAfter: Map<string, LastBoundary>;
+}
+
+/** dnd5e's advance with the days handed on and the turn counted. */
+async function advanceAndCount(
+  original: BastionApi["advanceAllFacilities"],
+  actor: ActorDocument,
+  options: AdvanceOptions | undefined,
+  memory: AdvanceMemory,
+  deps: CompletionDeps,
+): Promise<unknown> {
+  // Counted first, so a visit that begins in this advance keeps its days.
+  await passDays(actor, options, memory.daysBefore, deps, deps.beforeAdvance);
+  const result = await original(actor, options);
+  await passDays(actor, options, memory.daysAfter, deps, deps.onAdvance);
+  if (
+    !deps.port.isActiveGM() ||
+    !isTurnBoundary(options ?? {}, deps.port.turnDays())
+  )
+    return result;
+  const worldTime = deps.port.worldTime();
+  const at = deps.port.now();
+  // A run's weeks follow each other within moments, at one world time.
+  if (!options?.runWeek && isRepeat(memory.last.get(actor.uuid), worldTime, at))
+    return result;
+  memory.last.set(actor.uuid, { worldTime, at });
+  await recordActorTurn(actor, deps).catch(deps.onError);
+  return result;
+}
+
 function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
-  const last = new Map<string, LastBoundary>();
-  const daysBefore = new Map<string, LastBoundary>();
-  const daysAfter = new Map<string, LastBoundary>();
+  const memory: AdvanceMemory = {
+    last: new Map(),
+    daysBefore: new Map(),
+    daysAfter: new Map(),
+  };
   wrapMethod(
     bastion,
     "advanceAllFacilities",
@@ -475,23 +546,13 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
       // Before any room moves, on any GM's advance: a room the check
       // holds makes no progress.
       if (deps.isGM()) await deps.audit?.(actor).catch(deps.onError);
-      // Counted first, so a visit that begins in this advance keeps its days.
-      await passDays(actor, options, daysBefore, deps, deps.beforeAdvance);
-      const result = await original(actor, options);
-      await passDays(actor, options, daysAfter, deps, deps.onAdvance);
-      if (
-        !deps.port.isActiveGM() ||
-        !isTurnBoundary(options ?? {}, deps.port.turnDays())
-      )
-        return result;
-      const worldTime = deps.port.worldTime();
-      const at = deps.port.now();
-      // A run's weeks follow each other within moments, at one world time.
-      if (!options?.runWeek && isRepeat(last.get(actor.uuid), worldTime, at))
-        return result;
-      last.set(actor.uuid, { worldTime, at });
-      await recordActorTurn(actor, deps).catch(deps.onError);
-      return result;
+      const logged = await startLog(actor, options, memory.last, deps);
+      try {
+        return await advanceAndCount(original, actor, options, memory, deps);
+      } finally {
+        // Not awaited: dnd5e's next character needn't wait for it.
+        if (logged) deps.turnLog?.end(actor).catch(deps.onError);
+      }
     },
   );
 }

@@ -1,6 +1,7 @@
 import type { HookBus } from "./completions.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
+import type { Serializer } from "./serial.ts";
 import { readSettings, type SettingsStore } from "./settings.ts";
 import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
 
@@ -18,6 +19,11 @@ export interface SlotWatchDeps {
   readonly settings: SettingsStore;
   readonly services: LoadServices;
   readonly onError: (error: unknown) => void;
+  /**
+   * The character's queue: the hires after an enlarge run in it, so the
+   * turn log's end waits for them (docs/PLAN-REVERT.md 3.2).
+   */
+  readonly serial?: Serializer;
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -45,7 +51,11 @@ async function applyTable(
 export function installSlotWatch(deps: SlotWatchDeps): void {
   deps.hooks.on("updateItem", (item: ItemDocument, changes: unknown) => {
     if (!deps.port.isActiveGM() || !sizeChanged(changes)) return;
-    if (!isFacility(item) || item.parent?.type !== "character") return;
-    applyTable(item, deps).catch(deps.onError);
+    const character = item.parent;
+    if (!isFacility(item) || character?.type !== "character") return;
+    const apply = () => applyTable(item, deps);
+    (deps.serial ? deps.serial(character.uuid, apply) : apply()).catch(
+      deps.onError,
+    );
   });
 }

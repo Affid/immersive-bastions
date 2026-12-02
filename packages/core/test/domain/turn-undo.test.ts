@@ -81,7 +81,7 @@ describe("docKind", () => {
 
   it("refuses unknown kinds and malformed ids", () => {
     // Arrange
-    const keys = ["scene", "facility:short", `item:scene:${ID}`, `page:${ID}`];
+    const keys = ["scene", "facility:a-b", `item:scene:${ID}`, `page:${ID}`];
 
     // Act
     const kinds = keys.map(docKind);

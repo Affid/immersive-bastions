@@ -56,7 +56,7 @@ const MAX_NAME = 100;
 const MAX_TEXT_KEY = 64;
 
 const MODES: readonly TurnLogMode[] = ["orders", "maintain", "undecided"];
-const ID = /^[A-Za-z0-9]{16}$/;
+const ID = /^[A-Za-z0-9]{1,64}$/;
 const ORDER = /^[a-z-]{1,32}$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

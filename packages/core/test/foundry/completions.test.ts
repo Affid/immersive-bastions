@@ -901,3 +901,101 @@ describe("an order with an outcome of its own", () => {
     expect(ctx.onOutcome).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the turn log's calls", () => {
+  function logged(world: FakeWorld, fail = false) {
+    const calls: string[] = [];
+    const bastion = {
+      advanceTurn: vi.fn((_f: FacilityItem, _o?: AdvanceOptions) =>
+        Promise.resolve({}),
+      ),
+      advanceAllFacilities: vi.fn((_a: unknown, _o?: AdvanceOptions) => {
+        calls.push("advance");
+        return fail ? Promise.reject(new Error("dnd5e")) : Promise.resolve({});
+      }),
+    };
+    const onError = vi.fn();
+    installCompletions(bastion, hookBus(), {
+      port: world.port,
+      isGM: () => world.gm,
+      audit: () => {
+        calls.push("audit");
+        return Promise.resolve();
+      },
+      settings: () => DEFAULT_SETTINGS,
+      onError,
+      serial: createSerializer(),
+      onLocked: vi.fn(() => Promise.resolve()),
+      turnLog: {
+        start: (_actor, days) => {
+          calls.push(`start ${String(days)}`);
+          return Promise.resolve();
+        },
+        end: () => {
+          calls.push("end");
+          return Promise.resolve();
+        },
+      },
+    });
+    return { bastion, calls, onError };
+  }
+
+  it("opens after the check and closes after a turn's end", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = logged(world);
+
+    // Act
+    await bastion.advanceAllFacilities(character);
+    world.calendar = true;
+    world.clock += 60_000;
+    await bastion.advanceAllFacilities(character, { duration: 0 });
+
+    // Assert
+    expect(calls).toEqual([
+      "audit",
+      "start 7",
+      "advance",
+      "end",
+      "audit",
+      "start 0",
+      "advance",
+      "end",
+    ]);
+  });
+
+  it("isn't called for daily progress, a repeat or another GM", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = logged(world);
+
+    // Act
+    await bastion.advanceAllFacilities(character, { turn: false });
+    await bastion.advanceAllFacilities(character);
+    world.clock += 500;
+    await bastion.advanceAllFacilities(character);
+    world.gm = false;
+    world.clock += 60_000;
+    await bastion.advanceAllFacilities(character);
+
+    // Assert
+    expect(calls.filter((c) => c.startsWith("start"))).toEqual(["start 7"]);
+    expect(calls.filter((c) => c === "end")).toHaveLength(1);
+  });
+
+  it("closes even when dnd5e's advance fails", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = logged(world, true);
+
+    // Act
+    const advance = bastion.advanceAllFacilities(character);
+
+    // Assert
+    await expect(advance).rejects.toThrow("dnd5e");
+    expect(calls).toEqual(["audit", "start 7", "advance", "end"]);
+  });
+});

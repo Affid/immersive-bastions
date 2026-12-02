@@ -59,6 +59,7 @@ import { installRegionBinding } from "./region-binding.ts";
 import type { PaymentDeps } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { repairRooms } from "./repair.ts";
+import { turnLogHooks } from "./turn-log-wiring.ts";
 import type { GmStateStore, WritableSettings } from "./gm-state.ts";
 import { craftRememberer } from "./craft-remember.ts";
 import type { GmAction } from "./gm-handlers.ts";
@@ -443,7 +444,7 @@ function listenForDocuments(env: StartEnv): void {
       onFacilityDeleted(character, item, port),
     ).catch(onError);
   });
-  installSlotWatch(env);
+  installSlotWatch({ ...env, serial: characterQueue });
   installRestItemWatch(env);
   installFolderWatch(env);
 }
@@ -485,6 +486,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
         services: env.services,
         recipients: env.recipients,
       }),
+    turnLog: turnLogHooks(env, characterQueue),
     onLocked: async (facility, batch, entry) => {
       await env.port.createChatMessage(
         lockedCardData(facility, batch, entry, env),
