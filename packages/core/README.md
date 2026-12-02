@@ -455,7 +455,9 @@ to undo).
   rest. Their names are dnd5e's in the GM's language when they were
   made. dnd5e's picker shows the world's name as their source, not the
   compendium's. The maker knows a facility by its type, so it never
-  makes a second Smithy, even one renamed by hand.
+  makes a second Smithy, even one renamed by hand. Two GMs pressing
+  Make at the same moment (or one GM in two browser tabs) can make a
+  facility twice; delete the extra one in the compendium.
 - Not yet: an entry point from Tidy 5e's sheets.
 
 ## Credits

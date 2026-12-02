@@ -66,6 +66,20 @@ async function packFor(label: string): Promise<Pack> {
   return made;
 }
 
+/** Locks the pack after a failed write, keeping that write's error. */
+async function lockAgain(pack: Pack, cause: unknown): Promise<never> {
+  try {
+    await pack.configure({ locked: true });
+  } catch (error: unknown) {
+    throw new AggregateError(
+      [cause, error],
+      "Facility items not made, and the compendium left unlocked",
+      { cause: error },
+    );
+  }
+  throw cause;
+}
+
 /** Writes into a pack the GM may have locked, and locks it again after. */
 async function intoPack(
   pack: Pack,
@@ -73,15 +87,17 @@ async function intoPack(
 ): Promise<number> {
   const relock = pack.locked;
   if (relock) await pack.configure({ locked: false });
-  try {
-    const made = await g().CONFIG.Item.documentClass.createDocuments(
+  const made = await g()
+    .CONFIG.Item.documentClass.createDocuments(
       items.map((item) => structuredClone(item)),
       { pack: pack.collection },
-    );
-    return made.length;
-  } finally {
-    if (relock) await pack.configure({ locked: true });
-  }
+    )
+    .catch(async (error: unknown) => {
+      if (relock) return lockAgain(pack, error);
+      throw error;
+    });
+  if (relock) await pack.configure({ locked: true });
+  return made.length;
 }
 
 /** The store over the running Foundry; `label` names a new compendium. */

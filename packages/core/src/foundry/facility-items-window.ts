@@ -84,7 +84,6 @@ function noteOf(row: FacilityKitRow, l: Localize): string {
 }
 
 class Maker {
-  present: ReadonlySet<string> = new Set();
   busy = false;
   readonly deps: FacilityItemsDeps;
   readonly store: FacilityStore;
@@ -101,7 +100,7 @@ class Maker {
   }
 
   async view(): Promise<MakerView> {
-    this.present = await this.store.present();
+    const present = await this.store.present();
     const l = this.l.bind(this);
     const rows = FACILITY_KIT.map((row): MakerRow => ({
       key: facilityKey(row),
@@ -113,7 +112,7 @@ class Maker {
       size: l(`DND5E.FACILITY.Sizes.${row.size}`),
       hirelings: row.hirelings,
       note: noteOf(row, l),
-      present: this.present.has(facilityKey(row)),
+      present: present.has(facilityKey(row)),
     }));
     return { rows, pack: l(`${T}.pack`), dmg: this.store.dmgActive() };
   }
