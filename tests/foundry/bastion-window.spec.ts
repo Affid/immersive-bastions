@@ -103,7 +103,7 @@ test("the player opens the window from the sheet's button and moves between tabs
   // Act: the sheet's Bastion tab needn't be the one shown
   await evaluate(player.page, `document.querySelector("${opener}")?.click();`);
   const bastion = windowOf(player.page);
-  await expect(bastion.locator('[role="tab"]')).toHaveCount(6, {
+  await expect(bastion.locator('[role="tab"]')).toHaveCount(7, {
     timeout: 15_000,
   });
 

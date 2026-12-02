@@ -99,7 +99,14 @@ async function applyHeld(
   if (!kind) return "gone";
   await owned.bastion.update({ [choiceKey(choice.id)]: deletion() });
   try {
-    await applyRolledEvent(kind, owned.character, owned.bastion, deps, true);
+    await applyRolledEvent(
+      kind,
+      owned.character,
+      owned.bastion,
+      deps,
+      true,
+      choice.turn,
+    );
   } catch (error: unknown) {
     const event = deps.port.localize(`${MODULE_ID}.events.names.${kind}`);
     deps.port.notify(

@@ -20,6 +20,17 @@ export interface EventDeps extends DrawDeps, ApplyDeps, HoldDeps {
 
 const T = `${MODULE_ID}.events`;
 
+/** The turn an event was rolled in; none when a GM confirms one without it. */
+function turnFlag(
+  bastion: ActorDocument,
+  deps: EventDeps,
+  confirmed: boolean,
+  rolledIn: number | undefined,
+): { turn?: number } {
+  if (rolledIn !== undefined) return { turn: rolledIn };
+  return !confirmed && deps.turnOf ? { turn: deps.turnOf(bastion) } : {};
+}
+
 async function applyEvent(
   kind: EventKind,
   character: ActorDocument,
@@ -36,6 +47,8 @@ async function applyEvent(
  * Extraordinary Opportunity's new roll, or the event picked with Inner
  * Peace. With "Confirm event effects" on, one that changes the bastion is
  * held for a GM instead, unless a GM confirmed it or its wait ended.
+ * The card carries the GM's turn count it was rolled in, for the turn
+ * log: now, or the held choice's when a GM applies it (`rolledIn`).
  * Runs on the active GM's client.
  */
 export async function applyRolledEvent(
@@ -44,6 +57,7 @@ export async function applyRolledEvent(
   bastion: ActorDocument,
   deps: EventDeps,
   confirmed = false,
+  rolledIn?: number,
 ): Promise<void> {
   if (!confirmed && (await holdEvent(kind, character, bastion, deps))) return;
   const applied = await applyEvent(kind, character, bastion, deps);
@@ -52,8 +66,7 @@ export async function applyRolledEvent(
     eventCardData(character, title, applied.lines, {
       [FLAG.card]: "event",
       event: kind,
-      // The turn it was rolled in, for the turn log (a Maintain's roll).
-      ...(!confirmed && deps.turnOf ? { turn: deps.turnOf(bastion) } : {}),
+      ...turnFlag(bastion, deps, confirmed, rolledIn),
       ...(applied.ledgerId ? { [FLAG.ledgerId]: applied.ledgerId } : {}),
       ...(applied.choiceId ? { [FLAG.choiceId]: applied.choiceId } : {}),
     }),

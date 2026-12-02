@@ -199,6 +199,22 @@ describe("a GM's Apply and Dismiss", () => {
     expect(ctx.onAttack).toHaveBeenCalledOnce();
   });
 
+  it("stamps the applied card with the turn the event was rolled in", async () => {
+    // Arrange: held during one turn, applied by a GM in a later one
+    const ctx = await held();
+    await heldAttack(ctx);
+    const choice = heldChoice(ctx);
+    ctx.world.rolls.push([1, 1, 1, 1, 1, 1]);
+    const later = { ...ctx, deps: { ...ctx.deps, turnOf: () => 9 } };
+
+    // Act
+    await answer(later, choice?.id ?? "", { how: "apply" }, GM);
+
+    // Assert
+    expect(choice?.turn).not.toBe(9);
+    expect(card(ctx.world).flags[M]?.turn).toBe(choice?.turn);
+  });
+
   it("applies once: a second Apply finds it gone", async () => {
     // Arrange
     const ctx = await held();

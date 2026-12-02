@@ -23,6 +23,8 @@ interface Ctx {
   heroUuid: string;
   table: unknown;
   confirm: unknown;
+  /** dnd5e's bastion setting as it was, put back afterwards. */
+  bastions: unknown;
 }
 
 let gm: Visitor;
@@ -48,7 +50,7 @@ const CLEAN = `
   for (const a of [...foundry.applications.instances.values()])
     if (a.id?.startsWith("${M}-")) await a.close();
   const heroes = new Set(game.actors.filter((a) => a.name.startsWith("E2E History")).map((a) => a.uuid));
-  for (const a of game.actors.filter((a) => a.name.includes("E2E History") || heroes.has(a.getFlag("${M}", "ownerUuid"))))
+  for (const a of game.actors.filter((a) => a.name.startsWith("E2E History") || heroes.has(a.getFlag("${M}", "ownerUuid"))))
     if (game.actors.has(a.id)) await a.delete();
   for (const i of game.items.filter((i) => i.name.startsWith("E2E History"))) await i.delete();
 `;
@@ -146,8 +148,8 @@ test.beforeAll(async ({ browser }) => {
     await game.settings.set("${M}", "eventTable", "");
     await game.settings.set("${M}", "confirmEvents", false);
     const config = game.settings.get("dnd5e", "bastionConfiguration");
-    const plain = config.toObject?.() ?? config;
-    if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
+    const bastions = foundry.utils.deepClone(config.toObject?.() ?? config);
+    if (!bastions.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...bastions, enabled: true });
     const playerId = game.users.getName("Player1").id;
     const sword = await Item.create({ name: "E2E History Sword", type: "weapon" });
     const hero = await Actor.create({ name: "E2E History Hero", type: "character",
@@ -158,7 +160,7 @@ test.beforeAll(async ({ browser }) => {
         type: { value: "special", subtype: "smithy" }, building: { built: true }, size: "roomy",
         progress: { value: 6, max: 7, order: "craft", paid: true }, craft: { item: sword.uuid, quantity: 2 } } },
     ]);
-    return { heroId: hero.id, heroUuid: hero.uuid, table, confirm };`,
+    return { heroId: hero.id, heroUuid: hero.uuid, table, confirm, bastions };`,
   );
   // The bastion exists and the Smithy is staffed before any turn, so no
   // hiring lands inside a turn's record.
@@ -176,7 +178,8 @@ test.afterAll(async () => {
     gm.page,
     `${CLEAN}
     await game.settings.set("${M}", "eventTable", arg.table);
-    await game.settings.set("${M}", "confirmEvents", arg.confirm);`,
+    await game.settings.set("${M}", "confirmEvents", arg.confirm);
+    await game.settings.set("dnd5e", "bastionConfiguration", arg.bastions);`,
     ctx,
   );
   // Unset when the setup failed before the player joined.
