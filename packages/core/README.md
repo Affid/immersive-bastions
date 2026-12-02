@@ -42,6 +42,7 @@ trinkets come from its Common implements).
 | Turn Console         | The GM sees what the next bastion turn will do, before it happens: for each character, badges for the bastion turn's mode, presence, unpaid gold and what waits for the GM or the owner, then how the bastion turn ends, neglect and unpaid costs; for each facility, progress, completion and what it hands over, repairs and holds. A setup checklist (bastions on, turn length and calendar, where facilities come from, the events table, Confirm event effects, each with its fix) and "How to run a bastion turn" in three steps help a new GM; characters who could start a bastion are named.                                                                                                                                                                                          |
 | Planned orders       | On the Bastion window's Plan tab, owners plan orders per facility through dnd5e's own order dialog, even while the facility is busy, and pick one order to repeat every week. Nothing is issued or paid yet: planned orders are for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when planned, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: facilities take their planned orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                                      |
+| Undo last turn       | The GM undoes the last bastion turn from the Turn Console. A preview inside the window lists, per character, what will be put back (orders, storage, the purse, staff, the Bastion Event, the counts) and what changed since, which blocks that character; nothing changes until "Undo". Each bastion keeps a turn log of its last 20 turns for a later History tab.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Adoption             | On a world where dnd5e ran bastions before the module, the GM's first login holds the facilities whose orders the module never recorded and posts one card for the GMs. Its adoption wizard decides them all in one window: orders dnd5e marked paid stay paid, unpaid ones wait for payment at the rules' price, old unpaid order cards are let go or kept as debts, hirelings and defenders placed by hand become the module's (never deleted by it), and Gardens get their type.                                                                                                                                                                                                                                                                                                            |
 
 ## How to use it
@@ -98,6 +99,16 @@ trinkets come from its Common implements).
    the rows, each opening dnd5e's Bastion tab. The window follows changes
    as they happen; its "Advance the bastion turn" button runs dnd5e's own
    turn, confirmation and all.
+   "Undo last turn" opens a preview inside the window: for each character
+   whose last bastion turn can be looked at, what undoing it puts back,
+   or, when something changed since (an item taken or used, an entry
+   paid, a choice answered, a new order), what blocks it. Tick the
+   characters to undo and press "Undo for ...": each bastion goes back to
+   just before its last bastion turn ended, all or nothing, and its owners
+   get a card. The clock never goes back: with dnd5e's calendar on, only
+   the bastion turn's end is undone, not the days before it. Chat cards
+   and dnd5e's record of bastion turns stay. Only the last bastion turn
+   can be undone, once.
 7. "Play through weeks" in the console plays several bastion turns at once. Pick
    the weeks, each owner's availability for the whole run (from the
    Bastion window), and in manual mode whether the game clock moves too; in
@@ -248,7 +259,11 @@ window, on "overview", "facilities", "plan", "staff", "ledger" or "guide" if
 named; "rooms" still opens Facilities) and
 `roster(characterUuid)` (owner or GM, opens its Staff tab),
 `slotTable()` (GM, opens the slot table), `charmItems()` (GM, opens
-the charm items) and `adopt()` (GM, opens the adoption wizard).
+the charm items), `adopt()` (GM, opens the adoption wizard) and
+`revert(characterUuid)` (GM, undoes the character's last bastion turn
+with no preview; it answers "reverted", "changed" when something changed
+since, or why not, such as "busy" during a run or "missing" with nothing
+to undo).
 
 ## Settings
 
@@ -270,6 +285,18 @@ the charm items) and `adopt()` (GM, opens the adoption wizard).
 | Adoption wizard (a button)                    | Nothing         | Opens the adoption wizard, for bastions dnd5e ran before the module.                      |
 
 ## Known limits
+
+- Undo last turn compares the bastion before and after each bastion turn.
+  Whatever else is written in the seconds the turn takes to settle (a
+  player's payment, the hiring for a facility just added) counts as part
+  of that turn and is undone with it. A turn that was too big to record
+  (over 64,000 characters of changes), whose deliveries hadn't finished
+  in 30 seconds, or during which something else was deleted can't be
+  undone; the preview says which.
+- An undo leaves a RollTable's drawn results, folders, the lore journal
+  and storage containers the turn made, and events rolled at Maintain
+  during the turn; a run's planned orders, presence and the clock stay
+  as the run left them.
 
 - A player owns their character and its facilities, so they can still
   edit their own coins and a facility's progress, as without the module.
@@ -425,5 +452,7 @@ items window is a chunk of its own, like the slot table;
 the research list is a small file the Bastion window, the Turn Console
 and `gm-services` share, and dnd5e's facility slots with the next steps
 a small `next-steps` file the sheet's Bastion tab, the Bastion window and
-the Turn Console share. Design notes and
+the Turn Console share. The turn log and its undo sit in
+`turn-log-chunk`, which `gm-services` loads when a bastion turn first
+ends or the console looks for one to undo. Design notes and
 decisions are in `docs/PLAN.md` at the repository root.
