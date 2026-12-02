@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { rollBastionEvent } from "../../src/foundry/bastion-events.ts";
+import {
+  applyRolledEvent,
+  rollBastionEvent,
+} from "../../src/foundry/bastion-events.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import {
   characterWithFacility,
@@ -313,5 +316,23 @@ describe("rollBastionEvent", () => {
         gmIds,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("the event card's turn", () => {
+  it("carries the GM's turn count, but not when a GM confirms it later", async () => {
+    // Arrange
+    const { world, character, bastion, deps } = await setup();
+    const counted = { ...deps, turnOf: () => 6 };
+
+    // Act
+    await applyRolledEvent("all-is-well", character, bastion, counted);
+    const rolled = card(world).flags[M]?.turn;
+    await applyRolledEvent("all-is-well", character, bastion, counted, true);
+    const confirmed = card(world).flags[M];
+
+    // Assert
+    expect(rolled).toBe(6);
+    expect(confirmed).not.toHaveProperty("turn");
   });
 });

@@ -145,7 +145,8 @@ async function writeEntry(
   const bastion = findBastionActor(character, env.port);
   if (!bastion) return;
   const after = readSnapshot(character, bastion, env);
-  const event = capture.events.at(-1);
+  const event =
+    capture.events.at(-1) ?? rolledEarlier(character, capture.before, env);
   const summary = summarize(capture.before, after, {
     at: capture.at,
     days: capture.days,
@@ -156,6 +157,32 @@ async function writeEntry(
   await bastion.update(
     logUpdate(bastion, entryOf(capture, after, summary, isSettled)),
   );
+}
+
+/**
+ * The event rolled earlier in the turn, at Maintain, from its card: the
+ * GM's state says this turn's event was rolled, and the card carries
+ * that turn (docs/PLAN-HISTORY.md 3.10).
+ */
+function rolledEarlier(
+  character: ActorDocument,
+  before: Snapshot,
+  env: TurnLogEnv,
+): EventKind | undefined {
+  const gm = before.gm as { turn?: unknown; rolledFor?: unknown } | null;
+  if (typeof gm?.turn !== "number" || gm.rolledFor !== gm.turn)
+    return undefined;
+  const card = env
+    .messages()
+    .findLast(
+      (m) =>
+        m.author?.isGM === true &&
+        m.getFlag(MODULE_ID, "card") === "event" &&
+        m.getFlag(MODULE_ID, "actorUuid") === character.uuid &&
+        m.getFlag(MODULE_ID, "turn") === gm.turn,
+    );
+  const event = card?.getFlag(MODULE_ID, "event");
+  return isEventKind(event) ? event : undefined;
 }
 
 const turnOf = (snapshot: Snapshot): number => {

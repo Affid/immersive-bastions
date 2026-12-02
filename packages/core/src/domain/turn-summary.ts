@@ -93,15 +93,25 @@ function goldOf(was: Snapshot, now: Snapshot): TurnSummary["gold"] {
   return { in: Math.round(gained / 100), out: Math.round(spent / 100) };
 }
 
-/** A held event the turn left for a GM, from its new choice. */
+/**
+ * A held event of this turn: a new choice, or one made earlier in the
+ * turn, at Maintain (its turn is the GM's count before the turn's end).
+ */
 function heldOf(was: Snapshot, now: Snapshot): EventKind | undefined {
   const before = at(was.flags, "eventChoices");
   const choices = at(now.flags, "eventChoices");
-  if (!isRec(choices)) return undefined;
-  const fresh = Object.entries(choices).find(
-    ([id, c]) => !(isRec(before) && id in before) && at(c, "kind") === "held",
+  const turn = at(was.gm, "turn");
+  const thisTurn = (id: string, c: unknown): boolean =>
+    at(c, "kind") === "held" &&
+    (!(isRec(before) && id in before) || at(c, "turn") === turn);
+  const all = {
+    ...(isRec(before) ? before : {}),
+    ...(isRec(choices) ? choices : {}),
+  };
+  const event = at(
+    Object.entries(all).find(([id, c]) => thisTurn(id, c))?.[1],
+    "event",
   );
-  const event = at(fresh?.[1], "event");
   return isEventKind(event) ? event : undefined;
 }
 

@@ -56,6 +56,31 @@ describe("summarize", () => {
     expect(entry.held).toBe(true);
   });
 
+  it("marks an event held earlier in the turn, at Maintain", () => {
+    // Arrange: the choice was made at the GM's turn count 3, this turn.
+    const choices = (turn: number) => ({
+      c1: { id: "c1", kind: "held", event: "treasure", turn },
+    });
+    const was = (turn: number) => ({
+      ...before(),
+      flags: { ...(before().flags as object), eventChoices: choices(turn) },
+    });
+    const now = {
+      ...after(),
+      flags: { ...(after().flags as object), eventChoices: choices(3) },
+    };
+    const older = { ...now, flags: was(2).flags };
+
+    // Act
+    const entry = summarize(was(3), now, { at: 1, days: 7 });
+    const earlier = summarize(was(2), older, { at: 1, days: 7 });
+
+    // Assert
+    expect(entry.event).toBe("treasure");
+    expect(entry.held).toBe(true);
+    expect(earlier.held).toBeUndefined();
+  });
+
   it("reads an unknown mode as undecided and a turn count of 0", () => {
     // Arrange
     const was = { ...before(), flags: { turnRecord: { mode: "odd" } } };

@@ -52,6 +52,8 @@ export async function applyRolledEvent(
     eventCardData(character, title, applied.lines, {
       [FLAG.card]: "event",
       event: kind,
+      // The turn it was rolled in, for the turn log (a Maintain's roll).
+      ...(!confirmed && deps.turnOf ? { turn: deps.turnOf(bastion) } : {}),
       ...(applied.ledgerId ? { [FLAG.ledgerId]: applied.ledgerId } : {}),
       ...(applied.choiceId ? { [FLAG.choiceId]: applied.choiceId } : {}),
     }),

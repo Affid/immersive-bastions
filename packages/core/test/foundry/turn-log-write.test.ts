@@ -161,6 +161,56 @@ describe("the turn log", () => {
     expect(logOf(s.bastion)["1"]?.event).toBe("attack");
   });
 
+  it("names an event rolled at Maintain, before the turn's end", async () => {
+    // Arrange: rolled at the GM's turn count 0, the turn under way.
+    const s = await setup();
+    const card = (event: string, turn: number, isGM = true) =>
+      ({
+        author: { isGM },
+        getFlag: (_scope: string, key: string) =>
+          ({ card: "event", event, turn, actorUuid: s.character.uuid })[key],
+      }) as unknown as ChatMessageDocument;
+    const cards = [
+      card("treasure", 0),
+      card("attack", 5),
+      card("refugees", 0, false),
+    ];
+    const env = { ...s.env, messages: () => cards };
+    await s.gm.update(s.bastion.id, { rolledFor: 0 });
+
+    // Act
+    await startTurnLog(s.character, 7, env);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await endTurnLog(s.character, env);
+
+    // Assert
+    expect(logOf(s.bastion)["1"]?.event).toBe("treasure");
+  });
+
+  it("looks for no earlier card when this turn's event wasn't rolled", async () => {
+    // Arrange
+    const s = await setup();
+    const card = {
+      author: { isGM: true },
+      getFlag: (_scope: string, key: string) =>
+        ({
+          card: "event",
+          event: "treasure",
+          turn: 0,
+          actorUuid: s.character.uuid,
+        })[key],
+    } as unknown as ChatMessageDocument;
+    const env = { ...s.env, messages: () => [card] };
+
+    // Act
+    await startTurnLog(s.character, 7, env);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await endTurnLog(s.character, env);
+
+    // Assert
+    expect(logOf(s.bastion)["1"]?.event).toBeUndefined();
+  });
+
   it("keeps no undo record when deliveries never finish", async () => {
     // Arrange
     const s = await setup();
