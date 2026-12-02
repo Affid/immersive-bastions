@@ -38,6 +38,7 @@
   .ib-slot-form input {
     width: 3.5em;
     text-align: center;
+    border-color: color-mix(in srgb, var(--color-text-primary) 30%, #0000);
   }
 
   [aria-invalid="true"] {
