@@ -275,8 +275,11 @@ test("a Pub's spies report, counted on the Turn Console, is dropped from the GM'
     `${STATE} return requests.length === 1 && requests[0].kind === "spies";`,
   );
   await evaluate(gm.page, `game.modules.get("${M}").api.bastion.console();`);
-  await expect(gm.page.locator(`#${M}-console`)).toContainText(
-    "For the GM: 1",
+  const badges = gm.page.locator(
+    `#${M}-console details[data-ib-row="${ctx.heroUuid}"] summary .ib-badge`,
+  );
+  await expect(badges.filter({ hasText: "for the GM" })).toHaveText(
+    "1 for the GM",
     { timeout: 15_000 },
   );
 
