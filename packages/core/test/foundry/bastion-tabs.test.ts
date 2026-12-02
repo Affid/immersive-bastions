@@ -4,6 +4,7 @@ import {
   nextTab,
   panelHtml,
   tabsHtml,
+  wireTabLinks,
   wireTabs,
 } from "../../src/foundry/bastion-tabs.ts";
 
@@ -158,5 +159,32 @@ describe("wireTabs", () => {
     r.tabs[0]?.fire("keydown", { key: "a" });
 
     expect(selected).not.toHaveBeenCalled();
+  });
+});
+
+describe("wireTabLinks", () => {
+  it("shows a link's tab and puts the focus on it", () => {
+    // Arrange
+    const r = root();
+    const select = vi.fn();
+    const link = new FakeTab("x");
+    const odd = new FakeTab("x");
+    Object.assign(link.dataset, { ibShowTab: "ledger" });
+    Object.assign(odd.dataset, { ibShowTab: "nowhere" });
+    const links = {
+      querySelectorAll: () => [link, odd],
+      querySelector: (selector: string) =>
+        r.tabs.find((t) => selector === `[data-ib-tab="${t.dataset.ibTab}"]`),
+    };
+
+    // Act
+    wireTabLinks(links, select);
+    link.fire("click");
+    odd.fire("click");
+
+    // Assert
+    expect(select).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledWith("ledger");
+    expect(r.tabs[3]?.focus).toHaveBeenCalled();
   });
 });

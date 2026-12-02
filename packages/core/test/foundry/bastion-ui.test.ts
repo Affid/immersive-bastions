@@ -92,13 +92,17 @@ describe("createBastionUi", () => {
     // Act
     const opened = [ui.open(character.uuid, "rooms")];
     await settle();
+    opened.push(ui.open(character.uuid, "nowhere"));
+    await settle();
+    const kept = FakeApplication.instances[0]?.tab;
     opened.push(ui.open(character.uuid, "history"));
     await settle();
 
     // Assert
-    expect(opened).toEqual([true, true]);
+    expect(opened).toEqual([true, true, true]);
     expect(FakeApplication.instances).toHaveLength(1);
-    expect(FakeApplication.instances[0]?.tab).toBe("facilities");
+    expect(kept).toBe("facilities");
+    expect(FakeApplication.instances[0]?.tab).toBe("history");
   });
 
   it("hands the window the facility to open at", async () => {

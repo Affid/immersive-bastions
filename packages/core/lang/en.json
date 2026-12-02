@@ -93,6 +93,7 @@
         "plan": "Plan",
         "staff": "Staff",
         "ledger": "Ledger",
+        "history": "History",
         "guide": "Guide"
       },
       "alerts": {
@@ -221,7 +222,35 @@
         "heldWaiting": "{event}: waiting for a GM to apply or dismiss it.",
         "peace": "Inner Peace: the next Bastion Event is rolled twice, and you pick one."
       },
-      "waiting": "{count} waiting for payment"
+      "waiting": "{count} waiting for payment",
+      "history": {
+        "list": "Bastion turns, newest first",
+        "turn": "Bastion turn {turn}",
+        "mode": {
+          "orders": "Orders given",
+          "maintain": "Maintain",
+          "undecided": "No orders given"
+        },
+        "days": "{days} day(s)",
+        "calendar": "Calendar",
+        "gained": "{gold} gp gained",
+        "spent": "{gold} gp spent",
+        "event": "Bastion Event:",
+        "eventWaits": "Bastion Event: waits for a GM",
+        "eventDecided": "Bastion Event: decided by a GM",
+        "waits": "Waits for a GM",
+        "waitsHint": "Apply or Dismiss it on the Overview.",
+        "completed": "Orders completed",
+        "delivered": "Delivered",
+        "line": "{count} × {name}",
+        "nothing": "No order completed and nothing delivered.",
+        "calendarNote": "In calendar mode orders finish as the days pass; this lists what the bastion turn's end did.",
+        "undo": "This bastion turn can be undone from the Turn Console.",
+        "noUndo": "This bastion turn can't be undone. {reason}",
+        "before": "Bastion turns before turn {turn} aren't listed.",
+        "none": "No bastion turns recorded yet. Each bastion turn from now on is listed here, newest first.",
+        "ledger": "Payments and debts are on the Ledger."
+      }
     },
     "delivery": {
       "missingItem": "A finished order's item no longer exists and couldn't be delivered: {uuid}"

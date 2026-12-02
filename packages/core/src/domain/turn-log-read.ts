@@ -7,6 +7,9 @@ import { isEventKind, type EventKind } from "./events.ts";
  * reaches the undo reader (`turn-log.ts` adds it).
  */
 
+/** The flag on the bastion actor that holds the log. */
+export const TURN_LOG_FLAG = "turnLog";
+
 export type TurnLogMode = "orders" | "maintain" | "undecided";
 
 export type NoUndo = "big" | "late" | "mixed" | "unreadable";

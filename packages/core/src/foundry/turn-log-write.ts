@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { isEventKind, type EventKind } from "../domain/events.ts";
 import { diffSnapshots, type Snapshot } from "../domain/turn-diff.ts";
+import { TURN_LOG_FLAG } from "../domain/turn-log-read.ts";
 import {
   addEntry,
   readTurnLog,
@@ -37,7 +38,7 @@ export interface TurnLogEnv extends SnapshotEnv {
   readonly wait: (ms: number) => Promise<void>;
 }
 
-export const TURN_LOG = "turnLog";
+export const TURN_LOG = TURN_LOG_FLAG;
 
 /** How long the end waits for deliveries, as a run does. */
 export const SETTLE_MS = 30_000;

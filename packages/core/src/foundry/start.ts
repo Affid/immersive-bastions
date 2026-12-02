@@ -52,6 +52,7 @@ import { installPresets, presetEnv, type PresetSource } from "./presets.ts";
 import { linkedRegions } from "./preset-docs.ts";
 import type { RoomsDeps } from "./bastion-rooms.ts";
 import type { SummaryDeps } from "./bastion-overview.ts";
+import type { HistoryDeps } from "./bastion-history.ts";
 import { readBastionState } from "./bastion-summary.ts";
 import type { SpellPicker } from "./circle-ask.ts";
 import type { RosterWindowDeps } from "./roster-panel.ts";
@@ -525,6 +526,7 @@ let startedCategories:
 export type BastionDeps = RoomsDeps &
   RosterWindowDeps &
   SummaryDeps &
+  HistoryDeps &
   Pick<ChoiceDeps, "eventAsk"> & {
     /** Wires the GM's research buttons (docs/PLAN.md 8.6). */
     readonly wireResearch?: (root: ParentNode) => void;

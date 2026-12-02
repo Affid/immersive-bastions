@@ -83,6 +83,33 @@ interface TabRoot {
   querySelectorAll(selector: string): Iterable<unknown>;
 }
 
+interface TabLink {
+  readonly dataset: Readonly<Record<string, string | undefined>>;
+  addEventListener(event: string, fn: () => void): void;
+}
+
+/**
+ * Buttons that open another tab (`data-ib-show-tab`): its panel shown,
+ * the focus on its tab, as the arrow keys leave it.
+ */
+export function wireTabLinks(
+  root: TabRoot & { querySelector(selector: string): unknown },
+  select: (tab: BastionTab) => void,
+): void {
+  for (const link of root.querySelectorAll(
+    "[data-ib-show-tab]",
+  ) as Iterable<TabLink>) {
+    const tab = link.dataset.ibShowTab;
+    if (!isBastionTab(tab)) continue;
+    link.addEventListener("click", () => {
+      select(tab);
+      (
+        root.querySelector(`[data-ib-tab="${tab}"]`) as TabElement | null
+      )?.focus();
+    });
+  }
+}
+
 /**
  * Wires the tabs: a click or an arrow key shows its panel. Hands back the
  * way to show a tab, for links that open one.

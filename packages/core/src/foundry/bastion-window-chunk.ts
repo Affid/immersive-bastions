@@ -1,12 +1,14 @@
 import { summarize } from "../domain/next-steps.ts";
 import { guidePart } from "./bastion-guide.ts";
 import { headerHtml } from "./bastion-header.ts";
+import { historyPart } from "./bastion-history.ts";
 import { ledgerPart } from "./bastion-ledger.ts";
 import { planPart } from "./bastion-plan.ts";
 import { overviewPart } from "./bastion-overview.ts";
 import { roomsPart } from "./bastion-rooms.ts";
 import { createBastionWindows, type BastionWindows } from "./bastion-window.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { liveWorldDate } from "./history-date.ts";
 import { liveAsk, liveBrowseActor } from "./live-env.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { staffPart } from "./roster-panel.ts";
@@ -47,6 +49,7 @@ export function bastionWindows(
     ...deps,
     browseItem: liveBrowseActor,
     wizardList: liveWizardList,
+    formatDate: liveWorldDate,
     // The recruit pickers' dialogs, to queue a creature or troops.
     recruitDialogs: {
       browseActor: liveBrowseActor,
@@ -57,7 +60,15 @@ export function bastionWindows(
   return createBastionWindows<BastionDeps>(
     base,
     full,
-    [overviewPart, roomsPart, planPart, staffPart, ledgerPart, guidePart],
+    [
+      overviewPart,
+      roomsPart,
+      planPart,
+      staffPart,
+      ledgerPart,
+      historyPart,
+      guidePart,
+    ],
     header,
   );
 }

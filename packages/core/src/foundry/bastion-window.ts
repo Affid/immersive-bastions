@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { BastionTab } from "./bastion-tab-names.ts";
-import { panelHtml, tabsHtml, wireTabs } from "./bastion-tabs.ts";
+import { panelHtml, tabsHtml, wireTabLinks, wireTabs } from "./bastion-tabs.ts";
 import { wireGuideLinks } from "./guide-link.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import { focused, type Focusable } from "./focused.ts";
@@ -143,6 +143,7 @@ function wireWindow<D extends BastionWindowBase>(
     wireGuideLinks(content, () => {
       select("guide");
     });
+  wireTabLinks(content, select);
   for (const part of parts) {
     const panel = content.querySelector(`[data-ib-panel="${part.tab}"]`);
     if (panel) part.wire(panel as Element, app, app.character, deps);

@@ -10,6 +10,7 @@ export const BASTION_TABS = [
   "plan",
   "staff",
   "ledger",
+  "history",
   "guide",
 ] as const;
 
