@@ -135,8 +135,13 @@ function wireSetup(
   content
     .querySelector("[data-ib-setup='finish']")
     ?.addEventListener("click", () => {
-      ui.showSetup(false);
-      setup.finish().catch(deps.onError);
+      // Drawn once Done is saved: before, the checklist would still show.
+      setup
+        .finish()
+        .then(() => {
+          ui.showSetup(false);
+        })
+        .catch(deps.onError);
     });
   content
     .querySelector("[data-ib-console='setup']")

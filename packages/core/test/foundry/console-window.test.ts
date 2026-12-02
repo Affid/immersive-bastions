@@ -515,6 +515,38 @@ describe("the setup checklist in the window", () => {
     expect(app().content.innerHTML).toContain('data-ib-console="setup"');
   });
 
+  it("draws again only once Done is saved, so the checklist never flickers back", async () => {
+    // Arrange: saving takes a while, as a world setting does
+    let done = false;
+    let save = (): void => undefined;
+    const deps = withSetup({
+      done: () => done,
+      finish: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            save = () => {
+              done = true;
+              resolve();
+            };
+          }),
+      ),
+    });
+    const { app } = await openWith(deps);
+    const before = app().renders;
+
+    // Act
+    app().content.finish.fire("click");
+    await flush();
+    const whileSaving = app().renders;
+    save();
+    await flush();
+    await flush();
+
+    // Assert
+    expect(whileSaving).toBe(before);
+    expect(app().content.innerHTML).not.toContain("ib-setup");
+  });
+
   it("folds the steps after Done when the GM never opened them", async () => {
     // Arrange: the steps drawn open beside the checklist, and the toggle
     // event a browser fires for a details drawn open
