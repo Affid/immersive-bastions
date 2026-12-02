@@ -1,3 +1,4 @@
+import { forgetAdvance } from "./completions.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
@@ -34,6 +35,7 @@ function handover(env: RevertEnv, isRunning: () => boolean): UndoHandover {
     messages: env.messages,
     isRunning,
     recipients: env.recipients,
+    forget: forgetAdvance,
     onError: env.onError,
   };
 }

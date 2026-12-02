@@ -506,6 +506,19 @@ interface AdvanceMemory {
   readonly daysAfter: Map<string, LastBoundary>;
 }
 
+const memories: AdvanceMemory[] = [];
+
+/**
+ * After an undo (docs/PLAN-REVERT.md): the character's last advance is
+ * forgotten, so playing the turn again at the same moment isn't taken
+ * for a repeat, and its days are handed on again.
+ */
+export function forgetAdvance(characterUuid: string): void {
+  for (const memory of memories)
+    for (const map of [memory.last, memory.daysBefore, memory.daysAfter])
+      map.delete(characterUuid);
+}
+
 /** dnd5e's advance with the days handed on and the turn counted. */
 async function advanceAndCount(
   original: BastionApi["advanceAllFacilities"],
@@ -539,6 +552,7 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
     daysBefore: new Map(),
     daysAfter: new Map(),
   };
+  memories.push(memory);
   wrapMethod(
     bastion,
     "advanceAllFacilities",

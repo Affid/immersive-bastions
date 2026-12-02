@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEntry } from "../../src/domain/ledger.ts";
 import {
+  forgetAdvance,
   installCompletions,
   resumeDeliveries,
   type AdvanceOptions,
@@ -495,6 +496,21 @@ describe("a bastion turn", () => {
     world.clock += 500;
     await bastion.advanceAllFacilities(character);
     world.clock += 60_000;
+    await bastion.advanceAllFacilities(character);
+
+    // Assert
+    expect(storage.getFlag(M, "turn")).toMatchObject({ index: 2 });
+  });
+
+  it("is counted again at once after an undo forgets the last one", async () => {
+    // Arrange
+    const { world, character, bastion } = setup(CRAFTED);
+    const storage = await ensureStorage(world, character);
+
+    // Act: an advance, an undo, then the turn played again within moments
+    await bastion.advanceAllFacilities(character);
+    forgetAdvance(character.uuid);
+    world.clock += 500;
     await bastion.advanceAllFacilities(character);
 
     // Assert

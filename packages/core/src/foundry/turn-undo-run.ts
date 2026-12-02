@@ -37,6 +37,8 @@ export interface UndoEnv extends UndoWriteEnv {
   readonly isRunning: () => boolean;
   /** The character's owners and the GMs, for the card. */
   readonly recipients: (character: ActorDocument) => readonly string[];
+  /** Forgets the character's last advance, so the turn can be played again. */
+  readonly forget?: (characterUuid: string) => void;
   readonly onError: (error: unknown) => void;
 }
 
@@ -281,6 +283,7 @@ export async function revertTurn(
       return stopped(character, bastion, entry, error, env);
     throw error;
   }
+  env.forget?.(character.uuid);
   const title = env.port.localize(`${T}.done`, {
     turn: String(entry.turn),
     name: character.name,

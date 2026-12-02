@@ -44,6 +44,7 @@ async function setup() {
     journals: { get: () => undefined },
     isRunning: () => running,
     recipients: () => ["player1", "gm1"],
+    forget: vi.fn(),
     onError: vi.fn(),
   };
   const setRunning = (value: boolean) => {
@@ -99,6 +100,7 @@ describe("undoing the last bastion turn", () => {
       ok: true,
       value: { result: "reverted", turn: 4 },
     });
+    expect(s.env.forget).toHaveBeenCalledWith(s.character.uuid);
     expect(s.facility.system.progress).toEqual({
       value: 6,
       max: 7,
