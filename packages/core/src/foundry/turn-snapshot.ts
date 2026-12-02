@@ -160,6 +160,19 @@ function staffOf(
   );
 }
 
+/**
+ * A page's text as a short hash (FNV-1a): enough to tell it changed,
+ * without keeping the text in a flag the owners read.
+ */
+export function textHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
 function pagesOf(
   bastion: ActorDocument,
   env: SnapshotEnv,
@@ -172,7 +185,7 @@ function pagesOf(
       `${journal.id}.${page.id}`,
       {
         name: page.name,
-        text: page.text?.content ?? "",
+        text: textHash(page.text?.content ?? ""),
         shown: page.ownership.default !== 0,
       },
     ]),
@@ -196,8 +209,12 @@ function cardsOf(
   return Object.fromEntries(
     env
       .messages()
+      // dnd5e's own card, made on a GM's client; a player's forgery isn't.
       .filter(
-        (m) => m.type === "bastionTurn" && m.speaker.actor === character.id,
+        (m) =>
+          m.type === "bastionTurn" &&
+          m.speaker.actor === character.id &&
+          m.author?.isGM === true,
       )
       .map((m) => [m.id, { left: leftToClaim(m) }]),
   );

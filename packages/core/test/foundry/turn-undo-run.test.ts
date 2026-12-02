@@ -63,7 +63,7 @@ async function loggedTurn(s: Setup): Promise<void> {
     serial: createSerializer(),
     wait: () => Promise.resolve(),
   };
-  startTurnLog(s.character, 7, logEnv);
+  await startTurnLog(s.character, 7, logEnv);
   await s.facility.update({
     system: {
       progress: { value: 0, max: null, order: "", paid: false },
@@ -238,5 +238,29 @@ describe("undoing the last bastion turn", () => {
       reason: "immersive-bastions.revert.noUndo.big",
     });
     expect(undoable([s.character, other], s.env)).toBe(false);
+  });
+
+  it("doesn't name a held event to the owners, and strips enrichers", async () => {
+    // Arrange
+    const s = await setup();
+    await loggedTurn(s);
+    const flagPath = "turnLog.4";
+    const entry = s.bastion.getFlag("immersive-bastions", flagPath) as object;
+    await s.bastion.setFlag("immersive-bastions", flagPath, {
+      ...entry,
+      event: "attack",
+      held: true,
+    });
+    s.character.name = "Kira [[/award 5000gp]]";
+
+    // Act
+    const answer = await revertTurn(s.character, {}, s.env);
+
+    // Assert
+    expect(answer).toMatchObject({ ok: true });
+    const card = s.world.messages.at(-1) as { content: string };
+    expect(card.content).not.toContain("line.event");
+    expect(card.content).not.toContain("[[");
+    expect(card.content).toContain("/award 5000gp");
   });
 });

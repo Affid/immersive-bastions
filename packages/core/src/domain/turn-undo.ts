@@ -134,6 +134,16 @@ const PREFIXES: Readonly<Partial<Record<DocKind, readonly string[]>>> = {
 
 const SEGMENT = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** Keys an object path must never pass through. */
+const UNSAFE: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+/** The bastion's own anchors, never written back by an undo. */
+const ANCHORS = [`${FLAGS}.ownerUuid`, `${FLAGS}.schemaVersion`];
+
 const under = (path: string, prefix: string): boolean =>
   path === prefix || path.startsWith(`${prefix}.`);
 
@@ -141,10 +151,12 @@ const under = (path: string, prefix: string): boolean =>
 export function pathAllowed(kind: DocKind, path: string): boolean {
   if (path.length > MAX_PATH) return false;
   const segments = path.split(".");
-  if (!segments.every((s) => SEGMENT.test(s) && !s.startsWith("-")))
-    return false;
+  const safe = (s: string) =>
+    SEGMENT.test(s) && !s.startsWith("-") && !UNSAFE.has(s);
+  if (!segments.every(safe)) return false;
   if (kind === "gm") return GM_KEYS.includes(path);
   if (under(path, `${FLAGS}.turnLog`)) return false;
+  if (kind === "bastion" && ANCHORS.some((a) => under(path, a))) return false;
   const prefixes = PREFIXES[kind] ?? [];
   return prefixes.some((prefix) => under(path, prefix));
 }

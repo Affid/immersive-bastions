@@ -124,6 +124,10 @@ describe("pathAllowed", () => {
       ["item", "system.container"],
       ["gm", "secret"],
       ["character", "system.currency.gp"],
+      ["facility", "flags.immersive-bastions.__proto__.x"],
+      ["staff", "flags.immersive-bastions.constructor"],
+      ["bastion", "flags.immersive-bastions.ownerUuid"],
+      ["bastion", "flags.immersive-bastions.schemaVersion"],
     ];
 
     // Act

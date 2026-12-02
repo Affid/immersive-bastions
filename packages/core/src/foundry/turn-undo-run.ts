@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   blockerLines,
+  ownersLines,
   undoLines,
   type LineIcon,
   type LineNames,
@@ -16,7 +17,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { deletion } from "./deletion.ts";
 import { flag } from "./flags.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, plainName } from "./html.ts";
 import { recording } from "./turn-log-write.ts";
 import {
   applyUndo,
@@ -187,23 +188,29 @@ export function undoable(
   });
 }
 
+/** A card's text: names stripped of what Foundry's enrichers read. */
+const cardText = (text: string): string => escapeHtml(plainName(text));
+
 function cardHtml(title: string, lines: readonly string[]): string {
-  const items = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
-  return `<p><strong>${escapeHtml(title)}</strong></p>${items ? `<ul>${items}</ul>` : ""}`;
+  const items = lines.map((l) => `<li>${cardText(l)}</li>`).join("");
+  return `<p><strong>${cardText(title)}</strong></p>${items ? `<ul>${items}</ul>` : ""}`;
 }
 
+/** The card; one that fails is reported, the undo already done. */
 async function tell(
   character: ActorDocument,
   title: string,
   lines: readonly string[],
   env: UndoEnv,
 ): Promise<void> {
-  await env.port.createChatMessage({
-    content: cardHtml(title, lines),
-    whisper: [...env.recipients(character)],
-    speaker: { alias: character.name },
-    flags: { [MODULE_ID]: { card: "revert", actorUuid: character.uuid } },
-  });
+  await env.port
+    .createChatMessage({
+      content: cardHtml(title, lines),
+      whisper: [...env.recipients(character)],
+      speaker: { alias: plainName(character.name) },
+      flags: { [MODULE_ID]: { card: "revert", actorUuid: character.uuid } },
+    })
+    .catch(env.onError);
 }
 
 /** The turn the request names, if it names one. */
@@ -224,11 +231,13 @@ async function stopped(
   env: UndoEnv,
 ): Promise<GmAnswer> {
   env.onError(error);
-  await bastion
-    .update({
-      [`flags.${MODULE_ID}.turnLog.${String(entry.turn)}.undo`]: deletion(),
-    })
-    .catch(env.onError);
+  // Gone already when the bastion's own step went through.
+  if (newest(bastion)?.turn === entry.turn)
+    await bastion
+      .update({
+        [`flags.${MODULE_ID}.turnLog.${String(entry.turn)}.undo`]: deletion(),
+      })
+      .catch(env.onError);
   const steps = (list: readonly string[]) =>
     list.map((s) => env.port.localize(`${T}.step.${s}`)).join(", ");
   await tell(
@@ -288,10 +297,11 @@ export async function revertTurn(
     turn: String(entry.turn),
     name: character.name,
   });
+  const lines = ownersLines(checked.lines, entry);
   await tell(
     character,
     title,
-    checked.lines.map((l) => lineText(l, "line", env)),
+    lines.map((l) => lineText(l, "line", env)),
     env,
   );
   return { ok: true, value: { result: "reverted", turn: entry.turn } };

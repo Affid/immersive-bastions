@@ -267,6 +267,18 @@ export function undoLines(
   ]);
 }
 
+/**
+ * The lines the owners may read: a Bastion Event held for the GM isn't
+ * named to them, nor its waiting choice (docs/PLAN.md 8.7).
+ */
+export function ownersLines(
+  lines: readonly UndoLine[],
+  entry: TurnLogEntry,
+): UndoLine[] {
+  if (!entry.held) return [...lines];
+  return lines.filter((l) => l.key !== "event" && !l.key.startsWith("choices"));
+}
+
 function madeName(record: UndoRecord, doc: string): string {
   return nameOf(record.made.find((m) => m.doc === doc)?.look ?? null);
 }

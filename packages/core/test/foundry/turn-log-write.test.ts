@@ -96,7 +96,7 @@ describe("the turn log", () => {
     const s = await setup();
 
     // Act
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     const during = recording(s.character.uuid);
     await playTurn(s);
     await endTurnLog(s.character, s.env);
@@ -124,7 +124,7 @@ describe("the turn log", () => {
     s.facility.toObject = () => structuredClone(stored);
 
     // Act
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     // dnd5e derives "repair" for a shut room; the stored order is unchanged.
     s.facility.system = {
       ...s.facility.system,
@@ -141,16 +141,19 @@ describe("the turn log", () => {
   it("names the turn's Bastion Event from its card", async () => {
     // Arrange
     const s = await setup();
-    const card = (event: string) =>
+    const card = (event: string, isGM = true) =>
       ({
+        author: { isGM },
         getFlag: (_scope: string, key: string) =>
           ({ card: "event", event, actorUuid: s.character.uuid })[key],
       }) as unknown as ChatMessageDocument;
 
     // Act
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     s.hooks.call("createChatMessage", card("treasure"));
     s.hooks.call("createChatMessage", card("attack"));
+    // A player's forged card counts for nothing.
+    s.hooks.call("createChatMessage", card("treasure", false));
     await s.gm.update(s.bastion.id, { turn: 1 });
     await endTurnLog(s.character, s.env);
 
@@ -161,7 +164,7 @@ describe("the turn log", () => {
   it("keeps no undo record when deliveries never finish", async () => {
     // Arrange
     const s = await setup();
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     await setPending(s.bastion, s.facility.id, {
       key: "k",
       order: "craft",
@@ -186,12 +189,12 @@ describe("the turn log", () => {
   it("keeps the undo record on the newest entry only", async () => {
     // Arrange
     const s = await setup();
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     await playTurn(s, 1);
     await endTurnLog(s.character, s.env);
 
     // Act
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     await s.gm.update(s.bastion.id, { turn: 2 });
     await endTurnLog(s.character, s.env);
 
@@ -208,15 +211,63 @@ describe("the turn log", () => {
     const s = await setup();
 
     // Act
-    startTurnLog(character, 7, s.env);
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     await playTurn(s);
-    startTurnLog(s.character, 7, s.env);
+    await startTurnLog(s.character, 7, s.env);
     await endTurnLog(s.character, s.env);
     await endTurnLog(character, s.env);
 
     // Assert
     expect(recording(character.uuid)).toBe(false);
     expect(logOf(s.bastion)["1"]?.undo?.made).toHaveLength(1);
+  });
+
+  it("records nothing for an advance that counted no turn", async () => {
+    // Arrange
+    const s = await setup();
+
+    // Act: the advance failed before the turn's end
+    await startTurnLog(s.character, 7, s.env);
+    await endTurnLog(s.character, s.env);
+
+    // Assert
+    expect(logOf(s.bastion)).toEqual({});
+  });
+
+  it("keeps no undo record that wouldn't read back", async () => {
+    // Arrange
+    const s = await setup();
+
+    // Act: the turn left a key the undo may not write
+    await startTurnLog(s.character, 7, s.env);
+    await s.bastion.setFlag("immersive-bastions", "odd key", 1);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await endTurnLog(s.character, s.env);
+
+    // Assert
+    expect(logOf(s.bastion)["1"]?.noUndo).toBe("unreadable");
+  });
+
+  it("starts the next turn once the entry before it is written", async () => {
+    // Arrange
+    const s = await setup();
+    await startTurnLog(s.character, 7, s.env);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+
+    // Act: a run's next week starts while week one is still being written
+    const first = endTurnLog(s.character, s.env);
+    const next = startTurnLog(s.character, 7, s.env);
+    await first;
+    await next;
+    await s.gm.update(s.bastion.id, { turn: 2 });
+    await endTurnLog(s.character, s.env);
+
+    // Assert
+    const log = logOf(s.bastion);
+    expect(log["1"]).toBeDefined();
+    expect(log["2"]?.undo?.fields).toEqual([
+      { doc: "gm", path: "turn", before: 1, after: 2 },
+    ]);
   });
 });

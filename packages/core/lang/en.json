@@ -801,7 +801,7 @@
         "busyNote": "The bastion turn is still being recorded, or weeks are being played. Try again in a moment.",
         "missingNote": "There is no record to undo this bastion turn with.",
         "none": "No bastion turn has a record to undo.",
-        "never": "An undo never moves the clock and leaves chat cards and dnd5e's record of bastion turns as they are. Each character's owners get a card saying what was undone.",
+        "never": "An undo never moves the clock, and leaves chat cards and dnd5e's record of bastion turns as they are; results still left to claim on dnd5e's card of that bastion turn can no longer be claimed. Each character's owners get a card saying what was undone.",
         "cancel": "Cancel",
         "go": "Undo for {count} character(s)",
         "done": "Bastion turn undone for {count} character(s).",
@@ -1687,7 +1687,8 @@
       "noUndo": {
         "big": "Too much changed in it to undo.",
         "late": "Its deliveries hadn't finished when it was recorded.",
-        "mixed": "Something else was removed while it ran."
+        "mixed": "Something else was removed while it ran.",
+        "unreadable": "It changed something an undo may not write back."
       },
       "line": {
         "order": "{facility}: its order ({order}) runs again, at {days} of {max} days",

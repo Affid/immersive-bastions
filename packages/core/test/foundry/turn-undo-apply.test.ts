@@ -155,4 +155,16 @@ describe("applyUndo", () => {
       expect((error as UndoStopped).failed).toBe("staff");
     });
   });
+
+  it("stops when a document the plan named is gone", async () => {
+    // Arrange
+    const s = await setup();
+    const plan: UndoPlan = { ...EMPTY, remove: ["staff:nobody"] };
+
+    // Act
+    const run = applyUndo(s.character, s.bastion, plan, 3, s.env);
+
+    // Assert
+    await expect(run).rejects.toMatchObject({ failed: "staff" });
+  });
 });

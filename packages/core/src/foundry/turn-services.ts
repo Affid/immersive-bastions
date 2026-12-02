@@ -59,7 +59,7 @@ export const turnServices = Object.freeze({
     days: number,
     env: TurnLogHandover,
   ): Promise<void> => {
-    (await chunk()).startTurnLog(character, days, logEnv(env));
+    await (await chunk()).startTurnLog(character, days, logEnv(env));
   },
   /** Once the turn has settled: its entry in the turn log. */
   endTurnLog: async (

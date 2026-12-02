@@ -6,6 +6,7 @@ import {
   readTurnLog,
   type TurnLogEntry,
 } from "../domain/turn-log.ts";
+import { readUndo } from "../domain/turn-undo.ts";
 import { summarize } from "../domain/turn-summary.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
@@ -52,6 +53,8 @@ interface Capture {
 
 /** Turns being recorded, by character uuid. */
 const open = new Map<string, Capture>();
+/** Entries still being written, by character uuid. */
+const closing = new Map<string, Promise<void>>();
 let listening: HookBus | undefined;
 
 /** Whether a character's turn is still being recorded. */
@@ -63,6 +66,8 @@ function listen(hooks: HookBus): void {
   if (listening === hooks) return;
   listening = hooks;
   hooks.on("createChatMessage", (message: ChatMessageDocument) => {
+    // Event cards come from the active GM's client; a player's aren't.
+    if (message.author?.isGM !== true) return;
     if (message.getFlag(MODULE_ID, "card") !== "event") return;
     const event = message.getFlag(MODULE_ID, "event");
     const uuid = message.getFlag(MODULE_ID, "actorUuid");
@@ -75,12 +80,16 @@ function listen(hooks: HookBus): void {
   });
 }
 
-/** Before the turn's work: the snapshot to compare with. */
-export function startTurnLog(
+/**
+ * Before the turn's work: the snapshot to compare with, once the entry of
+ * the turn before (a run's last week) is written.
+ */
+export async function startTurnLog(
   character: ActorDocument,
   days: number,
   env: TurnLogEnv,
-): void {
+): Promise<void> {
+  await closing.get(character.uuid);
   if (open.has(character.uuid)) return;
   const bastion = findBastionActor(character, env.port);
   if (!bastion) return;
@@ -142,23 +151,54 @@ async function writeEntry(
     days: capture.days,
     ...(event ? { event } : {}),
   });
-  const diff = isSettled
-    ? diffSnapshots(capture.before, after, summary.turn)
-    : ({ noUndo: "late" } as const);
-  const entry: TurnLogEntry =
-    "record" in diff
-      ? { ...summary, undo: diff.record }
-      : { ...summary, noUndo: diff.noUndo };
-  await bastion.update(logUpdate(bastion, entry));
+  // An advance that counted no turn (it failed early) records nothing.
+  if (summary.turn <= turnOf(capture.before)) return;
+  await bastion.update(
+    logUpdate(bastion, entryOf(capture, after, summary, isSettled)),
+  );
+}
+
+const turnOf = (snapshot: Snapshot): number => {
+  const gm = snapshot.gm as { turn?: unknown } | null;
+  return typeof gm?.turn === "number" ? gm.turn : 0;
+};
+
+/** The entry: the summary with the undo record, or why there is none. */
+function entryOf(
+  capture: Capture,
+  after: Snapshot,
+  summary: ReturnType<typeof summarize>,
+  isSettled: boolean,
+): TurnLogEntry {
+  if (!isSettled) return { ...summary, noUndo: "late" };
+  const diff = diffSnapshots(capture.before, after, summary.turn);
+  if (!("record" in diff)) return { ...summary, noUndo: diff.noUndo };
+  // Stored only if it reads back: the undo would refuse it otherwise.
+  return readUndo(plain(diff.record))
+    ? { ...summary, undo: diff.record }
+    : { ...summary, noUndo: "unreadable" };
 }
 
 /** Once the turn has settled: the entry. A failure is reported. */
-export async function endTurnLog(
+export function endTurnLog(
   character: ActorDocument,
   env: TurnLogEnv,
 ): Promise<void> {
   const capture = open.get(character.uuid);
-  if (!capture) return;
+  if (!capture) return Promise.resolve();
+  const done = closeTurn(character, capture, env).finally(() => {
+    open.delete(character.uuid);
+    if (closing.get(character.uuid) === done) closing.delete(character.uuid);
+  });
+  closing.set(character.uuid, done);
+  return done;
+}
+
+async function closeTurn(
+  character: ActorDocument,
+  capture: Capture,
+  env: TurnLogEnv,
+): Promise<void> {
   try {
     const isSettled = await settled(character, env);
     // Read in the queue: event cards may still have come in.
@@ -172,7 +212,5 @@ export async function endTurnLog(
     );
   } catch (error: unknown) {
     env.onError(error);
-  } finally {
-    open.delete(character.uuid);
   }
 }

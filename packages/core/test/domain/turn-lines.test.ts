@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { diffSnapshots } from "../../src/domain/turn-diff.ts";
 import {
   blockerLines,
+  ownersLines,
   undoLines,
   type LineNames,
 } from "../../src/domain/turn-lines.ts";
@@ -207,5 +208,22 @@ describe("blockerLines", () => {
       "itemChanged",
     ]);
     expect(lines[2]?.data).toEqual({ name: "Longsword" });
+  });
+});
+
+describe("ownersLines", () => {
+  it("leaves out a held event and its choice, and keeps the rest", () => {
+    // Arrange
+    const lines = [
+      { icon: "event" as const, key: "event", data: { event: "attack" } },
+      { icon: "record" as const, key: "choicesOut", data: { count: "1" } },
+      { icon: "turn" as const, key: "turn", data: { turn: "3" } },
+    ];
+
+    // Act / Assert
+    expect(
+      ownersLines(lines, { ...entry, held: true }).map((l) => l.key),
+    ).toEqual(["turn"]);
+    expect(ownersLines(lines, entry)).toHaveLength(3);
   });
 });

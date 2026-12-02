@@ -10,9 +10,9 @@ import { readUndo, type UndoRecord } from "./turn-undo.ts";
 
 export type TurnLogMode = "orders" | "maintain" | "undecided";
 
-export type NoUndo = "big" | "late" | "mixed";
+export type NoUndo = "big" | "late" | "mixed" | "unreadable";
 
-const NO_UNDO: readonly NoUndo[] = ["big", "late", "mixed"];
+const NO_UNDO: readonly NoUndo[] = ["big", "late", "mixed", "unreadable"];
 
 export interface CompletedLine {
   readonly facilityId: string;
@@ -41,8 +41,9 @@ export interface TurnLogEntry {
   readonly gold: { readonly in: number; readonly out: number };
   readonly undo?: UndoRecord;
   /**
-   * Why there is no undo record: too big, the turn never settled, or
-   * something else was deleted while it ran.
+   * Why there is no undo record: too big, the turn never settled,
+   * something else was deleted while it ran, or it changed something the
+   * undo may not write back.
    */
   readonly noUndo?: NoUndo;
 }

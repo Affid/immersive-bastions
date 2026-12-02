@@ -9,9 +9,10 @@ import type { ActorDocument } from "./types.ts";
 /**
  * Writes an undo plan (docs/PLAN-REVERT.md 3.12), on the active GM's
  * client, in order: facilities, the character's items, coins and effects,
- * staff, stored items, pages, dnd5e's card, the bastion actor in one
- * update with the log's entry removed, then the GM's state. A write that
- * fails stops it; the error says which steps were done.
+ * staff, stored items, pages, dnd5e's card, the GM's state, then the
+ * bastion actor in one update with the log's entry removed. A write that
+ * fails, or a document gone since the check, stops it; the error says
+ * which steps were done.
  */
 
 /** What the writes read: the same documents the snapshots read. */
@@ -37,8 +38,8 @@ export type UndoStep =
   | "storage"
   | "pages"
   | "cards"
-  | "bastion"
-  | "gm";
+  | "gm"
+  | "bastion";
 
 /** An undo that stopped part way, with the steps it finished. */
 export class UndoStopped extends Error {
@@ -57,6 +58,12 @@ export class UndoStopped extends Error {
 }
 
 const idOf = (doc: string): string => doc.slice(doc.lastIndexOf(":") + 1);
+
+/** A document the plan checked a moment ago; gone now, the undo stops. */
+function must<T>(found: T | undefined, doc: string): T {
+  if (found === undefined) throw new Error(`${doc} is gone since the check`);
+  return found;
+}
 
 /** One document's writes as an update, removed fields as deletions. */
 function updateOf(writes: readonly FieldWrite[]): Record<string, unknown> {
@@ -91,7 +98,7 @@ async function deleteItems(
   prefix: string,
 ) {
   for (const doc of plan.remove.filter((d) => d.startsWith(prefix)))
-    await actor.items.get(idOf(doc))?.delete?.();
+    await must(actor.items.get(idOf(doc)), doc).delete?.();
 }
 
 async function characterStep(character: ActorDocument, plan: UndoPlan) {
@@ -119,9 +126,9 @@ async function staffStep(
   const staff = (doc: string) =>
     env.port.staffOf(character).find((a) => a.id === idOf(doc));
   for (const [doc, writes] of writesBy(plan, "staff:"))
-    await staff(doc)?.update(updateOf(writes));
+    await must(staff(doc), doc).update(updateOf(writes));
   for (const doc of plan.remove.filter((d) => d.startsWith("staff:")))
-    await staff(doc)?.delete?.();
+    await must(staff(doc), doc).delete?.();
 }
 
 async function pagesStep(
@@ -135,7 +142,10 @@ async function pagesStep(
   const pages = journal ? [...journal.pages] : [];
   for (const doc of plan.remove.filter((d) => d.startsWith("page:"))) {
     const pageId = doc.slice(doc.lastIndexOf(".") + 1);
-    await pages.find((p) => p.id === pageId)?.delete?.();
+    await must(
+      pages.find((p) => p.id === pageId),
+      doc,
+    ).delete?.();
   }
 }
 
@@ -202,8 +212,10 @@ export async function applyUndo(
     ],
     ["pages", () => pagesStep(bastion, plan, env)],
     ["cards", () => cardsStep(plan, env)],
-    ["bastion", () => bastionStep(bastion, plan, turn)],
+    // The turn count before the log's entry goes: the entry is the
+    // record a GM needs to finish by hand if a step fails.
     ["gm", () => gmStep(bastion, plan, env)],
+    ["bastion", () => bastionStep(bastion, plan, turn)],
   ];
   const done: UndoStep[] = [];
   for (const [step, run] of steps) {
