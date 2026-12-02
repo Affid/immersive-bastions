@@ -74,7 +74,10 @@ describe("facilityItemsHtml", () => {
       `<input type="checkbox" name="make" value="special:smithy" checked aria-label="${T}.tick[name=Smithy]">`,
     );
     expect(html).not.toContain('value="special:pub"');
-    expect(html).toContain(`${T}.present`);
+    expect(html).toContain(
+      `<td><span class="ib-ledger-paid" role="img" aria-label="${T}.present"><i class="fa-solid fa-check" inert></i></span></td>`,
+    );
+    expect(html).not.toContain("ib-badge");
     expect(html).toContain(`${T}.caption.special[count=1;total=2]`);
     expect(html).toContain(`${T}.make[count=1]`);
     expect(html).toContain(`${T}.dmg`);

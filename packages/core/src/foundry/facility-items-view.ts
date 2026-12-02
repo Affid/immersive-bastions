@@ -43,20 +43,18 @@ const T = `${MODULE_ID}.facilityItems`;
 const text = (l: Localize, key: string, data?: Record<string, string>) =>
   escapeHtml(l(`${T}.${key}`, data));
 
-function nameCell(row: MakerRow, l: Localize): string {
+function nameCell(row: MakerRow): string {
   const img = `<img class="ib-thumb" src="${escapeHtml(row.img)}" alt="">`;
   const note = row.note
     ? ` <span class="ib-muted">(${escapeHtml(row.note)})</span>`
     : "";
-  const there = row.present
-    ? ` <span class="ib-badge ib-ledger-paid"><i class="fa-solid fa-check" inert></i> ${text(l, "present")}</span>`
-    : "";
-  return `<td><span class="ib-row">${img}${escapeHtml(row.name)}${note}${there}</span></td>`;
+  return `<td><span class="ib-row">${img}${escapeHtml(row.name)}${note}</span></td>`;
 }
 
+/** A tick to make it, or a check when the compendium holds it already. */
 function tickCell(row: MakerRow, l: Localize): string {
   if (row.present)
-    return `<td><span class="ib-muted" aria-hidden="true">-</span></td>`;
+    return `<td><span class="ib-ledger-paid" role="img" aria-label="${text(l, "present")}"><i class="fa-solid fa-check" inert></i></span></td>`;
   const label = text(l, "tick", { name: row.name });
   return `<td><input type="checkbox" name="make" value="${escapeHtml(row.key)}" checked aria-label="${label}"></td>`;
 }
@@ -69,7 +67,7 @@ function rowHtml(row: MakerRow, l: Localize): string {
   return [
     `<tr data-ib-make-row="${escapeHtml(row.key)}">`,
     tickCell(row, l),
-    nameCell(row, l),
+    nameCell(row),
     ...cells.map((c) => `<td>${escapeHtml(c)}</td>`),
     "</tr>",
   ].join("");
