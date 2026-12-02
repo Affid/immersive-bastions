@@ -39,7 +39,7 @@ trinkets come from its Common implements).
 | Upkeep               | An army eats 1 gp a day per guard and per horse, charged at every advance: from the bastion's purse first, then the owner's coins. What can't be paid waits on a card where the GM disbands the army or keeps it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Rooms on the map     | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Room presets         | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                                                                                                                                                                                                                                                                                                            |
-| Turn Console         | The GM sees what the next bastion turn will do, before it happens: for each character, the bastion turn's mode and how it ends, presence, neglect, unpaid costs; for each facility, progress, completion and what it hands over, repairs and holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Turn Console         | The GM sees what the next bastion turn will do, before it happens: for each character, badges for the bastion turn's mode, presence, unpaid gold and what waits for the GM or the owner, then how the bastion turn ends, neglect and unpaid costs; for each facility, progress, completion and what it hands over, repairs and holds. A setup checklist (bastions on, turn length and calendar, where facilities come from, the events table, Confirm event effects, each with its fix) and "How to run a bastion turn" in three steps help a new GM; characters who could start a bastion are named.                                                                                                                                                                                          |
 | Planned orders       | On the Bastion window's Plan tab, owners plan orders per facility through dnd5e's own order dialog, even while the facility is busy, and pick one order to repeat every week. Nothing is issued or paid yet: planned orders are for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when planned, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: facilities take their planned orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                                      |
 | Adoption             | On a world where dnd5e ran bastions before the module, the GM's first login holds the facilities whose orders the module never recorded and posts one card for the GMs. Its adoption wizard decides them all in one window: orders dnd5e marked paid stay paid, unpaid ones wait for payment at the rules' price, old unpaid order cards are let go or kept as debts, hirelings and defenders placed by hand become the module's (never deleted by it), and Gardens get their type.                                                                                                                                                                                                                                                                                                            |
@@ -85,10 +85,18 @@ trinkets come from its Common implements).
    orders. "Plan" opens dnd5e's order dialog and saves the choice instead
    of issuing it; arrows reorder the planned orders, and one order per
    facility can repeat every week.
-6. Before a bastion turn, the GM opens the Bastion Turn Console from the button
-   under dnd5e's turn button (or in its place when that button is off).
-   Each character's row opens to its facilities. The window follows changes as
-   they happen; its "Advance the bastion turn" button runs dnd5e's own
+6. Before a bastion turn, the GM opens the Bastion Turn Console from the
+   "Bastions" button in the Actors directory, or from the button under
+   dnd5e's turn button (or in its place when that button is off). Until
+   the GM presses Done, a setup checklist sits at the top: each line says
+   Ready, Check or To do, and its buttons open dnd5e's or Foundry's own
+   window for the fix (or change the module's own setting). Done waits
+   until no line is To do; the toolbar's Setup button shows the
+   checklist again. "How to run a bastion turn" gives the three steps.
+   Each character's row shows badges for what waits and opens to its
+   facilities; characters level enough to start a bastion are named under
+   the rows, each opening dnd5e's Bastion tab. The window follows changes
+   as they happen; its "Advance the bastion turn" button runs dnd5e's own
    turn, confirmation and all.
 7. "Play through weeks" in the console plays several bastion turns at once. Pick
    the weeks, each owner's availability for the whole run (from the
@@ -126,9 +134,11 @@ trinkets come from its Common implements).
     skip them.
 11. The GM edits the slot table from the "Slot table" button in the
     module's settings: one row per facility type, the hireling and defender
-    slots it gets at Roomy and Vast. An empty cell keeps the facility's
-    own count. Saving checks the numbers (hirelings 0 to 12, defenders 0 to
-    25); "Reset to the rules" puts the rules' numbers back. Slots only ever
+    slots it gets at Roomy and Vast. An empty cell ("same") keeps the
+    facility's own count; a note names the six facilities the rules give
+    more slots when enlarged, which is why the other rows start empty.
+    Saving checks the numbers (hirelings 0 to 12, defenders 0 to 25);
+    "Reset to the rules" puts the rules' numbers back. Slots only ever
     rise, when a facility grows; facilities enlarged before keep their
     counts.
 12. When a Teleportation Circle's caster visits, its card on the Facilities tab
@@ -413,5 +423,7 @@ the trainees, the Observatory's charm, the Theater's contributors and
 the Garden's Change in `outcome-ask`, which a player's client loads on first use; the charm
 items window is a chunk of its own, like the slot table;
 the research list is a small file the Bastion window, the Turn Console
-and `gm-services` share. Design notes and
+and `gm-services` share, and dnd5e's facility slots with the next steps
+a small `next-steps` file the sheet's Bastion tab, the Bastion window and
+the Turn Console share. Design notes and
 decisions are in `docs/PLAN.md` at the repository root.
