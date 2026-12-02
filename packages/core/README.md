@@ -8,7 +8,9 @@ takes care of what dnd5e leaves to you.
 It never generates art or maps, and it ships no DMG text. With the official
 Dungeon Master's Guide module installed, it uses its facility items, its
 Bastion Events table and its magic item tables (the Trophy Room's
-trinkets come from its Common implements).
+trinkets come from its Common implements). Without it, the GM can make
+the facility items in a few clicks: one for each facility dnd5e lists,
+with the rules' numbers and no DMG text.
 
 ## What it does
 
@@ -40,6 +42,7 @@ trinkets come from its Common implements).
 | Rooms on the map     | A scene region can be linked to a facility. Its label shows what the room is doing, how far along, and what holds it up; clicking it opens the room's storage.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Room presets         | For each state of a room (idle, working on an order, waiting for payment, finished work waiting, out of use, no hirelings, being built), the GM arranges the room on the map and captures it: which tiles, lights, sounds and drawings show, tiles' images and opacity, lights' brightness and colour, sounds' files and volume, doors open or shut. When the room's state changes, the GM's client shows that arrangement on every scene where the room is linked.                                                                                                                                                                                                                                                                                                                                                                 |
 | Turn Console         | The GM sees what the next bastion turn will do, before it happens: for each character, badges for the bastion turn's mode, presence, unpaid gold and what waits for the GM or the owner, then how the bastion turn ends, neglect and unpaid costs; for each facility, progress, completion and what it hands over, repairs and holds. A setup checklist (bastions on, turn length and calendar, where facilities come from, the events table, Confirm event effects, each with its fix) and "How to run a bastion turn" in three steps help a new GM; characters who could start a bastion are named.                                                                                                                                                                                                                               |
+| Facility items       | Without the DMG module, the GM makes an item for each facility dnd5e lists, in a "Bastion facilities" compendium, with the rules' numbers, dnd5e's names and Foundry icons, so dnd5e's picker finds them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Planned orders       | On the Bastion window's Plan tab, owners plan orders per facility through dnd5e's own order dialog, even while the facility is busy, and pick one order to repeat every week. Nothing is issued or paid yet: planned orders are for playing through several weeks at once. A Menagerie's creature or a War Room's troops are chosen when planned, counting the recruits ahead of them.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Play through weeks   | The GM plays up to 60 bastion turns in a row from the Turn Console: facilities take their planned orders, owners without orders Maintain, deliveries and events happen each week, and each character gets one summary card. A preview shows the orders and any shortfall first; an order nobody can pay for stops the run and asks. A week that leaves an event waiting for an answer stops the run, and the GM answers it for the owner.                                                                                                                                                                                                                                                                                                                                                                                           |
 | Undo last turn       | The GM undoes the last bastion turn from the Turn Console. A preview inside the window lists, per character, what will be put back (orders, storage, the purse, staff, the Bastion Event, the counts) and what changed since, which blocks that character; nothing changes until "Undo". Each bastion keeps a turn log of its last 20 turns, which the Bastion window's History tab shows.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -50,7 +53,16 @@ trinkets come from its Common implements).
 1. Switch on bastions in dnd5e's system settings, and give characters
    facilities as usual: the Bastion tab's "Start your bastion" steps
    open dnd5e's own picker. The GM needs to be online once, so the module can
-   create each character's bastion actor.
+   create each character's bastion actor. In a world without the DMG
+   module, the GM first makes the facility items: "Facility items" in
+   the module's settings, or "Make facility items" in the Turn Console's
+   setup checklist, lists the 35 facilities dnd5e knows with their
+   level, order, size and hirelings, all ticked. Make puts them in a
+   world compendium, "Bastion facilities", which players can see, so
+   dnd5e's picker finds them. Each has dnd5e's name, a Foundry icon and
+   a line of the module's own; change them in dnd5e's item sheets
+   afterwards. Running it again adds only the ones missing and never
+   changes those already there.
 2. Issue orders from the character sheet as usual. Costs, delivery and
    limits happen on their own; payments that wait show Pay buttons on the
    order card. The GM's client records and pays each order, so orders that
@@ -266,7 +278,8 @@ window, on "overview", "facilities", "plan", "staff", "ledger", "history" or "gu
 named; "rooms" still opens Facilities) and
 `roster(characterUuid)` (owner or GM, opens its Staff tab),
 `slotTable()` (GM, opens the slot table), `charmItems()` (GM, opens
-the charm items), `adopt()` (GM, opens the adoption wizard) and
+the charm items), `facilityItems()` (GM, opens the facility items),
+`adopt()` (GM, opens the adoption wizard) and
 `revert(characterUuid)` (GM, undoes the character's last bastion turn
 with no preview; it answers "reverted", "changed" when something changed
 since, or why not, such as "busy" during a run or "missing" with nothing
@@ -290,6 +303,7 @@ to undo).
 | Slot table (a button)                         | The rules'      | The slots a facility gets when it is enlarged to Roomy or Vast.                           |
 | Charm items (a button)                        | The module's    | The item given as each charm; another module's or your own instead of the built-in one.   |
 | Adoption wizard (a button)                    | Nothing         | Opens the adoption wizard, for bastions dnd5e ran before the module.                      |
+| Facility items (a button)                     | Nothing         | Makes facility items for worlds without the DMG module.                                   |
 
 ## Known limits
 
@@ -435,6 +449,13 @@ to undo).
   Maintain. In calendar mode a turn's card lists only what the turn's
   end did. An undone turn leaves no card; the turn played again takes
   its number.
+- Made facility items carry the rules' numbers (level, order, size,
+  hirelings, defenders, a Storehouse's or Stable's stock) but no rules
+  text: a line says what each facility is for, and the DMG has the
+  rest. Their names are dnd5e's in the GM's language when they were
+  made. dnd5e's picker shows the world's name as their source, not the
+  compendium's. The maker knows a facility by its type, so it never
+  makes a second Smithy, even one renamed by hand.
 - Not yet: an entry point from Tidy 5e's sheets.
 
 ## Credits
