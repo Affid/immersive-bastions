@@ -26,6 +26,14 @@ import type { ActorDocument } from "./types.ts";
 import type { ConsoleSetupDeps } from "./console-setup.ts";
 import { liveConsoleSetup } from "./console-setup-live.ts";
 import { checkSetup, isSetupFix, setupShown } from "../domain/setup-check.ts";
+import {
+  undoPart,
+  wireUndo,
+  type UndoRoot,
+  type UndoUi,
+} from "./console-undo.ts";
+import type { RevertUi } from "./turn-undo-wiring.ts";
+import type { GmAnswer } from "./gm-request.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -75,6 +83,8 @@ export interface ConsoleDeps extends ForecastDeps {
   readonly setup?: ConsoleSetupDeps;
   /** Opens a character's sheet on its Bastion tab; absent, names are text. */
   readonly openSheet?: (characterUuid: string) => void;
+  /** Undo last turn (docs/PLAN-REVERT.md 3.8); absent, no button. */
+  readonly revert?: RevertUi;
   readonly onError: (error: unknown) => void;
 }
 
@@ -101,6 +111,11 @@ interface ConsoleUiState {
   readonly toggled: (uuid: string, isOpen: boolean) => void;
   readonly howToggled: (isOpen: boolean) => void;
   readonly showSetup: (shown: boolean) => void;
+  readonly undo: UndoUi;
+  readonly localize: (
+    key: string,
+    data?: Readonly<Record<string, string>>,
+  ) => string;
 }
 
 /** The steps' fold and the names of characters who could start a bastion. */
@@ -155,6 +170,29 @@ function wireSetup(
     });
 }
 
+/** Undo last turn's button and preview; refusals told in the GM's words. */
+function wireConsoleUndo(
+  content: ContentLike,
+  deps: ConsoleDeps,
+  ui: ConsoleUiState,
+): void {
+  const { choices, revert } = deps;
+  const tell = choices
+    ? (answer: GmAnswer) => choices.tell(answer, `${MODULE_ID}.console.undo`)
+    : undefined;
+  wireUndo(
+    content as unknown as UndoRoot,
+    {
+      ...(revert ? { revert } : {}),
+      ...(tell ? { tell } : {}),
+      port: deps.port,
+      onError: deps.onError,
+    },
+    ui.undo,
+    ui.localize,
+  );
+}
+
 /** The buttons and rows of freshly drawn content. */
 function wire(
   content: ContentLike,
@@ -184,6 +222,7 @@ function wire(
     });
   deps.wireResearch?.(content as unknown as ParentNode);
   wireHeld(content, deps);
+  wireConsoleUndo(content, deps, ui);
   wireSetup(content, deps, ui);
   wireGuidance(content, deps, ui);
   for (const row of content.querySelectorAll("details[data-ib-row]"))
@@ -288,8 +327,10 @@ async function setupOf(
 async function viewOf(deps: ConsoleDeps, ui: Remembered): Promise<ConsoleView> {
   const { open } = ui;
   const setup = await setupOf(deps, ui.setupAsked);
+  const undo = await undoPart(deps, ui.undoOpen, ui.unticked);
   return {
     ...(setup ? { setup } : {}),
+    ...(undo ? { undo } : {}),
     ...(ui.howOpen === undefined ? {} : { howOpen: ui.howOpen }),
     startable: startable(deps),
     rows: consoleRows(deps).map((row) => withVisits(row, deps)),
@@ -310,10 +351,18 @@ interface Remembered {
   readonly setupAsked: boolean;
   /** The GM opened or folded the steps; absent, they follow the checklist. */
   readonly howOpen?: boolean;
+  /** The undo's preview shows, and the characters the GM unticked. */
+  readonly undoOpen: boolean;
+  readonly unticked: ReadonlySet<string>;
 }
 
 function windowMemory() {
-  let remembered: Remembered = { open: new Set(), setupAsked: false };
+  let remembered: Remembered = {
+    open: new Set(),
+    setupAsked: false,
+    undoOpen: false,
+    unticked: new Set(),
+  };
   return {
     get: (): Remembered => remembered,
     toggled: (uuid: string, isOpen: boolean): void => {
@@ -331,6 +380,44 @@ function windowMemory() {
     askSetup: (shown: boolean): void => {
       remembered = { ...remembered, setupAsked: shown };
     },
+    showUndo: (shown: boolean): void => {
+      remembered = { ...remembered, undoOpen: shown, unticked: new Set() };
+    },
+    tick: (uuid: string, on: boolean): void => {
+      const rest = [...remembered.unticked].filter((u) => u !== uuid);
+      remembered = {
+        ...remembered,
+        unticked: new Set(on ? rest : [...rest, uuid]),
+      };
+    },
+  };
+}
+
+/** What the window's buttons change in its memory, then a redraw. */
+function uiState(
+  memory: ReturnType<typeof windowMemory>,
+  redraw: () => void,
+  localize: ConsoleUiState["localize"],
+): ConsoleUiState {
+  return {
+    toggled: memory.toggled,
+    howToggled: memory.howToggled,
+    showSetup: (shown) => {
+      memory.askSetup(shown);
+      redraw();
+    },
+    undo: {
+      toggle: () => {
+        memory.showUndo(!memory.get().undoOpen);
+        redraw();
+      },
+      close: () => {
+        memory.showUndo(false);
+        redraw();
+      },
+      tick: memory.tick,
+    },
+    localize,
   };
 }
 
@@ -358,14 +445,10 @@ export function createConsoleWindow(
       content.innerHTML = typeof result === "string" ? result : "";
       content.style.overflowY = "auto";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, deps, {
-        toggled: memory.toggled,
-        howToggled: memory.howToggled,
-        showSetup: (shown) => {
-          memory.askSetup(shown);
-          this.render().catch(deps.onError);
-        },
-      });
+      const redraw = () => {
+        this.render().catch(deps.onError);
+      };
+      wire(content, deps, uiState(memory, redraw, localize));
     }
   }
 

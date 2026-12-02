@@ -783,6 +783,29 @@
           "manual": "Advance the bastion turn, or Play through weeks for several.",
           "calendar": "Days pass with the game clock and orders progress each day. Advance the bastion turn ends the bastion turn: Maintain, Bastion Events, neglect."
         }
+      },
+      "undo": {
+        "open": "Undo last turn",
+        "title": "Undo the last bastion turn",
+        "intro": "Puts each ticked bastion back as it was just before its last bastion turn ended. Nothing changes until you undo.",
+        "will": "Will be undone",
+        "blocked": "Changed since the bastion turn",
+        "turn": "Bastion turn {turn}",
+        "days": "{days} days",
+        "state": {
+          "blocked": "Can't undo",
+          "busy": "Not now",
+          "missing": "Can't undo"
+        },
+        "blockedNote": "Nothing of {name}'s bastion turn can be undone while these stay as they are.",
+        "busyNote": "The bastion turn is still being recorded, or weeks are being played. Try again in a moment.",
+        "missingNote": "There is no record to undo this bastion turn with.",
+        "none": "No bastion turn has a record to undo.",
+        "never": "An undo never moves the clock and leaves chat cards and dnd5e's record of bastion turns as they are. Each character's owners get a card saying what was undone.",
+        "cancel": "Cancel",
+        "go": "Undo for {count} character(s)",
+        "done": "Bastion turn undone for {count} character(s).",
+        "changed": "{name}'s bastion turn changed since the preview; nothing was undone."
       }
     },
     "plan": {

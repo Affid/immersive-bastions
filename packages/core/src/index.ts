@@ -42,6 +42,7 @@ import {
   revertAction,
   revertResult,
   revertUi,
+  type RevertUi,
 } from "./foundry/turn-undo-wiring.ts";
 
 /** A chunk that failed to load, reported the same way for every window. */
@@ -148,6 +149,7 @@ function createUi(
   env: StartEnv,
   eventAsk: LazyUse<EventAsk>,
   { runner, live }: ReturnType<typeof createRun>,
+  revert: RevertUi,
 ) {
   const failed = loadFailure(env.port, logError);
   const presetsUi = createPresetsWindowUi(env, failed);
@@ -164,19 +166,20 @@ function createUi(
     env,
     failed,
   );
+  const setup = consoleEnv(
+    env,
+    liveConsoleUi(),
+    { runner, live },
+    openRoster,
+    (uuid) => {
+      bastionUi.open(uuid);
+    },
+    () => {
+      openAdoption();
+    },
+  );
   const turnConsole = createTurnConsole(
-    consoleEnv(
-      env,
-      liveConsoleUi(),
-      { runner, live },
-      openRoster,
-      (uuid) => {
-        bastionUi.open(uuid);
-      },
-      () => {
-        openAdoption();
-      },
-    ),
+    { ...setup, deps: { ...setup.deps, revert } },
     failed,
   );
   return {
@@ -243,7 +246,7 @@ Hooks.once("init", () => {
     loadFailure(env.port, logError),
     logError,
   );
-  const ui = createUi(env, eventAsk, run);
+  const ui = createUi(env, eventAsk, run, revert);
   startEarly(env, eventAsk, () => {
     ui.openAdoption();
   });

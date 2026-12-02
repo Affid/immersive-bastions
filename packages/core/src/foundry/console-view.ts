@@ -2,6 +2,8 @@ import { MODULE_ID } from "../constants.ts";
 import type { SetupCheck } from "../domain/setup-check.ts";
 import { rowHtml, type ConsoleViewRow } from "./console-row-view.ts";
 import { setupHtml } from "./console-setup-view.ts";
+import type { UndoPart } from "./console-undo.ts";
+import { undoHtml } from "./console-undo-view.ts";
 import { escapeHtml } from "./html.ts";
 
 export type { ConsoleViewRow, HeldRow } from "./console-row-view.ts";
@@ -52,6 +54,8 @@ export interface ConsoleView {
   /** The GM opened or folded the steps; absent, they follow the checklist. */
   readonly howOpen?: boolean;
   readonly startable?: readonly StartableCharacter[];
+  /** Undo last turn's button and preview (docs/PLAN-REVERT.md 3.8). */
+  readonly undo?: UndoPart;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -86,6 +90,16 @@ function consoleButton(
   return `<button type="button" class="${cls}" data-ib-console="${action}">${icon(name)} ${escapeHtml(l(`${T}.${key}`))}</button>`;
 }
 
+/** "Undo last turn", pressed while its preview shows. */
+function undoButton(view: ConsoleView, l: Localize): string[] {
+  const { undo } = view;
+  if (!undo || (!undo.available && !undo.open)) return [];
+  const on = undo.open ? " ib-on" : "";
+  return [
+    `<button type="button" class="ib-btn${on}" data-ib-console="undo" aria-expanded="${String(undo.open)}">${icon("fa-rotate-left")} ${escapeHtml(l(`${T}.undo.open`))}</button>`,
+  ];
+}
+
 /** Advance first; Setup and Adoption together at the right. */
 function toolbarHtml(view: ConsoleView, l: Localize): string {
   const held = view.rows.some((r) => (r.held?.length ?? 0) > 0);
@@ -99,6 +113,7 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
       "ib-btn ib-primary",
     ),
     ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
+    ...undoButton(view, l),
     ...(held
       ? [consoleButton("apply-all", "fa-check-double", "applyAll", l)]
       : []),
@@ -148,6 +163,7 @@ export function consoleHtml(view: ConsoleView, l: Localize): string {
       : [
           `<p class="hint">${escapeHtml(l(`${T}.intro`, { days: String(view.days) }))}</p>`,
           toolbarHtml(view, l),
+          view.undo?.view ? undoHtml(view.undo.view, l) : "",
           rowsHtml(view, l),
           startHtml(view, l),
         ];
