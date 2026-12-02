@@ -705,7 +705,6 @@
       "run": "Play through weeks",
       "visit": "{room}: a caster visits, {days} day(s) left.",
       "choices": "Events waiting for the owner's answer: {count}.",
-      "research": "For the GM: {count}",
       "trainings": "Trainings waiting for the owner: {count}",
       "meditation": "Meditating in {room}: {days} of 7 days",
       "restChoices": "Observatory and Theater choices waiting for the owner: {count}",
