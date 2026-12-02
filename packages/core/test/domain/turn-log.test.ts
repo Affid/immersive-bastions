@@ -112,6 +112,21 @@ describe("readTurnLog", () => {
     expect(log["4"]?.completed[0]?.name).toHaveLength(100);
   });
 
+  it("keeps why a turn has no undo record, and no other reason", () => {
+    // Arrange
+    const raw = {
+      "4": { ...entry(4), noUndo: "mixed" },
+      "5": { ...entry(5), noUndo: "odd" },
+    };
+
+    // Act
+    const log = readTurnLog(raw);
+
+    // Assert
+    expect(log["4"]?.noUndo).toBe("mixed");
+    expect(log["5"]?.noUndo).toBeUndefined();
+  });
+
   it("reads nothing from a value that isn't an object", () => {
     expect(readTurnLog(null)).toEqual({});
     expect(readTurnLog([entry(1)])).toEqual({});

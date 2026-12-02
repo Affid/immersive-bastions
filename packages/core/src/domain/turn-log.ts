@@ -10,6 +10,10 @@ import { readUndo, type UndoRecord } from "./turn-undo.ts";
 
 export type TurnLogMode = "orders" | "maintain" | "undecided";
 
+export type NoUndo = "big" | "late" | "mixed";
+
+const NO_UNDO: readonly NoUndo[] = ["big", "late", "mixed"];
+
 export interface CompletedLine {
   readonly facilityId: string;
   readonly name: string;
@@ -36,8 +40,11 @@ export interface TurnLogEntry {
   /** Gold into and out of the purse and the character, in gp. */
   readonly gold: { readonly in: number; readonly out: number };
   readonly undo?: UndoRecord;
-  /** Why there is no undo record: too big, or the turn never settled. */
-  readonly noUndo?: "big" | "late";
+  /**
+   * Why there is no undo record: too big, the turn never settled, or
+   * something else was deleted while it ran.
+   */
+  readonly noUndo?: NoUndo;
 }
 
 /** Keyed by turn, as stored in the bastion actor's flags. */
@@ -121,7 +128,9 @@ function readEntry(key: string, v: unknown): TurnLogEntry | undefined {
     delivered: Object.freeze(readLines(v.delivered, readDelivered)),
     gold,
     ...(undo ? { undo } : {}),
-    ...(v.noUndo === "big" || v.noUndo === "late" ? { noUndo: v.noUndo } : {}),
+    ...(NO_UNDO.includes(v.noUndo as NoUndo)
+      ? { noUndo: v.noUndo as NoUndo }
+      : {}),
   });
 }
 
