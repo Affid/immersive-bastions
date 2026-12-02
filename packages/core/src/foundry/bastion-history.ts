@@ -11,6 +11,7 @@ import { readEventChoices } from "./event-choices-read.ts";
 import { flag } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
+import type { ActorDocument } from "./types.ts";
 
 /**
  * The Bastion window's History tab (docs/PLAN-HISTORY.md 3): the turn
@@ -144,18 +145,57 @@ export function historyHtml(
   ].join("");
 }
 
+/** The bastion's log as this user sees it; undefined without a bastion. */
+export function historyOf(
+  character: ActorDocument,
+  deps: Pick<TurnDeps, "port" | "isGM">,
+): TurnHistory | undefined {
+  const bastion = findBastionActor(character, deps.port);
+  if (!bastion) return undefined;
+  const held = Object.values(readEventChoices(bastion)).filter(
+    (c) => c.kind === "held",
+  );
+  return readHistory(flag(bastion, TURN_LOG_FLAG), held, {
+    isGM: deps.isGM(),
+  });
+}
+
+function lastEvent(row: HistoryRow, l: Localize): string {
+  if (row.event) return l(`${MODULE_ID}.events.names.${row.event}`);
+  if (row.held === "waits") return l(`${T}.lastWaits`);
+  return row.held === "decided" ? l(`${T}.lastDecided`) : "";
+}
+
+/**
+ * The Overview's line on the newest turn (docs/PLAN-HISTORY.md 3.9),
+ * with a button that opens the History tab; nothing before the first.
+ */
+export function lastTurnHtml(history: TurnHistory, l: Localize): string {
+  const row = history.rows[0];
+  if (!row) return "";
+  const items = row.delivered.reduce((sum, d) => sum + d.quantity, 0);
+  const count = (key: string, n: number): string =>
+    n > 0 ? l(`${T}.${key}`, { count: String(n) }) : "";
+  const parts = [
+    l(`${T}.lastMode.${row.mode}`),
+    count("lastCompleted", row.completed.length),
+    count("lastDelivered", items),
+    lastEvent(row, l),
+  ].filter((part) => part !== "");
+  const line = l(`${T}.last`, {
+    turn: String(row.turn),
+    summary: parts.join(", "),
+  });
+  const tab = escapeHtml(l(`${MODULE_ID}.bastion.tabs.history`));
+  return `<p class="ib-note">${icon("fa-clock-rotate-left")}<span class="ib-grow">${escapeHtml(line)}</span><button type="button" class="ib-btn" data-ib-show-tab="history">${tab}</button></p>`;
+}
+
 export const historyPart: TabPart<TurnDeps & HistoryDeps> = {
   tab: "history",
   html: (character, deps, l) => {
-    const bastion = findBastionActor(character, deps.port);
-    if (!bastion)
+    const history = historyOf(character, deps);
+    if (!history)
       return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
-    const held = Object.values(readEventChoices(bastion)).filter(
-      (c) => c.kind === "held",
-    );
-    const history = readHistory(flag(bastion, TURN_LOG_FLAG), held, {
-      isGM: deps.isGM(),
-    });
     return historyHtml(history, l, deps.formatDate ?? (() => ""));
   },
   // Its one button, the Ledger's, is a tab link the window wires.

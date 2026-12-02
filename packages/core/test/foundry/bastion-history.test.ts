@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TurnHistory, HistoryRow } from "../../src/domain/turn-history.ts";
-import { historyHtml, historyPart } from "../../src/foundry/bastion-history.ts";
+import {
+  historyHtml,
+  historyPart,
+  lastTurnHtml,
+} from "../../src/foundry/bastion-history.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
@@ -178,6 +182,57 @@ describe("historyHtml", () => {
     expect(html).not.toContain("<i>Rope");
     expect(html).not.toContain("<u>");
     expect(html).toContain("&lt;b&gt;Forge&lt;/b&gt;");
+  });
+});
+
+describe("lastTurnHtml", () => {
+  it("sums up the newest turn, with a button that opens History", () => {
+    // Act
+    const html = lastTurnHtml(
+      history(
+        row({
+          event: "attack",
+          delivered: [
+            { name: "Longsword", quantity: 2 },
+            { name: "Rope", quantity: 1 },
+          ],
+        }),
+        row({ turn: 11 }),
+      ),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.last[turn=12;summary=`);
+    expect(html).toContain(`${T}.lastMode.orders`);
+    expect(html).toContain(`${T}.lastCompleted[count=1]`);
+    expect(html).toContain(`${T}.lastDelivered[count=3]`);
+    expect(html).toContain("immersive-bastions.events.names.attack");
+    expect(html).toContain('data-ib-show-tab="history"');
+    expect(html).toContain("immersive-bastions.bastion.tabs.history");
+  });
+
+  it("leaves out what the turn didn't do, and names no held event to players", () => {
+    // Act
+    const html = lastTurnHtml(
+      history(
+        row({ mode: "maintain", completed: [], delivered: [], held: "waits" }),
+      ),
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.lastMode.maintain`);
+    expect(html).not.toContain(`${T}.lastCompleted`);
+    expect(html).not.toContain(`${T}.lastDelivered`);
+    expect(html).toContain(`${T}.lastWaits`);
+    expect(lastTurnHtml(history(row({ held: "decided" })), l)).toContain(
+      `${T}.lastDecided`,
+    );
+  });
+
+  it("shows nothing before the first recorded turn", () => {
+    expect(lastTurnHtml({ rows: [] }, l)).toBe("");
   });
 });
 

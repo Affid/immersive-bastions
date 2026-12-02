@@ -7,6 +7,7 @@ import {
   wireChoicesPanel,
   type ChoicePanelDeps,
 } from "./bastion-choices.ts";
+import { historyOf, lastTurnHtml } from "./bastion-history.ts";
 import type { TabPart } from "./bastion-window.ts";
 import {
   depositPanelHtml,
@@ -33,7 +34,8 @@ export interface SummaryDeps {
 
 /**
  * The Bastion window's Overview tab (docs/PLAN.md 8.9): next steps,
- * this bastion turn and where the owner is, the purse with Deposit, then
+ * this bastion turn and where the owner is, the last bastion turn in a
+ * line (its History button a tab link), the purse with Deposit, then
  * events to answer, research, benefits and what needs attention.
  */
 export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
@@ -46,6 +48,7 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
     return [
       state ? stepsHtml(summarize(state), l) : "",
       turnPanelHtml(panelState(character, bastion, deps), l),
+      lastTurnHtml(historyOf(character, deps) ?? { rows: [] }, l),
       depositPanelHtml(depositState(character, bastion, deps), l),
       choicesPanelHtml(character, bastion, deps, l),
       researchPanelHtml(character, bastion, deps, l),

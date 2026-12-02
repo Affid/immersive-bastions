@@ -249,7 +249,17 @@
         "noUndo": "This bastion turn can't be undone. {reason}",
         "before": "Bastion turns before turn {turn} aren't listed.",
         "none": "No bastion turns recorded yet. Each bastion turn from now on is listed here, newest first.",
-        "ledger": "Payments and debts are on the Ledger."
+        "ledger": "Payments and debts are on the Ledger.",
+        "last": "Last bastion turn ({turn}): {summary}.",
+        "lastMode": {
+          "orders": "orders given",
+          "maintain": "Maintain",
+          "undecided": "no orders given"
+        },
+        "lastCompleted": "{count} order(s) completed",
+        "lastDelivered": "{count} item(s) delivered",
+        "lastWaits": "a Bastion Event waits for a GM",
+        "lastDecided": "a Bastion Event decided by a GM"
       }
     },
     "delivery": {

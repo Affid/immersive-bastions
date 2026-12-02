@@ -134,4 +134,36 @@ describe("overviewPart", () => {
       html.indexOf("data-ib-turn"),
     );
   });
+
+  it("sums up the last bastion turn under this one", async () => {
+    // Arrange
+    const { world, character, deps } = await setup();
+    const bastion = world.actors.find((a) => a.type === "group");
+    await bastion?.setFlag("immersive-bastions", "turnLog", {
+      "3": {
+        turn: 3,
+        at: 0,
+        days: 7,
+        mode: "maintain",
+        completed: [],
+        delivered: [],
+        gold: { in: 0, out: 0 },
+      },
+    });
+
+    // Act
+    const html = overviewPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.bastion.history.last");
+    expect(html).toContain('data-ib-show-tab="history"');
+  });
+
+  it("has no last bastion turn before one is recorded", async () => {
+    const { character, deps } = await setup();
+
+    const html = overviewPart.html(character, deps, l);
+
+    expect(html).not.toContain('data-ib-show-tab="history"');
+  });
 });
