@@ -50,7 +50,11 @@ class FakeContent {
   querySelector(selector: string): FakeElement | null {
     if (selector.includes("apply-all")) return this.applyAll;
     if (selector.includes("finish")) return this.finish;
-    if (selector.includes("data-ib-how")) return this.how;
+    if (selector.includes("data-ib-how")) {
+      // As in the browser: freshly drawn, it is open as its markup says.
+      this.how.open = this.innerHTML.includes("data-ib-how open");
+      return this.how;
+    }
     if (selector.includes("'setup'")) return this.setupButton;
     return selector.includes("advance") ? this.advance : null;
   }
@@ -509,6 +513,22 @@ describe("the setup checklist in the window", () => {
     expect(deps.finish).toHaveBeenCalled();
     expect(app().content.innerHTML).not.toContain("ib-setup");
     expect(app().content.innerHTML).toContain('data-ib-console="setup"');
+  });
+
+  it("folds the steps after Done when the GM never opened them", async () => {
+    // Arrange: the steps drawn open beside the checklist, and the toggle
+    // event a browser fires for a details drawn open
+    const { app } = await openWith(withSetup());
+    expect(app().content.innerHTML).toContain("data-ib-how open>");
+    app().content.how.fire("toggle");
+
+    // Act
+    app().content.finish.fire("click");
+    await flush();
+    await flush();
+
+    // Assert
+    expect(app().content.innerHTML).toContain("data-ib-how>");
   });
 
   it("shows it again from the Setup button", async () => {

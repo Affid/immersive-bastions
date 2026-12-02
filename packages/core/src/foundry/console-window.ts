@@ -110,8 +110,12 @@ function wireGuidance(
   ui: ConsoleUiState,
 ): void {
   const how = content.querySelector("details[data-ib-how]") as RowLike | null;
+  // A browser fires toggle for a details drawn open: only a change counts.
+  let shown = how?.open;
   how?.addEventListener("toggle", () => {
-    ui.howToggled(how.open);
+    if (how.open === shown) return;
+    shown = how.open;
+    ui.howToggled(shown);
   });
   for (const button of content.querySelectorAll("[data-ib-sheet]"))
     button.addEventListener("click", () => {
