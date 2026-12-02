@@ -1,8 +1,7 @@
 # Plan: facility items for worlds without the DMG module
 
-Status: draft 1, 2026-12-02. Branch `skeleton`, from `main`. Each choice
-below has a recommendation; nothing is built until the owner approves
-this plan and the mockup. The mockup, dark and light:
+Status: approved by the owner on 2026-12-02, each choice as recommended
+("Yes"). Branch `skeleton`, from `main`. The mockup, dark and light:
 https://claude.ai/artifact/Hb4amw9oy5orHQA7pxsysq (private). When done,
 this file folds into PLAN.md (8.1, 8.9, 8.12, 9, 11, 12, 13, 14, 17) and
 is deleted.
