@@ -3,6 +3,7 @@ dist/
 coverage/
 test-results/
 playwright-report/
+/release/
 
 # Local secrets and machine settings (see .env.example)
 .env
