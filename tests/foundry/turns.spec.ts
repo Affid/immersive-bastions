@@ -36,8 +36,12 @@ async function waitFor(
     .toBe(true);
 }
 
+/** Only the spec's own: its hero, the hero's actors, its lore journal. */
 const CLEAN = `
-  for (const a of game.actors.filter((a) => a.name.startsWith("E2E Turns"))) await a.delete();
+  const heroes = new Set(game.actors.filter((a) => a.name.startsWith("E2E Turns")).map((a) => a.uuid));
+  for (const a of game.actors.filter((a) => a.name.startsWith("E2E Turns") || heroes.has(a.getFlag("${M}", "ownerUuid"))))
+    if (game.actors.has(a.id)) await a.delete();
+  for (const j of game.journal.filter((j) => j.name.includes("E2E Turns"))) await j.delete();
 `;
 
 /** The hero's bastion actor and its turn record. */
