@@ -145,6 +145,58 @@ describe("roomsPart", () => {
     expect(html).not.toContain("immersive-bastions.console.outcome.idle");
   });
 
+  it("names a book room's book and says what the module does with it", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    character.addItem({
+      name: "Harper Hideout",
+      type: "facility",
+      system: {
+        identifier: "harper-hideout",
+        type: { value: "special", subtype: "" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain(
+      '<span class="ib-chip">immersive-bastions.books.hof</span>',
+    );
+    expect(html).toContain("immersive-bastions.books.about.harper-hideout");
+    expect(html.match(/ib-chip/g)).toHaveLength(1);
+  });
+
+  it("shows the Emerald Enclave Grove's space left", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    character.addItem({
+      name: "Emerald Enclave Grove",
+      type: "facility",
+      system: {
+        identifier: "emerald-enclave-grove",
+        type: { value: "special", subtype: "menagerie" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        defenders: { value: [], max: 16 },
+        disabled: false,
+      },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert: two Large, or eight Small or Medium, in an empty Grove
+    expect(html).toContain(
+      "immersive-bastions.grove.space{&quot;large&quot;:&quot;2&quot;,&quot;small&quot;:&quot;8&quot;}",
+    );
+    expect(html).not.toContain("immersive-bastions.guide.about.menagerie");
+  });
+
   it("shows a visiting caster on its room's card", async () => {
     // Arrange
     const { character, bastion, deps } = await setup();

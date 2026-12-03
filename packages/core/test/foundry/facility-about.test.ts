@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "../../lang/en.json";
+import { BOOK_ROOMS, bookOf } from "../../src/domain/book-rooms.ts";
 import { aboutKey, ABOUT_SUBTYPES } from "../../src/foundry/facility-about.ts";
 
 const G = "immersive-bastions.guide.about";
@@ -28,5 +29,35 @@ describe("aboutKey", () => {
     expect(ABOUT_SUBTYPES).toHaveLength(29);
     for (const subtype of [...ABOUT_SUBTYPES, "basic"])
       expect(typeof about[subtype]).toBe("string");
+  });
+});
+
+describe("the setting books' rooms (docs/PLAN.md 8.13)", () => {
+  const B = "immersive-bastions.books.about";
+
+  it("names a book room's line by its kind", () => {
+    expect(aboutKey("special", "harper-hideout")).toBe(`${B}.harper-hideout`);
+    expect(aboutKey("special", "artificers-forge")).toBe(
+      `${B}.artificers-forge`,
+    );
+  });
+
+  it("knows the books' 18 rooms, each with English and its book", () => {
+    const about: Readonly<Record<string, unknown>> =
+      en["immersive-bastions"].books.about;
+    const books: Readonly<Record<string, unknown>> =
+      en["immersive-bastions"].books;
+
+    expect(BOOK_ROOMS.size).toBe(18);
+    for (const [kind, book] of BOOK_ROOMS) {
+      expect(typeof about[kind]).toBe("string");
+      expect(typeof books[book]).toBe("string");
+    }
+  });
+
+  it("has no book for a DMG room", () => {
+    expect(bookOf("smithy")).toBeUndefined();
+    expect(bookOf("toString")).toBeUndefined();
+    expect(bookOf("museum")).toBe("efa");
   });
 });

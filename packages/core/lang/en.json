@@ -1053,7 +1053,32 @@
       },
       "list": "Awakened Shrub, Awakened Tree, Blink Dog, Centaur Trooper, Dryad, Myconid Adult, Myconid Sprout, Pixie, Satyr, Sprite, Treant, Unicorn",
       "came": "{creature} accepted the invitation and moved into {room} (d2: {roll}).",
-      "declined": "{creature} declined the invitation to {room} (d2: {roll}). Nothing came of the order."
+      "declined": "{creature} declined the invitation to {room} (d2: {roll}). Nothing came of the order.",
+      "space": "Room for 2 Large or 1 Huge. Space left now: {large} Large, or {small} Small or Medium."
+    },
+    "books": {
+      "hof": "Heroes of Faerûn",
+      "efa": "Forge of the Artificer",
+      "about": {
+        "amethyst-dragon-den": "Empower: Psionic Defenses, 7 days of training. The module keeps the order and its days; apply its result by hand.",
+        "cult-of-the-dragon-archive": "Research: you give a topic, and the GM answers it in your character's lore journal.",
+        "emerald-enclave-grove": "A haven for creatures of nature. Its recruit order invites one from the Grove's list, free; at the end a d2 decides whether it comes. They defend the bastion unless taken off defence.",
+        "harper-hideout": "Empower: Harper Training, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "lords-alliance-noble-residence": "Recruit: a visiting noble, 14 days. The module keeps the order and its days; apply its result by hand. Its Inspiration after a long rest is applied by hand too.",
+        "order-of-the-gauntlet-tournament-field": "Empower: Hold Tournament, 2,000 GP of prizes over 14 days. Apply its result by hand.",
+        "red-wizard-necropolis": "Recruit: Undead defenders, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "zhentarim-travel-station": "Research: Reconnaissance for a journey, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
+        "construct-forge": "Recruit: a Construct. Until the module knows the book's list, the GM issues this order with the construct's days and cost; apply its result by hand.",
+        "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
+        "inquisitive-agency": "Research: Information Gathering, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do. Its limits and profit by level are applied by hand.",
+        "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
+        "manifest-zone": "Empower: Manifest Charm, 7 days of rites. The module keeps the order and its days; apply its result by hand.",
+        "museum": "Research: Specialized Lore, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "navigators-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
+        "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
+      }
     },
     "warRoom": {
       "lieutenantName": "Lieutenant {name}",

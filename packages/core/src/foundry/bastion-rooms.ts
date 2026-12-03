@@ -35,6 +35,10 @@ import {
   type ItemDocument,
 } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import { bookOf } from "../domain/book-rooms.ts";
+import { creatureRoom, spaceLeft } from "../domain/menagerie.ts";
+import { housedSizes } from "./creatures.ts";
+import type { FoundryPort } from "./port.ts";
 
 /**
  * The Bastion window's Facilities tab (docs/PLAN.md 8.9): a card
@@ -153,6 +157,29 @@ function aboutField(facility: FacilityItem): Pick<RoomCard, "about"> {
   return about ? { about } : {};
 }
 
+/** A setting book room's book; a Grove's space left (8.13). */
+function bookFields(
+  facility: FacilityItem,
+  port: FoundryPort,
+): Pick<RoomCard, "book" | "space"> {
+  const kind = roomKind(facility);
+  const book = bookOf(kind);
+  if (!book) return {};
+  const room = creatureRoom(kind);
+  const left = room ? spaceLeft(housedSizes(facility, port), room) : 0;
+  return {
+    book: `${MODULE_ID}.books.${book}`,
+    ...(room
+      ? {
+          space: {
+            large: Math.floor(left / room.large),
+            small: Math.floor(left / (room.units.med ?? 1)),
+          },
+        }
+      : {}),
+  };
+}
+
 function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
   const restNote = restNoteKey(subtype);
   return restNote ? { restNote } : {};
@@ -209,6 +236,7 @@ function readCards(
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
       ...aboutField(facility),
+      ...bookFields(facility, deps.port),
       ...restNoteField(roomKind(facility)),
       ...modeField(facility, character, bastion, deps),
       ...makesField(facility, deps),

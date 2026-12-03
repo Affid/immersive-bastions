@@ -71,6 +71,10 @@ export interface RoomCard {
   readonly restNote?: string;
   /** The language key of what the facility is for. */
   readonly about?: string;
+  /** The language key of the setting book it comes from (8.13). */
+  readonly book?: string;
+  /** A Grove's space left, in Large and in Small or Medium (8.13). */
+  readonly space?: { readonly large: number; readonly small: number };
   /** The room's mode: trainer, drinks or books (M6 part 2). */
   readonly modes?: ModeCard;
   /** Fortify Self on a Meditation Chamber (M6 part 2). */
@@ -281,16 +285,30 @@ function researchHtml(room: RoomCard, l: Localize): string {
   return `<p>${escapeHtml(text)}</p>`;
 }
 
+/** The Emerald Enclave Grove's space left for creatures. */
+function spaceHtml(room: RoomCard, l: Localize): string {
+  if (!room.space) return "";
+  const data = {
+    large: String(room.space.large),
+    small: String(room.space.small),
+  };
+  return `<p>${escapeHtml(l(`${MODULE_ID}.grove.space`, data))}</p>`;
+}
+
 function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   return [
     `<li class="ib-fcard" data-ib-room-card="${escapeHtml(room.id)}">`,
     artHtml(room, l),
     `<div class="ib-fbody">`,
+    room.book
+      ? `<p class="ib-row"><span class="ib-chip">${escapeHtml(l(room.book))}</span></p>`
+      : "",
     stateHtml(room, l),
     progressHtml(room, l),
     room.outcome ? `<p>${escapeHtml(room.outcome)}</p>` : "",
     researchHtml(room, l),
     room.about ? `<p class="ib-muted">${escapeHtml(l(room.about))}</p>` : "",
+    spaceHtml(room, l),
     room.restNote
       ? `<p class="ib-muted">${escapeHtml(l(room.restNote))}</p>`
       : "",
