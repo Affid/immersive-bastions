@@ -1,6 +1,7 @@
 // The local Foundry's settings, adapted from Modular A/V's: from the
 // environment, else .env.local (see .env.example), else this project's
-// defaults. This project has its own port and data folder (CLAUDE.md),
+// defaults. This project has its own port and data folder
+// (docs/LOCAL-SETUP.md),
 // so Modular A/V's are refused.
 import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";

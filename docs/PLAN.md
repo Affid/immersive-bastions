@@ -283,7 +283,7 @@ Checked with a GM tab whose browser blocked the module's files, so dnd5e ran alo
 
 ### 4.13 The setting books (checked in the books' modules, 2026-12-03)
 
-- The owner's account owns nine paid D&D modules: the DMG, PHB and Monster Manual, Adventures in Faerûn, Heroes of the Borderlands, Phandelver and Below, Tasha's Cauldron, Heroes of Faerûn and Forge of the Artificer (the last two bought on 2026-12-03). Adventures in Faerûn, Heroes of Faerûn and Forge of the Artificer are installed in the test Foundry, not enabled in the test world (decision 284).
+- Adventures in Faerûn, Heroes of Faerûn and Forge of the Artificer are installed in the test Foundry, not enabled in the test world (decision 284).
 - Adventures in Faerûn has no bastion rules: a page per region retelling the DMG's events, and one renown reward (Calimshan's palace gardens used as a Garden). Ravenloft: The Horrors Within has the Haunted rules; it isn't owned.
 - Heroes of Faerûn has 8 special facilities (its factions' chapter), Forge of the Artificer 10 (its "Bastions in Khorvaire" chapter, with bastions that travel). Neither has a Bastion Events table, and neither registers anything with dnd5e's facility config (their scripts add tools, languages, a feat type and journal sheets).
 - Every facility item has a dnd5e identifier (`harper-hideout`, `artificers-forge`, ...). Three borrow a DMG room's subtype: the Cult of the Dragon Archive (`arcaneStudy`, but its order is Research), the Emerald Enclave Grove (`menagerie`) and the Artificer's Forge (`workshop`); the other 15 have none.

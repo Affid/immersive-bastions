@@ -57,9 +57,8 @@ Faerûn (`dnd-adventures-faerun`, no bastion rules), Heroes of Faerûn
 (`dnd-heroes-faerun`) and Forge of the Artificer
 (`dnd-forge-artificer`). Installing a package needs Foundry on its setup
 screen: stop the server, start it again, install, then
-`pnpm foundry:setup` launches the world again. The owner also owns the
-Player's Handbook, Monster Manual, Heroes of the Borderlands, Phandelver
-and Below and Tasha's Cauldron modules; install them only when asked.
+`pnpm foundry:setup` launches the world again. Install other paid modules
+only when the owner asks.
 
 Tests must pass without paid content: the DMG module is enabled when
 present, never required. Its compendiums are never copied into the repo.
