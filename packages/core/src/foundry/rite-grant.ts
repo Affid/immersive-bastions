@@ -9,6 +9,7 @@ import { escapeHtml } from "./html.ts";
 import { isPlayerCharacter } from "./party.ts";
 import { orderRecordOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A recorded Empower at a Sanctum or Demiplane (docs/PLAN.md 8.6, M6 part
@@ -102,8 +103,7 @@ export async function grantRite(
   const bastion = owner && findBastionActor(owner, deps.port);
   const record = bastion ? orderRecordOf(bastion, facility.id) : undefined;
   if (!owner || record?.order !== "empower") return;
-  const kind: Kind =
-    facility.system.type.subtype === SANCTUM ? "rites" : "resilience";
+  const kind: Kind = roomKind(facility) === SANCTUM ? "rites" : "resilience";
   const target = riteTarget(owner, kind, record.beneficiary, deps);
   const everyone = deps.port.characters() as unknown as readonly Target[];
   await dropOld(

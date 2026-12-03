@@ -40,6 +40,7 @@ import {
 } from "./room-craft-check.ts";
 import type { ModuleSettings } from "./settings.ts";
 import type { ChatMessageDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The GM's side of an order's price: the crafting limits checked again,
@@ -62,7 +63,7 @@ function magicRefuses(
   const candidate = candidateFrom(doc, deps.categoryOf);
   if (!candidate) return true;
   const findings = checkCraftCaps(candidate, {
-    facility: facility.system.type.subtype,
+    facility: roomKind(facility),
     ownerLevel: facility.parent?.system.details?.level ?? 0,
   });
   return refuses(findings);
@@ -158,7 +159,7 @@ export async function recruitPrice(
   port: FoundryPort,
 ): Promise<RecruitPrice | undefined> {
   if (room.order !== "recruit") return { choice: null };
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const choice = readRecruitChoice(flag(facility, FLAG.recruit));
   if (subtype === MENAGERIE)
     return choice?.kind === "creature" ? creatureFrom(choice, port) : undefined;

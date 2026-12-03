@@ -110,6 +110,7 @@ export function daysAfter(room: RoomOrder, rule: RuleCost): number {
 /** The rules' gold and days for what the room now runs. */
 export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
   const turn = facts.turnDays;
+  if (room.book) return priced(room.book.gold, room.book.days);
   switch (room.order) {
     case "craft":
       return facts.recipe

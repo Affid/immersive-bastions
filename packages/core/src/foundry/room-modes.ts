@@ -39,6 +39,7 @@ import { choosableFor } from "./party.ts";
 import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 to 4):
@@ -169,7 +170,7 @@ function pickedCard(
   facility: FacilityItem,
   viewer: Viewer,
 ): ModeCard | undefined {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const size = facility.system.size ?? "";
   if (subtype === ARCHIVE)
     return pickedOnce(
@@ -195,7 +196,7 @@ export function modeCard(
   bastion: ActorDocument | undefined,
   deps: ModeDeps,
 ): ModeCard | undefined {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const gm = deps.isGM();
   const viewer = { gm, manages: gm || deps.canManage(character) };
   if (subtype === TRAINING_AREA) return trainerCard(facility, viewer);
@@ -321,7 +322,7 @@ export async function saveMode(
   if (!deps.isGM() && !deps.canManage(character)) return;
   const room = facility;
   const picked = pickedIn(panel, room.id);
-  const subtype = room.system.type.subtype;
+  const subtype = roomKind(room);
   if (subtype === TRAINING_AREA) {
     const trainer = readTrainer(picked[0]);
     if (trainer) await room.setFlag(MODULE_ID, FLAG.trainer, trainer);
@@ -353,7 +354,7 @@ export function meditationCard(
   bastion: ActorDocument | undefined,
   deps: ModeDeps,
 ): MeditationCard | undefined {
-  if (facility.system.type.subtype !== MEDITATION_CHAMBER) return undefined;
+  if (roomKind(facility) !== MEDITATION_CHAMBER) return undefined;
   const gm = deps.isGM();
   const manages = gm || deps.canManage(character);
   const running = bastion

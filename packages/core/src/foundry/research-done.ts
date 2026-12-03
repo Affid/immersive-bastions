@@ -23,6 +23,7 @@ import {
 } from "./lore-journal.ts";
 import { recordedNote } from "./research-note.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A lore room's finished research (docs/PLAN.md 8.6), on the active GM's
@@ -78,7 +79,7 @@ async function tell(ctx: Context, line: string, requestId?: string) {
 
 /** The page's text: the question in our own words, then room for the answer. */
 function pageHtml(ctx: Context, kind: RequestKind, topic: string): string {
-  const subtype = ctx.facility.system.type.subtype;
+  const subtype = roomKind(ctx.facility);
   const lines =
     kind === "spies"
       ? [
@@ -185,7 +186,7 @@ async function huntTrinket(ctx: Context): Promise<void> {
 /** What the room was asked, or a question without a topic. */
 function noteFor(facility: FacilityItem, recorded: ResearchNote | null) {
   if (recorded) return recorded;
-  return facility.system.type.subtype === PUB
+  return roomKind(facility) === PUB
     ? ({ kind: "spies", creature: "" } as const)
     : ({ kind: "lore", topic: "" } as const);
 }

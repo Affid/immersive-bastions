@@ -17,6 +17,7 @@ import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ModuleSettings } from "./settings.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * What a room makes of its ordinary craft or harvest item (M6 part 4),
@@ -55,7 +56,7 @@ const harvests = (subtype: string): boolean =>
   subtype === GARDEN || subtype === GREENHOUSE;
 
 function harvestVerdict(facility: FacilityItem, doc: unknown): RoomVerdict {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   if (!harvests(subtype)) return OK;
   const item = craftItemOf(doc);
   if (!item) return refusal({ code: "unreadable" });
@@ -86,7 +87,7 @@ function craftVerdict(
   doc: unknown,
   settings: ModuleSettings,
 ): RoomVerdict {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   if (!listsCrafts(subtype) || isMagicDoc(doc)) return OK;
   const item = craftItemOf(doc);
   if (!item) return refusal({ code: "unreadable" });
@@ -170,7 +171,7 @@ function makers(
 
 function yieldNames(facility: FacilityItem, port: FoundryPort): string {
   const room = {
-    subtype: facility.system.type.subtype,
+    subtype: roomKind(facility),
     gardenTypes: gardenTypesOf(facility),
   };
   return harvestYields(room)

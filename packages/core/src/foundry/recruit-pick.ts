@@ -28,6 +28,7 @@ import {
 } from "./recruit-issue.ts";
 import { chooseTroops, pickTroops } from "./troop-pick.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 export type { PickDeps } from "./recruit-issue.ts";
 
@@ -131,7 +132,7 @@ export function chooseRecruit(
   ahead: RecruitsAhead,
 ): Promise<QueuedRecruit | null> {
   const how: ChooseHow = { ahead, queue: true };
-  return facility.system.type.subtype === MENAGERIE
+  return roomKind(facility) === MENAGERIE
     ? chooseCreature(facility, deps, how)
     : chooseTroops(facility, deps, how);
 }
@@ -144,7 +145,7 @@ function pickFor(
   facility: FacilityItem,
   deps: PickDeps,
 ): Promise<void> {
-  return facility.system.type.subtype === MENAGERIE
+  return roomKind(facility) === MENAGERIE
     ? pickCreature(activity, facility, deps)
     : pickTroops(activity, facility, deps);
 }
@@ -154,7 +155,7 @@ export function installRecruitPicker(hooks: HookBus, deps: PickDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
     const facility = facilityOf(activity);
     if (!facility || activity.order !== "recruit") return undefined;
-    const subtype = facility.system.type.subtype;
+    const subtype = roomKind(facility);
     const picked = subtype === MENAGERIE || (subtype === WAR_ROOM && deps.ask);
     if (!picked || takePass(facility)) return undefined;
     if (picking.has(facility.uuid)) return false;

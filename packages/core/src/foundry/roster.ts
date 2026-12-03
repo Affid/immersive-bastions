@@ -20,6 +20,7 @@ import type { FoundryPort } from "./port.ts";
 import { letGo } from "./staff-release.ts";
 import { armyOf } from "./troops.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The roster (docs/PLAN.md, 8.4): who works in which room of one
@@ -102,11 +103,11 @@ export interface DismissTarget {
 const T = `${MODULE_ID}.roster`;
 
 function roomOf(facility: FacilityItem): RoomSlots {
-  const { hirelings, defenders, type } = facility.system;
+  const { hirelings, defenders } = facility.system;
   return {
     id: facility.id,
     name: facility.name,
-    subtype: type.subtype,
+    subtype: roomKind(facility),
     hirelings: [...(hirelings?.value ?? [])],
     hirelingMax: hirelings?.max ?? 0,
     defenders: [...(defenders?.value ?? [])],

@@ -9,6 +9,7 @@ import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import { orderRecordOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The owner's note for research at a lore room (docs/PLAN.md 8.6), as the
@@ -20,7 +21,7 @@ export function researchNoteOf(
   facility: FacilityItem,
   order: string,
 ): ResearchNote | null {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   if (!asksNote(subtype, order)) return null;
   const note = readNote(flag(facility, FLAG.researchNote));
   return note && noteFits(subtype, note) ? note : null;

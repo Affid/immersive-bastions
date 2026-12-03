@@ -19,6 +19,7 @@ import { applyPayment, ownCoinsAllowed, upkeepPurses } from "./payments.ts";
 import type { ModuleSettings } from "./settings.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The Teleportation Circle's caster casts a spell for the owner
@@ -87,8 +88,7 @@ function circleOf(
   facilityId: string,
 ): FacilityItem | undefined {
   const facility = character.items.get(facilityId);
-  return isFacility(facility) &&
-    facility.system.type.subtype === TELEPORTATION_CIRCLE
+  return isFacility(facility) && roomKind(facility) === TELEPORTATION_CIRCLE
     ? facility
     : undefined;
 }

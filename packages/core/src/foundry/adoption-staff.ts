@@ -11,6 +11,7 @@ import {
   type ActorDocument,
   type FacilityItem,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * Hand-placed staff for the adoption wizard (docs/PLAN.md 8.10): who sits
@@ -30,7 +31,7 @@ export function placedSlots(character: ActorDocument): readonly PlacedSlot[] {
           .slice(0, ROOM_LIMIT)
           .map((uuid) => ({
             facilityId: facility.id,
-            subtype: facility.system.type.subtype,
+            subtype: roomKind(facility),
             slot,
             uuid,
           })),

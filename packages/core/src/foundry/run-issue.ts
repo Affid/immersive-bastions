@@ -25,6 +25,7 @@ import { useRecruit } from "./run-recruit.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { editPlan, readPlan } from "./week-plan-store.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 export interface RunOwner {
   readonly character: ActorDocument;
@@ -127,11 +128,11 @@ async function replay(
   // dnd5e changes the usage config it's given: a copy keeps the plan intact.
   const usage = structuredClone({ ...entry.config, consume: false });
   // Research at a lore room carries the note asked when it was queued.
-  if (asksNote(facility.system.type.subtype, entry.order))
+  if (asksNote(roomKind(facility), entry.order))
     await facility.update(noteUpdate(entry.note));
   const use = () => activity.use(usage, { configure: false }, {});
   // A queued creature or troops are checked now and passed the picker.
-  const picked = choosesRecruit(facility.system.type.subtype, entry.order);
+  const picked = choosesRecruit(roomKind(facility), entry.order);
   // A planned order's numbers came from the owner: the rules price it.
   const unmark = markReplay(facility.uuid);
   try {

@@ -8,6 +8,7 @@ import {
   type ActorDocument,
   type FacilityItem,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The bastion's defenders as attacks and Request for Aid count them
@@ -41,7 +42,7 @@ function defends(
     ownerUuid: flag(actor, FLAG.owner),
     defends: flag(actor, FLAG.defends),
   };
-  return defendsInAttack(traits, character, facility.system.type.subtype);
+  return defendsInAttack(traits, character, roomKind(facility));
 }
 
 /**
@@ -171,8 +172,6 @@ export function stockedArmory(
   facilities: readonly FacilityItem[],
 ): FacilityItem | undefined {
   return facilities.find(
-    (f) =>
-      f.system.type.subtype === "armory" &&
-      f.system.trade?.stock?.stocked === true,
+    (f) => roomKind(f) === "armory" && f.system.trade?.stock?.stocked === true,
   );
 }

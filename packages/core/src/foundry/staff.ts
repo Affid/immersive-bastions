@@ -1,4 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
+import { bookHirelings } from "../domain/book-numbers.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import {
   hirelingName,
   missingHirelings,
@@ -25,8 +27,7 @@ function hireOne(
   facility: FacilityItem,
   port: FoundryPort,
 ): Promise<ActorDocument> {
-  if (facility.system.type.subtype === WAR_ROOM)
-    return newLieutenant(character, port);
+  if (roomKind(facility) === WAR_ROOM) return newLieutenant(character, port);
   const name = port.localize(`${T}.hirelingName`, {
     name: hirelingName(port.randomIndex(NAME_PICKS)),
     facility: facility.name,
@@ -49,10 +50,17 @@ export function staffFacility(
 ): Promise<number> {
   if (facility.system.type.value !== "special") return Promise.resolve(0);
   return staffQueue(facility.uuid, async () => {
-    const max = Math.min(facility.system.hirelings?.max ?? 0, MAX_SLOTS);
+    const kind = roomKind(facility);
+    const own = facility.system.hirelings?.max ?? null;
+    // A book room whose item lacks the count gets the book's (8.13).
+    const book =
+      own === null
+        ? bookHirelings(kind, facility.system.size ?? "")
+        : undefined;
+    const max = Math.min(own ?? book ?? 0, MAX_SLOTS);
     const missing = missingHirelings(
       facility.system.hirelings?.value.length ?? 0,
-      staffingTarget(facility.system.type.subtype, max),
+      staffingTarget(kind, max),
     );
     for (let i = 0; i < missing; i++) {
       const actor = await hireOne(character, facility, port);
@@ -60,6 +68,7 @@ export function staffFacility(
       const value = facility.system.hirelings?.value ?? [];
       await facility.update({
         "system.hirelings.value": [...value, actor.uuid],
+        ...(book === undefined ? {} : { "system.hirelings.max": book }),
       });
     }
     return missing;

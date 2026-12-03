@@ -31,6 +31,33 @@ describe("staffFacility", () => {
     );
   });
 
+  it("gives a book room the hireling its item lacks, and records the slot", async () => {
+    // Arrange: the Amethyst Dragon Den's item has no hireling count
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      identifier: "amethyst-dragon-den",
+      size: "cramped",
+      hirelings: { value: [], max: null },
+    });
+
+    // Act
+    const hired = await staffFacility(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(hired).toBe(1);
+    const staff = world.actors.filter(
+      (a) => a.getFlag(M, "role") === "hireling",
+    );
+    expect(facility.system.hirelings).toEqual({
+      value: [staff[0]?.uuid],
+      max: 1,
+    });
+  });
+
   it("hires actors up to the room's slots, owned like the character", async () => {
     // Arrange: a Smithy with two hireling slots, one filled
     const world = fakeWorld();

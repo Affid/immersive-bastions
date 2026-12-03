@@ -9,6 +9,7 @@ import { escapeHtml } from "./html.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * What a craft or harvest room makes, in names, for its card on the Rooms
@@ -37,7 +38,7 @@ export function roomMakes(
   facility: FacilityItem,
   port: FoundryPort,
 ): RoomMakes | undefined {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const size = facility.system.size ?? "";
   const tools = roomTools({
     subtype,

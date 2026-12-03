@@ -292,6 +292,39 @@ describe("the Theater's rehearsals", () => {
   });
 });
 
+describe("the books' orders (docs/PLAN.md 8.13)", () => {
+  it("price an order at the book's gold and days", () => {
+    // Arrange: the Tournament Field's prizes, over word spreading and the event
+    const field = room({ order: "empower", book: { gold: 2000, days: 14 } });
+
+    // Act
+    const cost = ruleCost(field, FACTS);
+
+    // Assert
+    expect(cost).toEqual({ kind: "priced", gold: 2000, days: 14 });
+  });
+
+  it("price a recruit at the book's days, whatever dnd5e's are", () => {
+    const residence = room({ order: "recruit", book: { gold: 0, days: 14 } });
+    expect(ruleCost(residence, { ...FACTS, orderDays: 7 })).toEqual({
+      kind: "priced",
+      gold: 0,
+      days: 14,
+    });
+  });
+
+  it("raise a shorter order to the book's 14 days", () => {
+    const field = room({
+      order: "empower",
+      days: 7,
+      book: { gold: 2000, days: 14 },
+    });
+    expect(correctionsFor(field, ruleCost(field, FACTS), FACTS)).toEqual({
+      days: 14,
+    });
+  });
+});
+
 describe("the rooms' own recipes (M6 part 4)", () => {
   const halfPrice = { gold: "half-price", days: 7 } as const;
 

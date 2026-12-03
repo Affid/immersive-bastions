@@ -28,6 +28,7 @@ import {
   type ChatMessageDocument,
   type FacilityItem,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * What the adoption wizard shows (docs/PLAN.md 8.10): for each character
@@ -99,7 +100,7 @@ const roomsOf = (character: ActorDocument): readonly FacilityItem[] =>
 
 /** A Garden with no type yet; its list in the wizard sets one. */
 const untypedGarden = (facility: FacilityItem): boolean =>
-  facility.system.type.subtype === GARDEN &&
+  roomKind(facility) === GARDEN &&
   readGardenTypes(flag(facility, FLAG.gardenTypes), facility.system.size ?? "")
     .length === 0;
 

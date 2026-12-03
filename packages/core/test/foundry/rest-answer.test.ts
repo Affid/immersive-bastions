@@ -104,6 +104,22 @@ describe("answerRest, long rests", () => {
     expect(lastCard(ctx.world)).toContain(`${M}.rests.card.charm`);
   });
 
+  it("gives no Arcane Study charm for a Cult of the Dragon Archive", async () => {
+    // Arrange: the room carries the Arcane Study's subtype and the book's identifier
+    const ctx = await setup(["sanctuary"]);
+    await ctx.facility.update({
+      system: { identifier: "cult-of-the-dragon-archive" },
+    });
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charmNames(ctx.character)).toEqual([
+      `${M}.rests.charm.sanctuary.name`,
+    ]);
+  });
+
   it("gives nothing for a rest away from the bastion", async () => {
     const ctx = await setup();
     await ctx.rest("long", false);

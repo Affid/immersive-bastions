@@ -37,6 +37,7 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
 import { recordedBeneficiary, recordedTrainer } from "./mode-read.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -275,7 +276,7 @@ export async function rememberAccepted(
 ): Promise<void> {
   if (!deps.remember || !room.craftItem) return;
   const key = rememberKey(deps.port.fromUuidSync(room.craftItem));
-  if (key) await deps.remember(key, facility.system.type.subtype);
+  if (key) await deps.remember(key, roomKind(facility));
 }
 
 /**

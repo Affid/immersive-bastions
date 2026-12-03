@@ -6,6 +6,7 @@ import type { GmStateStore } from "./gm-state.ts";
 import { isPlayerCharacter } from "./party.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * What the benefit requests share (docs/PLAN.md 8.6, M6 part 2), in the
@@ -35,9 +36,7 @@ export function roomOf(
   subtype: string,
 ): FacilityItem | undefined {
   const room = owned.character.items.get(id);
-  return isFacility(room) && room.system.type.subtype === subtype
-    ? room
-    : undefined;
+  return isFacility(room) && roomKind(room) === subtype ? room : undefined;
 }
 
 export const absent = (

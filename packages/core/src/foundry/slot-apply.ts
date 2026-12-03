@@ -1,3 +1,5 @@
+import { bookHirelings } from "../domain/book-numbers.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import { slotsAfterEnlarge, type SlotTable } from "../domain/slot-table.ts";
 import type { FoundryPort } from "./port.ts";
 import { staffFacility } from "./staff.ts";
@@ -27,15 +29,19 @@ export async function applySlots(
   deps: SlotApplyDeps,
 ): Promise<void> {
   const { system } = facility;
-  const raise = slotsAfterEnlarge(
-    deps.table,
-    system.type.subtype,
-    system.size ?? "",
-    {
-      hirelings: system.hirelings?.max ?? null,
-      defenders: system.defenders?.max ?? null,
-    },
-  );
+  const kind = roomKind(facility);
+  const size = system.size ?? "";
+  const hirelings = system.hirelings?.max ?? null;
+  const table = slotsAfterEnlarge(deps.table, kind, size, {
+    hirelings,
+    defenders: system.defenders?.max ?? null,
+  });
+  // A book room's own count (8.13), which no GM's table holds.
+  const book = bookHirelings(kind, size);
+  const raise =
+    book !== undefined && book > (table.hirelings ?? hirelings ?? 0)
+      ? { ...table, hirelings: book }
+      : table;
   const update = {
     ...(raise.hirelings === undefined
       ? {}

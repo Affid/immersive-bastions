@@ -44,6 +44,27 @@ describe("applySlots", () => {
     });
   });
 
+  it("gives a Museum gone Vast the book's three hirelings, whatever the table", async () => {
+    // Arrange: a GM's table with no row for it
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "", {
+      identifier: "museum",
+      size: "vast",
+      hirelings: { value: ["Actor.old"], max: 1 },
+    });
+
+    // Act
+    await applySlots(asFacility(facility), {
+      port: world.port,
+      table: {},
+      autoStaff: true,
+    });
+
+    // Assert
+    expect(facility.updates[0]).toEqual({ "system.hirelings.max": 3 });
+    expect(hirelingsOf(world)).toHaveLength(2);
+  });
+
   it("gives a Barrack gone Vast 25 defender slots and no new defenders", async () => {
     // Arrange
     const world = fakeWorld();

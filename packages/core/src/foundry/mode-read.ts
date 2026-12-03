@@ -10,6 +10,7 @@ import {
 import { SANCTUM } from "../domain/rest-rooms.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The room modes as stored on a facility (docs/PLAN.md 8.6, M6 part 2),
@@ -29,7 +30,7 @@ export function recordedTrainer(
   facility: FacilityItem,
   order: string,
 ): Trainer | null {
-  return facility.system.type.subtype === TRAINING_AREA && order === "empower"
+  return roomKind(facility) === TRAINING_AREA && order === "empower"
     ? (trainerOf(facility) ?? null)
     : null;
 }
@@ -52,7 +53,7 @@ export function recordedBeneficiary(
   facility: FacilityItem,
   order: string,
 ): string | null {
-  return facility.system.type.subtype === SANCTUM && order === "empower"
+  return roomKind(facility) === SANCTUM && order === "empower"
     ? (beneficiaryOf(facility) ?? null)
     : null;
 }

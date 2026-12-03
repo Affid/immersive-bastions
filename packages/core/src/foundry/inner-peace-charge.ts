@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { FLAG } from "./flags.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * Issuing the Empower order at a Meditation Chamber charges Inner Peace
@@ -10,8 +11,7 @@ export function peaceCharge(
   facility: FacilityItem,
   order: string,
 ): Readonly<Record<string, unknown>> {
-  return facility.system.type.subtype === "meditationChamber" &&
-    order === "empower"
+  return roomKind(facility) === "meditationChamber" && order === "empower"
     ? { [`flags.${MODULE_ID}.${FLAG.innerPeace}`]: true }
     : {};
 }

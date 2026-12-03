@@ -49,6 +49,7 @@ import type {
   ItemDocument,
 } from "./types.ts";
 import { isFacility } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 export interface TurnResult {
   readonly order?: string;
@@ -247,7 +248,7 @@ function workFor(
   deps: CompletionDeps,
 ): OnceWork | undefined {
   if (order === "recruit") return recruitWork(facility, deps);
-  return hasOutcome(facility.system.type.subtype, order)
+  return hasOutcome(roomKind(facility), order)
     ? outcomeWork(facility, order, deps)
     : undefined;
 }

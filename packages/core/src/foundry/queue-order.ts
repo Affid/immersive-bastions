@@ -33,6 +33,7 @@ import type { OutcomeAsk } from "./research-ask.ts";
 import { recruitOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 import { editPlan, readPlan, type PlanDeps } from "./week-plan-store.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 export type QueueDeps = PlanDeps &
   CapsDeps & {
@@ -170,7 +171,7 @@ async function askQueuedNote(
   ask: () => Promise<OutcomeAsk>,
   port: FoundryPort,
 ): Promise<ResearchNote | null> {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const note = await (
     await ask()
   ).askNote({ room: facility.name, kinds: noteKinds(subtype) }, port);
@@ -283,11 +284,11 @@ async function choose(
   deps: QueueDeps,
 ): Promise<Chosen | QueueOutcome> {
   const { order } = activity;
-  if (choosesRecruit(facility.system.type.subtype, order))
+  if (choosesRecruit(roomKind(facility), order))
     return deps.recruitDialogs
       ? chooseQueuedRecruit(character, facility, deps.recruitDialogs, deps.port)
       : "not-an-order";
-  if (deps.outcomeAsk && asksNote(facility.system.type.subtype, order))
+  if (deps.outcomeAsk && asksNote(roomKind(facility), order))
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
   if (deps.outcomeAsk && changesGarden(facility, order))
     return chooseGarden(facility, order, deps.outcomeAsk, deps.port);

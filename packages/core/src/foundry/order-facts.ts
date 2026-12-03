@@ -1,4 +1,6 @@
 import type { Recipe } from "../domain/room-crafts.ts";
+import { bookOrder } from "../domain/book-numbers.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import { GAMING_HALL } from "../domain/gaming-hall.ts";
 import type { Cost, CostFacts, FacilitySize } from "../domain/order-cost.ts";
 import type { RoomOrder, TradeState } from "../domain/room-order.ts";
@@ -62,6 +64,8 @@ function readTrade(facility: FacilityItem): TradeState | null {
 export function roomOrderOf(facility: FacilityItem): RoomOrder {
   const { system } = facility;
   const { progress, craft } = system;
+  const kind = roomKind(facility);
+  const book = bookOrder(kind, progress.order);
   return {
     order: progress.order,
     days: wholeOrNull(progress.max) ?? 0,
@@ -71,8 +75,9 @@ export function roomOrderOf(facility: FacilityItem): RoomOrder {
     size: system.size ?? "",
     special: system.type.value !== "basic",
     trade: readTrade(facility),
-    ...(system.type.subtype === GAMING_HALL ? { freeTrade: true } : {}),
-    ...(system.type.subtype === THEATER ? { rehearsal: true } : {}),
+    ...(kind === GAMING_HALL ? { freeTrade: true } : {}),
+    ...(kind === THEATER ? { rehearsal: true } : {}),
+    ...(book ? { book } : {}),
   };
 }
 

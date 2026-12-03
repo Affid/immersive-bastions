@@ -17,6 +17,7 @@ import {
   type FacilityItem,
   itemsOf,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * dnd5e's rest dialogs, for the owner of a bastion with a rest benefit
@@ -82,13 +83,12 @@ export function restDialogView(
 ): RestDialogView | undefined {
   if (actor.type !== "character") return undefined;
   const rooms = usableRooms(actor);
-  if (!hasRestBenefit(rooms.map((r) => r.system.type.subtype)))
-    return undefined;
+  if (!hasRestBenefit(rooms.map((r) => roomKind(r)))) return undefined;
   const bastion = findBastionActor(actor, port);
   if (!bastion) return undefined;
   const sacristy =
     kind === "short" &&
-    rooms.some((r) => r.system.type.subtype === SACRISTY) &&
+    rooms.some((r) => roomKind(r) === SACRISTY) &&
     !readRestMarks(flag(bastion, FLAG.restMarks)).sacristy;
   return {
     atBastion: !readPresence(bastion).away,

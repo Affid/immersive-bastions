@@ -24,6 +24,7 @@ import type { GmStateStore } from "./gm-state.ts";
 import { giveCharm, heldCharms } from "./rest-items.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, itemsOf } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A character's finished rest (docs/PLAN.md 8.6, M6 part 3), on the active
@@ -72,7 +73,7 @@ function roomsOf(character: ActorDocument): readonly RestRoom[] {
       ? [
           {
             id: item.id,
-            subtype: item.system.type.subtype,
+            subtype: roomKind(item),
             usable:
               item.system.building?.built !== false && !item.system.disabled,
           },

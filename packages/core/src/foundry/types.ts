@@ -18,6 +18,8 @@ export interface FlagDocument {
 
 export interface FacilitySystem {
   readonly type: { readonly value: string; readonly subtype: string };
+  /** dnd5e's identifier; the setting books' rooms go by it (8.13). */
+  readonly identifier?: string;
   readonly progress: {
     readonly value: number;
     readonly max: number | null;

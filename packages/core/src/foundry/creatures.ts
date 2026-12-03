@@ -9,6 +9,7 @@ import type { FoundryPort } from "./port.ts";
 import { recruitOf } from "./room-store.ts";
 import { staffData } from "./staff-data.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The Menagerie's creatures (docs/PLAN.md, 8.4): a recruit order's
@@ -113,7 +114,7 @@ export async function recruitCreature(
  * or Medium creatures, so it gets sixteen. The space check is the module's.
  */
 export async function widenMenagerie(facility: FacilityItem): Promise<void> {
-  if (facility.system.type.subtype !== MENAGERIE) return;
+  if (roomKind(facility) !== MENAGERIE) return;
   if ((facility.system.defenders?.max ?? 0) >= MENAGERIE_SLOTS) return;
   await facility.update({ "system.defenders.max": MENAGERIE_SLOTS });
 }

@@ -30,6 +30,7 @@ import {
   type ActorDocument,
   type ChatMessageDocument,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The adoption wizard's decisions for one character (docs/PLAN.md 8.10),
@@ -100,8 +101,7 @@ async function applyGarden(
   },
 ): Promise<boolean> {
   const facility = ctx.character.items.get(decision.facilityId);
-  if (!isFacility(facility) || facility.system.type.subtype !== GARDEN)
-    return false;
+  if (!isFacility(facility) || roomKind(facility) !== GARDEN) return false;
   if (decision.types.length > gardenSlots(facility.system.size ?? ""))
     return false;
   await facility.setFlag(MODULE_ID, FLAG.gardenTypes, [...decision.types]);

@@ -12,6 +12,7 @@ import type { FoundryPort } from "./port.ts";
 import { recruitOf } from "./room-store.ts";
 import { staffData } from "./staff-data.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The War Room's troops (docs/PLAN.md, 8.4): lieutenants are individual
@@ -146,6 +147,6 @@ export async function recruitTroops(
 /** Lieutenants in the bastion: each takes a die off an attack. */
 export function lieutenantCount(facilities: readonly FacilityItem[]): number {
   return facilities
-    .filter((f) => f.system.type.subtype === WAR_ROOM)
+    .filter((f) => roomKind(f) === WAR_ROOM)
     .reduce((sum, f) => sum + (f.system.hirelings?.value.length ?? 0), 0);
 }

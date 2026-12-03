@@ -4,6 +4,7 @@ import type { SlotEntry } from "../domain/roster.ts";
 import { flag, FLAG } from "./flags.ts";
 import { staffRefusal, type RosterDeps, type StaffRefusal } from "./roster.ts";
 import { isFacility, loadedActor, type ActorDocument } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A Menagerie creature that doesn't defend (docs/PLAN.md 8.4):
@@ -21,7 +22,7 @@ function creatureAt(
   deps: RosterDeps,
 ): ActorDocument | undefined {
   const facility = character.items.get(slot.roomId);
-  if (!isFacility(facility) || facility.system.type.subtype !== MENAGERIE)
+  if (!isFacility(facility) || roomKind(facility) !== MENAGERIE)
     return undefined;
   if (facility.system.defenders?.value[slot.index] !== slot.uuid)
     return undefined;

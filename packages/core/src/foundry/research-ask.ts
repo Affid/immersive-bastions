@@ -16,6 +16,7 @@ import type { TraineeQuestion } from "./trainee-dialog.ts";
 import type { FacilityItem } from "./types.ts";
 import type { GardenChange } from "../domain/modes.ts";
 import type { GardenQuestion } from "./garden-ask.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * Research at a lore room asks its note first (docs/PLAN.md 8.6): the
@@ -88,7 +89,7 @@ async function askAndIssue(
   facility: FacilityItem,
   deps: ResearchAskDeps,
 ): Promise<void> {
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   const ask = await deps.outcomeAsk();
   const note = await ask.askNote(
     { room: facility.name, kinds: noteKinds(subtype) },
@@ -119,8 +120,7 @@ export function installResearchAsk(
     ) => {
       const facility = facilityOf(activity);
       if (!facility || !activity.order) return undefined;
-      if (!asksNote(facility.system.type.subtype, activity.order))
-        return undefined;
+      if (!asksNote(roomKind(facility), activity.order)) return undefined;
       // A use without dnd5e's dialog (a macro, another module) isn't asked:
       // its research waits for the GM with no topic.
       if (dialog?.configure === false) return undefined;

@@ -19,6 +19,7 @@ import type { PaymentDeps } from "./payments.ts";
 import { refusalNotice, roomVerdict } from "./room-craft-check.ts";
 import { roomHold } from "./room-store.ts";
 import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /** dnd5e's order activity, as the hooks receive it. */
 export interface OrderActivity {
@@ -88,7 +89,7 @@ function magicAllow(
   }
   const owner = facility.parent;
   const findings = checkCraftCaps(candidate, {
-    facility: facility.system.type.subtype,
+    facility: roomKind(facility),
     ownerLevel: owner?.system.details?.level ?? 0,
   });
   for (const finding of findings)
@@ -213,7 +214,7 @@ type Listener = (...args: never[]) => unknown;
 function noGuild(facility: FacilityItem, order?: string): boolean {
   return (
     order === "recruit" &&
-    facility.system.type.subtype === GUILDHALL &&
+    roomKind(facility) === GUILDHALL &&
     !readGuild(flag(facility, FLAG.guild))
   );
 }

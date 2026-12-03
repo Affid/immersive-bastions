@@ -8,6 +8,7 @@ import type { FoundryPort } from "./port.ts";
 import { recruitDefenders } from "./staff.ts";
 import { recruitTroops } from "./troops.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 export interface RecruitDeps {
   readonly port: FoundryPort;
@@ -34,7 +35,7 @@ export async function readyForRecruit(
   facility: FacilityItem,
   services: () => Promise<unknown>,
 ): Promise<void> {
-  if (IN_GM_CHUNK.has(facility.system.type.subtype)) await services();
+  if (IN_GM_CHUNK.has(roomKind(facility))) await services();
 }
 
 /**
@@ -50,7 +51,7 @@ export async function recruitDone(
 ): Promise<void> {
   const character = facility.parent;
   if (!character) return;
-  const subtype = facility.system.type.subtype;
+  const subtype = roomKind(facility);
   if (subtype === "barrack" && deps.autoStaff())
     await recruitDefenders(character, facility, deps.port);
   else if (subtype === MENAGERIE)

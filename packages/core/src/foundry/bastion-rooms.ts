@@ -34,6 +34,7 @@ import {
   type FacilityItem,
   type ItemDocument,
 } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The Bastion window's Facilities tab (docs/PLAN.md 8.9): a card
@@ -95,7 +96,7 @@ function visitFields(
 ): Pick<RoomCard, "visitDays" | "spell"> {
   if (!visit || !bastion) return {};
   const days = { visitDays: visit.daysLeft };
-  const circle = facility.system.type.subtype === TELEPORTATION_CIRCLE;
+  const circle = roomKind(facility) === TELEPORTATION_CIRCLE;
   if (!circle || !deps.canManage(character)) return days;
   const away = !deps.isGM() && readPresence(bastion).away;
   return { ...days, spell: away ? "away" : "ask" };
@@ -110,7 +111,7 @@ function guildFields(
   character: ActorDocument,
   deps: RoomsDeps,
 ): Pick<RoomCard, "guild" | "guildPick"> {
-  if (facility.system.type.subtype !== GUILDHALL) return {};
+  if (roomKind(facility) !== GUILDHALL) return {};
   const guild = readGuild(flag(facility, FLAG.guild));
   const guildPick = deps.isGM() || (!guild && deps.canManage(character));
   return { ...(guild ? { guild } : {}), ...(guildPick ? { guildPick } : {}) };
@@ -148,8 +149,7 @@ function cardOutcome(outcome: RoomOutcome, l: Localize): string {
 }
 
 function aboutField(facility: FacilityItem): Pick<RoomCard, "about"> {
-  const { value, subtype } = facility.system.type;
-  const about = aboutKey(value, subtype);
+  const about = aboutKey(facility.system.type.value, roomKind(facility));
   return about ? { about } : {};
 }
 
@@ -209,7 +209,7 @@ function readCards(
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
       ...aboutField(facility),
-      ...restNoteField(facility.system.type.subtype),
+      ...restNoteField(roomKind(facility)),
       ...modeField(facility, character, bastion, deps),
       ...makesField(facility, deps),
     };

@@ -4,6 +4,7 @@ import type { GmStateStore } from "./gm-state.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * Orders with an outcome of their own (docs/PLAN.md 8.6) run from the
@@ -24,7 +25,7 @@ export function outcomeHooks(
       await env.services();
     },
     onOutcome: async (facility, order) => {
-      const kind = outcomeOf(facility.system.type.subtype, order);
+      const kind = outcomeOf(roomKind(facility), order);
       if (!kind) return;
       await (
         await env.services()

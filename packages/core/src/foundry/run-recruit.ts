@@ -8,6 +8,7 @@ import type { FoundryPort } from "./port.ts";
 import { useWithChoice } from "./recruit-issue.ts";
 import { armyOf } from "./troops.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A run's replay of a Menagerie's or War Room's queued recruit
@@ -75,7 +76,7 @@ function ofThisRoom(
   facility: FacilityItem,
   recruit: QueuedRecruit | undefined,
 ): QueuedRecruit | undefined {
-  const isMenagerie = facility.system.type.subtype === MENAGERIE;
+  const isMenagerie = roomKind(facility) === MENAGERIE;
   return recruit && isMenagerie === (recruit.kind === "creature")
     ? recruit
     : undefined;

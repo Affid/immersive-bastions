@@ -16,6 +16,7 @@ import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
 import type { ResearchAskDeps } from "./research-ask.ts";
 import { gardenTypesOf } from "./room-craft-check.ts";
 import type { FacilityItem } from "./types.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A Garden's Change order asks the new type first (M6 part 4, choice 4):
@@ -67,7 +68,7 @@ export function gardenQuestion(facility: FacilityItem): GardenQuestion {
 
 /** Whether the order is a Garden's Change, which asks its new type. */
 export function changesGarden(facility: FacilityItem, order: string): boolean {
-  return order === "change" && facility.system.type.subtype === GARDEN;
+  return order === "change" && roomKind(facility) === GARDEN;
 }
 
 /** Facilities whose question is open, so a double click asks once. */
