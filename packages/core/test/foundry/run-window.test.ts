@@ -86,6 +86,7 @@ async function setup() {
       });
     },
     isRunning: () => false,
+    holdInRun: () => false,
     install: () => undefined,
   };
   const deps: RunWindowDeps = {

@@ -246,6 +246,8 @@ Hooks.once("init", () => {
     async () => (await import("./foundry/adoption-chunk.ts")).adoption,
     // The schema migration, only for a world with old bastions (9).
     async () => (await import("./foundry/migration.ts")).migrateBastions,
+    // Called only once the run below exists: events are held after start.
+    (uuid, kind, post) => run.runner.holdInRun(uuid, kind, post),
   );
   const run = createRun(env);
   const revert = installGmRequests(env, gm, run);

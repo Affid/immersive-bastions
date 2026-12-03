@@ -3,6 +3,7 @@ import { ADOPT_ACTION, adoptAction } from "./adopt-action.ts";
 import { adoptKit } from "./adopt-kit.ts";
 import { addAdoptButton, meetBastions } from "./adopt-card.ts";
 import type { AdoptionChunk } from "./adoption-chunk.ts";
+import type { RunHold } from "./event-held.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { PRESENT } from "../domain/turn-mode.ts";
 import {
@@ -166,6 +167,8 @@ export interface StartEnv {
   readonly presetSource: PresetSource;
   /** GM-only work, from a chunk only a GM's client loads. */
   readonly services: LoadServices;
+  /** "Play through weeks" takes the events held while it plays. */
+  readonly runHold?: RunHold;
   /** The player's outcome dialogs, from a chunk loaded on first use. */
   readonly outcomeAsk?: () => Promise<OutcomeAsk>;
   /** The adoption wizard, from a chunk only GMs' clients load (8.10). */

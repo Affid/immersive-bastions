@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { isEventKind } from "../domain/events.ts";
+import type { RunHold } from "./event-held.ts";
 import {
   AVAILABILITIES,
   presenceFor,
@@ -78,6 +79,11 @@ export type RunResult =
 export interface Runner {
   run(request: RunRequest, ui: RunUi): Promise<RunResult>;
   isRunning(): boolean;
+  /**
+   * An event held while a run plays: counted for the summary, asked in the
+   * run's dialog, and carded only if still open when the run ends.
+   */
+  readonly holdInRun: RunHold;
   /** Listens for events, dnd5e's turn cards and its time passage. */
   install(hooks: HookBus): void;
 }
@@ -158,10 +164,26 @@ function quietReminder(config: TimePassedConfig): void {
   config.create = (system.changes?.length ?? 0) > 0;
 }
 
-/** What one run keeps while it plays: the events seen, the clock's waiter. */
+/**
+ * What one run keeps while it plays: the events seen, the clock's waiter,
+ * and the cards of events held during it, posted when it ends.
+ */
 interface Session {
   events: ReadonlyMap<string, readonly RunEvent[]>;
   passage: (() => void) | undefined;
+  deferred: readonly (() => Promise<void>)[];
+}
+
+function noteEvent(session: Session, uuid: string, event: RunEvent): void {
+  session.events = new Map([
+    ...session.events,
+    [uuid, [...(session.events.get(uuid) ?? []), event]],
+  ]);
+}
+
+/** Held events still open when the run ends get their GMs' cards now. */
+async function postDeferred(session: Session, deps: RunnerDeps): Promise<void> {
+  for (const post of session.deferred) await post().catch(deps.onError);
 }
 
 function takeEvents(
@@ -239,6 +261,7 @@ async function playRun(
     return { kind: "failed", weeks: played, error };
   } finally {
     await postSummaries(owners, records, deps).catch(deps.onError);
+    await postDeferred(session, deps);
   }
 }
 
@@ -252,13 +275,7 @@ function listen(hooks: HookBus, session: () => Session | undefined): void {
     const uuid = message.getFlag(MODULE_ID, "actorUuid");
     const kind = message.getFlag(MODULE_ID, "event");
     if (typeof uuid !== "string" || !isEventKind(kind)) return;
-    current.events = new Map([
-      ...current.events,
-      [
-        uuid,
-        [...(current.events.get(uuid) ?? []), { kind, held: card === "held" }],
-      ],
-    ]);
+    noteEvent(current, uuid, { kind, held: card === "held" });
   });
   // The run's summary cards take the place of dnd5e's (docs/PLAN.md 13, item 14).
   hooks.on("preCreateChatMessage", (message: { type?: string }) =>
@@ -287,7 +304,11 @@ export function createRunner(deps: RunnerDeps): Runner {
       const weeks = readWeeks(request.weeks);
       if (weeks === undefined || ownersOf(request, deps).length === 0)
         return { kind: "invalid" };
-      const mine: Session = { events: new Map(), passage: undefined };
+      const mine: Session = {
+        events: new Map(),
+        passage: undefined,
+        deferred: [],
+      };
       session = mine;
       try {
         return await playRun(request, weeks, ui, mine, deps);
@@ -296,6 +317,12 @@ export function createRunner(deps: RunnerDeps): Runner {
       }
     },
     isRunning: () => session !== undefined,
+    holdInRun: (characterUuid, kind, post) => {
+      if (!session) return false;
+      noteEvent(session, characterUuid, { kind, held: true });
+      session.deferred = [...session.deferred, post];
+      return true;
+    },
     install: (hooks) => {
       listen(hooks, () => session);
     },

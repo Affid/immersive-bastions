@@ -109,6 +109,7 @@ export function liveStartEnv(
   loadOutcomeAsk?: StartEnv["outcomeAsk"],
   loadAdoption?: StartEnv["adoption"],
   loadMigration?: StartEnv["migration"],
+  runHold?: StartEnv["runHold"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   const port = livePort();
@@ -141,6 +142,7 @@ export function liveStartEnv(
     gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
     presetSource: livePresetSource(),
     services,
+    ...(runHold ? { runHold } : {}),
     ...chunkLoaders(port, onError, {
       outcomeAsk: loadOutcomeAsk,
       adoption: loadAdoption,

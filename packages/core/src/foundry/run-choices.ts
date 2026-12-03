@@ -132,7 +132,9 @@ function answer(
 function question(next: Next, deps: RunChoiceDeps) {
   const { port } = deps;
   const actions: readonly RunAction[] = [...ACTIONS[next.choice.kind], "stop"];
-  const text = port.localize(`${T}.run.text`, {
+  // A held event is the GM's own call; the others are the owner's.
+  const key = next.choice.kind === "held" ? "held" : "text";
+  const text = port.localize(`${T}.run.${key}`, {
     owner: next.character.name,
     event: choiceTitle(next.choice, port),
   });

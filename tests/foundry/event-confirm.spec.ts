@@ -4,8 +4,9 @@
 // for the GM, unseen by the player until the GM applies it from its card;
 // Treasure dismissed from the Overview changes nothing; a held event left
 // past the next turn's end applies; a player's own Apply is refused; Apply
-// all in the Turn Console applies every held event; a run stops for a held
-// event and the GM applies it; with the setting off an event applies at
+// all in the Turn Console applies every held event; a run asks about a
+// held event in its dialog alone and the GM applies it there, or stops,
+// leaving it on the GMs' card; with the setting off an event applies at
 // once. Everything is named "E2E Confirm" and deleted afterwards.
 import { expect, test, type Page } from "@playwright/test";
 import { joinWorld, type Visitor } from "./world.ts";
@@ -321,12 +322,11 @@ test("Apply all in the Turn Console applies every held event", async () => {
   expect(gm.errors).toEqual([]);
 });
 
-test("a run stops for a held event, and the GM applies it", async () => {
-  // Arrange: the week's Maintain rolls Treasure; its d100 is a 1 (25 gp art)
-  const before = await read(`return art;`);
-  await fixDice([TREASURE]);
+/** The hero's cards asking the GMs about a held event. */
+const HELD_CARDS = `cards.filter((m) => m.getFlag("${M}", "card") === "held").length`;
 
-  // Act: one week from the Turn Console
+/** One week from the Turn Console, and the dialog it stops at for an event. */
+async function playOneWeek() {
   await evaluate(gm.page, `game.modules.get("${M}").api.bastion.console();`);
   await gm.page.locator(`[data-ib-console='run']`).click();
   const run = gm.page.locator(`#${M}-run`);
@@ -342,10 +342,24 @@ test("a run stops for a held event, and the GM applies it", async () => {
     .locator("dialog.application")
     .filter({ hasText: "The run stopped for an event" })
     .last();
-  await expect(stop).toContainText("Treasure", { timeout: 30_000 });
+  await expect(stop).toContainText("Treasure waits for your OK", {
+    timeout: 30_000,
+  });
+  return { run, stop };
+}
+
+test("a run asks about a held event in its dialog alone, and the GM applies it", async () => {
+  // Arrange: the week's Maintain rolls Treasure; its d100 is a 1 (25 gp art)
+  const before = await read(`return art;`);
+  const cardsBefore = await read(`return ${HELD_CARDS};`);
+  await fixDice([TREASURE]);
+
+  // Act: one week from the Turn Console
+  const { run, stop } = await playOneWeek();
+  const cardsAsking = await read(`return ${HELD_CARDS};`);
   await stop.locator("button[data-action='apply']").click();
 
-  // Assert
+  // Assert: applied, and no card asked the GMs as well
   await expect(run).toContainText("Done: 1 week(s) played", {
     timeout: 30_000,
   });
@@ -353,6 +367,47 @@ test("a run stops for a held event, and the GM applies it", async () => {
     gm.page,
     `${STATE} return held.length === 0 && art === arg.art;`,
     { ...ctx, art: before + 1 },
+  );
+  expect(cardsAsking).toBe(cardsBefore);
+  expect(await read(`return ${HELD_CARDS};`)).toBe(cardsBefore);
+  expect(gm.errors).toEqual([]);
+  expect(player.errors).toEqual([]);
+});
+
+test("a run stopped at a held event leaves it on the GMs' card, which dismisses it", async () => {
+  // Arrange: the week rolls Treasure, and the run asks
+  const before = await read(`return art;`);
+  const cardsBefore = await read(`return ${HELD_CARDS};`);
+  await fixDice([TREASURE]);
+  const { run, stop } = await playOneWeek();
+
+  // Act: stop the run
+  await stop.locator("button[data-action='stop']").click();
+
+  // Assert: still waiting, now on a card for the GMs
+  await expect(run).toContainText("Stopped after 1 week(s)", {
+    timeout: 30_000,
+  });
+  await waitFor(
+    gm.page,
+    `${STATE} return held.length === 1 && ${HELD_CARDS} === arg.cards;`,
+    { ...ctx, cards: cardsBefore + 1 },
+  );
+
+  // And the card's Dismiss ends it, with nothing found
+  await waitFor(
+    gm.page,
+    `${STATE}
+    const card = cards.filter((m) => m.getFlag("${M}", "card") === "held").at(-1);
+    const button = document.querySelector(
+      \`#chat [data-message-id="\${card?.id}"] [data-ib-choice="decline"]\`);
+    button?.click();
+    return !!button;`,
+  );
+  await waitFor(
+    gm.page,
+    `${STATE} return held.length === 0 && art === arg.art;`,
+    { ...ctx, art: before },
   );
   expect(gm.errors).toEqual([]);
   expect(player.errors).toEqual([]);

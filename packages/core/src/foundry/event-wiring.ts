@@ -5,6 +5,7 @@ import { tellOutcome } from "./chat.ts";
 import type { ChoiceDeps, EventAsk } from "./choice-buttons.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import type { CloseDeps } from "./event-close.ts";
+import type { RunHold } from "./event-held.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
 import type { SettleDeps } from "./gm-settle.ts";
@@ -25,6 +26,8 @@ export interface EventWiring extends VisitWatchDeps {
   readonly gmState: GmStateStore;
   /** The GM users, for the cards of events held for them. */
   readonly gmIds: () => readonly string[];
+  /** A run playing on this client takes the events held (PLAN.md 13, item 303). */
+  readonly runHold?: RunHold;
 }
 
 export function eventDeps(
@@ -39,6 +42,7 @@ export function eventDeps(
     onError: env.onError,
     turnOf: (bastion) => env.gmState.get(bastion.id).turn,
     gmIds: env.gmIds,
+    ...(env.runHold ? { runHold: env.runHold } : {}),
   };
 }
 

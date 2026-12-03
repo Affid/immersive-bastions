@@ -119,6 +119,9 @@ describe("runChoices", () => {
       { action: string; label: string }[],
     ];
     expect(content).toContain(`${M}.events.names.attack`);
+    // The GM's own decision, not an answer for the owner
+    expect(content).toContain(`${M}.events.run.held`);
+    expect(content).not.toContain(`${M}.events.run.text`);
     expect(buttons.map((b) => b.action)).toEqual(["apply", "decline", "stop"]);
     expect(buttons[1]?.label).toBe(`${M}.events.buttons.dismiss`);
     expect(ctx.askGm).toHaveBeenCalledWith("eventAnswer", {

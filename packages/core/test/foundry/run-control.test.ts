@@ -377,3 +377,69 @@ describe("dnd5e's turn cards", () => {
     expect(after).toEqual([undefined]);
   });
 });
+
+describe("an event held during a run", () => {
+  /** The held card the GM's chunk would post, as a chat message. */
+  const postCard = (world: Awaited<ReturnType<typeof setup>>["world"]) =>
+    vi.fn(async () => {
+      await world.port.createChatMessage({ flags: { [M]: { card: "held" } } });
+    });
+
+  const cardsInOrder = (world: Awaited<ReturnType<typeof setup>>["world"]) =>
+    (world.messages as { flags?: Record<string, { card?: string }> }[]).map(
+      (m) => m.flags?.[M]?.card,
+    );
+
+  it("is taken by the run: waiting in the summary, its card posted after it", async () => {
+    // Arrange: the week's turn holds an Attack
+    const { runner, ui, request, deps, character, world, summaries } =
+      await setup();
+    const post = postCard(world);
+    let taken: boolean | undefined;
+    vi.mocked(deps.advanceFacilities).mockImplementation(() => {
+      taken = runner.holdInRun(character.uuid, "attack", post);
+      return Promise.resolve();
+    });
+
+    // Act
+    await runner.run(request({ weeks: 1 }), ui);
+
+    // Assert
+    expect(taken).toBe(true);
+    expect(JSON.stringify(summaries()[0])).toContain(`${M}.events.held.inRun`);
+    expect(post).toHaveBeenCalledOnce();
+    expect(cardsInOrder(world)).toEqual(["run-summary", "held"]);
+  });
+
+  it("still gets its card when the run fails", async () => {
+    // Arrange: the second week's turn fails after the first held an event
+    const { runner, ui, request, deps, character, world } = await setup();
+    const post = postCard(world);
+    vi.mocked(deps.advanceFacilities)
+      .mockImplementationOnce(() => {
+        runner.holdInRun(character.uuid, "treasure", post);
+        return Promise.resolve();
+      })
+      .mockRejectedValueOnce(new Error("broken"));
+
+    // Act
+    const result = await runner.run(request({ weeks: 2 }), ui);
+
+    // Assert
+    expect(result).toMatchObject({ kind: "failed", weeks: 1 });
+    expect(post).toHaveBeenCalledOnce();
+  });
+
+  it("isn't taken while no run plays", async () => {
+    // Arrange
+    const { runner, character, world } = await setup();
+    const post = postCard(world);
+
+    // Act
+    const taken = runner.holdInRun(character.uuid, "attack", post);
+
+    // Assert
+    expect(taken).toBe(false);
+    expect(post).not.toHaveBeenCalled();
+  });
+});

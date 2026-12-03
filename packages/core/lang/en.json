@@ -558,7 +558,8 @@
       },
       "run": {
         "title": "The run stopped for an event",
-        "text": "{owner}: {event} waits for an answer. Answer for the owner, or stop the run; a stopped run leaves the choice open until the end of the next bastion turn."
+        "text": "{owner}: {event} waits for an answer. Answer for the owner, or stop the run; a stopped run leaves the choice open until the end of the next bastion turn.",
+        "held": "{owner}: {event} waits for your OK. Apply it, Dismiss it, or stop the run; a stopped run leaves it waiting, on a card for the GMs and in the Turn Console, until the end of the next bastion turn."
       }
     },
     "rooms": {

@@ -352,6 +352,7 @@ describe("the run window", () => {
         runner: {
           run: vi.fn(),
           isRunning: () => options.running ?? false,
+          holdInRun: () => false,
           install: vi.fn(),
         },
         calendar: () => false,

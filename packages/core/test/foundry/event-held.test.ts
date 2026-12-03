@@ -393,3 +393,92 @@ describe("a held event at its deadline", () => {
     expect(heldChoice(ctx)?.id).toBe("h");
   });
 });
+
+describe("an event held during a run", () => {
+  /** A run that takes the held event's card for later, as the runner does. */
+  function inRun(ctx: Held) {
+    const posts: (() => Promise<void>)[] = [];
+    const runHold = vi.fn(
+      (_uuid: string, _kind: string, post: () => Promise<void>) => {
+        posts.push(post);
+        return true;
+      },
+    );
+    return { deps: { ...ctx.deps, runHold }, runHold, posts };
+  }
+
+  const heldCards = (world: Held["world"]) =>
+    world.messages.filter(
+      (m) =>
+        (m as { flags?: Record<string, Record<string, unknown>> }).flags?.[M]
+          ?.card === "held",
+    );
+
+  it("waits as a choice, its card left to the run", async () => {
+    // Arrange
+    const ctx = await held();
+    const run = inRun(ctx);
+    ctx.world.rolls.push([53]);
+
+    // Act
+    await rollBastionEvent(ctx.character, run.deps);
+
+    // Assert
+    expect(heldChoice(ctx)).toMatchObject({ kind: "held", event: "attack" });
+    expect(run.runHold).toHaveBeenCalledWith(
+      ctx.character.uuid,
+      "attack",
+      expect.any(Function),
+    );
+    expect(heldCards(ctx.world)).toHaveLength(0);
+    expect(defendersOf(ctx)).toHaveLength(2);
+  });
+
+  it("gets its card when the run ends with it still open", async () => {
+    // Arrange
+    const ctx = await held();
+    const run = inRun(ctx);
+    ctx.world.rolls.push([53]);
+    await rollBastionEvent(ctx.character, run.deps);
+
+    // Act
+    for (const post of run.posts) await post();
+
+    // Assert
+    expect(heldCards(ctx.world)).toHaveLength(1);
+    expect(card(ctx.world).whisper).toEqual(["gm1", "gm2"]);
+    expect(card(ctx.world).flags[M]).toMatchObject({
+      card: "held",
+      event: "attack",
+      choiceId: heldChoice(ctx)?.id,
+    });
+  });
+
+  it("gets no card once the GM answered it in the run", async () => {
+    // Arrange
+    const ctx = await held();
+    const run = inRun(ctx);
+    ctx.world.rolls.push([53]);
+    await rollBastionEvent(ctx.character, run.deps);
+    await answer(ctx, heldChoice(ctx)?.id ?? "", { how: "decline" }, GM);
+
+    // Act
+    for (const post of run.posts) await post();
+
+    // Assert
+    expect(heldCards(ctx.world)).toHaveLength(0);
+  });
+
+  it("is carded at once when no run takes it", async () => {
+    // Arrange
+    const ctx = await held();
+    const deps = { ...ctx.deps, runHold: () => false };
+    ctx.world.rolls.push([53]);
+
+    // Act
+    await rollBastionEvent(ctx.character, deps);
+
+    // Assert
+    expect(heldCards(ctx.world)).toHaveLength(1);
+  });
+});
