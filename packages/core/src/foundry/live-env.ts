@@ -8,6 +8,7 @@ import type { ApplicationBase } from "./console-window.ts";
 import type { LiveRun } from "./run-control.ts";
 import { liveCostLookups } from "./live-costs.ts";
 import { livePort } from "./live-port.ts";
+import type { FoundryPort } from "./port.ts";
 import { escapeHtml } from "./html.ts";
 import type { AskAnswer, AskButton } from "./recruit-issue.ts";
 import type { SettingsStore } from "./settings.ts";
@@ -140,15 +141,40 @@ export function liveStartEnv(
     gmIds: () => g.game.users.filter((u) => u.isGM).map((u) => u.id),
     presetSource: livePresetSource(),
     services,
-    ...(loadOutcomeAsk
-      ? { outcomeAsk: lazyLoad(loadOutcomeAsk, loadFailure(port, onError)) }
-      : {}),
-    ...(loadAdoption
-      ? { adoption: lazyLoad(loadAdoption, loadFailure(port, onError)) }
-      : {}),
-    // Tried at each GM login; a failed load is logged by the start.
-    ...(loadMigration ? { migration: loadMigration } : {}),
+    ...chunkLoaders(port, onError, {
+      outcomeAsk: loadOutcomeAsk,
+      adoption: loadAdoption,
+      migration: loadMigration,
+    }),
     onError,
+  };
+}
+
+/** The chunks loaded on first use, each failure reported once. */
+function chunkLoaders(
+  port: FoundryPort,
+  onError: (error: unknown) => void,
+  load: {
+    readonly outcomeAsk: StartEnv["outcomeAsk"];
+    readonly adoption: StartEnv["adoption"];
+    readonly migration: StartEnv["migration"];
+  },
+): Pick<StartEnv, "outcomeAsk" | "adoption" | "migration"> {
+  const failed = loadFailure(port, onError);
+  return {
+    ...(load.outcomeAsk
+      ? { outcomeAsk: lazyLoad(load.outcomeAsk, failed) }
+      : {}),
+    ...(load.adoption ? { adoption: lazyLoad(load.adoption, failed) } : {}),
+    // Tried at each GM login: a failed load asks to reload; the start logs it.
+    ...(load.migration
+      ? {
+          migration: lazyLoad(
+            load.migration,
+            loadFailure(port, () => undefined),
+          ),
+        }
+      : {}),
   };
 }
 

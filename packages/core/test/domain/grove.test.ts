@@ -42,7 +42,19 @@ describe("the Emerald Enclave Grove's creatures", () => {
     expect(spaceLeft(["lg", ...eightTiny], grove)).toBe(0);
   });
 
-  it("takes only Plants, Fey and Celestials, of any challenge rating", () => {
+  it("takes creatures up to challenge rating 9, the Treant's", () => {
+    expect(
+      checkCreature({ cr: 9, size: "huge", type: "plant" }, [], grove),
+    ).toBe(undefined);
+    expect(checkCreature({ cr: 10, size: "lg", type: "fey" }, [], grove)).toBe(
+      "cr",
+    );
+    expect(checkCreature({ cr: "9", size: "lg", type: "fey" }, [], grove)).toBe(
+      "cr",
+    );
+  });
+
+  it("takes only Plants, Fey and Celestials", () => {
     expect(
       checkCreature({ cr: 0.25, size: "med", type: "beast" }, [], grove),
     ).toBe("type");

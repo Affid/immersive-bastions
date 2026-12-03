@@ -279,6 +279,37 @@ describe("startModule", () => {
     expect(other.getFlag("immersive-bastions", "bastionActor")).toBeDefined();
   });
 
+  it("leaves a bastion its migration couldn't reach out of the rest of the start", async () => {
+    // Arrange: a schema 1 bastion whose room has a hireling slot to fill
+    const ctx = env();
+    const start = {
+      ...ctx.start,
+      migration: vi.fn(() => Promise.reject(new Error("chunk failed"))),
+    };
+    const { character } = characterWithFacility(ctx.world, "smithy", {
+      hirelings: { value: [], max: 1 },
+    });
+    const old = new FakeActor({
+      type: "group",
+      flags: {
+        "immersive-bastions": { ownerUuid: character.uuid, schemaVersion: 1 },
+      },
+    });
+    ctx.world.actors.push(old);
+    await character.setFlag("immersive-bastions", "bastionActor", old.id);
+
+    // Act
+    startModule(start);
+    await flush();
+    await flush();
+
+    // Assert: nobody hired for it, as if met for the first time
+    const hired = ctx.world.actors.filter(
+      (a) => a.getFlag("immersive-bastions", "role") === "hireling",
+    );
+    expect(hired).toEqual([]);
+  });
+
   it("checks the rooms before an advance in the character's queue", async () => {
     // Arrange: a request for the character is still running
     const ctx = env();

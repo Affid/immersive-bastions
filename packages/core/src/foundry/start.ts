@@ -365,29 +365,34 @@ async function staffAll(
       await staffFacility(character, item as FacilityItem, env.port);
 }
 
-/** Brings old bastions up to the current schema; a failed load stops none of the rest. */
+/**
+ * Brings old bastions up to the current schema, and returns the characters
+ * the rest of the start may handle: a bastion still at schema 1 (its
+ * migration failed, or couldn't load) waits for the next login.
+ */
 async function migrate(
   characters: readonly ActorDocument[],
   env: StartEnv,
-): Promise<void> {
-  if (!env.migration || !characters.some((c) => bastionToMigrate(c, env.port)))
-    return;
+): Promise<readonly ActorDocument[]> {
+  const old = (c: ActorDocument): boolean => !!bastionToMigrate(c, env.port);
+  if (!characters.some(old)) return characters;
   try {
     const deps = { port: env.port, gmIds: env.gmIds, onError: env.onError };
-    await (
-      await env.migration()
-    )(characters, deps);
+    if (env.migration) await (await env.migration())(characters, deps);
   } catch (error: unknown) {
     env.onError(error);
   }
+  return characters.filter((c) => !old(c));
 }
 
 /** The active GM's work at startup: bastion actors, then interrupted work. */
 async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
-  const characters = env.port.characters().filter(hasFacilities);
   // Before anything reads the bastions: schema 1 data moves first, and
   // schema 1 bastions, which players owned, become trusted ones.
-  await migrate(characters, env);
+  const characters = await migrate(
+    env.port.characters().filter(hasFacilities),
+    env,
+  );
   // A bastion made now is a first meeting: dnd5e ran it without the module.
   const met = characters.filter((c) => !findBastionActor(c, env.port));
   for (const character of characters)

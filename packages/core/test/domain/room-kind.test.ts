@@ -29,6 +29,13 @@ describe("roomKind", () => {
     );
   });
 
+  it("counts a borrowed identifier only on the subtype the book uses", () => {
+    // A player's facility relabelled as a book room keeps its own rules
+    expect(roomKind(room("barrack", "emerald-enclave-grove"))).toBe("barrack");
+    expect(roomKind(room("smithy", "artificers-forge"))).toBe("smithy");
+    expect(roomKind(room("", "cult-of-the-dragon-archive"))).toBe("");
+  });
+
   it("keeps the subtype of a renamed DMG room", () => {
     expect(roomKind(room("menagerie", "beast-pens"))).toBe("menagerie");
   });

@@ -3,6 +3,8 @@
  * by challenge rating, as the DMG's rules give them.
  */
 
+import { GROVE } from "./room-kind.ts";
+
 export const MENAGERIE = "menagerie";
 /** Defender slots dnd5e should draw: sixteen Small or Medium creatures. */
 export const MENAGERIE_SLOTS = 16;
@@ -53,7 +55,9 @@ export interface CreatureRoom {
   readonly large: number;
   /** The creature types it takes; any when absent. */
   readonly types?: readonly string[];
-  /** Creatures come free; else priced by challenge rating, to CR 3. */
+  /** The highest challenge rating it takes. */
+  readonly maxCr: number;
+  /** Creatures come free; else priced by challenge rating. */
   readonly free?: boolean;
   /** Where its messages are in the language file. */
   readonly strings: string;
@@ -64,6 +68,7 @@ export const MENAGERIE_ROOM: CreatureRoom = Object.freeze({
   space: MENAGERIE_SPACE,
   units: Object.freeze({ tiny: QUARTER, sm: QUARTER, med: QUARTER, lg: LARGE }),
   large: LARGE,
+  maxCr: MAX_CREATURE_CR,
   strings: "menagerie",
 });
 
@@ -72,12 +77,14 @@ export const MENAGERIE_ROOM: CreatureRoom = Object.freeze({
  * or two Large; four Small or Medium, or eight Tiny, in a Large one's
  * place. In eighths of a Large creature.
  */
-export const GROVE = "emerald-enclave-grove";
+export { GROVE };
 const GROVE_ROOM: CreatureRoom = Object.freeze({
   space: 16,
   units: Object.freeze({ tiny: 1, sm: 2, med: 2, lg: 8, huge: 16 }),
   large: 8,
   types: Object.freeze(["plant", "fey", "celestial"]),
+  // The book's list goes up to the Treant's 9.
+  maxCr: 9,
   free: true,
   strings: "grove",
 });
@@ -139,7 +146,9 @@ export function checkCreature(
   housed: readonly (string | undefined)[],
   room: CreatureRoom = MENAGERIE_ROOM,
 ): CreatureRefusal | undefined {
-  if (creatureCost(creature.cr, room) === undefined) return "cr";
+  const { cr } = creature;
+  if (typeof cr !== "number" || !(cr >= 0 && cr <= room.maxCr)) return "cr";
+  if (creatureCost(cr, room) === undefined) return "cr";
   if (room.types && !room.types.includes(String(creature.type))) return "type";
   const space = creatureSpace(creature.size, room);
   if (space === undefined) return "size";

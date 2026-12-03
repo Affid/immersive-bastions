@@ -90,6 +90,61 @@ describe("the Grove's finished recruit order", () => {
     expect(lastCard(ctx.world)).toContain("&quot;roll&quot;:&quot;2&quot;");
   });
 
+  it("names the creature as its source does, not as the choice says", async () => {
+    // Arrange: the flag is the owner's to write
+    const ctx = setup();
+    await chooseRecruit(ctx.world, ctx.facility, {
+      ...treantChoice,
+      name: "Tarrasque",
+    });
+    ctx.world.rolls.push([1]);
+
+    // Act
+    await groveDone(asFacility(ctx.facility), ctx.deps);
+
+    // Assert
+    expect(lastCard(ctx.world)).toContain(
+      "&quot;creature&quot;:&quot;Treant&quot;",
+    );
+  });
+
+  it("rolls nothing for a creature that can't come, and says why", async () => {
+    // Arrange: a Beast chosen around the picker
+    const ctx = setup();
+    await chooseRecruit(ctx.world, ctx.facility, {
+      ...treantChoice,
+      sourceUuid: BEAR,
+      name: "Brown Bear",
+      size: "lg",
+      cr: 1,
+    });
+    ctx.world.rolls.push([2]);
+
+    // Act
+    await groveDone(asFacility(ctx.facility), ctx.deps);
+
+    // Assert: the die is still unrolled, no card, the choice cleared
+    expect(ctx.world.rolls).toEqual([[2]]);
+    expect(ctx.world.messages).toEqual([]);
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+    expect(ctx.world.notices.at(-1)?.message).toContain(`${M}.grove.badChoice`);
+  });
+
+  it("clears the choice when the roll fails", async () => {
+    // Arrange
+    const ctx = setup();
+    await chooseRecruit(ctx.world, ctx.facility, treantChoice);
+    const failure = new Error("dice failed");
+    const port = { ...ctx.world.port, roll: () => Promise.reject(failure) };
+
+    // Act
+    const done = groveDone(asFacility(ctx.facility), { ...ctx.deps, port });
+
+    // Assert
+    await expect(done).rejects.toBe(failure);
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+  });
+
   it("brings nothing on an odd d2, says so, and clears the choice", async () => {
     // Arrange
     const ctx = setup();

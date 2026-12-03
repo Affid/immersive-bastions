@@ -265,6 +265,7 @@ describe("the Emerald Enclave Grove's recruit picker (docs/PLAN.md 8.13)", () =>
           documentClass: "Actor",
           types: new Set(["npc"]),
           additional: {
+            cr: { min: 0, max: 9 },
             size: { tiny: 1, sm: 1, med: 1, lg: 1, huge: 1 },
             type: { plant: 1, fey: 1, celestial: 1 },
           },

@@ -3,6 +3,8 @@
  * (docs/PLAN.md, 5.3). Facilities not listed here have no limits from
  * this module, so a GM's own facilities work as the GM wants.
  */
+import { ARTIFICERS_FORGE } from "./room-kind.ts";
+
 export type MagicCategory = "armaments" | "arcana" | "implements" | "relics";
 
 export interface CraftCandidate {
@@ -53,8 +55,7 @@ const MAGIC_CATEGORY: Readonly<Record<string, MagicCategory>> = {
 const NO_MAGIC: ReadonlySet<string> = new Set(["laboratory", "sanctuary"]);
 
 const ALLOWED_RARITIES: readonly string[] = ["common", "uncommon"];
-/** Forge of the Artificer's room: any Common or Uncommon magic item (8.13). */
-const ARTIFICERS_FORGE = "artificers-forge";
+
 const MAGIC_ITEM_LEVEL = 9;
 const SCROLL_MAX_LEVEL = 3;
 const SCROLL_LISTS: readonly string[] = ["cleric", "wizard"];
@@ -101,7 +102,8 @@ export function checkCraftCaps(
   context: CapsContext,
 ): readonly CapsFinding[] {
   if (context.facility === "scriptorium") return scrollFindings(item);
-  // Its magewrights have the tools and the spells; no owner level asked.
+  // Forge of the Artificer's room (8.13): any Common or Uncommon magic
+  // item; its magewrights have the tools and the spells, no level asked.
   if (context.facility === ARTIFICERS_FORGE) {
     if (!item.isMagic) return [{ code: "magic-only" }];
     return ALLOWED_RARITIES.includes(item.rarity)

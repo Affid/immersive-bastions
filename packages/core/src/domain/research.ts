@@ -5,6 +5,8 @@
  * creature to look for. The note is kept on the facility, which the owner
  * writes, so every read is checked and cleaned.
  */
+import { CULT_ARCHIVE } from "./room-kind.ts";
+
 export type ResearchNote =
   | { readonly kind: "lore"; readonly topic: string }
   | { readonly kind: "trinket" }
@@ -16,8 +18,7 @@ export const LIBRARY = "library";
 export const ARCHIVE = "archive";
 export const TROPHY_ROOM = "trophyRoom";
 export const PUB = "pub";
-/** Heroes of Faerûn's Archive: Legend Lore, as the DMG's (8.13). */
-export const CULT_ARCHIVE = "cult-of-the-dragon-archive";
+export { CULT_ARCHIVE };
 
 /** The longest topic or creature name kept. */
 export const MAX_TOPIC = 200;

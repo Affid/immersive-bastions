@@ -5,7 +5,6 @@ import {
   creatureRoom,
   creatureSpace,
   crLabel,
-  MAX_CREATURE_CR,
   MENAGERIE_ROOM,
   spaceLeft,
   type CreatureRoom,
@@ -53,7 +52,7 @@ function filtersFor(room: CreatureRoom) {
         documentClass: "Actor",
         types: new Set(["npc"]),
         additional: {
-          ...(room.free ? {} : { cr: { min: 0, max: MAX_CREATURE_CR } }),
+          cr: { min: 0, max: room.maxCr },
           size: pick(Object.keys(room.units)),
           ...(room.types ? { type: pick(room.types) } : {}),
         },

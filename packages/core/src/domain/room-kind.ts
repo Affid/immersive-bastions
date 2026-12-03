@@ -5,11 +5,19 @@
  * room's rules. Every table keyed by room reads this, never the subtype.
  */
 
-/** The books' rooms that carry a DMG room's subtype. */
-const BORROWED: ReadonlySet<string> = new Set([
-  "cult-of-the-dragon-archive",
-  "emerald-enclave-grove",
-  "artificers-forge",
+export const CULT_ARCHIVE = "cult-of-the-dragon-archive";
+export const GROVE = "emerald-enclave-grove";
+export const ARTIFICERS_FORGE = "artificers-forge";
+
+/**
+ * The books' rooms that carry a DMG room's subtype, with that subtype:
+ * the identifier counts only there, so a relabelled facility keeps its
+ * own rules.
+ */
+const BORROWED: ReadonlyMap<string, string> = new Map([
+  [CULT_ARCHIVE, "arcaneStudy"],
+  [GROVE, "menagerie"],
+  [ARTIFICERS_FORGE, "workshop"],
 ]);
 
 export interface KindFacts {
@@ -20,7 +28,10 @@ export interface KindFacts {
 }
 
 export function roomKind(facility: KindFacts): string {
-  const { type, identifier } = facility.system;
+  const { subtype } = facility.system.type;
+  const { identifier } = facility.system;
   const id = typeof identifier === "string" ? identifier : "";
-  return type.subtype === "" || BORROWED.has(id) ? id : type.subtype;
+  const borrowed = BORROWED.get(id);
+  if (borrowed !== undefined) return borrowed === subtype ? id : subtype;
+  return subtype === "" ? id : subtype;
 }

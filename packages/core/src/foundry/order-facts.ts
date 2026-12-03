@@ -1,6 +1,6 @@
 import type { Recipe } from "../domain/room-crafts.ts";
 import { bookOrder } from "../domain/book-numbers.ts";
-import { roomKind } from "../domain/room-kind.ts";
+import { ARTIFICERS_FORGE, roomKind } from "../domain/room-kind.ts";
 import { GAMING_HALL } from "../domain/gaming-hall.ts";
 import type { Cost, CostFacts, FacilitySize } from "../domain/order-cost.ts";
 import type { RoomOrder, TradeState } from "../domain/room-order.ts";
@@ -77,7 +77,7 @@ export function roomOrderOf(facility: FacilityItem): RoomOrder {
     trade: readTrade(facility),
     ...(kind === GAMING_HALL ? { freeTrade: true } : {}),
     ...(kind === THEATER ? { rehearsal: true } : {}),
-    ...(kind === "artificers-forge" ? { halfDays: true } : {}),
+    ...(kind === ARTIFICERS_FORGE ? { halfDays: true } : {}),
     ...(book ? { book } : {}),
   };
 }
