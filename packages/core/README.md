@@ -85,8 +85,10 @@ with the rules' numbers and no DMG text.
    Overview sums up the last one in a line with a History button. A
    player sees an event held for the GM only as waiting or decided, and
    only the GM sees whether the last turn can be undone. Payments are on
-   the Ledger. In calendar mode orders finish as the days pass, so a
-   turn's card lists only what its end did. The Guide tab explains bastions in short
+   the Ledger. In calendar mode orders finish at midnight as the days
+   pass: a "This bastion turn so far" card at the top lists what the days
+   finished, and the bastion turn's end moves those lines onto its own
+   card. The Guide tab explains bastions in short
    sections; a "?" beside a part of the window opens the section about
    it. Its tabs work with the arrow keys, Home and End, and with screen
    readers.
@@ -125,7 +127,8 @@ with the rules' numbers and no DMG text.
    characters to undo and press "Undo for ...": each bastion goes back to
    just before its last bastion turn ended, all or nothing, and its owners
    get a card. The clock never goes back: with dnd5e's calendar on, only
-   the bastion turn's end is undone, not the days before it. Chat cards
+   the bastion turn's end is undone, not the days before it; what those
+   days finished goes back to "This bastion turn so far". Chat cards
    and dnd5e's record of bastion turns stay. Only the last bastion turn
    can be undone, once.
 7. "Play through weeks" in the console plays several bastion turns at once. Pick
@@ -446,9 +449,11 @@ to undo).
   gets its old ownership back when the module lets it go.
 - The History tab names a turn's Bastion Event, including one rolled at
   Maintain, but turns logged before this version miss events rolled at
-  Maintain. In calendar mode a turn's card lists only what the turn's
-  end did. An undone turn leaves no card; the turn played again takes
-  its number.
+  Maintain. Calendar-mode turns logged before this version list only
+  what the turn's end did, without the orders finished as the days
+  passed. Gold a player deposits in the seconds while a day's
+  deliveries settle counts as gold that day gained. An undone turn
+  leaves no card; the turn played again takes its number.
 - Made facility items carry the rules' numbers (level, order, size,
   hirelings, defenders, a Storehouse's or Stable's stock) but no rules
   text: a line says what each facility is for, and the DMG has the
@@ -488,8 +493,10 @@ the research list is a small file the Bastion window, the Turn Console
 and `gm-services` share, and dnd5e's facility slots with the next steps
 a small `next-steps` file the sheet's Bastion tab, the Bastion window and
 the Turn Console share. The turn log and its undo sit in
-`turn-log-chunk`, which `gm-services` loads when a bastion turn first
-ends or the console looks for one to undo; the History tab reads the
+`turn-log-chunk`, which `gm-services` loads when a bastion turn (or, in
+calendar mode, a day) first ends or the console looks for one to undo;
+what the days finish waits on the bastion actor in a `turnDays` flag
+until the bastion turn's end takes it in. The History tab reads the
 log through a small `turn-log-read` file it shares with that chunk,
 without the undo. Design notes and
 decisions are in `docs/PLAN.md` at the repository root.
