@@ -3,7 +3,8 @@
 // its tabs by keyboard, opens the guide from a "?", opens a facility's
 // storage from the Facilities tab, pays a
 // cost waiting for payment from the Ledger tab through the GM's client,
-// and maintains from the Overview tab; the GM waives an entry from the
+// and maintains from the Overview tab, whose button fits a narrow window;
+// the GM waives an entry from the
 // same window. Everything is named "E2E Window".
 import { expect, test, type Page } from "@playwright/test";
 import { joinWorld, type Visitor } from "./world.ts";
@@ -243,15 +244,17 @@ test("the Maintain button keeps its icon and label inside it in a narrow window"
   await waitFor(gm.page, `${STATE} return record.mode === "undecided";`, ctx);
   const bastion = windowOf(player.page);
   await bastion.locator('[data-ib-tab="overview"]').click();
-  await evaluate(
+  const app = `foundry.applications.instances.get("${M}-bastion-" + arg.heroId)`;
+  const width = await evaluate<number>(
     player.page,
-    `foundry.applications.instances.get("${M}-bastion-" + arg.heroId).setPosition({ width: 747 });`,
+    `const w = ${app}.position.width; ${app}.setPosition({ width: 747 }); return w;`,
     ctx,
   );
   const button = bastion.locator("[data-ib-turn='maintain']");
   await expect(button).toBeVisible();
 
-  // Act
+  // Act: content spilling right counts in scrollWidth; spilling left, as
+  // a centred button's does, doesn't, so the icon's place is checked too
   const fit = await button.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const icon = el.querySelector("i")?.getBoundingClientRect();
@@ -263,16 +266,11 @@ test("the Maintain button keeps its icon and label inside it in a narrow window"
 
   // Assert
   expect(fit).toEqual({ overflow: 0, iconInside: true });
+  await evaluate(player.page, `${app}.setPosition({ width: ${width} });`, ctx);
 });
 
 test("the player maintains from the Overview tab", async () => {
-  // Arrange: a new turn, undecided
-  await evaluate(
-    gm.page,
-    `await game.time.advance(7 * 86400);
-     await dnd5e.bastion.advanceAllFacilities(game.actors.get(arg.heroId));`,
-    ctx,
-  );
+  // Arrange: the new turn the last test began, still undecided
   await waitFor(gm.page, `${STATE} return record.mode === "undecided";`, ctx);
   const bastion = windowOf(player.page);
   await bastion.locator('[data-ib-tab="overview"]').click();

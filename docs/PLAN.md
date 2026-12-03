@@ -1392,7 +1392,7 @@ Decided with the owner on 2026-12-03 (`release`):
 
 Found by the owner after 0.1.0 (`maintain-button`):
 
-302. **The Maintain button spilled out of its column** in a Bastion window about 750 px wide: Foundry's buttons are flex boxes of a fixed height with their content centred, and `.ib-btn` keeps its label on one line, so a button stretched to the narrow Maintain column showed its icon outside on the left and its label past its border on the right. Inside `.ib-choice` the button now wraps and grows (`height: auto`). A scan of every tab of the Bastion window and the Turn Console at the same width found no other button spilling out. The end-to-end spec checks the button at 747 px. The stylesheet is 15,365 bytes of 16,000.
+302. **The Maintain button spilled out of its column** in a Bastion window about 750 px wide: Foundry's buttons are flex boxes of a fixed height with their content centred, and `.ib-btn` keeps its label on one line, so a button stretched to the narrow Maintain column showed its icon outside on the left and its label past its border on the right. Inside `.ib-choice` the button now wraps and grows (`height: auto`). A scan of every tab of the Bastion window and the Turn Console at the same width found no other button spilling out. The end-to-end spec checks the button at 747 px. The stylesheet is 15,365 bytes of 16,000. Code review (no critical, high or medium), fixed: L1, the test puts the window's width back, and only it begins a new turn, which the Maintain test then uses; L2, a comment on why the icon's place is checked as well as `scrollWidth`. Security review: nothing found.
 
 ## 14. Risks
 
