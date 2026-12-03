@@ -1,7 +1,8 @@
 // The Bastion window, end to end with a GM and a player in two browsers:
 // the player opens it from the sheet's Manage bastion and moves between
 // its tabs by keyboard, opens the guide from a "?", opens a facility's
-// storage from the Facilities tab, pays a
+// storage from the Facilities tab and the general storage from the
+// Overview, pays a
 // cost waiting for payment from the Ledger tab through the GM's client,
 // and maintains from the Overview tab, whose button fits a narrow window;
 // the GM waives an entry from the
@@ -164,6 +165,36 @@ test("the player opens a facility's storage from the Facilities tab", async () =
     `for (const app of [...foundry.applications.instances.values()])
        if (app.document?.getFlag?.("${M}", "facilityUuid") === arg.smithyUuid) await app.close();`,
     ctx,
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("the player opens the general storage from the Overview's purse card", async () => {
+  // Arrange: something goes into the bastion's general storage
+  await evaluate(
+    gm.page,
+    `${STATE}
+    await storage.createEmbeddedDocuments("Item", [{ name: "E2E Window General", type: "container",
+      flags: { "${M}": { general: true } } }]);`,
+    ctx,
+  );
+  const bastion = windowOf(player.page);
+  await bastion.locator('[data-ib-tab="overview"]').click();
+
+  // Act
+  await bastion.locator("[data-ib-general-storage]").click();
+
+  // Assert: the general storage's sheet is open
+  const isGeneral = `(app) => app.document?.getFlag?.("${M}", "general") === true`;
+  await waitFor(
+    player.page,
+    `return [...foundry.applications.instances.values()].some((app) => (${isGeneral})(app) && app.rendered);`,
+  );
+  // Closed again, so it doesn't cover the window in the next tests.
+  await evaluate(
+    player.page,
+    `for (const app of [...foundry.applications.instances.values()])
+       if ((${isGeneral})(app)) await app.close();`,
   );
   expect(player.errors).toEqual([]);
 });

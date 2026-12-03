@@ -13,6 +13,7 @@ import {
   depositPanelHtml,
   depositState,
   wireDeposit,
+  wireGeneralStorage,
 } from "./deposit-panel.ts";
 import { readForecast } from "./forecast-read.ts";
 import { researchPanelHtml } from "./research-list.ts";
@@ -68,6 +69,7 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
     wireSteps(panel, app, character, deps);
     wirePanel(panel, app, character, deps);
     wireDeposit(panel, app, character, deps);
+    wireGeneralStorage(panel, character, deps);
     wireChoicesPanel(panel, character, deps);
     deps.wireResearch?.(panel);
     wireTrainButtons(panel, deps);

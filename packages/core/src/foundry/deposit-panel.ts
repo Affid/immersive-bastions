@@ -2,12 +2,14 @@ import { MODULE_ID } from "../constants.ts";
 import { EMPTY_COINS, type Coins, type Denomination } from "../domain/money.ts";
 import { tellOutcome } from "./chat.ts";
 import { coinLabel, formatCoins } from "./coins-text.ts";
+import { findBastionActor } from "./bastion-actor.ts";
 import { depositBlocked } from "./deposit.ts";
+import { flag, FLAG } from "./flags.ts";
 import { DEPOSIT_ACTION } from "./gm-settle.ts";
 import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
-import type { ActorDocument } from "./types.ts";
+import type { ActorDocument, ItemDocument } from "./types.ts";
 
 export interface DepositPanelState {
   readonly purse: Coins;
@@ -15,6 +17,8 @@ export interface DepositPanelState {
   readonly canManage: boolean;
   /** The owner is away and costs come from the purse only. */
   readonly blocked: boolean;
+  /** The bastion has its general storage (made when something first goes in). */
+  readonly general: boolean;
 }
 
 type Localize = (key: string) => string;
@@ -41,7 +45,17 @@ function form(state: DepositPanelState, l: Localize): string {
   ].join("");
 }
 
-/** The purse and the Deposit form, as a card on the Overview. */
+/**
+ * The general storage's button: what belongs to no room (a Treasure, a
+ * Magical Discovery, a removed room's goods) waits there.
+ */
+function generalButton(state: DepositPanelState, l: Localize): string {
+  if (!state.general) return "";
+  const label = escapeHtml(l(`${MODULE_ID}.bastion.generalStorage`));
+  return `<div class="ib-row"><button type="button" class="ib-btn" data-ib-general-storage><i class="fa-solid fa-box-open" inert></i> ${label}</button></div>`;
+}
+
+/** The purse, the Deposit form and the general storage, as a card on the Overview. */
 export function depositPanelHtml(
   state: DepositPanelState,
   l: Localize,
@@ -51,6 +65,7 @@ export function depositPanelHtml(
     `<section class="ib-card immersive-bastions-purse">`,
     `<h3 class="ib-card-title">${escapeHtml(l(`${T}.purse`))} ${escapeHtml(formatCoins(state.purse, l))} ${guideLinkHtml("money", l)}</h3>`,
     form(state, l),
+    generalButton(state, l),
     `</section>`,
   ].join("");
 }
@@ -88,6 +103,30 @@ export function wireDeposit(
   });
 }
 
+/** The bastion's general storage, if anything has gone into it. */
+function generalContainer(bastion: ActorDocument): ItemDocument | undefined {
+  return bastion.items.find((i) => flag(i, FLAG.general) === true);
+}
+
+/** Opens the general storage's sheet, where items can be dragged out. */
+export function wireGeneralStorage(
+  panel: Element,
+  character: ActorDocument,
+  deps: TurnDeps,
+): void {
+  panel
+    .querySelector("[data-ib-general-storage]")
+    ?.addEventListener("click", () => {
+      const bastion = findBastionActor(character, deps.port);
+      const container = bastion ? generalContainer(bastion) : undefined;
+      (
+        container as
+          | (ItemDocument & { sheet?: { render(force: boolean): unknown } })
+          | undefined
+      )?.sheet?.render(true);
+    });
+}
+
 /** The purse and the character's coins, and whether depositing is open. */
 export function depositState(
   character: ActorDocument,
@@ -99,5 +138,6 @@ export function depositState(
     held: { ...EMPTY_COINS, ...character.system.currency },
     canManage: deps.canManage(character),
     blocked: depositBlocked(bastion, deps),
+    general: generalContainer(bastion) !== undefined,
   };
 }

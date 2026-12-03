@@ -22,7 +22,7 @@ describe("formatCoins", () => {
 describe("depositPanelHtml", () => {
   it("shows the purse and a field per coin, capped at what the character holds", () => {
     const html = depositPanelHtml(
-      { purse, held, canManage: true, blocked: false },
+      { purse, held, canManage: true, blocked: false, general: false },
       l,
     );
 
@@ -35,7 +35,7 @@ describe("depositPanelHtml", () => {
 
   it("explains instead of offering the form while the owner is away", () => {
     const html = depositPanelHtml(
-      { purse, held, canManage: true, blocked: true },
+      { purse, held, canManage: true, blocked: true, general: false },
       l,
     );
 
@@ -44,15 +44,39 @@ describe("depositPanelHtml", () => {
     expect(html).not.toContain("data-ib-deposit");
   });
 
+  it("offers the general storage once something has gone into it", () => {
+    // Act
+    const html = depositPanelHtml(
+      { purse, held, canManage: true, blocked: true, general: true },
+      l,
+    );
+
+    // Assert: even while away, the storage can be looked at
+    expect(html).toContain("data-ib-general-storage");
+    expect(html).toContain("generalStorage");
+  });
+
+  it("offers no general storage before anything goes there", () => {
+    const html = depositPanelHtml(
+      { purse, held, canManage: true, blocked: false, general: false },
+      l,
+    );
+
+    expect(html).not.toContain("data-ib-general-storage");
+  });
+
   it("shows nothing to someone who doesn't manage the bastion", () => {
     expect(
-      depositPanelHtml({ purse, held, canManage: false, blocked: false }, l),
+      depositPanelHtml(
+        { purse, held, canManage: false, blocked: false, general: false },
+        l,
+      ),
     ).toBe("");
   });
 
   it("escapes the localized text", () => {
     const html = depositPanelHtml(
-      { purse, held, canManage: true, blocked: true },
+      { purse, held, canManage: true, blocked: true, general: false },
       () => "<b>",
     );
 
