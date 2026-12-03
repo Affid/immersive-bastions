@@ -51,8 +51,15 @@ Users, all without passwords: `Gamemaster`, `Assistant` (an Assistant GM),
 
 The data folder has the owner's DMG module (`dnd-dungeon-masters-guide`
 3.0.0), installed through Foundry's own package installer, which checks
-the licence's account owns it. The owner also owns the Player's Handbook
-and Monster Manual modules; install them only when asked.
+the licence's account owns it. Three setting books are installed the
+same way (2026-12-03), but not enabled in the test world: Adventures in
+Faerûn (`dnd-adventures-faerun`, no bastion rules), Heroes of Faerûn
+(`dnd-heroes-faerun`) and Forge of the Artificer
+(`dnd-forge-artificer`). Installing a package needs Foundry on its setup
+screen: stop the server, start it again, install, then
+`pnpm foundry:setup` launches the world again. The owner also owns the
+Player's Handbook, Monster Manual, Heroes of the Borderlands, Phandelver
+and Below and Tasha's Cauldron modules; install them only when asked.
 
 Tests must pass without paid content: the DMG module is enabled when
 present, never required. Its compendiums are never copied into the repo.
