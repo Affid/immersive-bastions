@@ -1,5 +1,14 @@
 # @immersive-bastions/core
 
+## 0.1.1
+
+### Patch Changes
+
+- 5031c7e: The Overview's purse card has a "General storage" button once something has gone there (a Treasure, a Magical Discovery, a removed facility's goods), so players reach it from the Bastion window instead of the Actors directory.
+- 0e15f77: The Overview's "Maintain this bastion turn" button keeps its icon and label inside it when the Bastion window is narrow; before, they spilled out on both sides.
+- dff30dc: Clicking a room's label on the map opens its card in the Bastion window when the room has no storage yet (a Bedroom never does); before, nothing happened.
+- 85c4286: During "Play through weeks", an event held for the GM is asked in the run's dialog alone, worded as the GM's own decision. Its card for the GMs comes only if the run stops with it still waiting, so it is never asked in two places at once.
+
 ## 0.1.0
 
 ### Minor Changes

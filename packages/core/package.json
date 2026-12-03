@@ -1,6 +1,6 @@
 {
   "name": "@immersive-bastions/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Immersive Bastions: 2024 DMG bastions for dnd5e, with less bookkeeping and rooms on your own maps.",
   "license": "MIT",
