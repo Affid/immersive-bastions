@@ -751,6 +751,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
     canvas: env.canvas,
     pixi: env.pixi,
     onError: env.onError,
+    ...(ui.openBastion ? { openBastion: ui.openBastion } : {}),
   });
   listenForDocuments(env);
   const presets = installPresets(env.hooks, {

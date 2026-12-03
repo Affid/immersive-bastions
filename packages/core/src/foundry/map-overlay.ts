@@ -57,6 +57,12 @@ export interface OverlayDeps extends RoomDeps {
   readonly canvas: () => CanvasLike | undefined;
   readonly pixi: () => Pixi | undefined;
   readonly onError: (error: unknown) => void;
+  /** The Bastion window at a room's card, for a room with no storage yet. */
+  readonly openBastion?: (
+    characterUuid: string,
+    tab?: string,
+    facilityId?: string,
+  ) => unknown;
 }
 
 const LAYER = `${MODULE_ID}-rooms`;
@@ -105,7 +111,11 @@ export function roomLabel(
   return `${STATUS[status].mark} ${shortName(room.facilityName)}: ${what}`;
 }
 
-function openStorage(facilityUuid: string, deps: OverlayDeps): void {
+/**
+ * A label's click: the room's storage, or, for a room that never had a
+ * delivery (a Bedroom has none), its card in the Bastion window.
+ */
+function openRoom(facilityUuid: string, deps: OverlayDeps): void {
   const facility = deps.port.fromUuidSync(facilityUuid) as
     FacilityItem | undefined;
   const character = facility?.parent;
@@ -117,7 +127,8 @@ function openStorage(facilityUuid: string, deps: OverlayDeps): void {
   ) as
     | (ItemDocument & { sheet?: { render(force: boolean): unknown } })
     | undefined;
-  container?.sheet?.render(true);
+  if (container?.sheet) container.sheet.render(true);
+  else deps.openBastion?.(character.uuid, "facilities", facility.id);
 }
 
 function drawRoom(
@@ -161,7 +172,7 @@ function drawRoom(
   box.eventMode = "static";
   box.cursor = "pointer";
   box.on?.("pointertap", () => {
-    openStorage(room.facilityUuid, deps);
+    openRoom(room.facilityUuid, deps);
   });
   return box;
 }

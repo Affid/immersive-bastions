@@ -255,6 +255,69 @@ describe("the map overlay", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
+  it("opens the room's card in the Bastion window when it has no storage", async () => {
+    // Arrange: a room that never had a delivery, so no container
+    const { world, character, facility, scene } = setup("all");
+    await ensureStorage(world, character);
+    const openBastion = vi.fn(() => true);
+    const layer = new FakeObject();
+    const canvas = {
+      ready: true,
+      scene,
+      interface: layer,
+    } as unknown as CanvasLike;
+    const deps = {
+      port: world.port,
+      visibility: () => "all" as const,
+      isGM: () => false,
+      isOwner: () => true,
+      canvas: () => canvas,
+      pixi: () => pixi as never,
+      onError: vi.fn(),
+      openBastion,
+    };
+    drawRooms(deps);
+
+    // Act
+    layer.children[0]?.children[0]?.handlers.get("pointertap")?.();
+
+    // Assert
+    expect(openBastion).toHaveBeenCalledWith(
+      character.uuid,
+      "facilities",
+      facility.id,
+    );
+  });
+
+  it("opens nothing for someone who isn't its owner or a GM", async () => {
+    // Arrange
+    const { world, character, scene } = setup("all");
+    await ensureStorage(world, character);
+    const openBastion = vi.fn(() => true);
+    const layer = new FakeObject();
+    const canvas = {
+      ready: true,
+      scene,
+      interface: layer,
+    } as unknown as CanvasLike;
+    drawRooms({
+      port: world.port,
+      visibility: () => "all" as const,
+      isGM: () => false,
+      isOwner: () => false,
+      canvas: () => canvas,
+      pixi: () => pixi,
+      onError: vi.fn(),
+      openBastion,
+    });
+
+    // Act
+    layer.children[0]?.children[0]?.handlers.get("pointertap")?.();
+
+    // Assert
+    expect(openBastion).not.toHaveBeenCalled();
+  });
+
   it("does nothing without a drawn canvas", () => {
     const { world } = setup("all");
 
