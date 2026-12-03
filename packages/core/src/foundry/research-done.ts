@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import {
-  ARCHIVE,
+  legendLore,
   PUB,
   trinketFound,
   type ResearchNote,
@@ -88,7 +88,7 @@ function pageHtml(ctx: Context, kind: RequestKind, topic: string): string {
         ]
       : [
           topic ? say(ctx, "page.topic", { topic }) : say(ctx, "page.noTopic"),
-          say(ctx, subtype === ARCHIVE ? "page.legend" : "page.facts"),
+          say(ctx, legendLore(subtype) ? "page.legend" : "page.facts"),
         ];
   const body = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   return `${body}<h3>${escapeHtml(say(ctx, "page.answer"))}</h3><p></p>`;

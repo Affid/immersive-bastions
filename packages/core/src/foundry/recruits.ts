@@ -1,5 +1,5 @@
 import { GUILDHALL } from "../domain/guild.ts";
-import { MENAGERIE } from "../domain/menagerie.ts";
+import { GROVE, MENAGERIE } from "../domain/menagerie.ts";
 import { TELEPORTATION_CIRCLE } from "../domain/visit-read.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import { recruitCreature } from "./creatures.ts";
@@ -24,6 +24,7 @@ export interface RecruitDeps {
 const IN_GM_CHUNK: ReadonlySet<string> = new Set([
   TELEPORTATION_CIRCLE,
   GUILDHALL,
+  GROVE,
 ]);
 
 /**
@@ -41,8 +42,9 @@ export async function readyForRecruit(
 /**
  * A finished recruit order (docs/PLAN.md, 8.4), on the active GM's client:
  * a Barrack's defenders, a Menagerie's creature, a War Room's lieutenant
- * or soldiers, a Teleportation Circle's roll for a caster and a
- * Guildhall's assignment (8.6, in the GM's chunk). dnd5e itself does
+ * or soldiers, a Teleportation Circle's roll for a caster, a Guildhall's
+ * assignment (8.6) and an Emerald Enclave Grove's d2 (8.13), the last
+ * three in the GM's chunk. dnd5e itself does
  * nothing for any recruit.
  */
 export async function recruitDone(
@@ -62,4 +64,6 @@ export async function recruitDone(
     await (await deps.services()).circleDone(facility, deps);
   else if (subtype === GUILDHALL)
     await (await deps.services()).guildDone(facility, deps);
+  else if (subtype === GROVE)
+    await (await deps.services()).groveDone(facility, deps);
 }

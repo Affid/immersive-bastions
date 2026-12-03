@@ -43,39 +43,107 @@ export function crLabel(cr: number): string {
   return FRACTIONS[String(cr)] ?? String(cr);
 }
 
-/** The space a creature takes, in quarters; none for Huge and up. */
-export function creatureSpace(size: unknown): number | undefined {
-  if (size === "lg") return LARGE;
-  return typeof size === "string" && CREATURE_SIZES.includes(size)
-    ? QUARTER
+/** A room that houses creatures: its space and what it takes. */
+export interface CreatureRoom {
+  /** Its space, in the units of `units`. */
+  readonly space: number;
+  /** The space a creature of each size takes; other sizes can't come. */
+  readonly units: Readonly<Record<string, number>>;
+  /** The units a Large creature takes, for "room for N Large". */
+  readonly large: number;
+  /** The creature types it takes; any when absent. */
+  readonly types?: readonly string[];
+  /** Creatures come free; else priced by challenge rating, to CR 3. */
+  readonly free?: boolean;
+  /** Where its messages are in the language file. */
+  readonly strings: string;
+}
+
+/** In quarters of a Large creature's enclosure. */
+export const MENAGERIE_ROOM: CreatureRoom = Object.freeze({
+  space: MENAGERIE_SPACE,
+  units: Object.freeze({ tiny: QUARTER, sm: QUARTER, med: QUARTER, lg: LARGE }),
+  large: LARGE,
+  strings: "menagerie",
+});
+
+/**
+ * The Emerald Enclave Grove (Heroes of Faerûn, 8.13): one Huge creature
+ * or two Large; four Small or Medium, or eight Tiny, in a Large one's
+ * place. In eighths of a Large creature.
+ */
+export const GROVE = "emerald-enclave-grove";
+const GROVE_ROOM: CreatureRoom = Object.freeze({
+  space: 16,
+  units: Object.freeze({ tiny: 1, sm: 2, med: 2, lg: 8, huge: 16 }),
+  large: 8,
+  types: Object.freeze(["plant", "fey", "celestial"]),
+  free: true,
+  strings: "grove",
+});
+
+/** The room's creature rules by kind; none for a room that houses none. */
+export function creatureRoom(kind: string): CreatureRoom | undefined {
+  if (kind === MENAGERIE) return MENAGERIE_ROOM;
+  return kind === GROVE ? GROVE_ROOM : undefined;
+}
+
+/** The space a creature takes; none for a size the room can't house. */
+export function creatureSpace(
+  size: unknown,
+  room: CreatureRoom = MENAGERIE_ROOM,
+): number | undefined {
+  return typeof size === "string" && Object.hasOwn(room.units, size)
+    ? room.units[size]
     : undefined;
 }
 
 /** Space the creatures take; an unknown size counts as Large. */
-export function spaceUsed(sizes: readonly (string | undefined)[]): number {
-  return sizes.reduce((sum, size) => sum + (creatureSpace(size) ?? LARGE), 0);
+export function spaceUsed(
+  sizes: readonly (string | undefined)[],
+  room: CreatureRoom = MENAGERIE_ROOM,
+): number {
+  return sizes.reduce(
+    (sum, size) => sum + (creatureSpace(size, room) ?? room.large),
+    0,
+  );
 }
 
-export function spaceLeft(sizes: readonly (string | undefined)[]): number {
-  return Math.max(0, MENAGERIE_SPACE - spaceUsed(sizes));
+export function spaceLeft(
+  sizes: readonly (string | undefined)[],
+  room: CreatureRoom = MENAGERIE_ROOM,
+): number {
+  return Math.max(0, room.space - spaceUsed(sizes, room));
 }
 
-export type CreatureRefusal = "cr" | "size" | "space";
+/** What a creature costs the owner; none when the room can't price it. */
+export function creatureCost(
+  cr: unknown,
+  room: CreatureRoom = MENAGERIE_ROOM,
+): number | undefined {
+  return room.free ? 0 : creaturePrice(cr);
+}
+
+export type CreatureRefusal = "cr" | "size" | "space" | "type";
 
 export interface CreatureTraits {
   readonly cr: unknown;
   readonly size: unknown;
+  /** dnd5e's creature type, `system.details.type.value`. */
+  readonly type?: unknown;
 }
 
-/** Why a creature can't join the Menagerie, if it can't. */
+/** Why a creature can't join the room, if it can't. */
 export function checkCreature(
   creature: CreatureTraits,
   housed: readonly (string | undefined)[],
+  room: CreatureRoom = MENAGERIE_ROOM,
 ): CreatureRefusal | undefined {
-  if (creaturePrice(creature.cr) === undefined) return "cr";
-  const space = creatureSpace(creature.size);
+  if (creatureCost(creature.cr, room) === undefined) return "cr";
+  if (room.types && !room.types.includes(String(creature.type))) return "type";
+  const space = creatureSpace(creature.size, room);
   if (space === undefined) return "size";
-  return space > spaceLeft(housed) ? "space" : undefined;
+  return space > spaceLeft(housed, room) ? "space" : undefined;
 }
 
 export interface DefenderTraits {
@@ -86,7 +154,7 @@ export interface DefenderTraits {
 
 /**
  * Whether a defender counts in an attack: all do, except the character's
- * own Menagerie creature whose owner chose that it doesn't defend. A
+ * own creature (Menagerie, Grove) whose owner chose that it doesn't defend. A
  * `defends` flag on anyone else, or in another facility, changes nothing.
  */
 export function defendsInAttack(
@@ -95,7 +163,7 @@ export function defendsInAttack(
   subtype: string,
 ): boolean {
   return !(
-    subtype === MENAGERIE &&
+    creatureRoom(subtype) !== undefined &&
     staff.role === "creature" &&
     staff.ownerUuid === characterUuid &&
     staff.defends === false

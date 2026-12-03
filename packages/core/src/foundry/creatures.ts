@@ -1,8 +1,9 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   checkCreature,
-  MENAGERIE,
+  creatureRoom,
   MENAGERIE_SLOTS,
+  type CreatureRoom,
 } from "../domain/menagerie.ts";
 import { FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
@@ -12,9 +13,9 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
 /**
- * The Menagerie's creatures (docs/PLAN.md, 8.4): a recruit order's
- * creature is copied from its compendium when the order completes, and
- * lives in the Menagerie's defender slots, so attacks count it.
+ * The creature rooms' creatures (docs/PLAN.md 8.4, the Grove 8.13): a
+ * recruit order's creature is copied from its compendium when the order
+ * completes, and lives in the room's defender slots, so attacks count it.
  */
 
 const T = `${MODULE_ID}.menagerie`;
@@ -26,18 +27,23 @@ interface CreatureLike {
   readonly name?: unknown;
   readonly system?: {
     readonly traits?: { readonly size?: unknown };
-    readonly details?: { readonly cr?: unknown };
+    readonly details?: {
+      readonly cr?: unknown;
+      readonly type?: { readonly value?: unknown };
+    };
   };
 }
 
-/** A creature's size and challenge rating, as dnd5e stores them. */
+/** A creature's size, challenge rating and type, as dnd5e stores them. */
 export function creatureTraits(creature: CreatureLike | null | undefined): {
   readonly size: unknown;
   readonly cr: unknown;
+  readonly type: unknown;
 } {
   return {
     size: creature?.system?.traits?.size,
     cr: creature?.system?.details?.cr,
+    type: creature?.system?.details?.type?.value,
   };
 }
 
@@ -67,16 +73,18 @@ function warn(
   port: FoundryPort,
   key: string,
   facility: FacilityItem,
+  room?: CreatureRoom,
 ): CreatureOutcome {
+  const strings = room ? `${MODULE_ID}.${room.strings}` : T;
   port.notify(
     "warn",
-    port.localize(`${T}.${key}`, { facility: facility.name }),
+    port.localize(`${strings}.${key}`, { facility: facility.name }),
   );
   return key === "noSpace" ? "unplaced" : "none";
 }
 
 /**
- * The finished recruit order of a Menagerie: the creature chosen when it
+ * The finished recruit order of a creature room: the creature chosen when it
  * was issued, checked again against its source (the flag is the owner's
  * to write). Read once; runs on the active GM's client.
  */
@@ -92,9 +100,10 @@ export async function recruitCreature(
     choice.sourceUuid,
   )) as CreatureLike | null;
   const traits = creatureTraits(source);
-  const refusal = checkCreature(traits, housedSizes(facility, port));
-  if (source?.type !== "npc" || refusal === "cr" || refusal === "size")
-    return warn(port, "badChoice", facility);
+  const room = creatureRoom(roomKind(facility));
+  const refusal = checkCreature(traits, housedSizes(facility, port), room);
+  if (source?.type !== "npc" || (refusal && refusal !== "space"))
+    return warn(port, "badChoice", facility, room);
   const name = typeof source.name === "string" ? source.name : choice.name;
   // Only from a compendium the character's players can see.
   const actor = await port.importActor(
@@ -102,8 +111,8 @@ export async function recruitCreature(
     staffData(character, name, "creature"),
     ownerIds(character),
   );
-  if (!actor) return warn(port, "badChoice", facility);
-  if (refusal === "space") return warn(port, "noSpace", facility);
+  if (!actor) return warn(port, "badChoice", facility, room);
+  if (refusal === "space") return warn(port, "noSpace", facility, room);
   const value = facility.system.defenders?.value ?? [];
   await facility.update({ "system.defenders.value": [...value, actor.uuid] });
   return "joined";
@@ -111,10 +120,11 @@ export async function recruitCreature(
 
 /**
  * dnd5e draws only `max` defender slots; a Menagerie holds sixteen Small
- * or Medium creatures, so it gets sixteen. The space check is the module's.
+ * or Medium creatures and a Grove sixteen Tiny, so each gets sixteen. The
+ * space check is the module's.
  */
 export async function widenMenagerie(facility: FacilityItem): Promise<void> {
-  if (roomKind(facility) !== MENAGERIE) return;
+  if (!creatureRoom(roomKind(facility))) return;
   if ((facility.system.defenders?.max ?? 0) >= MENAGERIE_SLOTS) return;
   await facility.update({ "system.defenders.max": MENAGERIE_SLOTS });
 }

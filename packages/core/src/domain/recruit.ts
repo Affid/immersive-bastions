@@ -4,7 +4,7 @@
  * checked on every read.
  */
 import { readGuild, type Guild } from "./guild.ts";
-import { CREATURE_SIZES, MAX_CREATURE_CR, MENAGERIE } from "./menagerie.ts";
+import { creatureRoom } from "./menagerie.ts";
 import { MAX_SOLDIERS, WAR_ROOM } from "./war-room.ts";
 
 export type RecruitChoice =
@@ -23,15 +23,28 @@ export type RecruitChoice =
     }
   | { readonly kind: "guild"; readonly guild: Guild };
 
-/** A Menagerie's and War Room's recruits are chosen before they're issued. */
+/** A creature room's and War Room's recruits are chosen before they're issued. */
 export function choosesRecruit(subtype: string, order: string): boolean {
-  return order === "recruit" && (subtype === MENAGERIE || subtype === WAR_ROOM);
+  return (
+    order === "recruit" &&
+    (creatureRoom(subtype) !== undefined || subtype === WAR_ROOM)
+  );
 }
 
 /** Creatures come from a compendium, picked in dnd5e's browser. */
 const SOURCE =
   /^Compendium\.[A-Za-z0-9_-]{1,64}\.[A-Za-z0-9_-]{1,64}\.Actor\.[A-Za-z0-9]{1,64}$/;
 const MAX_NAME = 200;
+/** dnd5e's actor sizes and its highest challenge rating. */
+const ACTOR_SIZES: readonly string[] = [
+  "tiny",
+  "sm",
+  "med",
+  "lg",
+  "huge",
+  "grg",
+];
+const MAX_CR = 30;
 
 type Raw = Readonly<Record<string, unknown>>;
 
@@ -41,10 +54,9 @@ function readCreature(raw: Raw): RecruitChoice | undefined {
     return undefined;
   if (typeof name !== "string" || name.length === 0 || name.length > MAX_NAME)
     return undefined;
-  if (typeof size !== "string" || !CREATURE_SIZES.includes(size))
-    return undefined;
-  if (typeof cr !== "number" || !(cr >= 0 && cr <= MAX_CREATURE_CR))
-    return undefined;
+  // Any creature; each room's own limits are checked against its source.
+  if (typeof size !== "string" || !ACTOR_SIZES.includes(size)) return undefined;
+  if (typeof cr !== "number" || !(cr >= 0 && cr <= MAX_CR)) return undefined;
   return { kind: "creature", sourceUuid, name, size, cr };
 }
 

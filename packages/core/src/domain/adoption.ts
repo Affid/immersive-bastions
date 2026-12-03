@@ -5,7 +5,7 @@
  */
 import { GARDEN_TYPES, isGardenType, type GardenType } from "./modes.ts";
 import { checkHarvest, GARDEN } from "./room-crafts.ts";
-import { MENAGERIE } from "./menagerie.ts";
+import { creatureRoom } from "./menagerie.ts";
 import { WAR_ROOM } from "./war-room.ts";
 
 /** What becomes of a held room's running order. */
@@ -98,7 +98,7 @@ export type SlotKind = "hirelings" | "defenders";
 export function roleFor(subtype: string, slot: SlotKind): AdoptRole {
   if (slot === "hirelings")
     return subtype === WAR_ROOM ? "lieutenant" : "hireling";
-  return subtype === MENAGERIE ? "creature" : "defender";
+  return creatureRoom(subtype) ? "creature" : "defender";
 }
 
 /** One entry of a room's slots. */
@@ -171,7 +171,7 @@ export function sharedDefender(
   for (const s of slots)
     if (
       s.slot === "defenders" &&
-      s.subtype !== MENAGERIE &&
+      creatureRoom(s.subtype) === undefined &&
       linkable.has(s.uuid)
     )
       counts.set(s.uuid, (counts.get(s.uuid) ?? 0) + 1);

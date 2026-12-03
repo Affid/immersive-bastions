@@ -164,6 +164,22 @@ describe("a lore room's research", () => {
     );
   });
 
+  it("asks the GM for lore as if by Legend Lore at a Cult of the Dragon Archive", async () => {
+    // Arrange: the Arcane Study's subtype, the book's identifier (8.13)
+    const ctx = await setup("arcaneStudy", { kind: "lore", topic: "Tiamat" });
+    await ctx.facility.update({
+      system: { identifier: "cult-of-the-dragon-archive" },
+    });
+
+    // Act
+    await done(ctx);
+
+    // Assert
+    const page = [...ctx.entries.values()][0]?.pages[0];
+    expect(JSON.stringify(page?.data)).toContain("Tiamat");
+    expect(JSON.stringify(page?.data)).toContain(`${M}.research.page.legend`);
+  });
+
   it("keeps one journal per character, and makes another when it is gone", async () => {
     // Arrange
     const ctx = await setup("archive", { kind: "lore", topic: "The Rod" });

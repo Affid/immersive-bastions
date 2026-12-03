@@ -325,6 +325,21 @@ describe("the books' orders (docs/PLAN.md 8.13)", () => {
   });
 });
 
+describe("the Artificer's Forge's crafts (docs/PLAN.md 8.13)", () => {
+  it("take half dnd5e's days, rounded up, exactly", () => {
+    // Arrange: two hirelings share the work, by the DMG's rule for helpers
+    const forge = room({ order: "craft", days: 5, halfDays: true });
+    const facts = { ...FACTS, craft: { gold: 200, days: 5 } };
+
+    // Act
+    const cost = ruleCost(forge, facts);
+
+    // Assert
+    expect(cost).toEqual({ kind: "priced", gold: 200, days: 3, exact: true });
+    expect(daysAfter(forge, cost)).toBe(3);
+  });
+});
+
 describe("the rooms' own recipes (M6 part 4)", () => {
   const halfPrice = { gold: "half-price", days: 7 } as const;
 

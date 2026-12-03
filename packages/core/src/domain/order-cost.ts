@@ -100,6 +100,11 @@ function recipeCost(recipe: Recipe, facts: CostFacts): RuleCost {
   return { ...priced(gold, recipe.days), exact: true };
 }
 
+/** Two working on it: half the days, rounded up (the DMG's helpers). */
+function halved(craft: Cost): RuleCost {
+  return { ...priced(craft.gold, Math.ceil(craft.days / 2)), exact: true };
+}
+
 /** The room's days once the rules apply. */
 export function daysAfter(room: RoomOrder, rule: RuleCost): number {
   return rule.kind === "priced" && rule.exact
@@ -113,8 +118,9 @@ export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
   if (room.book) return priced(room.book.gold, room.book.days);
   switch (room.order) {
     case "craft":
-      return facts.recipe
-        ? recipeCost(facts.recipe, facts)
+      if (facts.recipe) return recipeCost(facts.recipe, facts);
+      return room.halfDays && facts.craft
+        ? halved(facts.craft)
         : fromCost(facts.craft, turn);
     case "harvest":
       return priced(0, turn);

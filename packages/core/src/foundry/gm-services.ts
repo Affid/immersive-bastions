@@ -26,6 +26,7 @@ import { liveBrowseActor } from "./live-env.ts";
 import type { OutcomeDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
+import { groveDone } from "./grove-done.ts";
 import { guildDone } from "./guild-done.ts";
 import type { CircleDeps } from "./circle.ts";
 import { livePackAccess } from "./live-packs.ts";
@@ -91,6 +92,8 @@ export const gmServices = Object.freeze({
   endVisits,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
+  /** The Emerald Enclave Grove's recruit: the d2, the creature, a card (8.13). */
+  groveDone,
   /** A lore room's research or the Gaming Hall's winnings (8.6). */
   outcomeDone: (
     facility: FacilityItem,

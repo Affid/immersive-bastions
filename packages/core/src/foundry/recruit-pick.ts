@@ -1,13 +1,14 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   checkCreature,
-  creaturePrice,
+  creatureCost,
+  creatureRoom,
   creatureSpace,
   crLabel,
-  CREATURE_SIZES,
   MAX_CREATURE_CR,
-  MENAGERIE,
+  MENAGERIE_ROOM,
   spaceLeft,
+  type CreatureRoom,
 } from "../domain/menagerie.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
 import { housedAfter, type RecruitsAhead } from "../domain/recruit-ahead.ts";
@@ -40,36 +41,50 @@ export type { PickDeps } from "./recruit-issue.ts";
 
 const T = `${MODULE_ID}.menagerie`;
 const QUEUE = `${MODULE_ID}.plan.recruit`;
-const QUARTERS_PER_LARGE = 4;
 
-/** The browser shows only creatures the Menagerie can house and price. */
-export const CREATURE_FILTERS = {
-  filters: {
-    locked: {
-      documentClass: "Actor",
-      types: new Set(["npc"]),
-      additional: {
-        cr: { min: 0, max: MAX_CREATURE_CR },
-        size: Object.fromEntries(CREATURE_SIZES.map((s) => [s, 1])),
+const pick = (keys: readonly string[]) =>
+  Object.fromEntries(keys.map((key) => [key, 1]));
+
+/** The browser shows only creatures the room can house (and price). */
+function filtersFor(room: CreatureRoom) {
+  return {
+    filters: {
+      locked: {
+        documentClass: "Actor",
+        types: new Set(["npc"]),
+        additional: {
+          ...(room.free ? {} : { cr: { min: 0, max: MAX_CREATURE_CR } }),
+          size: pick(Object.keys(room.units)),
+          ...(room.types ? { type: pick(room.types) } : {}),
+        },
       },
     },
-  },
-};
+  };
+}
+
+export const CREATURE_FILTERS = filtersFor(MENAGERIE_ROOM);
 
 function confirmText(
-  name: string,
-  size: string,
-  cr: number,
+  creature: {
+    readonly name: string;
+    readonly size: string;
+    readonly cr: number;
+  },
+  room: CreatureRoom,
   left: number,
   port: FoundryPort,
 ): string {
-  return port.localize(`${T}.confirm.text`, {
+  const { name, size, cr } = creature;
+  const s = `${MODULE_ID}.${room.strings}`;
+  return port.localize(`${s}.confirm.text`, {
     name,
     size: port.localize(`${T}.size.${size}`),
     cr: crLabel(cr),
-    gold: String(creaturePrice(cr) ?? 0),
-    large: String(Math.floor(left / QUARTERS_PER_LARGE)),
-    small: String(left),
+    gold: String(creatureCost(cr, room) ?? 0),
+    large: String(Math.floor(left / room.large)),
+    small: String(Math.floor(left / (room.units.med ?? 1))),
+    // The Grove's creatures, as Heroes of Faerûn lists them (8.13).
+    ...(room.types ? { list: port.localize(`${s}.list`) } : {}),
   });
 }
 
@@ -85,24 +100,28 @@ async function chooseCreature(
   how: ChooseHow = TO_ISSUE,
 ): Promise<CreatureChoice | null> {
   const { port } = deps;
+  const room = creatureRoom(roomKind(facility)) ?? MENAGERIE_ROOM;
   const housed = housedAfter(housedSizes(facility, port), how.ahead);
-  if (spaceLeft(housed) < 1) {
-    port.notify("warn", port.localize(`${T}.refusal.space`));
+  const refused = (why: string): null => {
+    port.notify(
+      "warn",
+      port.localize(`${MODULE_ID}.${room.strings}.refusal.${why}`),
+    );
     return null;
-  }
-  const uuid = await deps.browseActor(CREATURE_FILTERS);
+  };
+  if (spaceLeft(housed, room) < 1) return refused("space");
+  const uuid = await deps.browseActor(filtersFor(room));
   if (!uuid) return null;
   const source = (await port.fromUuid(uuid)) as { name?: unknown } | null;
-  const { size, cr } = creatureTraits(source);
-  const refusal = checkCreature({ size, cr }, housed);
-  if (refusal || typeof size !== "string" || typeof cr !== "number") {
-    port.notify("warn", port.localize(`${T}.refusal.${refusal ?? "size"}`));
-    return null;
-  }
+  const traits = creatureTraits(source);
+  const { size, cr } = traits;
+  const refusal = checkCreature(traits, housed, room);
+  if (refusal || typeof size !== "string" || typeof cr !== "number")
+    return refused(refusal ?? "size");
   const name = typeof source?.name === "string" ? source.name : "";
-  const left = spaceLeft(housed) - (creatureSpace(size) ?? 0);
+  const left = spaceLeft(housed, room) - (creatureSpace(size, room) ?? 0);
   const title = how.queue ? `${QUEUE}.creatureTitle` : `${T}.confirm.title`;
-  const text = confirmText(name, size, cr, left, port);
+  const text = confirmText({ name, size, cr }, room, left, port);
   if (!(await deps.confirm(port.localize(title), text))) return null;
   return { kind: "creature", sourceUuid: uuid, name, size, cr };
 }
@@ -114,9 +133,10 @@ async function pickCreature(
 ): Promise<void> {
   const choice = await chooseCreature(facility, deps);
   if (!choice) return;
+  const room = creatureRoom(roomKind(facility));
   const costs = {
     days: deps.port.turnDays(),
-    gold: creaturePrice(choice.cr) ?? 0,
+    gold: creatureCost(choice.cr, room) ?? 0,
   };
   await issueChosen(activity, facility, choice, costs, deps.port);
 }
@@ -132,7 +152,7 @@ export function chooseRecruit(
   ahead: RecruitsAhead,
 ): Promise<QueuedRecruit | null> {
   const how: ChooseHow = { ahead, queue: true };
-  return roomKind(facility) === MENAGERIE
+  return creatureRoom(roomKind(facility))
     ? chooseCreature(facility, deps, how)
     : chooseTroops(facility, deps, how);
 }
@@ -145,18 +165,19 @@ function pickFor(
   facility: FacilityItem,
   deps: PickDeps,
 ): Promise<void> {
-  return roomKind(facility) === MENAGERIE
+  return creatureRoom(roomKind(facility))
     ? pickCreature(activity, facility, deps)
     : pickTroops(activity, facility, deps);
 }
 
-/** Stops a Menagerie's or War Room's recruit order to pick its recruit first. */
+/** Stops a creature room's or War Room's recruit order to pick its recruit first. */
 export function installRecruitPicker(hooks: HookBus, deps: PickDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
     const facility = facilityOf(activity);
     if (!facility || activity.order !== "recruit") return undefined;
     const subtype = roomKind(facility);
-    const picked = subtype === MENAGERIE || (subtype === WAR_ROOM && deps.ask);
+    const picked =
+      creatureRoom(subtype) !== undefined || (subtype === WAR_ROOM && deps.ask);
     if (!picked || takePass(facility)) return undefined;
     if (picking.has(facility.uuid)) return false;
     picking.add(facility.uuid);

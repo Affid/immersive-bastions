@@ -33,6 +33,8 @@ export interface RoomOrder {
   readonly freeTrade?: boolean;
   /** A Theater, whose Empower is 14 days of rehearsal (M6 part 3). */
   readonly rehearsal?: boolean;
+  /** The Artificer's Forge: its two hirelings halve a craft's days (8.13). */
+  readonly halfDays?: boolean;
   /** A book room's own order at the book's gold and days (8.13). */
   readonly book?: { readonly gold: number; readonly days: number };
 }

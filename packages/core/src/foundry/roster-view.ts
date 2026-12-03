@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { MENAGERIE } from "../domain/menagerie.ts";
+import { creatureRoom } from "../domain/menagerie.ts";
 import {
   moveTargets,
   ROOM_LIMIT,
@@ -174,7 +174,7 @@ function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
       l,
     );
   });
-  const pets = room.subtype === MENAGERIE;
+  const pets = creatureRoom(room.subtype) !== undefined;
   const petMode = edit ? "edit" : "read";
   const singles = shown.flatMap((uuid, i) => {
     if (grouped(uuid)) return [];

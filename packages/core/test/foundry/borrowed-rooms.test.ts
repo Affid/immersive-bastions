@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
-import { widenMenagerie } from "../../src/foundry/creatures.ts";
 import { restDialogView } from "../../src/foundry/rest-dialog.ts";
 import { roomMakes } from "../../src/foundry/room-makes.ts";
 import { modeCard } from "../../src/foundry/room-modes.ts";
@@ -93,22 +92,6 @@ describe("a book room that borrows a DMG room's subtype", () => {
 
     // Assert
     expect(card).toBeUndefined();
-  });
-
-  it("leaves an Emerald Enclave Grove's defender slots as the item has them", async () => {
-    // Arrange
-    const world = fakeWorld();
-    const { facility } = characterWithFacility(world, "menagerie", {
-      ...BUILT,
-      identifier: "emerald-enclave-grove",
-      defenders: { value: [], max: null },
-    });
-
-    // Act
-    await widenMenagerie(asFacility(facility));
-
-    // Assert
-    expect(facility.updates).toEqual([]);
   });
 
   it("still treats a DMG room renamed by its owner as that room", () => {

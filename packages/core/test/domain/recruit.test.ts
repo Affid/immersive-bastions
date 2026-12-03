@@ -41,8 +41,10 @@ describe("readRecruitChoice", () => {
     expect(
       readRecruitChoice({ ...bear, name: "x".repeat(201) }),
     ).toBeUndefined();
-    expect(readRecruitChoice({ ...bear, size: "huge" })).toBeUndefined();
-    expect(readRecruitChoice({ ...bear, cr: 4 })).toBeUndefined();
+    // Each room's own limits are checked against the creature's source.
+    expect(readRecruitChoice({ ...bear, size: "colossal" })).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, cr: 31 })).toBeUndefined();
+    expect(readRecruitChoice({ ...bear, cr: -1 })).toBeUndefined();
     expect(readRecruitChoice({ ...bear, cr: "1" })).toBeUndefined();
   });
 

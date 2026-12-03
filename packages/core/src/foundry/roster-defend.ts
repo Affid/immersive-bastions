@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { MENAGERIE } from "../domain/menagerie.ts";
+import { creatureRoom } from "../domain/menagerie.ts";
 import type { SlotEntry } from "../domain/roster.ts";
 import { flag, FLAG } from "./flags.ts";
 import { staffRefusal, type RosterDeps, type StaffRefusal } from "./roster.ts";
@@ -15,14 +15,14 @@ import { roomKind } from "../domain/room-kind.ts";
 
 export type DefendOutcome = "set" | "gone" | StaffRefusal;
 
-/** The character's own creature in that slot of one of its Menageries. */
+/** The character's own creature in that slot of one of its creature rooms. */
 function creatureAt(
   character: ActorDocument,
   slot: SlotEntry,
   deps: RosterDeps,
 ): ActorDocument | undefined {
   const facility = character.items.get(slot.roomId);
-  if (!isFacility(facility) || roomKind(facility) !== MENAGERIE)
+  if (!isFacility(facility) || !creatureRoom(roomKind(facility)))
     return undefined;
   if (facility.system.defenders?.value[slot.index] !== slot.uuid)
     return undefined;

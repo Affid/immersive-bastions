@@ -228,6 +228,78 @@ describe("the Menagerie's recruit picker", () => {
   });
 });
 
+describe("the Emerald Enclave Grove's recruit picker (docs/PLAN.md 8.13)", () => {
+  const TREANT = "Compendium.dnd5e.actors24.Actor.treant";
+
+  async function grove(pick: string) {
+    const ctx = setup({ pick });
+    await ctx.facility.update({
+      system: { identifier: "emerald-enclave-grove" },
+    });
+    ctx.world.documents.set(
+      TREANT,
+      new FakeActor({
+        name: "Treant",
+        type: "npc",
+        system: {
+          traits: { size: "huge" },
+          details: { cr: 9, type: { value: "plant" } },
+        },
+      }),
+    );
+    return ctx;
+  }
+
+  it("locks the browser to the Grove's creatures and issues the order free", async () => {
+    // Arrange
+    const ctx = await grove(TREANT);
+
+    // Act
+    ctx.fire();
+    await flush();
+
+    // Assert
+    expect(ctx.deps.browseActor).toHaveBeenCalledWith({
+      filters: {
+        locked: {
+          documentClass: "Actor",
+          types: new Set(["npc"]),
+          additional: {
+            size: { tiny: 1, sm: 1, med: 1, lg: 1, huge: 1 },
+            type: { plant: 1, fey: 1, celestial: 1 },
+          },
+        },
+      },
+    });
+    const text = vi.mocked(ctx.deps.confirm).mock.calls[0]?.[1];
+    expect(text).toContain(`${M}.grove.confirm.text`);
+    expect(text).toContain(`${M}.grove.list`);
+    expect(ctx.facility.getFlag(M, "recruit")).toMatchObject({
+      name: "Treant",
+      size: "huge",
+      cr: 9,
+    });
+    expect(ctx.use).toHaveBeenCalledWith(
+      { costs: { days: 7, gold: 0 } },
+      { configure: false },
+      {},
+    );
+  });
+
+  it("refuses a creature that isn't a Plant, Fey or Celestial", async () => {
+    // Arrange: the Brown Bear, a Beast
+    const ctx = await grove(BEAR);
+
+    // Act
+    ctx.fire();
+    await flush();
+
+    // Assert
+    expect(ctx.use).not.toHaveBeenCalled();
+    expect(ctx.world.notices.at(-1)?.message).toBe(`${M}.grove.refusal.type`);
+  });
+});
+
 describe("the picker's pass and guards", () => {
   it("lets exactly one use through for the chosen recruit", async () => {
     const ctx = setup({ hookCalls: 2 });

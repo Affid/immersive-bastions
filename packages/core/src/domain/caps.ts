@@ -25,7 +25,7 @@ export interface CraftCandidate {
 }
 
 export interface CapsContext {
-  /** The facility's dnd5e subtype, e.g. "smithy". */
+  /** The facility's kind (`room-kind.ts`), e.g. "smithy". */
   readonly facility: string;
   readonly ownerLevel: number;
 }
@@ -39,7 +39,8 @@ export type CapsFinding =
   | { readonly code: "scroll-level"; readonly allowed: number }
   | { readonly code: "scroll-list"; readonly allowed: readonly string[] }
   | { readonly code: "scroll-only" }
-  | { readonly code: "no-magic" };
+  | { readonly code: "no-magic" }
+  | { readonly code: "magic-only" };
 
 const MAGIC_CATEGORY: Readonly<Record<string, MagicCategory>> = {
   smithy: "armaments",
@@ -52,6 +53,8 @@ const MAGIC_CATEGORY: Readonly<Record<string, MagicCategory>> = {
 const NO_MAGIC: ReadonlySet<string> = new Set(["laboratory", "sanctuary"]);
 
 const ALLOWED_RARITIES: readonly string[] = ["common", "uncommon"];
+/** Forge of the Artificer's room: any Common or Uncommon magic item (8.13). */
+const ARTIFICERS_FORGE = "artificers-forge";
 const MAGIC_ITEM_LEVEL = 9;
 const SCROLL_MAX_LEVEL = 3;
 const SCROLL_LISTS: readonly string[] = ["cleric", "wizard"];
@@ -98,6 +101,13 @@ export function checkCraftCaps(
   context: CapsContext,
 ): readonly CapsFinding[] {
   if (context.facility === "scriptorium") return scrollFindings(item);
+  // Its magewrights have the tools and the spells; no owner level asked.
+  if (context.facility === ARTIFICERS_FORGE) {
+    if (!item.isMagic) return [{ code: "magic-only" }];
+    return ALLOWED_RARITIES.includes(item.rarity)
+      ? []
+      : [{ code: "rarity", allowed: ALLOWED_RARITIES }];
+  }
   if (item.isMagic && NO_MAGIC.has(context.facility))
     return [{ code: "no-magic" }];
   const required = facilityCategory(context.facility);

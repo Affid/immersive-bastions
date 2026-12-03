@@ -77,6 +77,7 @@ export function roomOrderOf(facility: FacilityItem): RoomOrder {
     trade: readTrade(facility),
     ...(kind === GAMING_HALL ? { freeTrade: true } : {}),
     ...(kind === THEATER ? { rehearsal: true } : {}),
+    ...(kind === "artificers-forge" ? { halfDays: true } : {}),
     ...(book ? { book } : {}),
   };
 }

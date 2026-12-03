@@ -16,6 +16,8 @@ export const LIBRARY = "library";
 export const ARCHIVE = "archive";
 export const TROPHY_ROOM = "trophyRoom";
 export const PUB = "pub";
+/** Heroes of Faerûn's Archive: Legend Lore, as the DMG's (8.13). */
+export const CULT_ARCHIVE = "cult-of-the-dragon-archive";
 
 /** The longest topic or creature name kept. */
 export const MAX_TOPIC = 200;
@@ -25,9 +27,15 @@ const MAX_RAW = MAX_TOPIC * 4;
 const KINDS: Readonly<Record<string, readonly NoteKind[]>> = Object.freeze({
   [LIBRARY]: Object.freeze(["lore"] as const),
   [ARCHIVE]: Object.freeze(["lore"] as const),
+  [CULT_ARCHIVE]: Object.freeze(["lore"] as const),
   [TROPHY_ROOM]: Object.freeze(["lore", "trinket"] as const),
   [PUB]: Object.freeze(["spies"] as const),
 });
+
+/** Whether the room's lore comes as if by the Legend Lore spell. */
+export function legendLore(kind: string): boolean {
+  return kind === ARCHIVE || kind === CULT_ARCHIVE;
+}
 
 /** Characters that would start an enricher or markup in a card or page. */
 const UNSAFE = /[[\]{}@<>]/g;

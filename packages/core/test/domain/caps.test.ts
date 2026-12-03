@@ -186,3 +186,37 @@ describe("checkCraftCaps in rooms that make no magic items", () => {
     ).toEqual([]);
   });
 });
+
+describe("checkCraftCaps at the Artificer's Forge (docs/PLAN.md 8.13)", () => {
+  const forge = { facility: "artificers-forge", ownerLevel: 13 };
+
+  it("allows a Common or Uncommon magic item of any kind", () => {
+    expect(checkCraftCaps(plusOne, forge)).toEqual([]);
+    expect(checkCraftCaps({ ...plusOne, category: "relics" }, forge)).toEqual(
+      [],
+    );
+    const uncategorized: CraftCandidate = {
+      name: "Unknown trinket",
+      isMagic: true,
+      rarity: "common",
+      castsSpells: false,
+    };
+    expect(checkCraftCaps(uncategorized, forge)).toEqual([]);
+  });
+
+  it("refuses a Rare item", () => {
+    expect(checkCraftCaps({ ...plusOne, rarity: "rare" }, forge)).toEqual([
+      { code: "rarity", allowed: ["common", "uncommon"] },
+    ]);
+  });
+
+  it("refuses anything ordinary", () => {
+    expect(checkCraftCaps(longsword, forge)).toEqual([{ code: "magic-only" }]);
+  });
+
+  it("asks nothing of the owner: its hirelings have the spells prepared", () => {
+    expect(checkCraftCaps({ ...plusOne, castsSpells: true }, forge)).toEqual(
+      [],
+    );
+  });
+});

@@ -295,7 +295,8 @@
       "scroll-list": "The Scriptorium scribes only spells on these lists: {allowed}.",
       "scroll-only": "The Scriptorium crafts no magic items other than spell scrolls.",
       "no-magic": "This facility crafts no magic items.",
-      "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits."
+      "unreadable": "The crafting limits couldn't read this item, so the order is refused. Try again, or ask the GM to switch off the limits.",
+      "magic-only": "The Artificer's Forge crafts only magic items."
     },
     "garden": {
       "title": "Change {room}",
@@ -1026,7 +1027,8 @@
         "tiny": "Tiny",
         "sm": "Small",
         "med": "Medium",
-        "lg": "Large"
+        "lg": "Large",
+        "huge": "Huge"
       },
       "refusal": {
         "space": "The Menagerie has no space left.",
@@ -1037,6 +1039,21 @@
         "title": "Recruit a creature",
         "text": "{name}: {size}, challenge rating {cr}, for {gold} gp. Afterwards the Menagerie has space for {large} Large or {small} Small or Medium creatures."
       }
+    },
+    "grove": {
+      "badChoice": "{facility} finished recruiting, but the chosen creature can't be found or doesn't fit the Grove's rules. Nothing joined.",
+      "noSpace": "{facility} finished recruiting, but the Grove is full now. The creature waits on the Staff tab, without a facility.",
+      "refusal": {
+        "space": "The Emerald Enclave Grove has no space left.",
+        "size": "The Emerald Enclave Grove takes creatures of size Huge or smaller.",
+        "type": "The Emerald Enclave Grove takes only Plants, Fey and Celestials."
+      },
+      "confirm": {
+        "text": "{name}: {size}, challenge rating {cr}, invited for free. When the order ends, a d2 decides whether it comes. Afterwards the Grove has space for {large} Large or {small} Small or Medium creatures. Heroes of Faerûn lists: {list}."
+      },
+      "list": "Awakened Shrub, Awakened Tree, Blink Dog, Centaur Trooper, Dryad, Myconid Adult, Myconid Sprout, Pixie, Satyr, Sprite, Treant, Unicorn",
+      "came": "{creature} accepted the invitation and moved into {room} (d2: {roll}).",
+      "declined": "{creature} declined the invitation to {room} (d2: {roll}). Nothing came of the order."
     },
     "warRoom": {
       "lieutenantName": "Lieutenant {name}",

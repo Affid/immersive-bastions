@@ -88,6 +88,7 @@ describe("noteKinds and asksNote", () => {
   it("knows which rooms ask what when research is issued", () => {
     expect(noteKinds("library")).toEqual(["lore"]);
     expect(noteKinds("archive")).toEqual(["lore"]);
+    expect(noteKinds("cult-of-the-dragon-archive")).toEqual(["lore"]);
     expect(noteKinds("trophyRoom")).toEqual(["lore", "trinket"]);
     expect(noteKinds("pub")).toEqual(["spies"]);
     expect(noteKinds("smithy")).toEqual([]);

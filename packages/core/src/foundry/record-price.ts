@@ -7,8 +7,9 @@ import {
 } from "../domain/guild.ts";
 import {
   checkCreature,
-  creaturePrice,
-  MENAGERIE,
+  creatureCost,
+  creatureRoom,
+  type CreatureRoom,
 } from "../domain/menagerie.ts";
 import {
   correctionsFor,
@@ -124,17 +125,18 @@ interface SourceActor {
   readonly name?: unknown;
 }
 
-/** A Menagerie creature as its source says, priced by its own CR. */
+/** A creature room's creature as its source says, priced by the room. */
 async function creatureFrom(
   choice: Extract<RecruitChoice, { kind: "creature" }>,
   port: FoundryPort,
+  room: CreatureRoom,
 ): Promise<RecruitPrice | undefined> {
   const source = (await port.fromUuid(choice.sourceUuid)) as
     (SourceActor & Parameters<typeof creatureTraits>[0]) | null;
   const traits = creatureTraits(source);
-  const refusal = checkCreature(traits, []);
-  const gp = creaturePrice(traits.cr);
-  if (source?.type !== "npc" || refusal === "cr" || refusal === "size")
+  const refusal = checkCreature(traits, [], room);
+  const gp = creatureCost(traits.cr, room);
+  if (source?.type !== "npc" || (refusal && refusal !== "space"))
     return undefined;
   if (gp === undefined) return undefined;
   const name = typeof source.name === "string" ? source.name : choice.name;
@@ -161,8 +163,11 @@ export async function recruitPrice(
   if (room.order !== "recruit") return { choice: null };
   const subtype = roomKind(facility);
   const choice = readRecruitChoice(flag(facility, FLAG.recruit));
-  if (subtype === MENAGERIE)
-    return choice?.kind === "creature" ? creatureFrom(choice, port) : undefined;
+  const creatures = creatureRoom(subtype);
+  if (creatures)
+    return choice?.kind === "creature"
+      ? creatureFrom(choice, port, creatures)
+      : undefined;
   if (subtype === WAR_ROOM)
     return choice?.kind === "lieutenant" || choice?.kind === "soldiers"
       ? { choice }

@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { checkCreature, MENAGERIE } from "../domain/menagerie.ts";
+import { checkCreature, creatureRoom } from "../domain/menagerie.ts";
 import { checkLieutenant, checkSoldiers } from "../domain/war-room.ts";
 import type { QueuedRecruit } from "../domain/week-plan.ts";
 import { creatureTraits, housedSizes } from "./creatures.ts";
@@ -11,7 +11,7 @@ import type { FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
 /**
- * A run's replay of a Menagerie's or War Room's queued recruit
+ * A run's replay of a creature room's or War Room's queued recruit
  * (docs/PLAN.md 8.1), on the active GM's client: the choice kept with
  * the order is checked against the room as it is now, saved in the
  * room's `recruit` flag and issued past the picker once. The GM's
@@ -34,12 +34,15 @@ async function creatureRefusal(
   // The GM's recording takes only an NPC, as dnd5e's browser offers.
   if (source?.type !== "npc")
     return port.localize(`${T}.gone`, { name: recruit.name });
+  const room = creatureRoom(roomKind(facility));
   const refusal = checkCreature(
     creatureTraits(source),
     housedSizes(facility, port),
+    room,
   );
+  const strings = room?.strings ?? "menagerie";
   return refusal
-    ? port.localize(`${MODULE_ID}.menagerie.refusal.${refusal}`)
+    ? port.localize(`${MODULE_ID}.${strings}.refusal.${refusal}`)
     : undefined;
 }
 
@@ -76,8 +79,8 @@ function ofThisRoom(
   facility: FacilityItem,
   recruit: QueuedRecruit | undefined,
 ): QueuedRecruit | undefined {
-  const isMenagerie = roomKind(facility) === MENAGERIE;
-  return recruit && isMenagerie === (recruit.kind === "creature")
+  const housesCreatures = creatureRoom(roomKind(facility)) !== undefined;
+  return recruit && housesCreatures === (recruit.kind === "creature")
     ? recruit
     : undefined;
 }
