@@ -36,12 +36,19 @@ async function waitFor(
     .toBe(true);
 }
 
-/** Only the spec's own: its hero, the hero's actors, its lore journal. */
+/**
+ * Only the spec's own: its hero, the hero's actors and folder, and the
+ * lore journal its bastion records. The shared "Bastion lore" folder
+ * stays: other characters' journals may be in it.
+ */
 const CLEAN = `
   const heroes = new Set(game.actors.filter((a) => a.name.startsWith("E2E Turns")).map((a) => a.uuid));
+  const own = game.actors.filter((a) => heroes.has(a.getFlag("${M}", "ownerUuid")));
+  for (const id of own.map((a) => a.getFlag("${M}", "loreJournal")).filter(Boolean))
+    await game.journal.get(id)?.delete();
   for (const a of game.actors.filter((a) => a.name.startsWith("E2E Turns") || heroes.has(a.getFlag("${M}", "ownerUuid"))))
     if (game.actors.has(a.id)) await a.delete();
-  for (const j of game.journal.filter((j) => j.name.includes("E2E Turns"))) await j.delete();
+  for (const f of game.folders.filter((f) => heroes.has(f.getFlag("${M}", "folderOf")))) await f.delete();
 `;
 
 /** The hero's bastion actor and its turn record. */
