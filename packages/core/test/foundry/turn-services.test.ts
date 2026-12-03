@@ -72,7 +72,7 @@ describe("the turn log's wiring", () => {
     await facility.update({
       system: { progress: { value: 0, max: null, order: "", paid: false } },
     });
-    await hooks.end(character);
+    await hooks.end(character, true);
 
     // Assert
     expect(bastion.getFlag("immersive-bastions", "turnDays")).toEqual({

@@ -3,6 +3,7 @@ import { readTurnDays } from "../../src/domain/turn-log-read.ts";
 import { readTurnLog } from "../../src/domain/turn-log.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
+import { turnLogChunk } from "../../src/foundry/turn-log-chunk.ts";
 import {
   dayOpen,
   endDay,
@@ -10,6 +11,7 @@ import {
 } from "../../src/foundry/turn-days-write.ts";
 import {
   endTurnLog,
+  recording,
   startTurnLog,
   type TurnLogEnv,
 } from "../../src/foundry/turn-log-write.ts";
@@ -253,5 +255,67 @@ describe("a day's capture", () => {
     expect(entry?.delivered).toEqual([{ name: "Longsword", quantity: 2 }]);
     expect(entry?.withDays).toBe(true);
     expect(s.bastion.getFlag("immersive-bastions", "turnDays")).toBeUndefined();
+  });
+
+  it("keeps a day's lines within the log's limits", async () => {
+    // Arrange: 40 items with long names land during the day
+    const s = await setup();
+    await startDay(s.character, false, s.env);
+    for (let i = 0; i < 40; i += 1)
+      s.character.addItem({
+        name: `${"x".repeat(200)} ${String(i)}`,
+        type: "loot",
+        system: { quantity: 1 },
+      });
+
+    // Act
+    await endDay(s.character, s.env);
+
+    // Assert
+    const raw = s.bastion.getFlag("immersive-bastions", "turnDays") as {
+      delivered: { name: string }[];
+    };
+    expect(raw.delivered).toHaveLength(30);
+    expect(raw.delivered.every((d) => d.name.length <= 100)).toBe(true);
+  });
+});
+
+describe("the turn log chunk's calls", () => {
+  it("closes only what its start opened", async () => {
+    // Arrange: a turn's end is being recorded; a day comes in meanwhile
+    const s = await setup();
+    await turnLogChunk.startTurnLog(s.character, 0, s.env);
+    await turnLogChunk.startTurnLog(s.character, 1, s.env, {
+      deferred: false,
+    });
+
+    // Act: the skipped day's end
+    await turnLogChunk.endTurnLog(s.character, s.env, true);
+
+    // Assert: the turn's capture is still open, and its own end closes it
+    expect(recording(s.character.uuid)).toBe(true);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await turnLogChunk.endTurnLog(s.character, s.env);
+    expect(recording(s.character.uuid)).toBe(false);
+    expect(logOf(s.bastion)["1"]).toBeDefined();
+  });
+
+  it("closes a turn's end that started while a day was open", async () => {
+    // Arrange
+    const s = await setup();
+    await turnLogChunk.startTurnLog(s.character, 1, s.env, {
+      deferred: false,
+    });
+    await turnLogChunk.startTurnLog(s.character, 0, s.env);
+
+    // Act
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await turnLogChunk.endTurnLog(s.character, s.env);
+    await turnLogChunk.endTurnLog(s.character, s.env, true);
+
+    // Assert
+    expect(recording(s.character.uuid)).toBe(false);
+    expect(dayOpen(s.character.uuid)).toBe(false);
+    expect(logOf(s.bastion)["1"]).toBeDefined();
   });
 });

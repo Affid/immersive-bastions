@@ -67,9 +67,11 @@ export const turnServices = Object.freeze({
   endTurnLog: async (
     character: ActorDocument,
     env: TurnLogHandover,
+    day?: boolean,
   ): Promise<void> => {
-    await (await chunk()).endTurnLog(character, logEnv(env));
+    await (await chunk()).endTurnLog(character, logEnv(env), day);
   },
+
   /** Whether a character's turn is still being recorded. */
   recording: (characterUuid: string): boolean =>
     loaded?.recording(characterUuid) ?? false,

@@ -127,7 +127,8 @@ export interface CompletionDeps {
    */
   readonly turnLog?: {
     start(actor: ActorDocument, days: number, day?: DayCall): Promise<void>;
-    end(actor: ActorDocument): Promise<void>;
+    /** `day`: the start was a day's; the end closes only that. */
+    end(actor: ActorDocument, day?: boolean): Promise<void>;
   };
   /** Results were locked until their cost is paid. */
   readonly onLocked: (
@@ -478,37 +479,39 @@ async function passDays(
   }
 }
 
+/** What a start asked the turn log to open, if anything. */
+type Opened = "turn" | "day" | undefined;
+
 /**
  * Opens the turn log's snapshot for a turn's end, or a day's advance, on
- * the active GM's client, after the check before an advance; true when
- * it did.
+ * the active GM's client, after the check before an advance.
  */
 async function startLog(
   actor: ActorDocument,
   options: AdvanceOptions | undefined,
   last: Map<string, LastBoundary>,
   deps: CompletionDeps,
-): Promise<boolean> {
+): Promise<Opened> {
   const { port, turnLog } = deps;
   const call = options ?? {};
-  if (!turnLog || !port.isActiveGM()) return false;
+  if (!turnLog || !port.isActiveGM()) return undefined;
   const days = advanceDays(call, port.turnDays(), port.calendarOn());
   const end = isTurnBoundary(call, port.turnDays());
   const repeat = () =>
     !call.runWeek &&
     isRepeat(last.get(actor.uuid), port.worldTime(), port.now());
   // A day shorter than a turn moves something, or isn't recorded.
-  if (end ? repeat() : days === 0) return false;
+  if (end ? repeat() : days === 0) return undefined;
   try {
     await turnLog.start(
       actor,
       days,
       end ? undefined : { deferred: call.performUpdates === false },
     );
-    return true;
+    return end ? "turn" : "day";
   } catch (error: unknown) {
     deps.onError(error);
-    return false;
+    return undefined;
   }
 }
 
@@ -572,12 +575,13 @@ function wrapAdvanceAll(bastion: BastionApi, deps: CompletionDeps): void {
       // Before any room moves, on any GM's advance: a room the check
       // holds makes no progress.
       if (deps.isGM()) await deps.audit?.(actor).catch(deps.onError);
-      const logged = await startLog(actor, options, memory.last, deps);
+      const opened = await startLog(actor, options, memory.last, deps);
       try {
         return await advanceAndCount(original, actor, options, memory, deps);
       } finally {
         // Not awaited: dnd5e's next character needn't wait for it.
-        if (logged) deps.turnLog?.end(actor).catch(deps.onError);
+        if (opened)
+          deps.turnLog?.end(actor, opened === "day").catch(deps.onError);
       }
     },
   );

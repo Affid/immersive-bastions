@@ -35,8 +35,8 @@ export function turnLogHooks(
     start: async (actor: ActorDocument, days: number, day?: DayCall) => {
       await (await env.services()).startTurnLog(actor, days, handover, day);
     },
-    end: async (actor: ActorDocument) => {
-      await (await env.services()).endTurnLog(actor, handover);
+    end: async (actor: ActorDocument, day?: boolean) => {
+      await (await env.services()).endTurnLog(actor, handover, day);
     },
   };
 }

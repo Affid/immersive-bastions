@@ -948,8 +948,8 @@ describe("the turn log's calls", () => {
           calls.push(`${day ? "day" : "start"} ${String(days)}${deferred}`);
           return Promise.resolve();
         },
-        end: () => {
-          calls.push("end");
+        end: (_actor, day) => {
+          calls.push(day ? "end day" : "end");
           return Promise.resolve();
         },
       },
@@ -1027,11 +1027,11 @@ describe("the turn log's calls", () => {
       "audit",
       "day 2 deferred",
       "advance",
-      "end",
+      "end day",
       "audit",
       "day 1",
       "advance",
-      "end",
+      "end day",
       "audit",
       "advance",
     ]);

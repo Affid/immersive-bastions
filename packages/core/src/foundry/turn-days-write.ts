@@ -1,11 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { addDay } from "../domain/turn-days.ts";
 import type { Snapshot } from "../domain/turn-diff.ts";
-import {
-  readTurnDays,
-  TURN_DAYS_FLAG,
-  type TurnDays,
-} from "../domain/turn-log-read.ts";
+import { readTurnDays, TURN_DAYS_FLAG } from "../domain/turn-log-read.ts";
 import { summarize } from "../domain/turn-summary.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
@@ -107,8 +103,9 @@ async function writeDay(
     at: 0,
     days: 0,
   });
-  const day: TurnDays = { completed, delivered, gold };
-  if (completed.length + delivered.length + gold.in + gold.out === 0) return;
+  // Read with the log's limits: item names on a character are its owner's.
+  const day = readTurnDays(plain({ completed, delivered, gold }));
+  if (!day) return;
   const record = addDay(readTurnDays(flag(bastion, TURN_DAYS_FLAG)), day);
   await bastion.update({
     [DAYS_PATH]: replacement(plain(record) as object),

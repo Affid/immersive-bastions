@@ -1,6 +1,6 @@
 import type { DayCall } from "./completions.ts";
 import type { ActorDocument } from "./types.ts";
-import { dayOpen, endDay, startDay } from "./turn-days-write.ts";
+import { endDay, startDay } from "./turn-days-write.ts";
 import {
   endTurnLog,
   recording,
@@ -25,10 +25,13 @@ export const turnLogChunk = Object.freeze({
     day
       ? startDay(character, day.deferred, env)
       : startTurnLog(character, days, env),
-  endTurnLog: (character: ActorDocument, env: TurnLogEnv): Promise<void> =>
-    dayOpen(character.uuid)
-      ? endDay(character, env)
-      : endTurnLog(character, env),
+  /** `day`: closes the day its start opened, never a turn's end. */
+  endTurnLog: (
+    character: ActorDocument,
+    env: TurnLogEnv,
+    day?: boolean,
+  ): Promise<void> =>
+    day ? endDay(character, env) : endTurnLog(character, env),
   recording,
   previewUndo,
   undoable,
