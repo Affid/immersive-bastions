@@ -142,6 +142,77 @@ describe("historyHtml", () => {
     expect(html).not.toContain(`${T}.nothing`);
   });
 
+  it("lists a calendar turn's days with its end, without the old note", () => {
+    // Act
+    const empty = historyHtml(
+      history(row({ days: 0, withDays: true, completed: [], delivered: [] })),
+      l,
+      noDate,
+    );
+    const full = historyHtml(
+      history(row({ days: 0, withDays: true })),
+      l,
+      noDate,
+    );
+
+    // Assert
+    expect(empty).toContain(`${T}.calendar`);
+    expect(empty).not.toContain(`${T}.calendarNote`);
+    expect(empty).toContain(`${T}.nothing`);
+    expect(full).toContain("<strong>Smithy:</strong>");
+    expect(full).not.toContain(`${T}.nothing`);
+  });
+
+  it("puts this bastion turn so far first, with what its days did", () => {
+    // Act
+    const html = historyHtml(
+      {
+        rows: [row()],
+        soFar: {
+          completed: [{ facilityId: "g1", name: "Garden", order: "harvest" }],
+          delivered: [{ name: "Rations", quantity: 100 }],
+          gold: { in: 60, out: 0 },
+        },
+      },
+      l,
+      noDate,
+    );
+
+    // Assert
+    const soFar = html.slice(0, html.indexOf("[turn=12]"));
+    expect(soFar).toContain(`<h3 class="ib-card-title">${T}.soFar</h3>`);
+    expect(soFar).toContain(
+      `<span class="ib-badge ib-st-working">${T}.daysPassing</span>`,
+    );
+    expect(soFar).toContain(`<span class="ib-chip">${T}.calendar</span>`);
+    expect(soFar).toContain(`${T}.gained[gold=60]`);
+    expect(soFar).not.toContain(`${T}.spent`);
+    expect(soFar).toContain("<strong>Garden:</strong>");
+    expect(soFar).toContain(`${T}.line[count=100;name=Rations]`);
+    expect(soFar).toContain(`<p class="ib-muted">${T}.soFarNote</p>`);
+  });
+
+  it("shows the days so far before the first recorded turn", () => {
+    // Act
+    const html = historyHtml(
+      {
+        rows: [],
+        soFar: {
+          completed: [{ facilityId: "g1", name: "Garden", order: "harvest" }],
+          delivered: [],
+          gold: { in: 0, out: 0 },
+        },
+      },
+      l,
+      noDate,
+    );
+
+    // Assert
+    expect(html).toContain(`${T}.soFar`);
+    expect(html).toContain(`<p class="ib-muted">${T}.none</p>`);
+    expect(html).not.toContain(`${T}.before`);
+  });
+
   it("tells the GM whether the newest turn can be undone", () => {
     // Act
     const can = historyHtml(history(row({ undo: "can" })), l, noDate);
@@ -306,6 +377,23 @@ describe("historyPart", () => {
     expect(html).not.toContain(`${T}.waits`);
     expect(html).toContain(`${T}.undo`);
     expect(html).toContain("14 Mirtul");
+  });
+
+  it("shows this bastion turn so far from the days' record", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup(false);
+    await bastion.setFlag("immersive-bastions", "turnDays", {
+      completed: [{ facilityId: "g1", name: "Garden", order: "harvest" }],
+      delivered: [],
+      gold: { in: 0, out: 0 },
+    });
+
+    // Act
+    const html = historyPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain(`${T}.soFar`);
+    expect(html).toContain(`${T}.none`);
   });
 
   it("says the bastion isn't ready when there is none", () => {

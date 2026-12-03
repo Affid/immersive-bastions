@@ -124,4 +124,36 @@ describe("readHistory", () => {
     expect(readHistory(raw, [], GM).rows.map((r) => r.turn)).toEqual([4]);
     expect(readHistory("log", [], GM).rows).toEqual([]);
   });
+
+  it("passes on that a calendar turn's entry holds its days' lines", () => {
+    // Arrange
+    const raw = log(
+      entry(4, { days: 0 }),
+      entry(5, { days: 0, withDays: true }),
+    );
+
+    // Act
+    const history = readHistory(raw, [], PLAYER);
+
+    // Assert
+    expect(history.rows[0]?.withDays).toBe(true);
+    expect(history.rows[1]?.withDays).toBeUndefined();
+  });
+
+  it("reads this bastion turn's days so far, for everyone", () => {
+    // Arrange
+    const days = {
+      completed: [{ facilityId: "garden01", name: "Garden", order: "harvest" }],
+      delivered: [],
+      gold: { in: 0, out: 0 },
+    };
+
+    // Act
+    const history = readHistory(log(entry(4)), [], PLAYER, days);
+
+    // Assert
+    expect(history.soFar).toEqual(days);
+    expect(readHistory(log(entry(4)), [], GM).soFar).toBeUndefined();
+    expect(readHistory({}, [], GM, "days").soFar).toBeUndefined();
+  });
 });

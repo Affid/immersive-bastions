@@ -4,7 +4,11 @@ import {
   type HistoryRow,
   type TurnHistory,
 } from "../domain/turn-history.ts";
-import { TURN_LOG_FLAG } from "../domain/turn-log-read.ts";
+import {
+  TURN_DAYS_FLAG,
+  TURN_LOG_FLAG,
+  type TurnDays,
+} from "../domain/turn-log-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { readEventChoices } from "./event-choices-read.ts";
@@ -38,10 +42,17 @@ const icon = (name: string): string => `<i class="fa-solid ${name}" inert></i>`;
 const text = (l: Localize, key: string, data?: Record<string, string>) =>
   escapeHtml(l(`${T}.${key}`, data));
 
+const chip = (inner: string): string => `<span class="ib-chip">${inner}</span>`;
+
+function goldChips(gold: TurnDays["gold"], l: Localize): string {
+  return [
+    gold.in > 0 ? chip(text(l, "gained", { gold: String(gold.in) })) : "",
+    gold.out > 0 ? chip(text(l, "spent", { gold: String(gold.out) })) : "",
+  ].join("");
+}
+
 function badgesHtml(row: HistoryRow, l: Localize): string {
   const state = row.mode === "orders" ? "ib-st-working" : "ib-st-idle";
-  const chip = (inner: string): string =>
-    `<span class="ib-chip">${inner}</span>`;
   return [
     `<div class="ib-row"><span class="ib-badge ${state}">${text(l, `mode.${row.mode}`)}</span>`,
     chip(
@@ -49,12 +60,7 @@ function badgesHtml(row: HistoryRow, l: Localize): string {
         ? text(l, "days", { days: String(row.days) })
         : text(l, "calendar"),
     ),
-    row.gold.in > 0
-      ? chip(text(l, "gained", { gold: String(row.gold.in) }))
-      : "",
-    row.gold.out > 0
-      ? chip(text(l, "spent", { gold: String(row.gold.out) }))
-      : "",
+    goldChips(row.gold, l),
     "</div>",
   ].join("");
 }
@@ -80,22 +86,42 @@ const section = (label: string, items: readonly string[]): string =>
     ? ""
     : `<div><h4 class="ib-label">${label}</h4><ul class="ib-list">${items.join("")}</ul></div>`;
 
-function doneHtml(row: HistoryRow, l: Localize): string {
-  const completed = row.completed.map(
+function linesHtml(lines: TurnDays, l: Localize): string {
+  const completed = lines.completed.map(
     (c) =>
       `<li>${icon("fa-hammer")} <strong>${escapeHtml(c.name)}:</strong> ${escapeHtml(l(`DND5E.FACILITY.Orders.${c.order}.inf`))}</li>`,
   );
-  const delivered = row.delivered.map(
+  const delivered = lines.delivered.map(
     (d) =>
       `<li>${icon("fa-box")} ${text(l, "line", { count: String(d.quantity), name: d.name })}</li>`,
   );
-  const calendar = row.days === 0;
-  const nothing = completed.length + delivered.length === 0 && !calendar;
   return [
     section(text(l, "completed"), completed),
     section(text(l, "delivered"), delivered),
-    nothing ? `<p class="ib-muted">${text(l, "nothing")}</p>` : "",
-    calendar ? `<p class="ib-muted">${text(l, "calendarNote")}</p>` : "",
+  ].join("");
+}
+
+function doneHtml(row: HistoryRow, l: Localize): string {
+  // Written before the days' lines were recorded (docs/PLAN.md 13).
+  const endOnly = row.days === 0 && !row.withDays;
+  const none = row.completed.length + row.delivered.length === 0;
+  return [
+    linesHtml(row, l),
+    none && !endOnly ? `<p class="ib-muted">${text(l, "nothing")}</p>` : "",
+    endOnly ? `<p class="ib-muted">${text(l, "calendarNote")}</p>` : "",
+  ].join("");
+}
+
+/** What this bastion turn's days did so far, before its end. */
+function soFarHtml(days: TurnDays, l: Localize): string {
+  return [
+    `<li class="ib-card"><h3 class="ib-card-title">${text(l, "soFar")}</h3>`,
+    `<div class="ib-row"><span class="ib-badge ib-st-working">${text(l, "daysPassing")}</span>`,
+    chip(text(l, "calendar")),
+    goldChips(days.gold, l),
+    "</div>",
+    linesHtml(days, l),
+    `<p class="ib-muted">${text(l, "soFarNote")}</p></li>`,
   ].join("");
 }
 
@@ -130,15 +156,18 @@ export function historyHtml(
   l: Localize,
   date: FormatDate,
 ): string {
-  if (history.rows.length === 0)
-    return `<p class="ib-muted">${text(l, "none")}</p>`;
+  const { rows, soFar } = history;
+  const none = `<p class="ib-muted">${text(l, "none")}</p>`;
+  if (rows.length === 0 && !soFar) return none;
   const ledger = escapeHtml(l(`${MODULE_ID}.bastion.tabs.ledger`));
   return [
     `<p class="ib-note">${icon("fa-circle-info")}<span class="ib-grow">${text(l, "ledger")}</span>`,
     `<button type="button" class="ib-btn" data-ib-show-tab="ledger">${ledger}</button></p>`,
     `<ol class="ib-turns" aria-label="${text(l, "list")}">`,
-    ...history.rows.map((row) => rowHtml(row, l, date)),
+    soFar ? soFarHtml(soFar, l) : "",
+    ...rows.map((row) => rowHtml(row, l, date)),
     "</ol>",
+    rows.length === 0 ? none : "",
     history.before === undefined
       ? ""
       : `<p class="ib-muted">${text(l, "before", { turn: String(history.before) })}</p>`,
@@ -155,9 +184,12 @@ export function historyOf(
   const held = Object.values(readEventChoices(bastion)).filter(
     (c) => c.kind === "held",
   );
-  return readHistory(flag(bastion, TURN_LOG_FLAG), held, {
-    isGM: deps.isGM(),
-  });
+  return readHistory(
+    flag(bastion, TURN_LOG_FLAG),
+    held,
+    { isGM: deps.isGM() },
+    flag(bastion, TURN_DAYS_FLAG),
+  );
 }
 
 function lastEvent(row: HistoryRow, l: Localize): string {

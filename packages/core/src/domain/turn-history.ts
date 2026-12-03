@@ -2,8 +2,10 @@ import type { EventKind } from "./events.ts";
 import {
   isRecord,
   readLogEntries,
+  readTurnDays,
   readTurnFacts,
   type NoUndo,
+  type TurnDays,
   type TurnFacts,
 } from "./turn-log-read.ts";
 
@@ -36,6 +38,8 @@ export interface HistoryRow extends Omit<
 }
 
 export interface TurnHistory {
+  /** What this bastion turn's days did so far (calendar mode). */
+  readonly soFar?: TurnDays;
   /** Newest first. */
   readonly rows: readonly HistoryRow[];
   /** The oldest turn listed, when turns before it aren't. */
@@ -79,6 +83,7 @@ function rowOf(
     completed: e.completed,
     delivered: e.delivered,
     gold: e.gold,
+    ...(e.withDays ? { withDays: true } : {}),
     ...(named ? { event: named } : {}),
     ...(held && event
       ? { held: waits(e, open) ? ("waits" as const) : ("decided" as const) }
@@ -87,18 +92,21 @@ function rowOf(
   });
 }
 
-/** The log as the viewer sees it, newest turn first. */
+/** The log as the viewer sees it, newest turn first, and the days so far. */
 export function readHistory(
   raw: unknown,
   open: readonly HeldChoice[],
   viewer: { readonly isGM: boolean },
+  days?: unknown,
 ): TurnHistory {
   const entries = readLogEntries(raw, readLogged);
   const rows = entries
     .map((e, i) => rowOf(e, open, viewer.isGM, i === entries.length - 1))
     .reverse();
   const oldest = entries[0]?.turn;
+  const soFar = readTurnDays(days);
   return Object.freeze({
+    ...(soFar ? { soFar } : {}),
     rows: Object.freeze(rows),
     ...(oldest !== undefined && oldest > 1 ? { before: oldest } : {}),
   });
