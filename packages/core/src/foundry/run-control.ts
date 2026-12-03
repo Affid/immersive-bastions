@@ -169,6 +169,8 @@ function quietReminder(config: TimePassedConfig): void {
  * and the cards of events held during it, posted when it ends.
  */
 interface Session {
+  /** The characters the run plays for, by uuid. */
+  readonly owners: ReadonlySet<string>;
   events: ReadonlyMap<string, readonly RunEvent[]>;
   passage: (() => void) | undefined;
   deferred: readonly (() => Promise<void>)[];
@@ -302,9 +304,11 @@ export function createRunner(deps: RunnerDeps): Runner {
       if (!deps.port.isActiveGM()) return { kind: "forbidden" };
       if (session) return { kind: "busy" };
       const weeks = readWeeks(request.weeks);
-      if (weeks === undefined || ownersOf(request, deps).length === 0)
+      const owners = ownersOf(request, deps);
+      if (weeks === undefined || owners.length === 0)
         return { kind: "invalid" };
       const mine: Session = {
+        owners: new Set(owners.map((o) => o.character.uuid)),
         events: new Map(),
         passage: undefined,
         deferred: [],
@@ -318,7 +322,8 @@ export function createRunner(deps: RunnerDeps): Runner {
     },
     isRunning: () => session !== undefined,
     holdInRun: (characterUuid, kind, post) => {
-      if (!session) return false;
+      // Another character's event (a macro's roll) gets its card at once.
+      if (!session?.owners.has(characterUuid)) return false;
       noteEvent(session, characterUuid, { kind, held: true });
       session.deferred = [...session.deferred, post];
       return true;

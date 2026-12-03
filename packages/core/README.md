@@ -456,7 +456,9 @@ to undo).
   answer or a GM applies a new one at once. After Apply or Dismiss, the
   GMs' card loses its buttons but keeps its "waiting" line. If applying
   fails part way, the event is no longer held and the GM is told to
-  finish it by hand.
+  finish it by hand. An event held during a run gets its card when the
+  run ends; if the GM's page is closed or reloaded before that, it gets
+  none, but it still waits on the Overview and in the Turn Console.
 - The adoption wizard's "Paid already" starts from dnd5e's order card,
   which its player wrote and could mark paid without paying (dnd5e's
   "Mark as paid" allows it). Check the number before applying. A debt

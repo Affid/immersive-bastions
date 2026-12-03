@@ -430,6 +430,24 @@ describe("an event held during a run", () => {
     expect(post).toHaveBeenCalledOnce();
   });
 
+  it("isn't taken for a character the run doesn't play for", async () => {
+    // Arrange: a macro holds another character's event during the week
+    const { runner, ui, request, deps, world } = await setup();
+    const post = postCard(world);
+    let taken: boolean | undefined;
+    vi.mocked(deps.advanceFacilities).mockImplementation(() => {
+      taken = runner.holdInRun("Actor.someoneElse", "attack", post);
+      return Promise.resolve();
+    });
+
+    // Act
+    await runner.run(request({ weeks: 1 }), ui);
+
+    // Assert: carded at once by the GM's chunk, not by the run
+    expect(taken).toBe(false);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("isn't taken while no run plays", async () => {
     // Arrange
     const { runner, character, world } = await setup();
