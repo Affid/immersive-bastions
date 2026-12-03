@@ -45,4 +45,41 @@ describe("the turn log's wiring", () => {
     ]);
     expect(services).toHaveBeenCalledTimes(2);
   });
+
+  it("records a day through the GM's chunk and its own", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      progress: { value: 6, max: 7, order: "craft", paid: true },
+    });
+    const bastion = await ensureStorage(world, character);
+    const hooks = turnLogHooks(
+      {
+        port: world.port,
+        gmState: memoryGmState(),
+        messages: () => [],
+        hooks: { on: () => 1 },
+        onError: (error) => {
+          throw error;
+        },
+        services: () => Promise.resolve(gmServices),
+      },
+      createSerializer(),
+    );
+
+    // Act
+    await hooks.start(character, 1, { deferred: false });
+    await facility.update({
+      system: { progress: { value: 0, max: null, order: "", paid: false } },
+    });
+    await hooks.end(character);
+
+    // Assert
+    expect(bastion.getFlag("immersive-bastions", "turnDays")).toEqual({
+      completed: [{ facilityId: facility.id, name: "Smithy", order: "craft" }],
+      delivered: [],
+      gold: { in: 0, out: 0 },
+    });
+    expect(bastion.getFlag("immersive-bastions", "turnLog")).toBeUndefined();
+  });
 });

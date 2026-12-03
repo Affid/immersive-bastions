@@ -1,4 +1,5 @@
 import { liveLoreJournals } from "./live-journal.ts";
+import type { DayCall } from "./completions.ts";
 import type { TurnLogChunk } from "./turn-log-chunk.ts";
 import type { TurnLogEnv } from "./turn-log-write.ts";
 import type { JournalDoc } from "./turn-snapshot.ts";
@@ -53,15 +54,16 @@ function chunk(): Promise<TurnLogChunk> {
 }
 
 export const turnServices = Object.freeze({
-  /** Before a bastion turn's work: the snapshot to compare with. */
+  /** Before a bastion turn's work, or a day's: the snapshot to compare with. */
   startTurnLog: async (
     character: ActorDocument,
     days: number,
     env: TurnLogHandover,
+    day?: DayCall,
   ): Promise<void> => {
-    await (await chunk()).startTurnLog(character, days, logEnv(env));
+    await (await chunk()).startTurnLog(character, days, logEnv(env), day);
   },
-  /** Once the turn has settled: its entry in the turn log. */
+  /** Once the turn (or day) has settled: its entry (or the days' record). */
   endTurnLog: async (
     character: ActorDocument,
     env: TurnLogHandover,

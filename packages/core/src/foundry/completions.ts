@@ -88,6 +88,12 @@ export interface HookBus {
   on(hook: string, fn: (...args: never[]) => unknown): number;
 }
 
+/** A day's advance (shorter than a turn), as the turn log gets it. */
+export interface DayCall {
+  /** dnd5e writes the day's updates later, in one batch. */
+  readonly deferred: boolean;
+}
+
 /** Days passing for a character's bastion (active GM only). */
 type OnDays = (actor: ActorDocument, days: number) => Promise<void>;
 
@@ -115,9 +121,12 @@ export interface CompletionDeps {
   readonly onOutcome?: (facility: FacilityItem, order: string) => Promise<void>;
   /** What an outcome needs loaded first (the GM's chunk). */
   readonly readyForOutcome?: (facility: FacilityItem) => Promise<void>;
-  /** The turn log (docs/PLAN-REVERT.md): a turn starts, and it ended. */
+  /**
+   * The turn log (docs/PLAN-REVERT.md): a turn, or a day shorter than a
+   * turn (`day`, docs/PLAN.md 13), starts, and it ended.
+   */
   readonly turnLog?: {
-    start(actor: ActorDocument, days: number): Promise<void>;
+    start(actor: ActorDocument, days: number, day?: DayCall): Promise<void>;
     end(actor: ActorDocument): Promise<void>;
   };
   /** Results were locked until their cost is paid. */
@@ -470,8 +479,9 @@ async function passDays(
 }
 
 /**
- * Opens the turn log's snapshot for a turn's end on the active GM's
- * client, after the check before an advance; true when it did.
+ * Opens the turn log's snapshot for a turn's end, or a day's advance, on
+ * the active GM's client, after the check before an advance; true when
+ * it did.
  */
 async function startLog(
   actor: ActorDocument,
@@ -481,17 +491,19 @@ async function startLog(
 ): Promise<boolean> {
   const { port, turnLog } = deps;
   const call = options ?? {};
-  if (!turnLog || !port.isActiveGM() || !isTurnBoundary(call, port.turnDays()))
-    return false;
-  if (
+  if (!turnLog || !port.isActiveGM()) return false;
+  const days = advanceDays(call, port.turnDays(), port.calendarOn());
+  const end = isTurnBoundary(call, port.turnDays());
+  const repeat = () =>
     !call.runWeek &&
-    isRepeat(last.get(actor.uuid), port.worldTime(), port.now())
-  )
-    return false;
+    isRepeat(last.get(actor.uuid), port.worldTime(), port.now());
+  // A day shorter than a turn moves something, or isn't recorded.
+  if (end ? repeat() : days === 0) return false;
   try {
     await turnLog.start(
       actor,
-      advanceDays(call, port.turnDays(), port.calendarOn()),
+      days,
+      end ? undefined : { deferred: call.performUpdates === false },
     );
     return true;
   } catch (error: unknown) {

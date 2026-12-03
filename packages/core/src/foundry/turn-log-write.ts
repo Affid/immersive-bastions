@@ -1,7 +1,12 @@
 import { MODULE_ID } from "../constants.ts";
 import { isEventKind, type EventKind } from "../domain/events.ts";
+import { withDays } from "../domain/turn-days.ts";
 import { diffSnapshots, type Snapshot } from "../domain/turn-diff.ts";
-import { TURN_LOG_FLAG } from "../domain/turn-log-read.ts";
+import {
+  readTurnDays,
+  TURN_DAYS_FLAG,
+  TURN_LOG_FLAG,
+} from "../domain/turn-log-read.ts";
 import {
   addEntry,
   readTurnLog,
@@ -63,6 +68,23 @@ export function recording(characterUuid: string): boolean {
   return open.has(characterUuid);
 }
 
+/** Once the character's entries and days still being written are. */
+export async function closed(characterUuid: string): Promise<void> {
+  await closing.get(characterUuid);
+}
+
+/** A write the character's next capture waits for. */
+export function closingWith(
+  characterUuid: string,
+  write: Promise<void>,
+): Promise<void> {
+  const done = write.finally(() => {
+    if (closing.get(characterUuid) === done) closing.delete(characterUuid);
+  });
+  closing.set(characterUuid, done);
+  return done;
+}
+
 function listen(hooks: HookBus): void {
   if (listening === hooks) return;
   listening = hooks;
@@ -90,7 +112,7 @@ export async function startTurnLog(
   days: number,
   env: TurnLogEnv,
 ): Promise<void> {
-  await closing.get(character.uuid);
+  await closed(character.uuid);
   if (open.has(character.uuid)) return;
   const bastion = findBastionActor(character, env.port);
   if (!bastion) return;
@@ -110,7 +132,8 @@ function delivered(character: ActorDocument, env: TurnLogEnv): boolean {
     .every((f) => pendingOf(bastion, f.id).length === 0);
 }
 
-async function settled(
+/** Once the character's deliveries are done; false if they never were. */
+export async function settled(
   character: ActorDocument,
   env: TurnLogEnv,
 ): Promise<boolean> {
@@ -137,6 +160,19 @@ function logUpdate(bastion: ActorDocument, entry: TurnLogEntry): object {
   };
 }
 
+const DAYS_PATH = `flags.${MODULE_ID}.${TURN_DAYS_FLAG}`;
+
+/** The bastion's module flags in a snapshot, without the days' record. */
+function withoutDays(snapshot: Snapshot): Snapshot {
+  const flags = Object.entries(snapshot.flags as Record<string, unknown>);
+  return {
+    ...snapshot,
+    flags: Object.fromEntries(
+      flags.filter(([key]) => key !== TURN_DAYS_FLAG),
+    ) as Snapshot["flags"],
+  };
+}
+
 async function writeEntry(
   character: ActorDocument,
   capture: Capture,
@@ -145,19 +181,28 @@ async function writeEntry(
 ): Promise<void> {
   const bastion = findBastionActor(character, env.port);
   if (!bastion) return;
-  const after = readSnapshot(character, bastion, env);
+  const raw = (capture.before.flags as Record<string, unknown> | null)?.[
+    TURN_DAYS_FLAG
+  ];
+  // The entry takes the days' record in: read as if it were gone, so the
+  // undo record puts it back (docs/PLAN.md 13).
+  const after = withoutDays(readSnapshot(character, bastion, env));
   const event =
     capture.events.at(-1) ?? rolledEarlier(character, capture.before, env);
-  const summary = summarize(capture.before, after, {
-    at: capture.at,
-    days: capture.days,
-    ...(event ? { event } : {}),
-  });
+  const summary = withDays(
+    summarize(capture.before, after, {
+      at: capture.at,
+      days: capture.days,
+      ...(event ? { event } : {}),
+    }),
+    readTurnDays(raw),
+  );
   // An advance that counted no turn (it failed early) records nothing.
   if (summary.turn <= turnOf(capture.before)) return;
-  await bastion.update(
-    logUpdate(bastion, entryOf(capture, after, summary, isSettled)),
-  );
+  await bastion.update({
+    ...logUpdate(bastion, entryOf(capture, after, summary, isSettled)),
+    ...(raw === undefined ? {} : { [DAYS_PATH]: deletion() }),
+  });
 }
 
 /**
@@ -214,12 +259,12 @@ export function endTurnLog(
 ): Promise<void> {
   const capture = open.get(character.uuid);
   if (!capture) return Promise.resolve();
-  const done = closeTurn(character, capture, env).finally(() => {
-    open.delete(character.uuid);
-    if (closing.get(character.uuid) === done) closing.delete(character.uuid);
-  });
-  closing.set(character.uuid, done);
-  return done;
+  return closingWith(
+    character.uuid,
+    closeTurn(character, capture, env).finally(() => {
+      open.delete(character.uuid);
+    }),
+  );
 }
 
 async function closeTurn(

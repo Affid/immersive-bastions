@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_ENTRIES,
   readLogEntries,
+  readTurnDays,
   readTurnFacts,
 } from "../../src/domain/turn-log-read.ts";
 
@@ -48,6 +49,9 @@ describe("readTurnFacts", () => {
     expect(readTurnFacts("4", raw(4, { days: -1 }))).toBeUndefined();
     expect(readTurnFacts("4", raw(4, { at: Infinity }))).toBeUndefined();
     expect(readTurnFacts("4", raw(4, { held: "yes" }))?.held).toBeUndefined();
+    expect(
+      readTurnFacts("4", raw(4, { withDays: "yes" }))?.withDays,
+    ).toBeUndefined();
     expect(readTurnFacts("4", "entry")).toBeUndefined();
   });
 
@@ -71,6 +75,59 @@ describe("readTurnFacts", () => {
       { facilityId: "abc", name: "Smithy", order: "craft" },
     ]);
     expect(facts?.delivered).toEqual([]);
+  });
+});
+
+describe("readTurnFacts and the days' marker", () => {
+  it("reads that an entry holds its days' lines", () => {
+    // Act
+    const facts = readTurnFacts("4", raw(4, { days: 0, withDays: true }));
+
+    // Assert
+    expect(facts?.withDays).toBe(true);
+  });
+});
+
+describe("readTurnDays", () => {
+  it("reads what the days of a bastion turn did, with the log's limits", () => {
+    // Arrange
+    const value = {
+      completed: [
+        { facilityId: "abc", name: "Smithy", order: "craft" },
+        { facilityId: "a b", name: "Smithy", order: "craft" },
+      ],
+      delivered: [
+        { name: "Longsword", quantity: 1 },
+        { name: "Rope", quantity: -1 },
+      ],
+      gold: { in: 10, out: 0 },
+      extra: "ignored",
+    };
+
+    // Act
+    const days = readTurnDays(value);
+
+    // Assert
+    expect(days).toEqual({
+      completed: [{ facilityId: "abc", name: "Smithy", order: "craft" }],
+      delivered: [{ name: "Longsword", quantity: 1 }],
+      gold: { in: 10, out: 0 },
+    });
+  });
+
+  it("reads bad gold as none, and a record that holds nothing as none", () => {
+    // Act / Assert
+    expect(
+      readTurnDays({
+        completed: [{ facilityId: "abc", name: "Smithy", order: "craft" }],
+        gold: { in: -5, out: 0 },
+      })?.gold,
+    ).toEqual({ in: 0, out: 0 });
+    expect(readTurnDays({ completed: [], delivered: [] })).toBeUndefined();
+    expect(readTurnDays({ gold: { in: 0, out: 0 } })).toBeUndefined();
+    expect(readTurnDays({ gold: { in: 3, out: 0 } })?.gold.in).toBe(3);
+    expect(readTurnDays("days")).toBeUndefined();
+    expect(readTurnDays(undefined)).toBeUndefined();
   });
 });
 

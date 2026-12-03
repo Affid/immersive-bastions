@@ -943,8 +943,9 @@ describe("the turn log's calls", () => {
       serial: createSerializer(),
       onLocked: vi.fn(() => Promise.resolve()),
       turnLog: {
-        start: (_actor, days) => {
-          calls.push(`start ${String(days)}`);
+        start: (_actor, days, day) => {
+          const deferred = day?.deferred ? " deferred" : "";
+          calls.push(`${day ? "day" : "start"} ${String(days)}${deferred}`);
           return Promise.resolve();
         },
         end: () => {
@@ -981,24 +982,59 @@ describe("the turn log's calls", () => {
     ]);
   });
 
-  it("isn't called for daily progress, a repeat or another GM", async () => {
+  it("isn't called for a repeat or another GM", async () => {
     // Arrange
     const world = fakeWorld();
     const { character } = characterWithFacility(world);
     const { bastion, calls } = logged(world);
 
     // Act
-    await bastion.advanceAllFacilities(character, { turn: false });
     await bastion.advanceAllFacilities(character);
     world.clock += 500;
     await bastion.advanceAllFacilities(character);
     world.gm = false;
     world.clock += 60_000;
     await bastion.advanceAllFacilities(character);
+    await bastion.advanceAllFacilities(character, { duration: 2, turn: false });
 
     // Assert
-    expect(calls.filter((c) => c.startsWith("start"))).toEqual(["start 7"]);
+    expect(calls.filter((c) => /^(start|day)/.test(c))).toEqual(["start 7"]);
     expect(calls.filter((c) => c === "end")).toHaveLength(1);
+  });
+
+  it("opens a day's capture for an advance shorter than a turn", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const { bastion, calls } = logged(world);
+    world.calendar = true;
+
+    // Act: dnd5e's midnights, a daily advance written at once, no days
+    await bastion.advanceAllFacilities(character, {
+      duration: 2,
+      performUpdates: false,
+      summary: "auto",
+      turn: false,
+    });
+    await bastion.advanceAllFacilities(character, { duration: 1 });
+    await bastion.advanceAllFacilities(character, {
+      duration: 0,
+      turn: false,
+    });
+
+    // Assert
+    expect(calls).toEqual([
+      "audit",
+      "day 2 deferred",
+      "advance",
+      "end",
+      "audit",
+      "day 1",
+      "advance",
+      "end",
+      "audit",
+      "advance",
+    ]);
   });
 
   it("closes even when dnd5e's advance fails", async () => {

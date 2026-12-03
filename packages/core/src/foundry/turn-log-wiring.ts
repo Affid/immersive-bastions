@@ -1,4 +1,4 @@
-import type { CompletionDeps, HookBus } from "./completions.ts";
+import type { CompletionDeps, DayCall, HookBus } from "./completions.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
@@ -32,8 +32,8 @@ export function turnLogHooks(
     onError: env.onError,
   };
   return {
-    start: async (actor: ActorDocument, days: number) => {
-      await (await env.services()).startTurnLog(actor, days, handover);
+    start: async (actor: ActorDocument, days: number, day?: DayCall) => {
+      await (await env.services()).startTurnLog(actor, days, handover, day);
     },
     end: async (actor: ActorDocument) => {
       await (await env.services()).endTurnLog(actor, handover);

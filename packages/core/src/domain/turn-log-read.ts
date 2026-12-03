@@ -10,6 +10,12 @@ import { isEventKind, type EventKind } from "./events.ts";
 /** The flag on the bastion actor that holds the log. */
 export const TURN_LOG_FLAG = "turnLog";
 
+/**
+ * The flag on the bastion actor that holds what the days of this bastion
+ * turn did before its end (calendar mode); the turn's end takes it in.
+ */
+export const TURN_DAYS_FLAG = "turnDays";
+
 export type TurnLogMode = "orders" | "maintain" | "undecided";
 
 export type NoUndo = "big" | "late" | "mixed" | "unreadable";
@@ -41,6 +47,8 @@ export interface TurnFacts {
   readonly delivered: readonly DeliveredLine[];
   /** Gold into and out of the purse and the character, in gp. */
   readonly gold: { readonly in: number; readonly out: number };
+  /** A turn's end that moved no days, with its days' lines in. */
+  readonly withDays?: boolean;
   /**
    * Why there is no undo record: too big, the turn never settled,
    * something else was deleted while it ran, or it changed something the
@@ -48,6 +56,9 @@ export interface TurnFacts {
    */
   readonly noUndo?: NoUndo;
 }
+
+/** What a bastion turn's days did before its end. */
+export type TurnDays = Pick<TurnFacts, "completed" | "delivered" | "gold">;
 
 export const MAX_ENTRIES = 20;
 export const MAX_LINES = 30;
@@ -123,12 +134,31 @@ export function readTurnFacts(key: string, v: unknown): TurnFacts | undefined {
     mode,
     ...(isEventKind(v.event) ? { event: v.event } : {}),
     ...(v.held === true ? { held: true } : {}),
+    ...(v.withDays === true ? { withDays: true } : {}),
     completed: Object.freeze(readLines(v.completed, readCompleted)),
     delivered: Object.freeze(readLines(v.delivered, readDelivered)),
     gold,
     ...(NO_UNDO.includes(v.noUndo as NoUndo)
       ? { noUndo: v.noUndo as NoUndo }
       : {}),
+  });
+}
+
+const NO_GOLD = Object.freeze({ in: 0, out: 0 });
+
+/** The days' record, read with the log's limits; undefined when empty. */
+export function readTurnDays(raw: unknown): TurnDays | undefined {
+  if (!isRecord(raw)) return undefined;
+  const completed = readLines(raw.completed, readCompleted);
+  const delivered = readLines(raw.delivered, readDelivered);
+  const gold = readGold(raw.gold) ?? NO_GOLD;
+  const empty =
+    completed.length + delivered.length === 0 && gold.in + gold.out === 0;
+  if (empty) return undefined;
+  return Object.freeze({
+    completed: Object.freeze(completed),
+    delivered: Object.freeze(delivered),
+    gold,
   });
 }
 

@@ -299,6 +299,60 @@ describe("the turn log", () => {
     expect(logOf(s.bastion)["1"]?.noUndo).toBe("unreadable");
   });
 
+  it("puts the days' lines first in a calendar turn's entry and takes their record", async () => {
+    // Arrange: two days finished a harvest and delivered a sword
+    const s = await setup();
+    const record = {
+      completed: [{ facilityId: "garden1", name: "Garden", order: "harvest" }],
+      delivered: [{ name: "Longsword", quantity: 1 }],
+      gold: { in: 10, out: 0 },
+    };
+    await s.bastion.setFlag("immersive-bastions", "turnDays", record);
+
+    // Act: the turn's end, with no days of its own
+    await startTurnLog(s.character, 0, s.env);
+    await playTurn(s);
+    await endTurnLog(s.character, s.env);
+
+    // Assert
+    const entry = logOf(s.bastion)["1"];
+    expect(entry?.completed).toEqual([
+      { facilityId: "garden1", name: "Garden", order: "harvest" },
+      { facilityId: s.facility.id, name: "Smithy", order: "craft" },
+    ]);
+    expect(entry?.delivered).toEqual([{ name: "Longsword", quantity: 3 }]);
+    expect(entry?.gold).toEqual({ in: 40, out: 0 });
+    expect(entry?.withDays).toBe(true);
+    expect(s.bastion.getFlag("immersive-bastions", "turnDays")).toBeUndefined();
+    // The undo puts the record back.
+    expect(entry?.undo?.fields).toContainEqual({
+      doc: "bastion",
+      path: "flags.immersive-bastions.turnDays",
+      before: record,
+    });
+  });
+
+  it("marks only a turn's end that moved no days", async () => {
+    // Arrange
+    const s = await setup();
+
+    // Act
+    await startTurnLog(s.character, 7, s.env);
+    await s.gm.update(s.bastion.id, { turn: 1 });
+    await endTurnLog(s.character, s.env);
+    await startTurnLog(s.character, 0, s.env);
+    await s.gm.update(s.bastion.id, { turn: 2 });
+    await endTurnLog(s.character, s.env);
+
+    // Assert
+    const log = logOf(s.bastion);
+    expect(log["1"]?.withDays).toBeUndefined();
+    expect(log["2"]?.withDays).toBe(true);
+    expect(log["2"]?.undo?.fields).toEqual([
+      { doc: "gm", path: "turn", before: 1, after: 2 },
+    ]);
+  });
+
   it("starts the next turn once the entry before it is written", async () => {
     // Arrange
     const s = await setup();
