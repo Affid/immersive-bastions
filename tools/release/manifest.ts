@@ -1,4 +1,4 @@
-/** Where releases live ("Releasing" in docs/LESSONS-FROM-MODULAR-AV.md). */
+/** Where releases live (docs/RELEASING.md). */
 export const REPOSITORY = "Affid/immersive-bastions";
 export const MANIFESTS_BRANCH = "manifests";
 

@@ -12,11 +12,18 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { listModulePackages, type ModulePackage, ROOT } from "../workspace.ts";
-import { MANIFESTS_BRANCH, manifestUrl, tagFor } from "./manifest.ts";
+import {
+  isRepositoryRemote,
+  MANIFESTS_BRANCH,
+  manifestUrl,
+  REPOSITORY,
+  tagFor,
+} from "./manifest.ts";
 import { releaseNotes } from "./notes.ts";
 import { packModule } from "./pack.ts";
+import { remoteTagCommit } from "./remote.ts";
 import { capture, run, succeeds } from "./shell.ts";
 
 const OUT = join(ROOT, "release");
@@ -73,12 +80,14 @@ function preflight(tag: string): readonly string[] {
   if (!succeeds("git", ["remote", "get-url", "origin"])) {
     return ["no origin remote: create the GitHub repository and push first"];
   }
+  if (!isRepositoryRemote(capture("git", ["remote", "get-url", "origin"])))
+    return [`origin is not ${REPOSITORY}`];
   const problems: string[] = [];
   if (capture("git", ["status", "--porcelain"]))
     problems.push("the working tree has changes");
   if (capture("git", ["branch", "--show-current"]) !== "main")
     problems.push("not on main");
-  run("git", ["fetch", "--quiet", "origin", "main", "--tags"]);
+  run("git", ["fetch", "--quiet", "origin", "main"]);
   const head = capture("git", ["rev-parse", "HEAD"]);
   if (head !== capture("git", ["rev-parse", "origin/main"])) {
     problems.push("HEAD is not origin/main: push or pull first");
@@ -86,6 +95,12 @@ function preflight(tag: string): readonly string[] {
   const tagged = tagCommit(tag);
   if (tagged && tagged !== head)
     problems.push(`tag ${tag} exists on another commit`);
+  const remote = remoteTagCommit(
+    capture("git", ["ls-remote", "--tags", "origin", `${tag}*`]),
+    tag,
+  );
+  if (remote && remote !== head)
+    problems.push(`tag ${tag} on origin is on another commit`);
   return problems;
 }
 
@@ -109,6 +124,7 @@ function ensureRelease(
 ): void {
   if (succeeds("gh", ["release", "view", tag])) {
     run("gh", ["release", "upload", tag, ...files.assets, "--clobber"]);
+    run("gh", ["release", "edit", tag, "--notes-file", files.notes]);
     return;
   }
   run("gh", [
@@ -124,13 +140,18 @@ function ensureRelease(
   ]);
 }
 
-/** Checks out the manifests branch (or starts it) in a worktree at `tree`. */
-function checkoutManifests(tree: string): void {
+/**
+ * Starts the throwaway local `branch` in the worktree at `tree`: from the
+ * remote manifests branch, or empty when there is none yet. A local branch
+ * of its own, never `manifests`, so a re-run after a failed push can't
+ * collide with what the last run left.
+ */
+function checkoutManifests(tree: string, branch: string): void {
   if (capture("git", ["ls-remote", "--heads", "origin", MANIFESTS_BRANCH])) {
     run("git", ["fetch", "origin", MANIFESTS_BRANCH], tree);
-    run("git", ["checkout", "-B", MANIFESTS_BRANCH, "FETCH_HEAD"], tree);
+    run("git", ["checkout", "-b", branch, "FETCH_HEAD"], tree);
   } else {
-    run("git", ["checkout", "--orphan", MANIFESTS_BRANCH], tree);
+    run("git", ["checkout", "--orphan", branch], tree);
     run("git", ["rm", "-rf", "--quiet", "--ignore-unmatch", "."], tree);
   }
 }
@@ -141,11 +162,12 @@ async function updateManifestsBranch(
   manifest: string,
 ): Promise<void> {
   const tree = await mkdtemp(join(tmpdir(), "ib-manifests-"));
+  const branch = basename(tree);
   let added = false;
   try {
     run("git", ["worktree", "add", "--detach", tree]);
     added = true;
-    checkoutManifests(tree);
+    checkoutManifests(tree, branch);
     await mkdir(join(tree, id), { recursive: true });
     await copyFile(manifest, join(tree, id, "module.json"));
     run("git", ["add", join(id, "module.json")], tree);
@@ -160,9 +182,10 @@ async function updateManifestsBranch(
       ["commit", "-m", `chore: publish the ${id} ${version} manifest`],
       tree,
     );
-    run("git", ["push", "origin", MANIFESTS_BRANCH], tree);
+    run("git", ["push", "origin", `HEAD:refs/heads/${MANIFESTS_BRANCH}`], tree);
   } finally {
     if (added) run("git", ["worktree", "remove", "--force", tree]);
+    succeeds("git", ["branch", "-D", branch]);
     await rm(tree, { recursive: true, force: true });
   }
 }
