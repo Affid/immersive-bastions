@@ -12,6 +12,19 @@ trinkets come from its Common implements). Without it, the GM can make
 the facility items in a few clicks: one for each facility dnd5e lists,
 with the rules' numbers and no DMG text.
 
+## Install
+
+It needs Foundry VTT v14 (14.367 or later) and the dnd5e system 6.1. In
+Foundry's setup screen, open Add-on Modules, press Install Module and
+paste this manifest URL:
+
+```
+https://raw.githubusercontent.com/Affid/immersive-bastions/manifests/immersive-bastions/module.json
+```
+
+Foundry's Update button then finds new versions. Back up your world
+before turning the module on for the first time.
+
 ## What it does
 
 | Area                 | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
