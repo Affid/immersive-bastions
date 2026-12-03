@@ -164,7 +164,7 @@ The DMG module 3.0.0 and dnd5e 6.1.2. Mechanics in our own words; the text stays
 | Where the events' rules are    | The table's results are text holding only the event's name; the rules are on the journal page "Bastion Events" (`content` pack, `dmgBastions00000.KiujX8sthhH791vM`). The DM rolls once right after a Maintain order, the event is resolved at once, one roll per character who maintains.                                                                                                   |
 | Extraordinary Opportunity      | Optional; whoever takes it pays 500 gp, and paying triggers a new roll, which can be any event (this one again is rerolled). Declining: nothing happens.                                                                                                                                                                                                                                     |
 | Magical Discovery              | A free Uncommon magic item of the player's choice, found or made; it must be a Potion or a Scroll (an Uncommon Spell Scroll holds a level 2 or 3 spell). The text doesn't say where it goes.                                                                                                                                                                                                 |
-| Request for Aid                | Optional; send one or more defenders, 1d6 each. 10 or more: solved, 1d6 x 100 gp earned. Less: still solved, half the reward, and "one of your defenders" is killed (not said which).                                                                                                                                                                                                        |
+| Request for Aid                | Optional; send one or more defenders, 1d6 each. 10 or more: solved, 1d6 x 100 gp earned. Less: still solved, half the reward, and a defender is killed (not said which).                                                                                                                                                                                                                     |
 | Criminal Hireling              | A 1d6 x 100 gp bribe keeps the hireling; otherwise it is arrested, a room left with no hirelings can't be used next turn, and the hireling is replaced for free.                                                                                                                                                                                                                             |
 | Inner Peace                    | Issuing the Empower order to the Meditation Chamber (`meditationChamber`, Cramped, 1 hireling, no activities) lets the next Bastion Events roll be rolled twice, the owner picking either. Used once.                                                                                                                                                                                        |
 | Armory                         | While stocked, any event that rolls dice to decide defender losses rolls d8 instead of each d6; the stock is used up after.                                                                                                                                                                                                                                                                  |
@@ -300,13 +300,13 @@ Source: 2024 DMG, read through https://dnd2024.wikidot.com/bastions. Check dispu
 ### 5.1 Turns, Maintain, losing the bastion
 
 - A bastion turn is 7 days by default.
-- Maintain is one order for the whole bastion. It "prohibits other orders from being issued to the Bastion on the current Bastion turn", and the DM rolls once on the events table "immediately after" Maintain is issued. Characters with combined bastions each roll. An absent owner counts as Maintain unless they can reach the hirelings by magic.
+- Maintain is one order for the whole bastion. No other orders can be given in that bastion turn, and the DM rolls once on the events table as soon as Maintain is issued. Characters with combined bastions each roll. An absent owner counts as Maintain unless they can reach the hirelings by magic.
 - The rules don't say whether work in progress continues during Maintain. Tidy reads it as no; this plan defaults to yes, as a setting.
-- **Neglect:** "If a character issues no orders to their Bastion for a number of consecutive Bastion turns equal to the character's level (typically because the character is dead or otherwise out of commission), the hirelings abandon the Bastion."
+- **Neglect:** a character who gives no orders for as many bastion turns in a row as their level (usually because they are dead or out of commission) loses the bastion: the hirelings leave.
   - Maintain is formally one of the listed orders.
-  - The DMG's own travel example says "we'll assume you issue the Maintain order" for absent characters.
+  - The DMG's own travel example treats an absent character as issuing Maintain.
   - So this plan counts any Maintain, chosen or automatic, as an order. Neglect only hits characters who are dead, captured or otherwise out of commission.
-- Turns happen "whether or not the characters are present". During long breaks the DM may slow turns to once a month.
+- Turns happen whether the characters are at the bastion or away. During long breaks the DM may slow turns to once a month.
 - A character can replace one special facility at each level-up, and can give up the bastion at any time.
 
 ### 5.2 Money
@@ -316,7 +316,7 @@ Source: 2024 DMG, read through https://dnd2024.wikidot.com/bastions. Check dispu
 
 ### 5.3 Crafting limits
 
-- **Ordinary items:** hirelings can make "anything that can be made with" the room's tool (Smithy: Smith's Tools; Workshop: the chosen artisan tools; Laboratory: Alchemist's Supplies), using the PHB rules: materials cost half the price, and the work takes (price ÷ 10) days. There's no price cap beyond the tool's list. The rules don't say whether extra hirelings speed things up.
+- **Ordinary items:** hirelings can make whatever the room's tool makes (Smithy: Smith's Tools; Workshop: the chosen artisan tools; Laboratory: Alchemist's Supplies), using the PHB rules: materials cost half the price, and the work takes (price ÷ 10) days. There's no price cap beyond the tool's list. The rules don't say whether extra hirelings speed things up.
 - **Magic items:**
   - Common or Uncommon only, and the owner must be level 9 or higher. The cap never rises: no +2 or +3 weapons.
   - Each room is limited to one category list in DMG chapter 7: Smithy armaments, Workshop implements, Arcane Study arcana, Sacristy relics. The Artificer's Forge (Eberron) allows any Common or Uncommon DMG item.

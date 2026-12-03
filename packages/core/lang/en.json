@@ -446,7 +446,7 @@
         "monster": "The friendly monster guest defended the bastion: no defenders lost. It leaves now."
       },
       "friendlyVisitors": "Visitors paid {gold} gp for the use of a facility; it's in the bastion's purse. Their visit doesn't interrupt any orders.",
-      "refugees": "{count} refugees found shelter and paid {gold} gp, now in the bastion's purse. They stay until the owner finds them a new home or the bastion is attacked.",
+      "refugees": "{count} refugees found shelter and paid {gold} gp, now in the bastion's purse. They leave when the owner settles them elsewhere, or when the bastion is attacked.",
       "guest": {
         "renowned": "A guest of great renown stays for 7 days, then leaves a letter of recommendation (the GM adds it).",
         "sanctuary": "A guest seeking sanctuary stays 7 days and leaves a gift of {gold} gp, now in the bastion's purse.",
@@ -516,7 +516,7 @@
         "aid": "Nobody was sent to help.",
         "peace": "Inner Peace: the first roll, {event}, happens.",
         "bribe": "The bribe wasn't paid: a hireling of {facility} was arrested and is replaced at no cost.",
-        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. The hireling is then replaced at no cost.",
+        "bribeShut": "The bribe wasn't paid: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. After that, a new hireling fills the post for free.",
         "held": "{event}: no GM applied or dismissed it by the end of the bastion turn, so it happens."
       },
       "decline": {
@@ -525,7 +525,7 @@
         "aid": "The request for aid was declined; nobody was sent.",
         "discovery": "The magical discovery was left behind.",
         "bribe": "The bribe was refused: a hireling of {facility} was arrested and is replaced at no cost.",
-        "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. The hireling is then replaced at no cost."
+        "bribeShut": "The bribe was refused: the only hireling of {facility} was arrested, so the facility can't be used next bastion turn. After that, a new hireling fills the post for free."
       },
       "outcome": {
         "declined": "Declined.",
@@ -1349,7 +1349,7 @@
           "spider": "A pint from the bastion's pub: you climb as fast as you walk, walls and ceilings too, with your hands free. Lasts 24 hours.",
           "moonlight": "A pint from the bastion's pub: you see in the dark to 60 feet, or 60 feet farther if you already could. Lasts 24 hours.",
           "positive": "A pint from the bastion's pub: you resist necrotic damage. Lasts 24 hours.",
-          "sterner": "A pint from the bastion's pub: you succeed on any saving throw to avoid or end being Frightened (applied by hand). Lasts 24 hours."
+          "sterner": "A pint from the bastion's pub: saving throws against the Frightened condition, or to end it, always succeed (applied by hand). Lasts 24 hours."
         },
         "training": {
           "battle": "When a weapon or an Unarmed Strike damages you, you can take a reaction to cut the damage by 1d4 (applied by hand). Lasts 7 days.",
@@ -1455,7 +1455,7 @@
       },
       "theaterDie": {
         "name": "Theater Die (d{faces})",
-        "text": "Roll it and add the number to one D20 Test you make, right after rolling the d20; then it is spent. A new Theater die replaces this one.",
+        "text": "After you roll the d20 for a D20 Test, roll this die and add it to the total; the die is then used up. A new Theater die replaces this one.",
         "roll": "Theater die"
       },
       "potionMissing": "dnd5e's potion for a charm couldn't be found, so the charm was given without its effect.",
