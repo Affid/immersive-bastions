@@ -473,7 +473,10 @@ to undo).
   Plant, Fey or Celestial up to Huge; its card lists the book's twelve
   but doesn't check the name, so it works in any language. The
   Artificer's Forge's extra charge for magic items in the bastion isn't
-  applied.
+  applied. Forge of the Artificer's Kundarak Vault and Manifest Zone
+  items come with an order already set, so they show as working when
+  added, and the GM resets that order from the card before the next
+  bastion turn.
 - Not yet: an entry point from Tidy 5e's sheets.
 
 ## Credits
