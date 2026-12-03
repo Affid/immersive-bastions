@@ -231,6 +231,40 @@ test("the GM waives an entry from the same window", async () => {
   expect(gm.errors).toEqual([]);
 });
 
+test("the Maintain button keeps its icon and label inside it in a narrow window", async () => {
+  // Arrange: a new turn, undecided, and the window as wide as in the
+  // owner's report (747 px), where the label spilled out on both sides
+  await evaluate(
+    gm.page,
+    `await game.time.advance(7 * 86400);
+     await dnd5e.bastion.advanceAllFacilities(game.actors.get(arg.heroId));`,
+    ctx,
+  );
+  await waitFor(gm.page, `${STATE} return record.mode === "undecided";`, ctx);
+  const bastion = windowOf(player.page);
+  await bastion.locator('[data-ib-tab="overview"]').click();
+  await evaluate(
+    player.page,
+    `foundry.applications.instances.get("${M}-bastion-" + arg.heroId).setPosition({ width: 747 });`,
+    ctx,
+  );
+  const button = bastion.locator("[data-ib-turn='maintain']");
+  await expect(button).toBeVisible();
+
+  // Act
+  const fit = await button.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const icon = el.querySelector("i")?.getBoundingClientRect();
+    return {
+      overflow: el.scrollWidth - el.clientWidth,
+      iconInside: !!icon && icon.left >= box.left && icon.right <= box.right,
+    };
+  });
+
+  // Assert
+  expect(fit).toEqual({ overflow: 0, iconInside: true });
+});
+
 test("the player maintains from the Overview tab", async () => {
   // Arrange: a new turn, undecided
   await evaluate(

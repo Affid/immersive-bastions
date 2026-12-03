@@ -603,6 +603,13 @@
       border-color: var(--dnd5e-color-gold);
       box-shadow: inset 0 0 0 1px var(--dnd5e-color-gold);
     }
+
+    /* Foundry's buttons are a fixed height: wrap, don't spill out. */
+    .ib-btn {
+      height: auto;
+      padding: 4px 8px;
+      white-space: normal;
+    }
   }
 
   .ib-seg {
