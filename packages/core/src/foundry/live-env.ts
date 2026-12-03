@@ -107,6 +107,7 @@ export function liveStartEnv(
   services: StartEnv["services"],
   loadOutcomeAsk?: StartEnv["outcomeAsk"],
   loadAdoption?: StartEnv["adoption"],
+  loadMigration?: StartEnv["migration"],
 ): StartEnv {
   const g = globalThis as unknown as LiveGlobals;
   const port = livePort();
@@ -145,6 +146,8 @@ export function liveStartEnv(
     ...(loadAdoption
       ? { adoption: lazyLoad(loadAdoption, loadFailure(port, onError)) }
       : {}),
+    // Tried at each GM login; a failed load is logged by the start.
+    ...(loadMigration ? { migration: loadMigration } : {}),
     onError,
   };
 }

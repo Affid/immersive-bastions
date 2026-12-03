@@ -3,11 +3,7 @@ import type { LockedBatch } from "../domain/completion.ts";
 import { recordFor } from "../domain/order-record.ts";
 import { readRecruitChoice } from "../domain/recruit.ts";
 import { isRunning } from "../domain/room-order.ts";
-import {
-  bastionOwnership,
-  findBastionActor,
-  findLegacyBastion,
-} from "./bastion-actor.ts";
+import { bastionOwnership } from "./bastion-actor.ts";
 import {
   flag,
   FLAG,
@@ -16,6 +12,7 @@ import {
   readPendingValues,
   SCHEMA_VERSION,
 } from "./flags.ts";
+import { bastionToMigrate } from "./migration-check.ts";
 import { roomOrderOf } from "./order-facts.ts";
 import type { FoundryPort } from "./port.ts";
 import { orderRecordOf } from "./room-store.ts";
@@ -180,11 +177,6 @@ async function migrateOne(
   return moved;
 }
 
-function needsMigration(bastion: ActorDocument): boolean {
-  const version = flag(bastion, FLAG.schemaVersion);
-  return typeof version !== "number" || version < SCHEMA_VERSION;
-}
-
 async function tellGms(
   count: number,
   moved: Moved,
@@ -202,20 +194,6 @@ async function tellGms(
     whisper: [...deps.gmIds()],
     content: `<div class="immersive-bastions-card"><p>${text}</p></div>`,
   });
-}
-
-/**
- * The bastion to bring up to date, if any. A migrated bastion wins: a
- * schema 1 actor the owner points at then is left alone, so it can't
- * become the bastion by being migrated.
- */
-function bastionToMigrate(
-  character: ActorDocument,
-  port: FoundryPort,
-): ActorDocument | undefined {
-  const bastion =
-    findBastionActor(character, port) ?? findLegacyBastion(character, port);
-  return bastion && needsMigration(bastion) ? bastion : undefined;
 }
 
 /** Brings every bastion up to the current schema; one failure stops none. */

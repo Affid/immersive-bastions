@@ -3,6 +3,7 @@ import { adoption } from "../../src/foundry/adoption-chunk.ts";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { migrateBastions } from "../../src/foundry/migration.ts";
 import {
   characterQueue,
   consoleEnv,
@@ -67,6 +68,7 @@ function env(world = fakeWorld()) {
     },
     gmIds: () => ["gm1"],
     services: vi.fn<LoadServices>(() => Promise.resolve(gmServices)),
+    migration: vi.fn(() => Promise.resolve(migrateBastions)),
     onError: vi.fn(),
   };
   const call = (hook: string, ...args: unknown[]) => {
@@ -229,8 +231,52 @@ describe("startModule", () => {
     await flush();
 
     // Assert
+    expect(ctx.start.migration).toHaveBeenCalledTimes(1);
     expect(ctx.world.actors.filter((a) => a.type === "group")).toEqual([old]);
     expect(old.ownership).toMatchObject({ player1: 2 });
+  });
+
+  it("loads the migration only when a bastion has an old schema", async () => {
+    // Arrange: a bastion made at the current schema
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    await ensureStorage(ctx.world, character);
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+
+    // Assert
+    expect(ctx.start.migration).not.toHaveBeenCalled();
+  });
+
+  it("reports a migration that can't load, and starts the rest", async () => {
+    // Arrange: a schema 1 bastion, and a second character with none
+    const ctx = env();
+    const failure = new Error("chunk failed");
+    const start = {
+      ...ctx.start,
+      migration: vi.fn(() => Promise.reject(failure)),
+    };
+    const { character } = characterWithFacility(ctx.world);
+    const old = new FakeActor({
+      type: "group",
+      flags: {
+        "immersive-bastions": { ownerUuid: character.uuid, schemaVersion: 1 },
+      },
+    });
+    ctx.world.actors.push(old);
+    await character.setFlag("immersive-bastions", "bastionActor", old.id);
+    const other = characterWithFacility(ctx.world).character;
+
+    // Act
+    startModule(start);
+    await flush();
+    await flush();
+
+    // Assert: the error is logged, and the other character got a bastion
+    expect(start.onError).toHaveBeenCalledWith(failure);
+    expect(other.getFlag("immersive-bastions", "bastionActor")).toBeDefined();
   });
 
   it("checks the rooms before an advance in the character's queue", async () => {

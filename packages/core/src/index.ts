@@ -244,6 +244,8 @@ Hooks.once("init", () => {
     async () => (await import("./foundry/outcome-ask.ts")).outcomeAsk,
     // The adoption wizard, GM-only, loads on demand (docs/PLAN.md 8.10).
     async () => (await import("./foundry/adoption-chunk.ts")).adoption,
+    // The schema migration, only for a world with old bastions (9).
+    async () => (await import("./foundry/migration.ts")).migrateBastions,
   );
   const run = createRun(env);
   const revert = installGmRequests(env, gm, run);

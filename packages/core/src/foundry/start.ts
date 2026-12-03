@@ -75,7 +75,8 @@ import {
 import type { GmAnswer } from "./gm-request.ts";
 import type { CostLookups } from "./order-facts.ts";
 import { HOLD_ACTION } from "./hold-card.ts";
-import { migrateBastions } from "./migration.ts";
+import { bastionToMigrate } from "./migration-check.ts";
+import type { migrateBastions } from "./migration.ts";
 import {
   MAINTAIN_ACTION,
   maintainAction,
@@ -169,6 +170,8 @@ export interface StartEnv {
   readonly outcomeAsk?: () => Promise<OutcomeAsk>;
   /** The adoption wizard, from a chunk only GMs' clients load (8.10). */
   readonly adoption?: () => Promise<AdoptionChunk>;
+  /** The schema migration, loaded only when a bastion needs it (9). */
+  readonly migration?: () => Promise<typeof migrateBastions>;
   readonly onError: (error: unknown) => void;
 }
 
@@ -362,16 +365,29 @@ async function staffAll(
       await staffFacility(character, item as FacilityItem, env.port);
 }
 
+/** Brings old bastions up to the current schema; a failed load stops none of the rest. */
+async function migrate(
+  characters: readonly ActorDocument[],
+  env: StartEnv,
+): Promise<void> {
+  if (!env.migration || !characters.some((c) => bastionToMigrate(c, env.port)))
+    return;
+  try {
+    const deps = { port: env.port, gmIds: env.gmIds, onError: env.onError };
+    await (
+      await env.migration()
+    )(characters, deps);
+  } catch (error: unknown) {
+    env.onError(error);
+  }
+}
+
 /** The active GM's work at startup: bastion actors, then interrupted work. */
 async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
   const characters = env.port.characters().filter(hasFacilities);
   // Before anything reads the bastions: schema 1 data moves first, and
   // schema 1 bastions, which players owned, become trusted ones.
-  await migrateBastions(characters, {
-    port: env.port,
-    gmIds: env.gmIds,
-    onError: env.onError,
-  });
+  await migrate(characters, env);
   // A bastion made now is a first meeting: dnd5e ran it without the module.
   const met = characters.filter((c) => !findBastionActor(c, env.port));
   for (const character of characters)
