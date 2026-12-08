@@ -105,6 +105,7 @@ import { installResearchAsk, type OutcomeAsk } from "./research-ask.ts";
 import { installGardenAsk } from "./garden-ask.ts";
 import { readyForRecruit, recruitDone } from "./recruits.ts";
 import { staffFacility } from "./staff.ts";
+import { STAFF_ADD_ACTION, staffAddAction } from "./staff-add-action.ts";
 import { chargeUpkeep } from "./upkeep.ts";
 import {
   CIRCLE_CAST_ACTION,
@@ -674,6 +675,11 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     [RESEARCH_ACTION]: researchAction({ ...env, userOwns: env.canUserManage }),
     [BENEFIT_ACTION]: benefitAction({ ...env, userOwns: env.canUserManage }),
     [REST_ACTION]: restAction({ ...env, userOwns: env.canUserManage }),
+    [STAFF_ADD_ACTION]: staffAddAction({
+      ...env,
+      userOwns: env.canUserManage,
+      presence: rosterDeps(env).presence,
+    }),
   };
 }
 

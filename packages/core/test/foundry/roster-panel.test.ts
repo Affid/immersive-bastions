@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PRESENT } from "../../src/domain/turn-mode.ts";
+import type { GmAnswer } from "../../src/foundry/gm-request.ts";
 import {
   staffPart,
   type RosterWindowDeps,
@@ -118,6 +119,7 @@ function setup(confirm = true) {
     userOwns: () => true,
     confirm: vi.fn(() => Promise.resolve(confirm)),
     onError: vi.fn(),
+    askGm: vi.fn(() => Promise.resolve<GmAnswer>({ ok: true, value: "hired" })),
   };
   return { world, character, smithy: facility, garden, a, c, deps };
 }
@@ -341,6 +343,55 @@ describe("staffPart", () => {
       "immersive-bastions.roster.outcome.full",
       "immersive-bastions.roster.outcome.gone",
     ]);
+  });
+
+  it("asks the GM's client to hire for a free place", async () => {
+    // Arrange: the Garden has a free place
+    const s = setup();
+    const app = await opened(s);
+
+    // Act
+    app.content.control("hire", s.garden.id).fire("click");
+    await flush();
+
+    // Assert
+    expect(s.deps.askGm).toHaveBeenCalledWith("staffAdd", {
+      characterUuid: s.character.uuid,
+      roomId: s.garden.id,
+    });
+    expect(s.world.notices).toEqual([]);
+    expect(app.renders).toBe(0);
+  });
+
+  it("warns in the roster's words, or the request's, when a hire is refused", async () => {
+    // Arrange: the GM's client answers three ways
+    const s = setup();
+    const answers: GmAnswer[] = [
+      { ok: true, value: "full" },
+      { ok: false, code: "no-gm" },
+      { ok: true, value: "<b>odd</b>" },
+    ];
+    const deps = {
+      ...s.deps,
+      askGm: vi.fn(() =>
+        Promise.resolve<GmAnswer>(answers.shift() ?? { ok: true }),
+      ),
+    };
+    const app = await opened({ ...s, deps });
+
+    // Act
+    for (let i = 0; i < 3; i++) {
+      app.content.control("hire", s.garden.id).fire("click");
+      await flush();
+    }
+
+    // Assert
+    expect(s.world.notices.map((n) => n.message)).toEqual([
+      "immersive-bastions.roster.outcome.full",
+      'immersive-bastions.gm.refused.no-gm {"facility":""}',
+      "immersive-bastions.roster.outcome.gone",
+    ]);
+    expect(app.renders).toBe(3);
   });
 
   it("moves a hireling dragged onto a room with space", async () => {

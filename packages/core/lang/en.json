@@ -1000,6 +1000,9 @@
       "dismissOne": "Dismiss one",
       "count": "{name}, {count} of them",
       "unplaced": "Without a facility",
+      "free": "Free place",
+      "hire": "Hire",
+      "hireIn": "Hire a hireling for {room}",
       "role": {
         "hireling": "Hireling",
         "lieutenant": "Lieutenant",

@@ -483,6 +483,33 @@ describe("gmActions and the adoption wizard", () => {
   });
 });
 
+describe("gmActions and a free hireling place", () => {
+  it("hires for the owner on the GM's client, through its services", async () => {
+    // Arrange
+    const ctx = env();
+    const { character, facility } = characterWithFacility(ctx.world, "smithy", {
+      hirelings: { value: [], max: 1 },
+    });
+    ctx.world.documents.set(character.uuid, character);
+    await ensureStorage(ctx.world, character);
+    const raw = { characterUuid: character.uuid, roomId: facility.id };
+
+    // Act
+    const prepared = gmActions(ctx.start).staffAdd?.(raw, {
+      id: "player1",
+      isGM: false,
+    });
+    const answer =
+      prepared && "run" in prepared ? await prepared.run() : prepared;
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "hired" });
+    expect(facility.system.hirelings).toMatchObject({
+      value: [expect.stringMatching(/^Actor\./)],
+    });
+  });
+});
+
 describe("gmActions and the circle's caster", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

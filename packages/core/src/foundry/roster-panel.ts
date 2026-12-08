@@ -11,6 +11,7 @@ import {
 } from "./roster.ts";
 import { setDefending } from "./roster-defend.ts";
 import { wireDrag } from "./roster-drag.ts";
+import { wireHire } from "./roster-hire.ts";
 import { rosterHtml } from "./roster-view.ts";
 import {
   entryAt,
@@ -27,8 +28,9 @@ export type { RosterWindowDeps } from "./roster-wiring.ts";
 
 /**
  * The roster (docs/PLAN.md 8.4), the Bastion window's Staff tab: "Move
- * to" lists, drag and drop, Dismiss with a confirmation, and a Menagerie
- * creature's shield. Built in code, like the Turn Console.
+ * to" lists, drag and drop, Dismiss with a confirmation, a Menagerie
+ * creature's shield, and Hire in a free place. Built in code, like the
+ * Turn Console.
  */
 
 function targetFrom(drawn: Drawn, value: string): MoveTarget | undefined {
@@ -193,5 +195,6 @@ export const staffPart: TabPart<RosterWindowDeps> = {
     };
     wireLists(content, state, deps);
     wireDrag(content, state, deps);
+    wireHire(content, state, deps);
   },
 };

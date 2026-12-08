@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { creatureRoom } from "../domain/menagerie.ts";
 import {
+  freeHirelingSlots,
   moveTargets,
   ROOM_LIMIT,
   type MoveTarget,
@@ -37,6 +38,8 @@ export interface RosterView {
 }
 
 const T = `${MODULE_ID}.roster`;
+/** No more dots or free places drawn for a room than this. */
+const SHOWN_SLOTS = 12;
 
 const unknown = (uuid: string, l: Localize): RosterPerson => ({
   uuid,
@@ -188,9 +191,25 @@ function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
   return [...groups, ...singles].join("");
 }
 
+function freeRow(room: RoomSlots, l: Localize): string {
+  const hire = l(`${T}.hireIn`, { room: room.name });
+  return `<li class="ib-person"><i class="fa-solid fa-user-plus ib-portrait" inert></i><span class="ib-grow ib-muted">${escapeHtml(l(`${T}.free`))}</span><button type="button" class="ib-btn" data-ib-hire="${escapeHtml(room.id)}" aria-label="${escapeHtml(hire)}"><i class="fa-solid fa-user-plus" inert></i> ${escapeHtml(l(`${T}.hire`))}</button></li>`;
+}
+
+/** A row per free hireling place, for those who may fill it. */
+function freeRows(room: RoomSlots, view: RosterView, l: Localize): string {
+  if (view.refusal !== undefined) return "";
+  return freeRow(room, l).repeat(
+    Math.min(freeHirelingSlots(room), SHOWN_SLOTS),
+  );
+}
+
 /** The hireling slots as dots, filled for each one taken. */
 function dots(room: RoomSlots): string {
-  const shown = Math.min(Math.max(room.hirelingMax, room.hirelings.length), 12);
+  const shown = Math.min(
+    Math.max(room.hirelingMax, room.hirelings.length),
+    SHOWN_SLOTS,
+  );
   return Array.from(
     { length: shown },
     (_v, i) =>
@@ -252,7 +271,8 @@ function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
     .filter((a) => a.roomId === room.id)
     .map((a) => armyRow(a, view, l))
     .join("");
-  const rows = hirelings + defenderRows(room, view, l) + armies;
+  const rows =
+    hirelings + freeRows(room, view, l) + defenderRows(room, view, l) + armies;
   return [
     `<section class="ib-card" data-ib-room="${escapeHtml(room.id)}">`,
     `<h3 class="ib-card-title">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,

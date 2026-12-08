@@ -267,6 +267,48 @@ describe("rosterHtml", () => {
     expect(away).not.toContain("data-ib-loose");
   });
 
+  it("shows each free hireling place as a row with Hire naming its facility", () => {
+    // Arrange: the Garden has one free place, the Workshop three
+    const rooms = [
+      ...data().rooms,
+      room({ id: "workshop", name: "Workshop", hirelingMax: 3 }),
+    ];
+
+    // Act
+    const html = rosterHtml({ data: data({ rooms }), refusal: undefined }, l);
+
+    // Assert
+    expect(html.match(/data-ib-hire="garden"/g)).toHaveLength(1);
+    expect(html.match(/data-ib-hire="workshop"/g)).toHaveLength(3);
+    expect(html).not.toContain('data-ib-hire="smithy"');
+    expect(html).toContain("immersive-bastions.roster.free");
+    expect(html).toContain(
+      `aria-label="${shown("immersive-bastions.roster.hireIn", { room: "Garden" })}"`,
+    );
+  });
+
+  it("shows no free place for the War Room, a flooded facility or a user who can't change staff", () => {
+    const flood = Array.from({ length: ROOM_LIMIT + 1 }, (_v, i) => `F${i}`);
+    const rooms = [
+      room({ id: "war", subtype: "warRoom", hirelingMax: 10 }),
+      room({ id: "flood", hirelings: flood, hirelingMax: ROOM_LIMIT + 9 }),
+    ];
+
+    const locked = rosterHtml({ data: data({ rooms }), refusal: undefined }, l);
+    const away = rosterHtml({ data: data(), refusal: "away" }, l);
+
+    expect(locked).not.toContain("data-ib-hire");
+    expect(away).not.toContain("data-ib-hire");
+  });
+
+  it("draws at most twelve free places, however many slots a facility claims", () => {
+    const rooms = [room({ id: "big", hirelingMax: 999 })];
+
+    const html = rosterHtml({ data: data({ rooms }), refusal: undefined }, l);
+
+    expect(html.match(/data-ib-hire="big"/g)).toHaveLength(12);
+  });
+
   it("says so when no room houses staff", () => {
     const html = rosterHtml(
       { data: data({ rooms: [], people: new Map() }), refusal: undefined },

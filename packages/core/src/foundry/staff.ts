@@ -22,7 +22,7 @@ const NAME_PICKS = 1000;
 const MAX_SLOTS = 12;
 
 /** A new hireling for the room; a War Room's are lieutenants. */
-function hireOne(
+export function hireOne(
   character: ActorDocument,
   facility: FacilityItem,
   port: FoundryPort,
@@ -72,6 +72,22 @@ export function staffFacility(
       });
     }
     return missing;
+  });
+}
+
+/** One more hireling in a free place (a request), in the staffing queue. */
+export function fillPlace(
+  facility: FacilityItem,
+  fits: () => boolean,
+  make: () => Promise<string | undefined>,
+): Promise<"placed" | "full" | "gone"> {
+  return staffQueue(facility.uuid, async () => {
+    if (!fits()) return "full";
+    const uuid = await make();
+    if (uuid === undefined) return "gone";
+    const value = facility.system.hirelings?.value ?? [];
+    await facility.update({ "system.hirelings.value": [...value, uuid] });
+    return "placed";
   });
 }
 

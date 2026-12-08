@@ -32,6 +32,7 @@ import type { CircleDeps } from "./circle.ts";
 import { livePackAccess } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
+import { addStaff } from "./staff-add.ts";
 import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import { answerRest, type RestDeps } from "./rest-answer.ts";
 import { grantRite } from "./rite-grant.ts";
@@ -196,6 +197,8 @@ export const gmServices = Object.freeze({
     deps: Omit<RunChoiceDeps, "ask">,
   ): Promise<"go" | "stop"> =>
     runChoices(characters, before, { ...deps, ask: eventAsk }),
+  /** A free hireling place filled: Hire or Add an NPC (a request). */
+  staffAdd: addStaff,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

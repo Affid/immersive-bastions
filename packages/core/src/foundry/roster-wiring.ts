@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MoveTarget, SlotEntry } from "../domain/roster.ts";
+import type { GmAnswer } from "./gm-request.ts";
 import {
   moveStaff,
   type MoveOutcome,
@@ -19,6 +20,8 @@ export interface RosterWindowDeps extends RosterDeps {
   /** Foundry's yes/no dialog. */
   readonly confirm: (title: string, text: string) => Promise<boolean>;
   readonly onError: (error: unknown) => void;
+  /** Asks the active GM's client to run an action (gm-request.ts). */
+  readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
 }
 
 export interface EventLike {
