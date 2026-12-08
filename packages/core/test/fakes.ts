@@ -22,6 +22,9 @@ import {
 
 type Data = Record<string, unknown>;
 
+/** Foundry's OWNER ownership level. */
+const OWNER = 3;
+
 let nextId = 0;
 export const fakeId = (): string => `id${String(++nextId)}`;
 
@@ -251,6 +254,12 @@ export function fakeWorld(): FakeWorld {
     characters: () => world.actors.filter((a) => a.type === "character"),
     groupActors: () => world.actors.filter((a) => a.type === "group"),
     isPlayer: (userId) => !world.gmUsers.has(userId),
+    // Users are named by their ids here.
+    ownerNames: (actor) =>
+      Object.entries(actor.ownership)
+        .filter(([id, level]) => id !== "default" && level >= OWNER)
+        .map(([id]) => id)
+        .filter((id) => !world.gmUsers.has(id)),
     staffOf: (character) =>
       world.actors.filter(
         (a) =>

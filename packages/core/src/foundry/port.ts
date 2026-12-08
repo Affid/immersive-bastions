@@ -17,6 +17,8 @@ export interface FoundryPort {
   groupActors(): readonly ActorDocument[];
   /** A user of this world who isn't a GM; unknown ids are not players. */
   isPlayer(userId: string): boolean;
+  /** The names of the users who own the actor, GMs left out. */
+  ownerNames(actor: ActorDocument): readonly string[];
   /** The module's staff actors (hirelings, defenders) of a character. */
   staffOf(character: ActorDocument): readonly ActorDocument[];
   createActor(data: object): Promise<ActorDocument>;

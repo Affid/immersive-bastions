@@ -4,8 +4,12 @@ import type { HookBus } from "./completions.ts";
 import { flag, FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
-import type { RegionDocument } from "./rooms.ts";
-import { isFacility } from "./types.ts";
+import type {
+  OverlayVisibility,
+  RegionDocument,
+  SceneLevels,
+} from "./rooms.ts";
+import { isFacility, type ActorDocument, type ItemDocument } from "./types.ts";
 
 export interface FacilityOption {
   readonly uuid: string;
@@ -15,16 +19,83 @@ export interface FacilityOption {
 
 const T = `${MODULE_ID}.rooms`;
 
+/**
+ * A character's name in the list, with its folder (or, when that doesn't
+ * tell them apart, its id) when another character has the same name.
+ */
+function characterTag(
+  character: ActorDocument,
+  all: readonly ActorDocument[],
+): string {
+  const twins = all.filter((c) => c.name === character.name);
+  if (twins.length < 2) return character.name;
+  const folder = character.folder?.name;
+  const told =
+    folder && twins.filter((c) => c.folder?.name === folder).length === 1;
+  return `${character.name} (${told ? folder : character.id})`;
+}
+
 /** Every facility of every character, to pick a room's facility from. */
 export function facilityOptions(port: FoundryPort): readonly FacilityOption[] {
-  return port
-    .characters()
-    .filter(hasFacilities)
-    .flatMap((character) =>
-      character.items
-        .filter(isFacility)
-        .map((f) => ({ uuid: f.uuid, label: `${character.name}: ${f.name}` })),
-    );
+  const characters = port.characters().filter(hasFacilities);
+  return characters.flatMap((character) => {
+    const tag = characterTag(character, characters);
+    return character.items
+      .filter(isFacility)
+      .map((f) => ({ uuid: f.uuid, label: `${tag}: ${f.name}` }));
+  });
+}
+
+export interface SeenDeps {
+  readonly port: FoundryPort;
+  readonly visibility: () => OverlayVisibility;
+}
+
+type Say = (key: string, data?: Record<string, string>) => string;
+type SeenRegion = Pick<RegionDocument, "hidden" | "levels"> & {
+  /** Its scene. */
+  readonly parent?: { readonly levels?: SceneLevels } | null;
+};
+
+/**
+ * The names of the levels a region is on, when it isn't on all of them
+ * (players see a label only on the level they view); undefined when it is.
+ */
+function levelNames(region: SeenRegion): readonly string[] | undefined {
+  const ids = [...(region.levels ?? [])];
+  const all = region.parent?.levels;
+  if (!all || ids.length === 0) return undefined;
+  const names = ids.flatMap((id) => all.get(id)?.name ?? []);
+  return names.length < all.size ? names : undefined;
+}
+
+function whoSees(character: ActorDocument, say: Say, deps: SeenDeps): string {
+  const visibility = deps.visibility();
+  if (visibility !== "owners") return say(visibility);
+  const names = deps.port.ownerNames(character);
+  return names.length > 0
+    ? say("owners", { character: character.name, names: names.join(", ") })
+    : say("nobody", { character: character.name });
+}
+
+/** Who sees the label of a region linked to `uuid`, in plain words. */
+export function seenLine(
+  region: SeenRegion,
+  uuid: string,
+  deps: SeenDeps,
+): string {
+  if (!uuid) return "";
+  const say: Say = (key, data) => deps.port.localize(`${T}.seen.${key}`, data);
+  const facility = deps.port.fromUuidSync(uuid) as ItemDocument | undefined;
+  const character = isFacility(facility) ? facility.parent : null;
+  if (!character) return say("gone");
+  if (region.hidden === true) return say("hidden");
+  const levels = levelNames(region);
+  if (levels?.length === 0) return say("noLevel");
+  const where = levels
+    ? `${say("levels", { levels: levels.join(", ") })} `
+    : "";
+  return `${where}${whoSees(character, say, deps)}`;
 }
 
 /** The button that opens the room's presets, once the region is a room. */
@@ -44,6 +115,7 @@ export function bindingFieldHtml(
   current: string,
   localize: (key: string) => string,
   withPresets = false,
+  seen = "",
 ): string {
   const none = `<option value="">${escapeHtml(localize(`${T}.none`))}</option>`;
   const items = options
@@ -56,13 +128,13 @@ export function bindingFieldHtml(
     `<div class="form-group immersive-bastions-room">`,
     `<label>${escapeHtml(localize(`${T}.label`))}</label>`,
     `<div class="form-fields"><select data-ib-room>${none}${items}</select>${presetsButton(current, withPresets, localize)}</div>`,
+    `<p class="hint" data-ib-seen>${escapeHtml(seen)}</p>`,
     `<p class="hint">${escapeHtml(localize(`${T}.hint`))}</p>`,
     `</div>`,
   ].join("");
 }
 
-export interface BindingDeps {
-  readonly port: FoundryPort;
+export interface BindingDeps extends SeenDeps {
   readonly isGM: () => boolean;
   readonly onError: (error: unknown) => void;
   /** Opens a room's presets; absent when the window isn't available. */
@@ -84,23 +156,27 @@ export function installRegionBinding(hooks: HookBus, deps: BindingDeps): void {
       const tab = element.querySelector('.tab[data-tab="appearance"]');
       if (!deps.isGM() || !region || !tab) return;
       tab.querySelector(".immersive-bastions-room")?.remove();
-      const current = flag(region, FLAG.room);
+      const found = flag(region, FLAG.room);
+      const current = typeof found === "string" ? found : "";
       tab.insertAdjacentHTML(
         "beforeend",
         bindingFieldHtml(
           facilityOptions(deps.port),
-          typeof current === "string" ? current : "",
+          current,
           (k) => deps.port.localize(k),
           deps.openPresets !== undefined,
+          seenLine(region, current, deps),
         ),
       );
       tab
         .querySelector("[data-ib-presets]")
         ?.addEventListener("click", () => deps.openPresets?.(region.uuid));
+      const seen = tab.querySelector("[data-ib-seen]");
       tab
         .querySelector<HTMLSelectElement>("[data-ib-room]")
         ?.addEventListener("change", (event) => {
           const select = event.currentTarget as HTMLSelectElement;
+          if (seen) seen.textContent = seenLine(region, select.value, deps);
           bind(region, select.value).catch(deps.onError);
         });
     },

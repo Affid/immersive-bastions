@@ -2,6 +2,15 @@ import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
 
+interface LiveUser {
+  readonly name: string;
+  readonly isGM: boolean;
+}
+
+type OwnedActor = ActorDocument & {
+  testUserPermission(user: LiveUser, level: string): boolean;
+};
+
 /** Foundry's globals, as far as the live port reads them. */
 interface FoundryGlobals {
   game: {
@@ -16,7 +25,10 @@ interface FoundryGlobals {
       format(key: string, data: Record<string, string>): string;
     };
     user: { id: string; isActiveGM: boolean };
-    users: { get(id: string): { readonly isGM: boolean } | undefined };
+    users: {
+      get(id: string): { readonly isGM: boolean } | undefined;
+      filter(test: (u: LiveUser) => boolean): LiveUser[];
+    };
     packs: { get(id: string): PackLike | undefined };
     settings: { get(namespace: string, key: string): unknown };
   };
@@ -51,6 +63,14 @@ function staffOf(g: FoundryGlobals, character: ActorDocument): ActorDocument[] {
         "ownerUuid",
       ) === character.uuid,
   ) as ActorDocument[];
+}
+
+function ownerNames(g: FoundryGlobals, actor: ActorDocument): string[] {
+  return g.game.users
+    .filter(
+      (u) => !u.isGM && (actor as OwnedActor).testUserPermission(u, "OWNER"),
+    )
+    .map((u) => u.name);
 }
 
 async function roll(
@@ -139,6 +159,7 @@ export function livePort(): FoundryPort {
       const user = g.game.users.get(userId);
       return user !== undefined && !user.isGM;
     },
+    ownerNames: (actor) => ownerNames(g, actor),
     createActor: async (data) =>
       (await g.Actor.implementation.create(data)) as ActorDocument,
     importActor: (uuid, data, viewers = []) =>

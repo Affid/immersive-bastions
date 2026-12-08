@@ -743,6 +743,7 @@ export function startModule(env: StartEnv, ui: StartUi = {}): void {
   });
   installRegionBinding(env.hooks, {
     port: env.port,
+    visibility: () => payment.settings().overlayVisibility,
     isGM: env.isGM,
     onError: env.onError,
     ...(ui.openPresets ? { openPresets: ui.openPresets } : {}),

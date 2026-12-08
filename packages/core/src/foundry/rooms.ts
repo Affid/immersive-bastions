@@ -19,10 +19,18 @@ export interface Point {
   readonly y: number;
 }
 
+/** A scene's levels (Foundry v14), by id. */
+export interface SceneLevels {
+  readonly size: number;
+  get(id: string): { readonly name: string } | undefined;
+}
+
 /** A scene region, as far as rooms need it. */
 export interface RegionDocument extends FlagDocument {
   /** Hidden from players by the GM. */
   readonly hidden?: boolean;
+  /** The levels it is on; none means every level. */
+  readonly levels?: ReadonlySet<string>;
   /** The region on the canvas, when the scene is drawn. */
   readonly object?: { readonly center?: Point } | null;
 }

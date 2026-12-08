@@ -566,6 +566,16 @@
       "label": "Bastion room",
       "hint": "Link this region to a facility: the map then shows what the room is doing, and clicking its label opens its storage.",
       "none": "Not a bastion room",
+      "seen": {
+        "hidden": "Players don't see this label: the region is hidden.",
+        "levels": "Only on {levels}: players who view another level of this scene don't see this label.",
+        "noLevel": "The region is on none of this scene's levels, so nobody sees its label.",
+        "owners": "Only the owners of {character} see this label: {names}.",
+        "nobody": "No player owns {character}, so only GMs see this label.",
+        "gm": "Only GMs see this label (setting \"Rooms on the map\").",
+        "all": "Everyone sees this label (setting \"Rooms on the map\").",
+        "gone": "The facility this region was linked to is gone: pick another."
+      },
       "status": {
         "working": "{order}, {days} day(s) left",
         "idle": "idle",

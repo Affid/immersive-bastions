@@ -85,7 +85,7 @@ export interface ActorDocument extends FlagDocument {
   readonly type: string;
   readonly img?: string | null;
   readonly ownership: Readonly<Record<string, number>>;
-  readonly folder: { readonly id: string } | null;
+  readonly folder: { readonly id: string; readonly name?: string } | null;
   readonly items: ItemCollection;
   readonly system: {
     readonly currency?: Coins;
