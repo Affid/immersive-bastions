@@ -35,8 +35,11 @@ export function hireOne(
   return port.createActor(staffData(character, name, "hireling"));
 }
 
-/** One staffing at a time per facility, so two never hire for the same slots. */
-const staffQueue = createSerializer();
+/**
+ * One staffing at a time per facility, so two never hire for the same
+ * slots; the Staff tab's requests wait their turn too (staff-add.ts).
+ */
+export const staffQueue = createSerializer();
 
 /**
  * Fills a special facility's hireling slots with new actors, named and
@@ -72,22 +75,6 @@ export function staffFacility(
       });
     }
     return missing;
-  });
-}
-
-/** One more hireling in a free place (a request), in the staffing queue. */
-export function fillPlace(
-  facility: FacilityItem,
-  fits: () => boolean,
-  make: () => Promise<string | undefined>,
-): Promise<"placed" | "full" | "gone"> {
-  return staffQueue(facility.uuid, async () => {
-    if (!fits()) return "full";
-    const uuid = await make();
-    if (uuid === undefined) return "gone";
-    const value = facility.system.hirelings?.value ?? [];
-    await facility.update({ "system.hirelings.value": [...value, uuid] });
-    return "placed";
   });
 }
 

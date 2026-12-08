@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { PRESENT } from "../../src/domain/turn-mode.ts";
 import type { Caller } from "../../src/foundry/gm-handlers.ts";
 import { refused } from "../../src/foundry/gm-request.ts";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import {
@@ -24,7 +24,7 @@ async function setUp() {
   const env: StaffAddEnv = {
     port: world.port,
     userOwns: (userId, actor) => actor.ownership[userId] === 3,
-    presence: () => PRESENT,
+    gmState: memoryGmState(),
     services: vi.fn<LoadServices>(() =>
       Promise.resolve({ ...gmServices, staffAdd }),
     ),

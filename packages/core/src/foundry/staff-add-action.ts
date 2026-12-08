@@ -1,15 +1,15 @@
-import type { Presence } from "../domain/turn-mode.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
 import type { LoadServices } from "./gm-services-load.ts";
-import type { ActorDocument } from "./types.ts";
+import type { GmStateStore } from "./gm-state.ts";
 
 /** Hire or Add an NPC in a free place (docs/PLAN-PLAY-FIXES.md 11). */
 export const STAFF_ADD_ACTION = "staffAdd";
 
 export interface StaffAddEnv extends OwnedDeps {
   readonly services: LoadServices;
-  readonly presence: (character: ActorDocument) => Presence;
+  /** Out of commission is the GM's to decide. */
+  readonly gmState: GmStateStore;
 }
 
 /** Who asks is checked here; the GM's chunk does the rest, queued. */

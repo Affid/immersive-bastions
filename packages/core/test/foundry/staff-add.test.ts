@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PRESENT, type Presence } from "../../src/domain/turn-mode.ts";
+import type { Presence } from "../../src/domain/turn-mode.ts";
 import type { Caller } from "../../src/foundry/gm-handlers.ts";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { addStaff, type StaffAddDeps } from "../../src/foundry/staff-add.ts";
 import {
   characterWithFacility,
@@ -32,15 +33,14 @@ async function setUp() {
       hirelings: { value: [], max: 10 },
     },
   });
-  const state: { presence: Presence } = { presence: PRESENT };
   const deps: StaffAddDeps = {
     port: world.port,
-    presence: () => state.presence,
+    gmState: memoryGmState(),
     userSees: () => false,
     packAccess: () => "none",
   };
   const owned = { character, bastion };
-  return { world, character, smithy: facility, warRoom, state, deps, owned };
+  return { world, character, bastion, smithy: facility, warRoom, deps, owned };
 }
 
 const hirelings = (item: { system: Record<string, unknown> }): string[] =>
@@ -104,14 +104,15 @@ describe("addStaff: Hire", () => {
 
   it("refuses an owner away and out of touch or out of commission, but not a GM", async () => {
     const s = await setUp();
-    s.state.presence = AWAY;
+    await s.bastion.setFlag(M, "presence", AWAY);
     const away = await addStaff(
       s.owned,
       { roomId: s.smithy.id },
       PLAYER,
       s.deps,
     );
-    s.state.presence = { ...PRESENT, outOfCommission: true };
+    await s.bastion.setFlag(M, "presence", { ...AWAY, away: false });
+    await s.deps.gmState.update(s.bastion.id, { outOfCommission: true });
     const out = await addStaff(
       s.owned,
       { roomId: s.smithy.id },

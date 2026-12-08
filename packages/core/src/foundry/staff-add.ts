@@ -1,18 +1,20 @@
 import { roomKind } from "../domain/room-kind.ts";
 import { freeHirelingSlots } from "../domain/roster.ts";
 import { readStaffAdd } from "../domain/staff-add.ts";
-import { absentRefusal, type Presence } from "../domain/turn-mode.ts";
+import { absentRefusal } from "../domain/turn-mode.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import { fillPlace, hireOne } from "./staff.ts";
+import type { GmStateStore } from "./gm-state.ts";
+import { hireOne, staffQueue } from "./staff.ts";
 import {
   npcSource,
   type NpcDeps,
   type NpcRefusal,
   type NpcSource,
 } from "./staff-add-npc.ts";
+import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
@@ -24,8 +26,8 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
  */
 
 export interface StaffAddDeps extends NpcDeps {
-  /** Where the character is, as the turn engine sees it. */
-  readonly presence: (character: ActorDocument) => Presence;
+  /** What only the GM decides about each bastion: out of commission. */
+  readonly gmState: GmStateStore;
 }
 
 /** What the asking client is told when the request was understood. */
@@ -60,18 +62,23 @@ function placeRefusal(facility: FacilityItem): StaffAddOutcome | undefined {
   return freePlaces(facility) > 0 ? undefined : "full";
 }
 
-/** Into the free place, if it is still free once the facility's turn comes. */
-async function fill(
+/**
+ * Into the free place, if it is still free once the facility's staffing
+ * turn comes, so auto-staffing and a request never fill it twice.
+ */
+function fill(
   facility: FacilityItem,
   source: NpcSource,
   done: "hired" | "added",
 ): Promise<StaffAddOutcome> {
-  const placed = await fillPlace(
-    facility,
-    () => freePlaces(facility) > 0,
-    source.make,
-  );
-  return placed === "placed" ? done : placed;
+  return staffQueue(facility.uuid, async () => {
+    if (freePlaces(facility) === 0) return "full";
+    const uuid = await source.make();
+    if (uuid === undefined) return "gone";
+    const value = facility.system.hirelings?.value ?? [];
+    await facility.update({ "system.hirelings.value": [...value, uuid] });
+    return done;
+  });
 }
 
 /** A new hireling, named as auto-staffing names them; or the NPC asked for. */
@@ -102,7 +109,7 @@ export async function addStaff(
   const { character } = owned;
   const absent = caller.isGM
     ? undefined
-    : absentRefusal(deps.presence(character));
+    : absentRefusal(presenceOf(owned.bastion, { gm: deps.gmState }));
   if (absent) return said(absent);
   const facility = character.items.get(request.roomId);
   if (!isFacility(facility)) return said("gone");
