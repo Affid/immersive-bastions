@@ -1,0 +1,279 @@
+# Plan: fixes from the owner's play (`readable`, `map-labels`, `order-changes`, `storage-tab`, `draw-rooms`)
+
+Status: approved by the owner on 2026-12-08, with the answers in section 10. Five branches, section 3. Branches C, D and E each get an HTML
+mockup the owner approves before their code.
+
+## 1. Goal
+
+The owner's table played a session on 0.1.1 and found seven problems:
+
+1. Some buttons, or groups of them (Save for the Workshop's tools), don't
+   read as buttons, and players can't find them.
+2. A Storehouse's goods are only visible deep in the facility's sheet.
+3. A Barrack shows its defenders but not how many places it has.
+4. An order can't be cancelled or changed, Maintain above all. Players
+   should choose, cancel and change their orders, and the GM then locks
+   them until they are done.
+5. A room's label on the map is sometimes missing for a player.
+6. Binding rooms means drawing every region by hand and picking its
+   facility in the region's settings, 16 times over.
+7. Players can't see their bastion's storage without a battle map. A
+   proper tab, by room, with the purse.
+
+## 2. Facts (read 2026-12-08, dnd5e 6.1.2, Foundry v14.370)
+
+### 2.1 Buttons
+
+- `.ib-btn` (gold border) and `.ib-primary` (gold fill) are the module's
+  button looks. dnd5e's own `.dnd5e2 button` gives a light grey border on
+  the card's light background, which barely shows.
+- Buttons without either class: `room-modes-view.ts` (Save, Pour,
+  Meditate, Stop), `rest-overview.ts` (a rest's pick), `research-list.ts`
+  (the GM's research buttons), `training-list.ts` (Choose), `run-view.ts`
+  (Play, Stop, Back in the run window). The rest use `.ib-btn`, `.ib-link`,
+  `.ib-fname`, `.ib-tile` or a tab's role.
+
+### 2.2 Trade and defenders on facilities
+
+- `system.trade.stock {stocked, value, max}` is the goods' worth and the
+  limit in gold; `trade.profit` the sale's premium in percent;
+  `trade.pending {operation, value, creatures, stocked}` what a running
+  Trade order buys or sells; `trade.creatures {value, max}` the livestock.
+  dnd5e's own facility list showed "value / max" for stock (the list the
+  module hides since `ux`, decision 199), so the figure went with it.
+- dnd5e never changes `trade.stock.max` or `trade.profit` by level. The
+  DMG module's Storehouse holds `stock.max` 500 and `profit` 10; the
+  module's facility maker the same (`domain/facility-kit.ts`).
+- The rules (DMG 2024, read in the installed DMG module): the Storehouse's
+  purchases up to 500 GP, 2,000 GP from level 9 and 5,000 GP from level 13;
+  its sales at 10 percent over the price, 20 from level 9, 50 from level
+  13 and 100 from level 17. dnd5e's order dialog lets a purchase reach
+  `stock.max - stock.value`.
+- `defenders {value, max}`: the card says "N defenders" only when N is
+  above 0, never the maximum; the Overview's figure counts defenders
+  only. The Staff tab shows the maximum (`roster-view.ts`).
+
+### 2.3 Labels on the map
+
+- A player sees a room's label when: the region isn't hidden
+  (`region.hidden`, which GMs always see through), the player owns the
+  facility's character (setting `overlayVisibility`, default "owners"),
+  the region has a canvas object, and no later label covers it.
+- Foundry v14 makes a region's canvas object only while its level is
+  viewed (`CanvasDocument#viewed`, `PlaceablesLayer#viewedDocuments`), and
+  draws it asynchronously; a level change redraws the canvas
+  (`canvasReady`). Placeables fire `drawRegion` and `destroyRegion`.
+- The overlay redraws 50 ms after `canvasReady` and region changes and
+  reads `region.object.center`; nothing redraws it when an object is
+  drawn later. Labels are 220 px wide whatever the room's size.
+- The region's "Bastion room" field lists "Character: Facility" for every
+  character with facilities, so two actors of the same name look alike.
+
+### 2.4 Orders
+
+- dnd5e writes an order onto the facility when it is used: `progress
+{value: 0, max: days, order, paid: false}`, the craft, the trade
+  (`_finalizeTrade`: sold livestock leave `trade.creatures.value` at
+  once and sit in `trade.pending.creatures`), the build's
+  `building.size`; a special facility's Enlarge changes `size` at once.
+- The active GM's client records each order (`gm-record.ts`): a ledger
+  entry, an order record (`orderRecords`), the card marked, then pays
+  (`payments.ts`, owner's coins then the purse) or waits. The ledger keeps
+  one `payerUuid`, not how the coins were split.
+- Ledger moves (`domain/ledger.ts`): awaiting to paid, waived, refunded
+  or declined; paid to refunded. Nothing cancels an order today; PLAN.md
+  8.2 has a refund table that was never built.
+- Maintain (`turn-engine.ts`): one click, no confirmation, bars other
+  orders this bastion turn and rolls the Bastion Event at once on the
+  GM's client (`rollOnce`, once per turn by `rolledFor`).
+
+### 2.5 Storage and regions
+
+- Each room's storage is a container on the bastion actor (flagged with
+  the facility's UUID), made at its first delivery; "General storage" for
+  the rest. Players are Observers of the bastion actor. A drag from
+  storage onto a character is stopped and the GM's client moves the item
+  (`storage-take.ts`, request `take`).
+- A room is a region with the flag `facilityUuid`, set from the region's
+  configuration (`region-binding.ts`).
+
+## 3. Branches and how the work is split
+
+| Branch          | Items   | Size   | Mockup |
+| --------------- | ------- | ------ | ------ |
+| `readable`      | 1, 2, 3 | small  | no     |
+| `map-labels`    | 5       | small  | no     |
+| `order-changes` | 4       | large  | yes    |
+| `storage-tab`   | 7       | medium | yes    |
+| `draw-rooms`    | 6       | medium | yes    |
+
+- **In parallel** (owner: "if it can be parallelized, do that"):
+  `readable` and `map-labels` are built at the same time by two agents in
+  their own git worktrees, while the mockups of the other three are made.
+  Once the mockups are approved, `order-changes`, `storage-tab` and
+  `draw-rooms` are built the same way.
+- **One line at the end:** before the reviews each branch is rebased onto
+  the one before (`readable`, `map-labels`, `order-changes`,
+  `storage-tab`, `draw-rooms`), so `main` can still fast-forward.
+- **One test Foundry:** only one agent at a time links its build into it
+  and runs end-to-end tests; the others run unit tests only. The main
+  session runs the full end-to-end suite on the rebased line.
+- Each branch then has the usual code and security reviews in parallel
+  and a fresh-clone check; `main` is fast-forwarded only with the
+  owner's OK.
+
+## 4. A: `readable` (items 1, 2, 3)
+
+1. **Buttons look like buttons.** Every action button in the module's
+   windows and cards gets `.ib-btn`, and a step's main action
+   `.ib-primary`: the files in 2.1. A mode's Save turns primary once a
+   pick differs from what is saved. A unit test fails on any
+   `<button` in a view module without a class, so new ones can't slip
+   back. After the build: screenshots of every Bastion window tab, the
+   Turn Console and the run window, dark and light, as the GM and a
+   player, sent to the owner.
+2. **Trade figures on the facility's card and tile** (any facility with
+   them, as dnd5e's list did): "Goods worth 120 of 500 gp, sold at +10%"
+   when `trade.stock.max` is set; "Creatures: 2 of 3" when
+   `trade.creatures.max` is set; while a Trade order runs, what it buys
+   or sells ("Buying goods worth 200 gp").
+3. **Defenders with their places:** "Defenders: 5 of 12" on the card and
+   the tile whenever `defenders.max` is above 0, even at 0, drawn as
+   slots like the hirelings; the Overview's figure "5 / 12" over all
+   facilities.
+4. **The Storehouse's limits by level** (owner: yes). The DMG Storehouse
+   (room kind `storehouse`, no book room) gets `trade.stock.max` 500,
+   2,000 or 5,000 and `trade.profit` 10, 20, 50 or 100 by the
+   character's level (2.2). Written by the active GM's client, in
+   `gm-services`: at login, when a Storehouse is made, and when a
+   character's class levels change. It only raises a number below the
+   level's, never lowers one, so a GM's higher house number stands.
+
+## 5. B: `map-labels` (item 5)
+
+The owner's report: a room of the player's own character; the GM saw its
+label, the player saw her other rooms' labels but not this one; the
+region's "Bastion room" was set. So the visibility setting isn't the
+cause (it stays "owners", owner). Likeliest: the region is hidden, or
+it is bound to a facility of another actor with the same name.
+
+1. **Reproduce** each cause in 2.3 in the test Foundry with a GM and a
+   player in two browsers, and record which shows the owner's symptom.
+2. **Tell the GM who sees the label,** in the region's "Bastion room"
+   field: "Players don't see this label: the region is hidden", "Only
+   the owners of Hero see this label: Ann", "No player owns Hero", and
+   which character's facility it is (with the actor's folder when two
+   characters share a name).
+3. **Redraw when regions are drawn:** on `drawRegion` and
+   `destroyRegion` as well, and the label's place from the region's own
+   shapes when it has no canvas object yet.
+4. **Labels no wider than their room** (at most 220 px, at least 120 px),
+   the text wrapping.
+5. Whatever else the reproduction finds.
+
+## 6. C: `order-changes` (item 4)
+
+The owner's model, approved: players choose, cancel and change their
+orders; the GM locks them until they are done.
+
+- **Setting** "Players can change orders until a GM locks them" (world,
+  on by default). Off: as today, except that Maintain asks for a
+  confirmation first, and only a GM cancels.
+- **Open and locked:** an order is open from its record until it locks.
+  It locks at a GM's **Lock orders** (the Turn Console's toolbar for
+  everyone, a character's row for one) or at its first progress (a
+  calendar midnight that moves it, or the bastion turn's end), whichever
+  comes first. The record keeps `lockedAt`, written only by the GM's
+  client. An order issued after a lock is open again until the next. A
+  run's orders (the week plan) lock as they are issued. So an open order
+  has made no progress, and a full refund is always right.
+- **The owner, while open:** **Cancel order** and **Change order** on the
+  facility's card (Facilities tab) and in the Overview's next steps, with
+  a line saying until when it can change. Change cancels, then opens
+  dnd5e's order choice for that facility.
+- **Cancel** is a request to the active GM's client (`gm-services`),
+  which checks the caller owns the character and the order is open (a GM
+  may cancel any order), then in the character's queue:
+
+| Order               | Cancelling puts back                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| Craft               | the cost refunded; the craft cleared                                    |
+| Harvest             | the craft cleared                                                       |
+| Build (basic)       | the cost refunded; the facility stays unbuilt with no order             |
+| Enlarge, basic      | the cost refunded; the size stays                                       |
+| Enlarge, special    | can't be cancelled: it is done at once                                  |
+| Trade, buy          | the cost refunded; `trade.pending` cleared                              |
+| Trade, sell         | sold livestock back in `trade.creatures.value`; `trade.pending` cleared |
+| Recruit             | a Menagerie price refunded; the record's choice dropped                 |
+| Research            | the question's hidden page in the lore journal deleted                  |
+| Change (Garden)     | the Garden's type before the order (kept on the record when issued)     |
+| Empower, other free | the progress cleared                                                    |
+
+- **Money:** a paid entry goes to `refunded` and its coins back where
+  they came from. Payments start recording the split on the entry
+  (`paidFrom`: copper from the character and from the purse); an older
+  entry refunds into the purse. An awaiting entry goes to a new status,
+  `cancelled`, shown as "Cancelled" on the Ledger.
+- **Afterwards:** the progress, order record and hold cleared; the order's
+  card marked "Cancelled" with its buttons gone; the bastion turn back to
+  undecided when no other order was given in it.
+- **Maintain** (setting on) is open too: **Give orders instead** takes it
+  back, and its Bastion Event is rolled when it locks (a GM's Lock orders
+  or the bastion turn's end), not at the click.
+- **The GM:** Cancel on any order at any time; on a locked one a tick
+  "Refund the cost" (off once it has made progress); **Unlock** on a
+  character's row lets its owner change again.
+- **Where the code goes:** the owner's buttons in the Bastion window's
+  chunk; the request's name in a small entry file; the GM's work in
+  `gm-services`; the card's "Cancelled" line in the entry; Lock and
+  Unlock in the Turn Console's chunk.
+- **Tests:** the lock and refund rules in the domain; the GM's action;
+  end to end, a player cancels a paid craft and gets the coins back,
+  takes Maintain back, and can't cancel after the GM's lock.
+
+## 7. D: `storage-tab` (item 7)
+
+- A **Storage** tab after Facilities (Overview, Facilities, Storage, Plan,
+  Staff, Ledger, History, Guide); `api.bastion.open(uuid, "storage")`; a
+  "?" to a short Guide line.
+- The purse first (its coins; Deposit stays on the Overview, with a
+  button there). Then a section per room with storage: each item's
+  picture, name and quantity, **Take** (moves it to the character through
+  the existing `take` request) and a drag as from the container's sheet;
+  "Open" for the container's sheet. General storage last. Rooms with
+  nothing stored on one line.
+- For the owners and the GM; redrawn with the window's hooks.
+
+## 8. E: `draw-rooms` (item 6)
+
+- GM only: **Draw on map** on each facility's card, and **Draw rooms on
+  this scene** on the Facilities tab for every facility of the character
+  not yet bound on the viewed scene.
+- It switches to the Regions layer's rectangle tool and shows a banner
+  over the canvas: "Draw: Smithy (3 of 16)", with Skip and Stop. The next
+  region the GM draws on that scene gets the facility's name and binding
+  (in `preCreateRegion` on the GM's own client), then the next facility
+  follows. Stop, Esc or leaving the scene ends it. Any region tool works.
+- In a new chunk only GMs load. To check first in v14: the tool names,
+  and that drawing creates the region without opening its settings.
+- Not chosen: regions placed automatically as squares by facility size
+  (rooms on maps are rarely square, and moving and reshaping a region in
+  v14 is slower than drawing it).
+
+## 9. Budgets and release
+
+- The stylesheet budget goes from 16 kB to 18 kB (approved with the
+  plan): D and E need styles, and 0.6 kB is left. The entry has 9.2 kB
+  left; C's GM work goes in `gm-services` and E in its own chunk.
+- 0.1.2 after A and B, so the fixes reach the table quickly; 0.2.0 after
+  C, D and E. Pushing and publishing each need the owner's OK.
+
+## 10. The owner's answers (2026-12-08)
+
+1. The missing label was on a room of the player's own character; the GM
+   saw it; the player saw her other rooms; the region was bound.
+2. Label visibility stays as it is ("owners").
+3. The lock model as recommended: a GM's lock or the first progress,
+   whichever comes first.
+4. The module applies the Storehouse's higher limits by level.
+5. Build it with agents, in parallel where it can be.
