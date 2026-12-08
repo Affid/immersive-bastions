@@ -4,6 +4,7 @@ import {
   type MoveTarget,
   type SlotEntry,
 } from "../domain/roster.ts";
+import { addDropped } from "./roster-hire.ts";
 import {
   entryAt,
   move,
@@ -11,6 +12,7 @@ import {
   report,
   type ContentLike,
   type Drawn,
+  type EventLike,
   type RosterWindowDeps,
 } from "./roster-wiring.ts";
 
@@ -18,7 +20,8 @@ import {
  * Drag and drop on the Staff tab (docs/PLAN.md 8.4): a hireling's row
  * onto a facility moves it there, or swaps it with the person it is
  * dropped on in a full facility; a hireling with no facility goes into
- * the one it is dropped on.
+ * the one it is dropped on; an NPC from the Actors directory or a
+ * compendium takes a free place there (roster-hire.ts).
  */
 
 const DRAG_TYPE = `application/x-${MODULE_ID}-staff`;
@@ -101,6 +104,49 @@ function wireLoose(content: ContentLike, drawn: Drawn): void {
   }
 }
 
+/** Foundry's drag data for an actor, which it carries as plain text. */
+const PLAIN = "text/plain";
+
+const carriesText = (event: EventLike): boolean =>
+  event.dataTransfer?.types?.includes(PLAIN) === true;
+
+/** The uuid of an actor dragged from the Actors directory or a compendium. */
+function actorDropped(event: EventLike): string | undefined {
+  try {
+    const data: unknown = JSON.parse(
+      event.dataTransfer?.getData?.(PLAIN) ?? "",
+    );
+    const { type, uuid } = (data ?? {}) as { type?: unknown; uuid?: unknown };
+    return type === "Actor" && typeof uuid === "string" ? uuid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function wireRooms(
+  content: ContentLike,
+  drawn: Drawn,
+  deps: RosterWindowDeps,
+): void {
+  for (const room of content.querySelectorAll("[data-ib-room]")) {
+    room.addEventListener("dragover", (event) => {
+      if (dragging || carriesText(event)) event.preventDefault?.();
+    });
+    room.addEventListener("drop", (event) => {
+      const roomId = room.dataset.ibRoom;
+      if (dragging) {
+        event.preventDefault?.();
+        dropped(drawn, roomId, deps);
+        return;
+      }
+      const uuid = actorDropped(event);
+      if (!uuid || !roomId) return;
+      event.preventDefault?.();
+      addDropped(drawn, roomId, uuid, deps);
+    });
+  }
+}
+
 export function wireDrag(
   content: ContentLike,
   drawn: Drawn,
@@ -108,14 +154,5 @@ export function wireDrag(
 ): void {
   wireEntries(content, drawn, deps);
   wireLoose(content, drawn);
-  for (const room of content.querySelectorAll("[data-ib-room]")) {
-    room.addEventListener("dragover", (event) => {
-      if (dragging) event.preventDefault?.();
-    });
-    room.addEventListener("drop", (event) => {
-      if (!dragging) return;
-      event.preventDefault?.();
-      dropped(drawn, room.dataset.ibRoom, deps);
-    });
-  }
+  wireRooms(content, drawn, deps);
 }

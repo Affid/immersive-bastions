@@ -10,6 +10,8 @@ import { createBastionWindows, type BastionWindows } from "./bastion-window.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import { liveWorldDate } from "./history-date.ts";
 import { liveAsk, liveBrowseActor } from "./live-env.ts";
+import { liveForm } from "./live-form.ts";
+import { liveNpcs } from "./live-npcs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { staffPart } from "./roster-panel.ts";
 import type { BastionDeps, BastionWindowDeps } from "./start.ts";
@@ -39,7 +41,8 @@ function header(
  * The Bastion window with its header and tabs (docs/PLAN.md 8.9): the root of
  * the chunk the window loads from, so none of its tabs is in the entry.
  * It adds the Teleportation Circle's spell picker: dnd5e's Compendium
- * Browser and its Wizard list; and the recruit pickers' dialogs.
+ * Browser and its Wizard list; the recruit pickers' dialogs; and the
+ * Staff tab's list of NPCs to add.
  */
 export function bastionWindows(
   base: ApplicationBase,
@@ -50,6 +53,9 @@ export function bastionWindows(
     browseItem: liveBrowseActor,
     wizardList: liveWizardList,
     formatDate: liveWorldDate,
+    // The Staff tab's Add an NPC: the NPCs to list, and its dialog.
+    npcs: liveNpcs,
+    form: liveForm,
     // The recruit pickers' dialogs, to queue a creature or troops.
     recruitDialogs: {
       browseActor: liveBrowseActor,

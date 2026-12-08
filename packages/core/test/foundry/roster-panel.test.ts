@@ -41,6 +41,18 @@ function fakeEvent(): FakeEvent {
   return event;
 }
 
+/** A drag from outside the window, carrying Foundry's plain text data. */
+function foreign(text: string): FakeEvent {
+  const event = fakeEvent();
+  return Object.assign(event, {
+    dataTransfer: {
+      ...event.dataTransfer,
+      types: ["text/plain"],
+      getData: (type: string) => (type === "text/plain" ? text : ""),
+    },
+  });
+}
+
 class FakeControl {
   readonly listeners = new Map<string, (event: FakeEvent) => void>();
   value = "";
@@ -392,6 +404,112 @@ describe("staffPart", () => {
       "immersive-bastions.roster.outcome.gone",
     ]);
     expect(app.renders).toBe(3);
+  });
+
+  it("lists the NPCs that could take a free place, and asks to add the one picked", async () => {
+    // Arrange: Alden works here already; Mod is one of the module's actors
+    const s = setup();
+    const form = vi.fn(() => Promise.resolve({ actor: "Actor.zed" }));
+    const npcs = () => [
+      { uuid: "Actor.zed", name: "Zed", staff: false },
+      { uuid: s.a.uuid, name: "Alden", staff: false },
+      { uuid: "Actor.mod", name: "Mod", staff: true },
+      { uuid: "Actor.amy", name: "<i>Amy</i>", staff: false },
+    ];
+    const app = await opened({ ...s, deps: { ...s.deps, npcs, form } });
+
+    // Act
+    app.content.control("add", s.garden.id).fire("click");
+    await flush();
+
+    // Assert
+    const [title, content, ok] = form.mock.calls[0] as unknown as string[];
+    expect(title).toBe('immersive-bastions.roster.add.in {"room":"Garden"}');
+    expect(ok).toBe("immersive-bastions.roster.add.confirm");
+    expect(content).toContain(
+      '<option value="Actor.amy">&lt;i&gt;Amy&lt;/i&gt;</option><option value="Actor.zed">Zed</option></select>',
+    );
+    expect(content).not.toContain("Alden");
+    expect(content).not.toContain("Mod");
+    expect(s.deps.askGm).toHaveBeenCalledWith("staffAdd", {
+      characterUuid: s.character.uuid,
+      roomId: s.garden.id,
+      actorUuid: "Actor.zed",
+    });
+  });
+
+  it("adds nobody when the dialog is closed or names someone not listed, and says when nobody can be added", async () => {
+    // Arrange
+    const s = setup();
+    const picks = [null, { actor: "Actor.stranger" }];
+    const form = vi.fn(() => Promise.resolve(picks.shift() ?? null));
+    let listed = [{ uuid: "Actor.zed", name: "Zed", staff: false }];
+    const deps = { ...s.deps, npcs: () => listed, form };
+    const app = await opened({ ...s, deps });
+    const add = app.content.control("add", s.garden.id);
+
+    // Act
+    add.fire("click");
+    await flush();
+    add.fire("click");
+    await flush();
+    listed = [];
+    add.fire("click");
+    await flush();
+
+    // Assert
+    expect(form).toHaveBeenCalledTimes(2);
+    expect(s.deps.askGm).not.toHaveBeenCalled();
+    expect(s.world.notices).toEqual([
+      { level: "info", message: "immersive-bastions.roster.add.none" },
+    ]);
+  });
+
+  it("asks to add an actor dropped from the Actors directory or a compendium", async () => {
+    // Arrange: Foundry's drag data, as plain text
+    const s = setup();
+    const app = await opened(s);
+    const room = app.content.control("room", s.garden.id);
+    const uuid = "Compendium.dnd5e.actors24.Actor.abc";
+
+    // Act
+    const over = room.fire("dragover", foreign(""));
+    const drop = room.fire(
+      "drop",
+      foreign(JSON.stringify({ type: "Actor", uuid })),
+    );
+    await flush();
+
+    // Assert
+    expect(over.defaultPrevented).toBe(true);
+    expect(drop.defaultPrevented).toBe(true);
+    expect(s.deps.askGm).toHaveBeenCalledWith("staffAdd", {
+      characterUuid: s.character.uuid,
+      roomId: s.garden.id,
+      actorUuid: uuid,
+    });
+  });
+
+  it("ignores a drop that isn't an actor, and warns when the facility has no free place", async () => {
+    // Arrange
+    const s = setup();
+    const app = await opened(s);
+    const actor = JSON.stringify({ type: "Actor", uuid: "Actor.cook" });
+
+    // Act
+    const item = app.content
+      .control("room", s.garden.id)
+      .fire("drop", foreign(JSON.stringify({ type: "Item", uuid: "Item.x" })));
+    app.content.control("room", s.garden.id).fire("drop", foreign("{oops"));
+    app.content.control("room", s.smithy.id).fire("drop", foreign(actor));
+    await flush();
+
+    // Assert
+    expect(item.defaultPrevented).toBe(false);
+    expect(s.deps.askGm).not.toHaveBeenCalled();
+    expect(s.world.notices.map((n) => n.message)).toEqual([
+      "immersive-bastions.roster.outcome.full",
+    ]);
   });
 
   it("moves a hireling dragged onto a room with space", async () => {

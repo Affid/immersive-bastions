@@ -29,10 +29,10 @@ import type { Owned } from "./gm-owned.ts";
 import { groveDone } from "./grove-done.ts";
 import { guildDone } from "./guild-done.ts";
 import type { CircleDeps } from "./circle.ts";
-import { livePackAccess } from "./live-packs.ts";
+import { livePackAccess, liveUserSees } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
-import { addStaff } from "./staff-add.ts";
+import { addStaff, type StaffAddDeps } from "./staff-add.ts";
 import { removeIfSpent, sweepRestItems } from "./rest-items-sweep.ts";
 import { answerRest, type RestDeps } from "./rest-answer.ts";
 import { grantRite } from "./rite-grant.ts";
@@ -198,7 +198,17 @@ export const gmServices = Object.freeze({
   ): Promise<"go" | "stop"> =>
     runChoices(characters, before, { ...deps, ask: eventAsk }),
   /** A free hireling place filled: Hire or Add an NPC (a request). */
-  staffAdd: addStaff,
+  staffAdd: (
+    owned: Owned,
+    raw: unknown,
+    caller: Caller,
+    deps: Omit<StaffAddDeps, "userSees" | "packAccess">,
+  ): Promise<GmAnswer> =>
+    addStaff(owned, raw, caller, {
+      ...deps,
+      userSees: liveUserSees,
+      packAccess: livePackAccess,
+    }),
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

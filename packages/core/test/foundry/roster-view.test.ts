@@ -287,6 +287,26 @@ describe("rosterHtml", () => {
     );
   });
 
+  it("offers Add an NPC in each free place, and the drag hint once per facility", () => {
+    const rooms = [
+      ...data().rooms,
+      room({ id: "workshop", name: "Workshop", hirelingMax: 3 }),
+    ];
+
+    const html = rosterHtml({ data: data({ rooms }), refusal: undefined }, l);
+    const away = rosterHtml({ data: data({ rooms }), refusal: "away" }, l);
+
+    expect(html.match(/data-ib-add="workshop"/g)).toHaveLength(3);
+    expect(html).toContain(
+      `aria-label="${shown("immersive-bastions.roster.add.in", { room: "Garden" })}"`,
+    );
+    expect(html.match(/immersive-bastions\.roster\.add\.hint/g)).toHaveLength(
+      2,
+    );
+    expect(away).not.toContain("data-ib-add");
+    expect(away).not.toContain("immersive-bastions.roster.add.hint");
+  });
+
   it("shows no free place for the War Room, a flooded facility or a user who can't change staff", () => {
     const flood = Array.from({ length: ROOM_LIMIT + 1 }, (_v, i) => `F${i}`);
     const rooms = [

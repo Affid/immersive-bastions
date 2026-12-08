@@ -1,17 +1,22 @@
 import { refusalText } from "./gm-refusal.ts";
 import type { GmAnswer } from "./gm-request.ts";
+import { escapeHtml } from "./html.ts";
+import { freeRooms } from "./roster-place.ts";
 import {
   report,
+  T,
   type ContentLike,
   type Drawn,
+  type NpcChoice,
   type RosterWindowDeps,
 } from "./roster-wiring.ts";
 import { STAFF_ADD_ACTION } from "./staff-add-action.ts";
 
 /**
  * A free hireling place on the Staff tab (docs/PLAN-PLAY-FIXES.md 11):
- * Hire asks the active GM's client, which makes the hireling, files it
- * and puts it in the facility.
+ * Hire, Add an NPC from a list, or an NPC dropped on the facility. Each
+ * asks the active GM's client, which checks it all again and fills the
+ * place.
  */
 
 /** What the GM's client may answer; anything else reads as a stale roster. */
@@ -58,6 +63,67 @@ export async function askPlace(
   if (!tell(answer, deps)) drawn.redraw();
 }
 
+/** An actor dropped on a facility: asked for if the facility has room. */
+export function addDropped(
+  drawn: Drawn,
+  roomId: string,
+  uuid: string,
+  deps: RosterWindowDeps,
+): void {
+  if (freeRooms(drawn.data).some((r) => r.id === roomId))
+    askPlace(drawn, roomId, deps, uuid).catch(deps.onError);
+  else report("full", "", deps);
+}
+
+const FIELD = "actor";
+
+/** The NPCs that could take the place: not the module's, not here yet. */
+function choices(
+  drawn: Drawn,
+  npcs: readonly NpcChoice[],
+): readonly NpcChoice[] {
+  const here = new Set(
+    drawn.data.rooms.flatMap((r) => [...r.hirelings, ...r.defenders]),
+  );
+  return npcs
+    .filter((n) => !n.staff && !here.has(n.uuid))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function pickHtml(options: readonly NpcChoice[], label: string): string {
+  const list = options
+    .map(
+      (o) =>
+        `<option value="${escapeHtml(o.uuid)}">${escapeHtml(o.name)}</option>`,
+    )
+    .join("");
+  return `<div class="form-group"><label for="ib-npc-pick">${escapeHtml(label)}</label><div class="form-fields"><select id="ib-npc-pick" name="${FIELD}">${list}</select></div></div>`;
+}
+
+/** Add an NPC: a dialog listing the NPCs that could take the place. */
+async function addNpc(
+  drawn: Drawn,
+  roomId: string,
+  deps: RosterWindowDeps,
+): Promise<void> {
+  const room = drawn.data.rooms.find((r) => r.id === roomId);
+  if (!room || !deps.npcs || !deps.form) return;
+  const l = deps.port.localize.bind(deps.port);
+  const options = choices(drawn, deps.npcs());
+  if (options.length === 0) {
+    deps.port.notify("info", l(`${T}.add.none`));
+    return;
+  }
+  const fields = await deps.form(
+    l(`${T}.add.in`, { room: room.name }),
+    pickHtml(options, l(`${T}.add.label`)),
+    l(`${T}.add.confirm`),
+  );
+  const uuid = fields?.[FIELD];
+  if (uuid && options.some((o) => o.uuid === uuid))
+    await askPlace(drawn, roomId, deps, uuid);
+}
+
 export function wireHire(
   content: ContentLike,
   drawn: Drawn,
@@ -67,5 +133,10 @@ export function wireHire(
     button.addEventListener("click", () => {
       const roomId = button.dataset.ibHire;
       if (roomId) askPlace(drawn, roomId, deps).catch(deps.onError);
+    });
+  for (const button of content.querySelectorAll("[data-ib-add]"))
+    button.addEventListener("click", () => {
+      const roomId = button.dataset.ibAdd;
+      if (roomId) addNpc(drawn, roomId, deps).catch(deps.onError);
     });
 }

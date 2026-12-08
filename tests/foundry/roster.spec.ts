@@ -1,8 +1,11 @@
 // The roster end to end: the owning player opens it from the Bastion
 // tab (where it replaces dnd5e's defender list), swaps two hirelings,
 // dismisses one (the GM's client deletes the actor) and drags another
-// into the freed room. Everything is named "E2E Roster" and deleted
-// afterwards.
+// into the freed room. Then the free places (docs/PLAN-PLAY-FIXES.md
+// 11): Hire, a hireling with no facility put back from its list, an NPC
+// of the player's added from Add an NPC (and kept when dismissed), and
+// a compendium NPC dropped on a facility. Everything is named "E2E
+// Roster" or is the hero's, and is deleted afterwards with its folder.
 import { expect, test, type Page } from "@playwright/test";
 import { joinWorld, type Visitor } from "./world.ts";
 
@@ -40,6 +43,14 @@ async function waitFor(
 }
 
 const CLEAN = `
+  for (const hero of game.actors.filter((a) => a.type === "character" && a.name.startsWith("E2E Roster"))) {
+    // Staff first: deleting the bastion makes the GM's client delete them.
+    const bastionId = hero.getFlag("${M}", "bastionActor");
+    const mine = game.actors.filter((a) => a.getFlag("${M}", "ownerUuid") === hero.uuid);
+    for (const a of mine) if (a.id !== bastionId && game.actors.has(a.id)) await a.delete();
+    if (game.actors.has(bastionId)) await game.actors.get(bastionId).delete();
+    for (const f of game.folders.filter((f) => f.getFlag("${M}", "folderOf") === hero.uuid)) await f.delete();
+  }
   for (const a of game.actors.filter((a) => a.name.includes("E2E Roster"))) await a.delete();
 `;
 
@@ -194,6 +205,141 @@ test("the owner drags a hireling into the room with space", async () => {
     gm.page,
     `${SLOTS} return slots(arg.libraryId)[0] === arg.moved && slots(arg.smithyId).length === 0;`,
     { ...ctx, moved },
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("the owner hires for a free place, and the hireling is filed in the hero's folder", async () => {
+  // Arrange: the last test left the Smithy's place free
+  const roster = windowOf(player.page);
+  const hire = roster.locator(`[data-ib-hire="${ctx.smithyId}"]`);
+  await expect(hire).toBeVisible({ timeout: 15_000 });
+
+  // Act
+  await hire.click();
+
+  // Assert
+  await waitFor(
+    gm.page,
+    `${SLOTS}
+    const [uuid] = slots(arg.smithyId);
+    const hired = uuid && fromUuidSync(uuid);
+    return !!hired && hired.name.includes("E2E Roster Smithy")
+      && hired.folder?.getFlag("${M}", "folderOf") === hero.uuid;`,
+    ctx,
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("a hireling with no facility goes back into one from its Move to list", async () => {
+  // Arrange: the GM empties the Library, so its hireling has no facility
+  const [loose] = await evaluate<string[]>(
+    gm.page,
+    `${SLOTS}
+    const before = slots(arg.libraryId);
+    await hero.items.get(arg.libraryId).update({ "system.hirelings.value": [] });
+    return before;`,
+    ctx,
+  );
+  const list = windowOf(player.page).locator('select[data-ib-place="0"]');
+  await expect(list).toBeVisible({ timeout: 15_000 });
+
+  // Act
+  await list.selectOption(ctx.libraryId);
+
+  // Assert
+  await waitFor(
+    gm.page,
+    `${SLOTS} return slots(arg.libraryId)[0] === arg.loose;`,
+    { ...ctx, loose },
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("the owner adds an NPC of their own from Add an NPC, and dismissing it keeps the actor", async () => {
+  // Arrange: the player's own NPC, and a third place in the Garden
+  const cookId = await evaluate<string>(
+    gm.page,
+    `const playerId = game.users.getName("Player1").id;
+    const cook = await Actor.create({
+      name: "E2E Roster Cook", type: "npc",
+      ownership: { default: 0, [playerId]: 3 },
+    });
+    await game.actors.get(arg.heroId).items.get(arg.gardenId)
+      .update({ "system.hirelings.max": 3 });
+    return cook.id;`,
+    ctx,
+  );
+  const roster = windowOf(player.page);
+  const add = roster.locator(`[data-ib-add="${ctx.gardenId}"]`);
+  await expect(add).toBeVisible({ timeout: 15_000 });
+
+  // Act: pick the cook, then dismiss it again
+  await add.click();
+  await player.page
+    .locator("dialog.application select[name='actor']")
+    .selectOption({ label: "E2E Roster Cook" });
+  await player.page
+    .locator("dialog.application button[data-action='ok']")
+    .click();
+  await waitFor(
+    gm.page,
+    `${SLOTS} return slots(arg.gardenId)[2] === "Actor." + arg.cookId;`,
+    { ...ctx, cookId },
+  );
+  await roster
+    .locator(`[data-ib-dismiss="${ctx.gardenId}:hirelings:2"]`)
+    .click();
+  await player.page
+    .locator("dialog.application button[data-action='yes']")
+    .click();
+
+  // Assert: out of the Garden, but still there, without the module's flags
+  await waitFor(
+    gm.page,
+    `${SLOTS}
+    const cook = game.actors.get(arg.cookId);
+    return slots(arg.gardenId).length === 2 && !!cook && !cook.flags["${M}"];`,
+    { ...ctx, cookId },
+  );
+  expect(player.errors).toEqual([]);
+});
+
+test("an NPC dropped from a compendium is copied in as the hero's hireling", async () => {
+  // Arrange: the Garden's third place is free again
+  const guard = await evaluate<string>(
+    player.page,
+    `const pack = game.packs.get("dnd5e.actors24");
+    await pack.getIndex();
+    return pack.index.getName("Guard").uuid;`,
+  );
+  const room = windowOf(player.page).locator(
+    `[data-ib-room="${ctx.gardenId}"]`,
+  );
+  await expect(room).toBeVisible({ timeout: 15_000 });
+
+  // Act: Foundry's drag data, as the Compendium window sends it
+  await room.evaluate((el, uuid) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", JSON.stringify({ type: "Actor", uuid }));
+    el.dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, guard);
+
+  // Assert
+  await waitFor(
+    gm.page,
+    `${SLOTS}
+    const copy = fromUuidSync(slots(arg.gardenId)[2] ?? "");
+    return !!copy && copy.name === "Guard" && !copy.pack
+      && copy.getFlag("${M}", "ownerUuid") === hero.uuid
+      && copy.folder?.getFlag("${M}", "folderOf") === hero.uuid;`,
+    ctx,
   );
   expect(player.errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { livePackAccess } from "../../src/foundry/live-packs.ts";
+import { livePackAccess, liveUserSees } from "../../src/foundry/live-packs.ts";
+import type { ActorDocument } from "../../src/foundry/types.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,5 +41,35 @@ describe("livePackAccess", () => {
     expect(livePackAccess("world.gone", "viewer")).toBe("none");
     expect(livePackAccess("dnd5e.spells", "gone")).toBe("none");
     expect(test).not.toHaveBeenCalled();
+  });
+});
+
+describe("liveUserSees", () => {
+  /** An actor that gives each user a level, as Foundry ranks them. */
+  const actor = (levels: Readonly<Record<string, string>>) =>
+    ({
+      testUserPermission: (user: { id: string }, level: string) =>
+        LEVELS.indexOf(levels[user.id] ?? "NONE") >= LEVELS.indexOf(level),
+    }) as unknown as ActorDocument;
+
+  it("is true from Observer up, for a user it finds", () => {
+    stubGame({});
+    const cook = actor({
+      owner: "OWNER",
+      viewer: "OBSERVER",
+      limited: "LIMITED",
+    });
+
+    expect(liveUserSees("owner", cook)).toBe(true);
+    expect(liveUserSees("viewer", cook)).toBe(true);
+    expect(liveUserSees("limited", cook)).toBe(false);
+    expect(liveUserSees("gone", cook)).toBe(false);
+  });
+
+  it("is false before the game, or for an actor that can't say", () => {
+    expect(liveUserSees("viewer", actor({ viewer: "OWNER" }))).toBe(false);
+
+    stubGame({});
+    expect(liveUserSees("viewer", {} as ActorDocument)).toBe(false);
   });
 });

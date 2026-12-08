@@ -1003,6 +1003,14 @@
       "free": "Free place",
       "hire": "Hire",
       "hireIn": "Hire a hireling for {room}",
+      "add": {
+        "button": "Add an NPC",
+        "in": "Add an NPC to {room}",
+        "label": "NPC",
+        "confirm": "Add",
+        "none": "There is no NPC you could add. You can drag one here from a compendium.",
+        "hint": "Or drag an NPC here from the Actors directory or a compendium."
+      },
       "role": {
         "hireling": "Hireling",
         "lieutenant": "Lieutenant",
@@ -1025,6 +1033,9 @@
         "gone": "The roster changed in the meantime; try again.",
         "fixed": "Lieutenants stay in the War Room, and nobody else moves in.",
         "same": "That person already works at that facility.",
+        "taken": "That NPC already works in a bastion.",
+        "unseen": "You can't see that NPC, so you can't add it.",
+        "not-npc": "Only an NPC can be a hireling.",
         "no-gm": "Dismissing needs a GM online.",
         "forbidden": "Only the owner or the GM can change this bastion's hirelings and defenders.",
         "away": "The owner is away and out of touch, so the hirelings and defenders can't be directed now.",

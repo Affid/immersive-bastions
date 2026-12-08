@@ -16,12 +16,28 @@ import type { ActorDocument } from "./types.ts";
  * hireling with a warning when it is refused.
  */
 
+/** A world NPC as the Add an NPC list knows it. */
+export interface NpcChoice {
+  readonly uuid: string;
+  readonly name: string;
+  /** One of the module's actors (staff, defenders, armies): never listed. */
+  readonly staff: boolean;
+}
+
 export interface RosterWindowDeps extends RosterDeps {
   /** Foundry's yes/no dialog. */
   readonly confirm: (title: string, text: string) => Promise<boolean>;
   readonly onError: (error: unknown) => void;
   /** Asks the active GM's client to run an action (gm-request.ts). */
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
+  /** The world's NPCs this user owns; every one for a GM. */
+  readonly npcs?: () => readonly NpcChoice[];
+  /** Foundry's dialog with a small form: its fields, or null. */
+  readonly form?: (
+    title: string,
+    content: string,
+    ok: string,
+  ) => Promise<Readonly<Record<string, string>> | null>;
 }
 
 export interface EventLike {
@@ -29,6 +45,8 @@ export interface EventLike {
   stopPropagation?(): void;
   readonly dataTransfer?: {
     setData(type: string, value: string): void;
+    getData?(type: string): string;
+    readonly types?: readonly string[];
     effectAllowed?: string;
   } | null;
 }

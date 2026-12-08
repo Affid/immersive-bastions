@@ -20,8 +20,9 @@ import type {
 /**
  * The Staff tab's content, built in code: one card per room, each
  * person with a "Move to" list and a Dismiss button, each Menagerie
- * creature with a shield that says whether it defends. Every name and
- * image path is escaped; no player text goes into a tooltip.
+ * creature with a shield that says whether it defends, each free
+ * hireling place with Hire and Add an NPC. Every name and image path is
+ * escaped; no player text goes into a tooltip.
  */
 
 type Localize = (
@@ -191,18 +192,27 @@ function defenderRows(room: RoomSlots, view: RosterView, l: Localize): string {
   return [...groups, ...singles].join("");
 }
 
-function freeRow(room: RoomSlots, l: Localize): string {
-  const hire = l(`${T}.hireIn`, { room: room.name });
-  return `<li class="ib-person"><i class="fa-solid fa-user-plus ib-portrait" inert></i><span class="ib-grow ib-muted">${escapeHtml(l(`${T}.free`))}</span><button type="button" class="ib-btn" data-ib-hire="${escapeHtml(room.id)}" aria-label="${escapeHtml(hire)}"><i class="fa-solid fa-user-plus" inert></i> ${escapeHtml(l(`${T}.hire`))}</button></li>`;
+function freeButton(
+  attr: "hire" | "add",
+  room: RoomSlots,
+  l: Localize,
+): string {
+  const key = attr === "hire" ? `${T}.hire` : `${T}.add.button`;
+  const label = attr === "hire" ? `${T}.hireIn` : `${T}.add.in`;
+  const icon = attr === "hire" ? "fa-user-plus" : "fa-address-book";
+  return `<button type="button" class="ib-btn" data-ib-${attr}="${escapeHtml(room.id)}" aria-label="${escapeHtml(l(label, { room: room.name }))}"><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(key))}</button>`;
 }
 
-/** A row per free hireling place, for those who may fill it. */
-function freeRows(room: RoomSlots, view: RosterView, l: Localize): string {
-  if (view.refusal !== undefined) return "";
-  return freeRow(room, l).repeat(
-    Math.min(freeHirelingSlots(room), SHOWN_SLOTS),
-  );
+/** A free hireling place: Hire, or Add an NPC. */
+function freeRow(room: RoomSlots, l: Localize): string {
+  return `<li class="ib-person"><i class="fa-solid fa-user-plus ib-portrait" inert></i><span class="ib-grow ib-muted">${escapeHtml(l(`${T}.free`))}</span>${freeButton("hire", room, l)}${freeButton("add", room, l)}</li>`;
 }
+
+/** How many free places to draw: none for those who can't fill them. */
+const freeShown = (room: RoomSlots, view: RosterView): number =>
+  view.refusal === undefined
+    ? Math.min(freeHirelingSlots(room), SHOWN_SLOTS)
+    : 0;
 
 /** The hireling slots as dots, filled for each one taken. */
 function dots(room: RoomSlots): string {
@@ -271,14 +281,23 @@ function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
     .filter((a) => a.roomId === room.id)
     .map((a) => armyRow(a, view, l))
     .join("");
+  const free = freeShown(room, view);
   const rows =
-    hirelings + freeRows(room, view, l) + defenderRows(room, view, l) + armies;
+    hirelings +
+    freeRow(room, l).repeat(free) +
+    defenderRows(room, view, l) +
+    armies;
+  // A drop from the Actors directory or a compendium lands on the card.
+  const hint = free
+    ? `<p class="ib-muted">${escapeHtml(l(`${T}.add.hint`))}</p>`
+    : "";
   return [
     `<section class="ib-card" data-ib-room="${escapeHtml(room.id)}">`,
     `<h3 class="ib-card-title">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,
     rows
       ? `<ul class="ib-people">${rows}</ul>`
       : `<p class="ib-muted">${escapeHtml(l(`${T}.empty`))}</p>`,
+    hint,
     `</section>`,
   ].join("");
 }

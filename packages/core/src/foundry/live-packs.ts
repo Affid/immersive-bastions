@@ -1,3 +1,5 @@
+import type { ActorDocument } from "./types.ts";
+
 /**
  * How far a user reaches into a compendium pack, as Foundry's
  * `testUserPermission` on the pack gives it (docs/PLAN.md 8.6): nothing,
@@ -30,3 +32,14 @@ export const livePackAccess: PackAccess = (packId, userId) => {
   if (pack.testUserPermission(user, "OWNER")) return "own";
   return pack.testUserPermission(user, "OBSERVER") ? "see" : "none";
 };
+
+type Seen = ActorDocument & {
+  testUserPermission?(user: unknown, level: string): boolean;
+};
+
+/** Whether the user sees a world actor: Observer or more (11). */
+export function liveUserSees(userId: string, actor: ActorDocument): boolean {
+  const user = (globalThis as unknown as PackGlobals).game?.users.get(userId);
+  if (!user) return false;
+  return (actor as Seen).testUserPermission?.(user, "OBSERVER") === true;
+}
