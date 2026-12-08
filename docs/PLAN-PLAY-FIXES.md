@@ -106,6 +106,7 @@ The owner's table played a session on 0.1.1 and found seven problems:
 | `order-changes` | 4       | large  | yes    |
 | `storage-tab`   | 7       | medium | yes    |
 | `draw-rooms`    | 6       | medium | yes    |
+| `staff-slots`   | 8, 9    | small  | no     |
 
 - **In parallel** (owner: "if it can be parallelized, do that"):
   `readable` and `map-labels` are built at the same time by two agents in
@@ -381,8 +382,8 @@ orders; the GM locks them until they are done.
 - The stylesheet budget goes from 16 kB to 18 kB (approved with the
   plan): D and E need styles, and 0.6 kB is left. The entry has 9.2 kB
   left; C's GM work goes in `gm-services` and E in its own chunk.
-- 0.1.2 after A and B, so the fixes reach the table quickly; 0.2.0 after
-  C, D and E. Pushing and publishing each need the owner's OK.
+- 0.1.2 after A, B and F (section 11), so the fixes reach the table
+  quickly; 0.2.0 after C, D and E. Pushing and publishing each need the owner's OK.
 
 ## 10. The owner's answers (2026-12-08)
 
@@ -393,3 +394,45 @@ orders; the GM locks them until they are done.
    whichever comes first.
 4. The module applies the Storehouse's higher limits by level.
 5. Build it with agents, in parallel where it can be.
+
+## 11. F: `staff-slots` (items 8 and 9, added 2026-12-08)
+
+The owner remembered two more problems from the same session, and
+approved this section ("yes") on 2026-12-08:
+
+8. After dismissing a hireling, a player can't see how to add a custom NPC
+   in its place.
+9. A hireling with no room can't be moved into one.
+
+Facts (read 2026-12-08):
+
+- Dropping an actor onto a facility's occupant slots was only possible on
+  dnd5e's facility lists, which the module hides since `ux` (decision
+  199; PLAN.md 8.9 "Gone from the sheet"). Nothing replaced it, so a
+  freed place can't be filled from the module's windows.
+- The Staff tab's "Staff with no room" section (`roster-view.ts`
+  `unplacedSection`) offers only Dismiss: no "Move to" list, and its rows
+  can't be dragged onto a room.
+- Auto-staffing (`staff.ts` `staffFacility`) hires up to a facility's
+  slots; dismissing deletes only the module's own hirelings.
+
+What changes:
+
+- **Hirelings with no room** get the same "Move to" list as the others
+  (rooms with a free place), and their rows drag onto a room.
+- **A free hireling place** shows as a row, "Free place", with **Hire** (a
+  new hireling named as auto-staffing names them, made by the active GM's
+  client and filed in the character's Bastions folder) and **Add an NPC**
+  (a list of the NPC actors the user owns; every NPC for the GM), and a
+  hint that an NPC can also be dragged there from the Actors directory or
+  a compendium.
+- **A custom NPC goes in as it is:** it is linked, never deleted when
+  dismissed (only the module's own hirelings are), and its ownership is
+  left alone. An actor from a compendium is first copied into the world by
+  the GM's client (players usually can't create actors) and filed in the
+  character's Bastions folder.
+- **The same rules as moves:** never more than the facility's slots,
+  lieutenants and the War Room as today, and nothing while the owner is
+  away and out of touch or out of commission.
+- Shipped in 0.1.2 with A and B: it restores something `ux` took away. No
+  mockup; screenshots of the Staff tab, dark and light, go to the owner.
