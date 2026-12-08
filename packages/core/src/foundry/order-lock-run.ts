@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { lockedIds, openIds } from "../domain/order-lock.ts";
-import { readOrderRecords } from "../domain/order-record.ts";
-import { flag, FLAG } from "./flags.ts";
+import { FLAG } from "./flags.ts";
+import { recordsOf } from "./order-records.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -22,9 +22,6 @@ async function setLock(
     );
   return ids;
 }
-
-const recordsOf = (bastion: ActorDocument) =>
-  readOrderRecords(flag(bastion, FLAG.orderRecords));
 
 /** Locks the open orders at `now`; the facility ids it locked. */
 export function lockOrders(

@@ -61,10 +61,7 @@ export function afterOrder(record: TurnRecord): TurnRecord {
   return Object.freeze({ ...record, mode: "orders" });
 }
 
-/**
- * The owner issues Maintain: the event is rolled at once, once; or, while
- * owners may change orders, when Maintain locks (`lockMaintain`).
- */
+/** The owner issues Maintain: its event rolled now, once, or at its lock. */
 export function chooseMaintain(
   record: TurnRecord,
   rollNow = true,
@@ -82,24 +79,6 @@ export function chooseMaintain(
     }),
     rollEvent: rollNow && !record.eventRolled,
   };
-}
-
-/** Maintain chosen while orders can change: its event not rolled yet. */
-export const isOpenMaintain = (record: TurnRecord): boolean =>
-  record.mode === "maintain" && !record.eventRolled;
-
-/** "Give orders instead": an open Maintain goes; none once its event rolled. */
-export function takeBackMaintain(record: TurnRecord): TurnRecord | undefined {
-  return isOpenMaintain(record)
-    ? Object.freeze({ ...record, mode: "undecided" })
-    : undefined;
-}
-
-/** An open Maintain locks, its event to be rolled; none to lock otherwise. */
-export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
-  return isOpenMaintain(record)
-    ? Object.freeze({ ...record, eventRolled: true })
-    : undefined;
 }
 
 export interface CloseOptions {

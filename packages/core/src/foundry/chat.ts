@@ -355,18 +355,20 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
   hooks.on(
     "dnd5e.renderChatMessage",
     (message: ChatMessageDocument, html: HTMLElement) => {
+      if (message.type !== "bastionOrder") return;
+      const card = html.querySelector(".order-card") ?? html;
+      // A cancelled order's line, as the GM's client wrote it.
+      const cancelled = flag(message, FLAG.cancelled);
+      if (typeof cancelled === "string")
+        card.insertAdjacentHTML(
+          "beforeend",
+          `<p><strong>${escapeHtml(cancelled)}</strong></p>`,
+        );
       const entryId = flag(message, FLAG.ledgerId);
-      if (message.type !== "bastionOrder" || typeof entryId !== "string")
-        return;
+      if (typeof entryId !== "string") return;
       for (const native of html.querySelectorAll('[data-action="pay"]'))
         native.remove();
-      addButtons(
-        html.querySelector(".order-card") ?? html,
-        characterOf(message, deps),
-        entryId,
-        "order",
-        deps,
-      );
+      addButtons(card, characterOf(message, deps), entryId, "order", deps);
     },
   );
 

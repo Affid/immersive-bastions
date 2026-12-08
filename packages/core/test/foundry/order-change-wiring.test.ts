@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { orderChangeServices } from "../../src/foundry/order-change-services.ts";
 import {
-  lockBeforeAdvance,
   orderChangeAction,
+  orderKit,
 } from "../../src/foundry/order-change-wiring.ts";
-import { orderKit } from "../../src/foundry/order-kit.ts";
+import { recordOf } from "../../src/foundry/order-records.ts";
+import { recordFor } from "../../src/domain/order-record.ts";
+import { createSerializer } from "../../src/foundry/serial.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
+const M = "immersive-bastions";
 const OWNER = { id: "player1", isGM: false };
 
 async function setup() {
@@ -26,7 +29,9 @@ async function setup() {
     settings: () => DEFAULT_SETTINGS,
     gm: memoryGmState(),
     messages: () => [],
-    lockMaintain: () => Promise.resolve(false),
+    serial: createSerializer(),
+    rollEvent: () => Promise.resolve(),
+    onError: vi.fn(),
   };
   return { world, character, facility, bastion, env, changeOrder };
 }
@@ -45,21 +50,34 @@ describe("orderChangeAction", () => {
     const answer = "run" in prepared ? await prepared.run() : prepared;
     expect(answer).toEqual({ ok: true, value: { gold: 0 } });
     expect(ctx.changeOrder).toHaveBeenCalledWith(
-      { character: ctx.character, bastion: ctx.bastion },
       raw,
       OWNER,
       expect.objectContaining({ kit: orderKit }),
     );
   });
 
-  it("refuses someone who doesn't own the character, and a bad uuid", async () => {
+  it("leaves checking the caller to the GM's chunk", async () => {
+    // Arrange
     const ctx = await setup();
-    const action = orderChangeAction(ctx.env);
+    const env = {
+      ...ctx.env,
+      services: () =>
+        import("../../src/foundry/gm-services.ts").then((m) => m.gmServices),
+    };
 
-    expect(
-      action({ characterUuid: ctx.character.uuid }, { id: "p2", isGM: false }),
-    ).toEqual({ ok: false, code: "forbidden" });
-    expect(action({ characterUuid: "nope" }, OWNER)).toEqual({
+    // Act
+    const stranger = orderChangeAction(env)(
+      { characterUuid: ctx.character.uuid, how: "lock" },
+      { id: "p2", isGM: false },
+    );
+    const bad = orderChangeAction(env)({ characterUuid: 7 }, OWNER);
+
+    // Assert
+    expect("run" in stranger ? await stranger.run() : stranger).toEqual({
+      ok: false,
+      code: "forbidden",
+    });
+    expect("run" in bad ? await bad.run() : bad).toEqual({
       ok: false,
       code: "malformed",
     });
@@ -73,7 +91,6 @@ describe("orderChangeServices", () => {
 
     // Act: a cancel of an idle room finds nothing to cancel
     const answer = await orderChangeServices.changeOrder(
-      { character: ctx.character, bastion: ctx.bastion },
       {
         characterUuid: ctx.character.uuid,
         how: "cancel",
@@ -88,41 +105,40 @@ describe("orderChangeServices", () => {
   });
 });
 
-describe("lockBeforeAdvance", () => {
+describe("orderChangeServices.lockBefore", () => {
   it("locks the bastion's open orders at the world's time, in the GM's chunk", async () => {
     // Arrange
     const ctx = await setup();
-    const lockOrders = vi.fn(() => Promise.resolve([]));
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, {
+      ...recordFor(
+        {
+          order: "craft",
+          days: 10,
+          craftItem: null,
+          quantity: 1,
+          buildingSize: null,
+          size: "roomy",
+          special: true,
+          trade: null,
+        },
+        { entryId: null, costGp: 0, recruit: null, issuedAt: 1, by: "u1" },
+      ),
+    });
     ctx.world.time = 4200;
 
     // Act
-    await lockBeforeAdvance(ctx.character, {
-      port: ctx.world.port,
-      services: (() => Promise.resolve({ lockOrders })) as never,
-    });
+    await orderChangeServices.lockBefore(ctx.character, ctx.world.port);
 
     // Assert
-    expect(lockOrders).toHaveBeenCalledWith(ctx.bastion, 4200);
+    expect(recordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(4200);
   });
 
   it("does nothing for a character without a bastion", async () => {
     const ctx = await setup();
-    const lockOrders = vi.fn(() => Promise.resolve([]));
     ctx.world.actors.splice(ctx.world.actors.indexOf(ctx.bastion), 1);
 
-    await lockBeforeAdvance(ctx.character, {
-      port: ctx.world.port,
-      services: (() => Promise.resolve({ lockOrders })) as never,
-    });
-
-    expect(lockOrders).not.toHaveBeenCalled();
-  });
-});
-
-describe("orderChangeServices.lockOrders", () => {
-  it("locks through the chunk", async () => {
-    const ctx = await setup();
-
-    expect(await orderChangeServices.lockOrders(ctx.bastion, 5)).toEqual([]);
+    await expect(
+      orderChangeServices.lockBefore(ctx.character, ctx.world.port),
+    ).resolves.toBeUndefined();
   });
 });

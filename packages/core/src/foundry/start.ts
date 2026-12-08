@@ -124,12 +124,13 @@ import { installRestDialog } from "./rest-dialog.ts";
 import { riteRecorder } from "./rite-record.ts";
 import { restChoiceButtons } from "./rest-choose.ts";
 import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
-import { ORDER_CHANGE_ACTION } from "./order-change-name.ts";
-import { lockBeforeAdvance, orderChangeAction } from "./order-change-wiring.ts";
+import {
+  ORDER_CHANGE_ACTION,
+  orderChangeAction,
+} from "./order-change-wiring.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
-  lockMaintainTurn,
   presenceOf,
   sweepPendingEvents,
   type TurnDeps,
@@ -496,7 +497,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
   return {
     port: env.port,
     isGM: env.isGM,
-    audit: (actor) => auditInQueue(actor, env, false, true),
+    audit: (actor) => auditInQueue(actor, env),
     settings,
     onError: env.onError,
     serial: characterQueue,
@@ -621,13 +622,10 @@ function auditInQueue(
   character: ActorDocument,
   env: StartEnv,
   quiet = false,
-  lock = false,
 ): Promise<void> {
-  return characterQueue(character.uuid, async () => {
-    await auditBastion(character, { ...auditDeps(env), quiet });
-    // Before an advance (PLAN-PLAY-FIXES.md 6).
-    if (lock) await lockBeforeAdvance(character, env);
-  });
+  return characterQueue(character.uuid, () =>
+    auditBastion(character, { ...auditDeps(env), quiet }),
+  );
 }
 
 /** The adoption wizard's Apply, when its chunk can be loaded (8.10). */
@@ -675,7 +673,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       message: (id) => env.messages().find((m) => m.id === id),
       rites: riteRecorder(env),
       gmIds: env.gmIds,
-      turnOf: (bastion) => env.gmState.get(bastion.id).turn,
+      gm: env.gmState,
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),
@@ -693,11 +691,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     [BENEFIT_ACTION]: benefitAction({ ...env, userOwns: env.canUserManage }),
     [REST_ACTION]: restAction({ ...env, userOwns: env.canUserManage }),
     [STAFF_ADD_ACTION]: staffAddAction({ ...env, userOwns: env.canUserManage }),
-    [ORDER_CHANGE_ACTION]: orderChangeAction({
-      ...env,
-      ...turnsAsGm,
-      lockMaintain: (character) => lockMaintainTurn(character, turnsAsGm),
-    }),
+    [ORDER_CHANGE_ACTION]: orderChangeAction({ ...env, ...turnsAsGm }),
   };
 }
 

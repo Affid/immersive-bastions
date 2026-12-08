@@ -211,3 +211,46 @@ describe("an event held for the GMs", () => {
     expect(choices).toHaveBeenCalledWith(container, message, undefined);
   });
 });
+
+describe("a cancelled order's card (PLAN-PLAY-FIXES.md 6)", () => {
+  function renderOrder(flags: Record<string, unknown>) {
+    const listeners = new Map<string, (m: unknown, h: unknown) => void>();
+    const world = fakeWorld();
+    installChatCards(
+      { on: (hook, fn) => (listeners.set(hook, fn as never), 1) },
+      {
+        port: world.port,
+        settings: () => DEFAULT_SETTINGS,
+        messages: () => [],
+        isGM: () => false,
+        canManage: () => true,
+        rerender: vi.fn(),
+        askGm: vi.fn(() => Promise.resolve({ ok: true as const })),
+        onError: vi.fn(),
+      },
+    );
+    const added: string[] = [];
+    const card = {
+      insertAdjacentHTML: (_where: string, html: string) => added.push(html),
+    };
+    const message = {
+      type: "bastionOrder",
+      speaker: {},
+      getFlag: (_s: string, k: string) => flags[k],
+    };
+    const html = { querySelector: () => card, querySelectorAll: () => [] };
+    listeners.get("dnd5e.renderChatMessage")?.(message, html);
+    return added;
+  }
+
+  it("shows the line the GM's client wrote, escaped", () => {
+    expect(renderOrder({ cancelled: "Cancelled by <b>Arin</b>." })).toEqual([
+      "<p><strong>Cancelled by &lt;b&gt;Arin&lt;/b&gt;.</strong></p>",
+    ]);
+  });
+
+  it("shows nothing on a card that wasn't cancelled", () => {
+    expect(renderOrder({})).toEqual([]);
+    expect(renderOrder({ cancelled: { gm: true } })).toEqual([]);
+  });
+});

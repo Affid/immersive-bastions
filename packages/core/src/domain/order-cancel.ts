@@ -5,6 +5,7 @@
  * is always right; a GM cancelling a locked one decides.
  */
 import { transition, type LedgerEntry, type PaidFrom } from "./ledger.ts";
+import type { Coins } from "./money.ts";
 import type { OrderRecord } from "./order-record.ts";
 
 /**
@@ -13,27 +14,34 @@ import type { OrderRecord } from "./order-record.ts";
  */
 export const COPPER_PER_GP = 100;
 
+const COPPER_PER_SP = 10;
+
 const wholeCopper = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 
+/** The coins with `copper` more, given as gold, silver and copper. */
+export function creditCopper(coins: Coins, copper: number): Coins {
+  if (!wholeCopper(copper)) throw new RangeError("Not a whole copper amount");
+  const silver = copper % COPPER_PER_GP;
+  return {
+    ...coins,
+    gp: coins.gp + Math.floor(copper / COPPER_PER_GP),
+    sp: coins.sp + Math.floor(silver / COPPER_PER_SP),
+    cp: coins.cp + (silver % COPPER_PER_SP),
+  };
+}
+
 /**
  * Where a paid entry's coins go back: as the payment split them, or all
- * into the purse for an entry paid before the split was kept (or a
- * split that doesn't add up to what was paid).
+ * into the purse for an entry paid before the split was kept (or one
+ * whose split is more than was paid).
  */
 export function refundSplit(entry: LedgerEntry): PaidFrom {
   const total = entry.amountGp * COPPER_PER_GP;
-  const from: unknown = entry.paidFrom;
-  if (typeof from === "object" && from !== null) {
-    const { character, purse } = from as Record<string, unknown>;
-    if (
-      wholeCopper(character) &&
-      wholeCopper(purse) &&
-      character + purse === total
-    )
-      return { character, purse };
-  }
-  return { character: 0, purse: total };
+  const mine: unknown = entry.paidFrom;
+  return wholeCopper(mine) && mine <= total
+    ? { character: mine, purse: total - mine }
+    : { character: 0, purse: total };
 }
 
 /**

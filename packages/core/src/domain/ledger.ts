@@ -1,5 +1,3 @@
-import type { PurseDeduction } from "./money.ts";
-
 /**
  * What a bastion owes and has paid. Entries are frozen and only change
  * through `transition`, which allows the moves in TRANSITIONS.
@@ -19,7 +17,7 @@ export type LedgerStatus =
 /** Where an entry comes from; "service" is a visitor's work, paid at once. */
 export type LedgerSource = "order" | "upkeep" | "bribe" | "event" | "service";
 
-/** Where a payment came from, in copper: the character, then the purse. */
+/** Where a refund goes, in copper: the character's coins, then the purse. */
 export interface PaidFrom {
   readonly character: number;
   readonly purse: number;
@@ -37,8 +35,11 @@ export interface LedgerEntry {
   readonly createdAt: number;
   readonly resolvedAt?: number;
   readonly payerUuid?: string;
-  /** Kept since `order-changes`; older payments refund into the purse. */
-  readonly paidFrom?: PaidFrom;
+  /**
+   * The copper the owner's coins paid, the rest being the purse's; kept
+   * since `order-changes`, so older payments refund into the purse.
+   */
+  readonly paidFrom?: number;
 }
 
 /** An object keyed by entry id, as stored in a document's flags. */
@@ -87,22 +88,6 @@ export function transition(
     resolvedAt: at,
     ...(payerUuid === undefined ? {} : { payerUuid }),
   });
-}
-
-/** The copper a payment plan took from the character and from the rest. */
-export function paidFromPlan(
-  plan: readonly PurseDeduction[],
-  characterId: string,
-): PaidFrom {
-  const from = (mine: boolean): number =>
-    plan
-      .filter((step) => (step.id === characterId) === mine)
-      .reduce((sum, step) => sum + step.paidCopper, 0);
-  return { character: from(true), purse: from(false) };
-}
-
-export function withPaidFrom(entry: LedgerEntry, from: PaidFrom): LedgerEntry {
-  return Object.freeze({ ...entry, paidFrom: from });
 }
 
 export function addEntry(ledger: Ledger, entry: LedgerEntry): Ledger {

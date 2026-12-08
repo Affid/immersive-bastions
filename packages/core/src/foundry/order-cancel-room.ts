@@ -1,9 +1,11 @@
 import { MODULE_ID } from "../constants.ts";
+import { readGardenTypes } from "../domain/modes.ts";
 import { cancelSystemUpdate, type CancelRoom } from "../domain/order-cancel.ts";
 import type { OrderRecord } from "../domain/order-record.ts";
 import type { RoomOrder } from "../domain/room-order.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
+import type { FoundryPort } from "./port.ts";
 import type { ChatMessageDocument, FacilityItem } from "./types.ts";
 
 /**
@@ -43,17 +45,23 @@ function cancelRoom(
   };
 }
 
+/**
+ * A Garden's Change taken back: its types from before, which the change
+ * keeps on the facility as it applies; one not applied yet changed none.
+ */
 function gardenBack(
   facility: FacilityItem,
   order: string,
-  record: OrderRecord | undefined,
 ): Readonly<Record<string, unknown>> {
-  if (order !== "change" || !record?.gardenBefore) return {};
+  const before = flag(facility, FLAG.gardenBefore);
+  if (order !== "change" || !Array.isArray(before)) return {};
+  const pending = flag(facility, FLAG.gardenChange) !== undefined;
+  const size = facility.system.size ?? "";
   return {
-    [`${F}.${FLAG.gardenTypes}`]: record.gardenBefore,
-    ...(flag(facility, FLAG.gardenBefore) === undefined
-      ? {}
-      : { [`${F}.${FLAG.gardenBefore}`]: deletion() }),
+    ...(pending
+      ? { [`${F}.${FLAG.gardenChange}`]: deletion() }
+      : { [`${F}.${FLAG.gardenTypes}`]: readGardenTypes(before, size) }),
+    [`${F}.${FLAG.gardenBefore}`]: deletion(),
   };
 }
 
@@ -68,7 +76,7 @@ export async function clearFacility(
   await facility.update({
     ...cancelSystemUpdate(cancelRoom(facility, order, record, room)),
     ...(recruit ? { [`${F}.${FLAG.recruit}`]: deletion() } : {}),
-    ...gardenBack(facility, order, record),
+    ...gardenBack(facility, order),
   });
 }
 
@@ -85,11 +93,24 @@ export function cardOf(
   );
 }
 
-/** Marks the card cancelled: by a GM or the owner, and the gold refunded. */
+/**
+ * Marks the card cancelled with its line, in the GM's words as a card's
+ * text is: who cancelled, and the gold refunded. The entry shows it.
+ */
 export async function markCancelled(
   card: ChatMessageDocument | undefined,
-  gm: boolean,
+  by: { readonly gm: boolean; readonly name: string },
   gold: number,
+  port: Pick<FoundryPort, "localize">,
 ): Promise<void> {
-  await card?.update({ [`${F}.${FLAG.cancelled}`]: { gm, gold } });
+  if (!card) return;
+  const C = `${MODULE_ID}.cards.cancelled`;
+  const who = by.gm
+    ? port.localize(`${C}.gm`)
+    : port.localize(`${C}.by`, { name: by.name });
+  const refunded =
+    gold > 0 ? port.localize(`${C}.gold`, { gold: String(gold) }) : "";
+  await card.update({
+    [`${F}.${FLAG.cancelled}`]: refunded ? `${who} ${refunded}` : who,
+  });
 }

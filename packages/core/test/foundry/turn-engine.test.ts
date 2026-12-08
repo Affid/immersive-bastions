@@ -8,13 +8,11 @@ import {
 import {
   closeBastionTurn,
   installTurnEngine,
-  lockMaintainTurn,
   maintain,
   markOrdersTurn,
   setPresence,
   setWalled,
   sweepPendingEvents,
-  takeBackTurn,
   turnRefusal,
   type TurnDeps,
 } from "../../src/foundry/turn-engine.ts";
@@ -102,58 +100,6 @@ describe("Maintain while owners may change orders", () => {
       eventRolled: false,
     });
     expect(deps.rollEvent).not.toHaveBeenCalled();
-  });
-
-  it("takes an open Maintain back, so orders can be given", async () => {
-    // Arrange
-    const { character, bastion, deps } = await setup();
-    await maintain(character, deps);
-
-    // Act
-    const outcome = await takeBackTurn(character, deps);
-
-    // Assert
-    expect(outcome).toBe("taken-back");
-    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
-      mode: "undecided",
-    });
-  });
-
-  it("can't take Maintain back once it is locked, or with the setting off", async () => {
-    const { character, deps } = await setup();
-    await maintain(character, deps);
-    await lockMaintainTurn(character, deps);
-
-    expect(await takeBackTurn(character, deps)).toBe("locked");
-
-    const off = await setup({ changeOrders: false });
-    await maintain(off.character, off.deps);
-    expect(await takeBackTurn(off.character, off.deps)).toBe("locked");
-  });
-
-  it("refuses someone who isn't the owner or a GM", async () => {
-    const stranger = await setup({}, { gm: false, owner: false });
-
-    expect(await takeBackTurn(stranger.character, stranger.deps)).toBe(
-      "forbidden",
-    );
-  });
-
-  it("rolls the event once when a GM locks an open Maintain", async () => {
-    // Arrange
-    const { character, bastion, deps } = await setup();
-    await maintain(character, deps);
-
-    // Act
-    const first = await lockMaintainTurn(character, deps);
-    const second = await lockMaintainTurn(character, deps);
-
-    // Assert
-    expect([first, second]).toEqual([true, false]);
-    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
-      eventRolled: true,
-    });
-    expect(deps.rollEvent).toHaveBeenCalledOnce();
   });
 
   it("rolls an open Maintain's event at the turn's end", async () => {

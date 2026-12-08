@@ -1,47 +1,40 @@
-import { findBastionActor } from "./bastion-actor.ts";
 import type { GmAction } from "./gm-handlers.ts";
-import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
+import { ownedBy } from "./gm-owned.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { OrderChangeDeps } from "./order-cancel-run.ts";
-import { orderKit } from "./order-kit.ts";
-import type { FoundryPort } from "./port.ts";
-import type { ActorDocument } from "./types.ts";
+import { applyPayment } from "./payments.ts";
+import { presenceOf, rollOnce } from "./turn-engine.ts";
 
 /**
- * A request to change orders, on the active GM's client: the entry checks
- * the caller may act for the character; the GM's chunk does the rest in
- * its queue.
+ * Changing orders (docs/PLAN-PLAY-FIXES.md 6): the request's name, which
+ * the windows send; the GM's chunk checks who asks and does the rest.
  */
-export interface OrderChangeEnv
-  extends OwnedDeps, Omit<OrderChangeDeps, "kit" | "dropRite"> {
+export const ORDER_CHANGE_ACTION = "orderChange";
+
+/**
+ * What the GM's chunk uses of the entry's rules, handed to it rather
+ * than imported (docs/PLAN.md 13, items 115 and 185): its imports of
+ * these made the bundler split the entry.
+ */
+export const orderKit = { applyPayment, ownedBy, presenceOf, rollOnce };
+
+export type OrderKit = typeof orderKit;
+
+export interface OrderChangeEnv extends Omit<
+  OrderChangeDeps,
+  "kit" | "dropRite"
+> {
   readonly services: LoadServices;
 }
 
+/** Queued under the character it names, as the other requests are. */
 export function orderChangeAction(env: OrderChangeEnv): GmAction {
-  return (raw, caller) => {
-    const owned = ownedBy(
-      (raw as { characterUuid?: unknown } | null)?.characterUuid,
-      caller,
-      env,
-    );
-    if (!("character" in owned)) return owned;
-    return {
-      key: owned.character.uuid,
-      run: async () =>
-        (await env.services()).changeOrder(owned, raw, caller, {
-          ...env,
-          kit: orderKit,
-        }),
-    };
-  };
-}
-
-/** Before an advance moves them, the bastion's open orders lock. */
-export async function lockBeforeAdvance(
-  character: ActorDocument,
-  env: { readonly port: FoundryPort; readonly services: LoadServices },
-): Promise<void> {
-  const bastion = findBastionActor(character, env.port);
-  if (bastion)
-    await (await env.services()).lockOrders(bastion, env.port.worldTime());
+  return (raw, caller) => ({
+    key: String((raw as { characterUuid?: unknown } | null)?.characterUuid),
+    run: async () =>
+      (await env.services()).changeOrder(raw, caller, {
+        ...env,
+        kit: orderKit,
+      }),
+  });
 }

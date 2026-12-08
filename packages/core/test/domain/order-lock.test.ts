@@ -5,8 +5,13 @@ import {
   maintainOpen,
   openIds,
   ordersThisTurn,
+  readLater,
 } from "../../src/domain/order-lock.ts";
-import { recordFor, type OrderRecord } from "../../src/domain/order-record.ts";
+import {
+  readOrderRecord,
+  recordFor,
+  type OrderRecord,
+} from "../../src/domain/order-record.ts";
 import { NEW_TURN } from "../../src/domain/turn-mode.ts";
 
 function record(changes: Partial<OrderRecord> = {}): OrderRecord {
@@ -88,5 +93,43 @@ describe("ordersThisTurn", () => {
     expect(ordersThisTurn({ smithy: record({ turn: 4 }) }, "smithy", 4)).toBe(
       false,
     );
+  });
+});
+
+describe("a record's lock, card and turn", () => {
+  it("reads what was kept at issue", () => {
+    expect(
+      readLater(record({ lockedAt: 2000, messageId: "card1", turn: 3 })),
+    ).toEqual({ lockedAt: 2000, messageId: "card1", turn: 3 });
+  });
+
+  it("reads an older record, or none, as open with no card or turn", () => {
+    expect(readLater(record())).toEqual({});
+    expect(readLater(undefined)).toEqual({});
+    expect(readLater("record")).toEqual({});
+  });
+
+  it.each([
+    ["a lock written as null", { lockedAt: null }],
+    ["a bad lock time", { lockedAt: "soon" }],
+    ["an endless lock time", { lockedAt: Number.POSITIVE_INFINITY }],
+    ["a bad card id", { messageId: "a b" }],
+    ["a negative turn", { turn: -1 }],
+    ["a turn past the limit", { turn: 1_000_001 }],
+    ["a turn that isn't whole", { turn: 1.5 }],
+  ])("leaves out %s", (_label, changes) => {
+    expect(readLater({ ...record(), ...changes })).toEqual({});
+  });
+
+  it("is left out by the entry's reader, which keeps the rest", () => {
+    // Arrange
+    const stored = record({ lockedAt: 2000, messageId: "card1", turn: 3 });
+
+    // Act
+    const read = readOrderRecord(stored);
+
+    // Assert
+    expect(read).toMatchObject({ order: "craft", by: "u1" });
+    expect(read && "lockedAt" in read).toBe(false);
   });
 });

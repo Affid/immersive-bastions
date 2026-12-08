@@ -3,13 +3,12 @@ import {
   afterOrder,
   chooseMaintain,
   closeTurn,
-  lockMaintain,
   NEW_TURN,
   orderRefusal,
   PRESENT,
-  takeBackMaintain,
   type CloseOptions,
 } from "../../src/domain/turn-mode.ts";
+import { lockMaintain, takeBackMaintain } from "../../src/domain/order-lock.ts";
 
 const BY_THE_BOOK: CloseOptions = {
   autoMaintain: true,

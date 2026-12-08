@@ -3,15 +3,17 @@ import type { LedgerEntry, PaidFrom } from "../domain/ledger.ts";
 import {
   cancelledEntry,
   COPPER_PER_GP,
+  creditCopper,
   refundSplit,
 } from "../domain/order-cancel.ts";
 import { ordersThisTurn } from "../domain/order-lock.ts";
-import { readOrderRecords, type OrderRecord } from "../domain/order-record.ts";
+import type { OrderRecord } from "../domain/order-record.ts";
+import { recordsOf } from "./order-records.ts";
 import { deletion } from "./deletion.ts";
-import { flag, FLAG, readLedger, readTurnRecord } from "./flags.ts";
+import { FLAG, readLedger, readTurnRecord } from "./flags.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { Owned } from "./gm-owned.ts";
-import type { OrderKit } from "./order-kit.ts";
+import type { OrderKit } from "./order-change-wiring.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
 import { openOrderEntries } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
@@ -46,13 +48,13 @@ export function entryOf(
 }
 
 /** The coins after the refund, as a payment plan that adds instead. */
-function refundPlan(owned: Owned, split: PaidFrom, kit: OrderKit) {
+function refundPlan(owned: Owned, split: PaidFrom) {
   const credit = (actor: ActorDocument, copper: number) =>
     copper > 0
       ? [
           {
             id: actor.uuid,
-            coins: kit.creditCopper(
+            coins: creditCopper(
               { ...NO_COINS, ...actor.system.currency },
               copper,
             ),
@@ -76,7 +78,7 @@ function turnBack(
   const turn = readTurnRecord(bastion);
   const now = gm.get(bastion.id).turn;
   if (turn.mode !== "orders" || record?.turn !== now) return {};
-  const records = readOrderRecords(flag(bastion, FLAG.orderRecords));
+  const records = recordsOf(bastion);
   if (ordersThisTurn(records, facilityId, now)) return {};
   return { [`${F}.${FLAG.turnRecord}`]: { ...turn, mode: "undecided" } };
 }
@@ -103,7 +105,7 @@ export async function cancelBooks(
   const next = entry ? cancelledEntry(entry, c.refund, deps.now) : undefined;
   const split =
     entry && next?.status === "refunded" ? refundSplit(entry) : NONE;
-  const plan = refundPlan(owned, split, deps.kit);
+  const plan = refundPlan(owned, split);
   await deps.kit.applyPayment(owned.character, owned.bastion, plan, {
     ...(next ? { [`${F}.${FLAG.ledger}.${next.id}`]: next } : {}),
     [`${F}.${FLAG.orderRecords}.${id}`]: deletion(),

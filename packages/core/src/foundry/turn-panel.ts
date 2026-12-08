@@ -3,6 +3,8 @@ import type { Presence, TurnMode } from "../domain/turn-mode.ts";
 import { readTurnRecord } from "./flags.ts";
 import { askPresence, maintainAndTell } from "./gm-turns.ts";
 import { guideLinkHtml } from "./guide-link.ts";
+import { liveConfirm } from "./live-env.ts";
+import { maintainConfirmed, type Confirm } from "./maintain-ask.ts";
 import { escapeHtml } from "./html.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
@@ -115,6 +117,17 @@ export function turnPanelHtml(state: PanelState, l: Localize): string {
   return `<div class="ib-two">${turnCard(state, l)}${placeCard(state, l)}</div>`;
 }
 
+/** Maintain from the Bastion window, once confirmed when it must be. */
+export async function maintainAsked(
+  character: ActorDocument,
+  deps: Pick<TurnDeps, "askGm" | "port" | "settings">,
+  confirm: Confirm = liveConfirm,
+): Promise<void> {
+  const l = (key: string) => deps.port.localize(key);
+  if (await maintainConfirmed(deps.settings().changeOrders, l, confirm))
+    await maintainAndTell(character, deps);
+}
+
 function wireMaintain(
   panel: Element,
   app: Redraws,
@@ -126,7 +139,7 @@ function wireMaintain(
   );
   button?.addEventListener("click", () => {
     button.disabled = true;
-    maintainAndTell(character, deps)
+    maintainAsked(character, deps)
       .then(() => app.render())
       .catch(deps.onError);
   });

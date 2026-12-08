@@ -3,12 +3,9 @@ import {
   afterOrder,
   chooseMaintain,
   closeTurn,
-  lockMaintain,
   orderRefusal,
-  takeBackMaintain,
   type OrderRefusal,
   type Presence,
-  type TurnRecord,
 } from "../domain/turn-mode.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
@@ -69,10 +66,10 @@ export function turnRefusal(
  * Rolls the event of the GM's current turn once: the GM's state, which
  * players can't write, remembers the turn it was rolled for.
  */
-async function rollOnce(
+export async function rollOnce(
   character: ActorDocument,
   bastion: ActorDocument,
-  deps: TurnDeps,
+  deps: Pick<TurnDeps, "gm" | "rollEvent" | "onError">,
 ): Promise<void> {
   const state = deps.gm.get(bastion.id);
   if (state.rolledFor === state.turn) return;
@@ -88,10 +85,7 @@ export type MaintainOutcome =
   | "forbidden"
   | OrderRefusal;
 
-/**
- * The owner issues Maintain for this turn; its event is rolled at once,
- * or at its lock while owners may change orders.
- */
+/** The owner issues Maintain; its event rolled now, or at its lock. */
 export function maintain(
   character: ActorDocument,
   deps: TurnDeps,
@@ -104,52 +98,12 @@ export function maintain(
     if (record.mode === "orders") return "orders-given";
     const refusal = orderRefusal(record, presenceOf(bastion, deps));
     if (refusal && refusal !== "maintain") return refusal;
-    const open = deps.settings().changeOrders;
-    const chosen = chooseMaintain(record, !open);
+    const chosen = chooseMaintain(record, !deps.settings().changeOrders);
     await bastion.setFlag(MODULE_ID, FLAG.turnRecord, chosen.record);
     // Runs on the active GM's client (a request), which rolls at once.
     if (chosen.rollEvent) await rollOnce(character, bastion, deps);
     return chosen.record.eventRolled ? "maintained" : "maintained-open";
   });
-}
-
-/** Changes the turn record when `change` gives one, in the turn's queue. */
-function changeTurn(
-  character: ActorDocument,
-  deps: TurnDeps,
-  change: (record: TurnRecord) => TurnRecord | undefined,
-  then?: (bastion: ActorDocument) => Promise<void>,
-): Promise<boolean> {
-  const bastion = findBastionActor(character, deps.port);
-  if (!bastion) return Promise.resolve(false);
-  return deps.serial(bastion.id, async () => {
-    const next = change(readTurnRecord(bastion));
-    if (!next) return false;
-    await bastion.setFlag(MODULE_ID, FLAG.turnRecord, next);
-    await then?.(bastion);
-    return true;
-  });
-}
-
-/** "Give orders instead": an open Maintain goes (PLAN-PLAY-FIXES.md 6). */
-export async function takeBackTurn(
-  character: ActorDocument,
-  deps: TurnDeps,
-): Promise<"taken-back" | "locked" | "forbidden"> {
-  if (!deps.canManage(character)) return "forbidden";
-  const open = deps.settings().changeOrders;
-  const back = (r: TurnRecord) => (open ? takeBackMaintain(r) : undefined);
-  return (await changeTurn(character, deps, back)) ? "taken-back" : "locked";
-}
-
-/** A GM's lock: an open Maintain locks and its event is rolled, once. */
-export function lockMaintainTurn(
-  character: ActorDocument,
-  deps: TurnDeps,
-): Promise<boolean> {
-  return changeTurn(character, deps, lockMaintain, (bastion) =>
-    rollOnce(character, bastion, deps),
-  );
 }
 
 /** Changes where the owner is; only a GM changes out of commission. */

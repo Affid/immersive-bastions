@@ -2,12 +2,11 @@ import { MODULE_ID } from "../constants.ts";
 import type { BastionSummary } from "../domain/next-steps.ts";
 import { tellOutcome } from "./chat.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
-import { maintainAndTell } from "./gm-turns.ts";
 import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import { stepButtonHtml, stepText } from "./next-steps-view.ts";
 import type { TurnDeps } from "./turn-engine.ts";
-import type { Redraws } from "./turn-panel.ts";
+import { maintainAsked, type Redraws } from "./turn-panel.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -94,7 +93,7 @@ export function wireSteps(
     if (data.ibStepPay)
       asked(button, pay(character, data.ibStepPay, deps), app, deps);
     else if (data.ibStepMaintain !== undefined)
-      asked(button, maintainAndTell(character, deps), app, deps);
+      asked(button, maintainAsked(character, deps), app, deps);
     else if (data.ibStepOrder) {
       const facility = character.items.get(data.ibStepOrder) as
         { use?(o: object): Promise<unknown> | undefined } | undefined;

@@ -1,11 +1,12 @@
 /**
  * A request to change orders (docs/PLAN-PLAY-FIXES.md 6), read on the
- * active GM's client: whose orders, what to do, which facility, and a
- * GM's choice to refund. Anything else is malformed.
+ * active GM's client: whose orders, what to do (`back` takes an open
+ * Maintain back), which facility, and a GM's choice to refund. Anything
+ * else is malformed.
  */
 const ACTOR_UUID = /^Actor\.[A-Za-z0-9]{1,64}$/;
 const ID = /^[A-Za-z0-9]{1,64}$/;
-const HOWS = ["cancel", "lock", "unlock"] as const;
+const HOWS = ["cancel", "lock", "unlock", "back"] as const;
 
 export type OrderChangeHow = (typeof HOWS)[number];
 

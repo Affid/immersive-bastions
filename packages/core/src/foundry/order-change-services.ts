@@ -1,8 +1,8 @@
 import type { Caller } from "./gm-handlers.ts";
-import type { Owned } from "./gm-owned.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { OrderChangeDeps } from "./order-cancel-run.ts";
 import type { OrderChangeChunk } from "./order-change-chunk.ts";
+import type { FoundryPort } from "./port.ts";
 import { dropRite } from "./rite-grant.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -26,16 +26,15 @@ function chunk(): Promise<OrderChangeChunk> {
 
 export const orderChangeServices = Object.freeze({
   /** Before an advance moves them: the bastion's open orders lock. */
-  lockOrders: async (
-    bastion: ActorDocument,
-    now: number,
-  ): Promise<readonly string[]> => (await chunk()).lockOrders(bastion, now),
+  lockBefore: async (
+    character: ActorDocument,
+    port: FoundryPort,
+  ): Promise<void> => (await chunk()).lockBefore(character, port),
   /** An owner's or a GM's cancel, lock or unlock (a request). */
   changeOrder: async (
-    owned: Owned,
     raw: unknown,
     caller: Caller,
     deps: Omit<OrderChangeDeps, "dropRite">,
   ): Promise<GmAnswer> =>
-    (await chunk()).changeOrder(owned, raw, caller, { ...deps, dropRite }),
+    (await chunk()).changeOrder(raw, caller, { ...deps, dropRite }),
 });

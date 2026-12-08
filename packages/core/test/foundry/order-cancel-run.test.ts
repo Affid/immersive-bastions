@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createEntry,
   transition,
-  withPaidFrom,
   type LedgerEntry,
 } from "../../src/domain/ledger.ts";
 import { recordFor, type OrderRecord } from "../../src/domain/order-record.ts";
@@ -12,9 +11,11 @@ import { refused, type GmAnswer } from "../../src/foundry/gm-request.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { changeOrder } from "../../src/foundry/order-change-chunk.ts";
 import type { OrderChangeDeps } from "../../src/foundry/order-cancel-run.ts";
-import { orderKit } from "../../src/foundry/order-kit.ts";
+import { orderKit } from "../../src/foundry/order-change-wiring.ts";
 import { dropRite } from "../../src/foundry/rite-grant.ts";
-import { holdOf, orderRecordOf } from "../../src/foundry/room-store.ts";
+import { createSerializer } from "../../src/foundry/serial.ts";
+import { holdOf } from "../../src/foundry/room-store.ts";
+import { recordOf } from "../../src/foundry/order-records.ts";
 import {
   DEFAULT_SETTINGS,
   type ModuleSettings,
@@ -27,7 +28,12 @@ import {
   fakeWorld,
 } from "../fakes.ts";
 
+/** An entry paid with its split kept, as payments.ts keeps it. */
+const withPaidFrom = (entry: LedgerEntry, paidFrom: number): LedgerEntry =>
+  Object.freeze({ ...entry, paidFrom });
+
 const M = "immersive-bastions";
+const C = "immersive-bastions.cards.cancelled";
 const SWORD = "Compendium.dnd5e.items.Item.sword";
 const OWNER: Caller = { id: "player1", isGM: false };
 const GM: Caller = { id: "gm1", isGM: true };
@@ -53,10 +59,7 @@ const awaiting = (): LedgerEntry =>
 
 /** Paid 10 gp from the owner's coins and 5 gp from the purse. */
 const paid = (): LedgerEntry =>
-  withPaidFrom(transition(awaiting(), "paid", 2, "Actor.hero"), {
-    character: 1000,
-    purse: 500,
-  });
+  withPaidFrom(transition(awaiting(), "paid", 2, "Actor.hero"), 1000);
 
 async function setup(options: Options = {}) {
   const world = fakeWorld();
@@ -121,12 +124,13 @@ async function setup(options: Options = {}) {
     messages: () => [card as unknown as ChatMessageDocument],
     kit: orderKit,
     dropRite,
-    lockMaintain: vi.fn(() => Promise.resolve(false)),
+    serial: createSerializer(),
+    rollEvent: vi.fn(() => Promise.resolve()),
+    onError: vi.fn(),
+    userOwns: (userId) => userId === OWNER.id,
   };
-  const owned = { character, bastion };
   const cancel = (caller = OWNER, extra: object = {}): Promise<GmAnswer> =>
     changeOrder(
-      owned,
       {
         characterUuid: character.uuid,
         how: "cancel",
@@ -154,7 +158,7 @@ describe("an owner cancels an open order", () => {
     expect(ctx.character.system.currency).toMatchObject({ gp: 10 });
     expect(ctx.bastion.system.currency).toMatchObject({ gp: 25 });
     expect(readLedger(ctx.bastion).e1?.status).toBe("refunded");
-    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
+    expect(recordOf(ctx.bastion, ctx.facility.id)).toBeUndefined();
     expect(ctx.facility.system).toMatchObject({
       progress: { value: 0, max: null, order: "", paid: false },
       craft: { item: null },
@@ -166,7 +170,9 @@ describe("an owner cancels an open order", () => {
 
     await ctx.cancel();
 
-    expect(ctx.card.getFlag(M, "cancelled")).toEqual({ gm: false, gold: 15 });
+    expect(ctx.card.getFlag(M, "cancelled")).toBe(
+      `${C}.by {"name":"${ctx.character.name}"} ${C}.gold {"gold":"15"}`,
+    );
   });
 
   it("cancels an entry still awaiting payment, moving no coins", async () => {
@@ -265,7 +271,7 @@ describe("a GM cancels an order", () => {
     expect(answer).toEqual({ ok: true, value: { gold: 0 } });
     expect(readLedger(ctx.bastion).e1?.status).toBe("paid");
     expect(ctx.facility.system).toMatchObject({ progress: { order: "" } });
-    expect(ctx.card.getFlag(M, "cancelled")).toEqual({ gm: true, gold: 0 });
+    expect(ctx.card.getFlag(M, "cancelled")).toBe(`${C}.gm`);
   });
 
   it("refunds when the GM ticks it", async () => {
@@ -363,7 +369,7 @@ describe("what a cancel puts back, by order", () => {
         progress: { value: 0, max: 21, order: "change" },
         craft: { item: null, quantity: 1 },
       },
-      record: { order: "change", gardenBefore: ["food"] },
+      record: { order: "change" },
     });
     await ctx.facility.setFlag(M, "gardenTypes", ["herb"]);
     await ctx.facility.setFlag(M, "gardenBefore", ["food"]);
@@ -373,6 +379,30 @@ describe("what a cancel puts back, by order", () => {
 
     // Assert
     expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["food"]);
+    expect(ctx.facility.getFlag(M, "gardenBefore")).toBeUndefined();
+  });
+
+  it("leaves a Garden's types alone when its Change hasn't applied yet", async () => {
+    // Arrange: an older Change's types before, and this one still marked
+    const ctx = await setup({
+      subtype: "garden",
+      entry: null,
+      system: {
+        progress: { value: 0, max: 21, order: "change" },
+        craft: { item: null, quantity: 1 },
+      },
+      record: { order: "change" },
+    });
+    await ctx.facility.setFlag(M, "gardenTypes", ["herb"]);
+    await ctx.facility.setFlag(M, "gardenBefore", ["food"]);
+    await ctx.facility.setFlag(M, "gardenChange", { slot: 0, type: "poison" });
+
+    // Act
+    await ctx.cancel();
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+    expect(ctx.facility.getFlag(M, "gardenChange")).toBeUndefined();
     expect(ctx.facility.getFlag(M, "gardenBefore")).toBeUndefined();
   });
 
@@ -433,7 +463,7 @@ describe("the bastion turn after a cancel", () => {
     // Arrange
     const ctx = await setup();
     await ctx.bastion.setFlag(M, "orderRecords.other", {
-      ...orderRecordOf(ctx.bastion, ctx.facility.id),
+      ...recordOf(ctx.bastion, ctx.facility.id),
       turn: 0,
     });
 
@@ -457,7 +487,6 @@ describe("the bastion turn after a cancel", () => {
 describe("a request to change orders", () => {
   it.each([
     ["no object", null],
-    ["another character", { characterUuid: "Actor.other", how: "cancel" }],
     ["an unknown change", { how: "burn" }],
     ["a cancel without a facility", { how: "cancel", facilityId: "a b" }],
   ])("refuses %s", async (_label, raw) => {
@@ -465,14 +494,24 @@ describe("a request to change orders", () => {
     const payload =
       raw === null ? null : { characterUuid: ctx.character.uuid, ...raw };
 
-    const answer = await changeOrder(
-      { character: ctx.character, bastion: ctx.bastion },
-      payload,
-      OWNER,
-      ctx.deps,
-    );
+    const answer = await changeOrder(payload, OWNER, ctx.deps);
 
     expect(answer).toEqual(refused("malformed"));
+  });
+
+  it("refuses a caller who doesn't own the character, and an unknown one", async () => {
+    const ctx = await setup();
+    const stranger = { id: "player2", isGM: false };
+
+    expect(await ctx.cancel(stranger)).toEqual(refused("forbidden"));
+    expect(
+      await changeOrder(
+        { characterUuid: "Actor.other", how: "cancel", facilityId: "f1" },
+        OWNER,
+        ctx.deps,
+      ),
+    ).toEqual(refused("missing"));
+    expect(recordOf(ctx.bastion, ctx.facility.id)).toBeDefined();
   });
 
   it("finds no facility by an id the character doesn't have", async () => {
@@ -486,18 +525,13 @@ describe("a request to change orders", () => {
 
 describe("locking and unlocking orders", () => {
   const change = (ctx: Ctx, how: string, caller = GM) =>
-    changeOrder(
-      { character: ctx.character, bastion: ctx.bastion },
-      { characterUuid: ctx.character.uuid, how },
-      caller,
-      ctx.deps,
-    );
+    changeOrder({ characterUuid: ctx.character.uuid, how }, caller, ctx.deps);
 
   it("locks every open order at the world's time, leaving locked ones", async () => {
     // Arrange
     const ctx = await setup();
     await ctx.bastion.setFlag(M, "orderRecords.other", {
-      ...orderRecordOf(ctx.bastion, ctx.facility.id),
+      ...recordOf(ctx.bastion, ctx.facility.id),
       lockedAt: 10,
     });
     ctx.world.time = 900;
@@ -507,8 +541,8 @@ describe("locking and unlocking orders", () => {
 
     // Assert
     expect(answer).toEqual({ ok: true, value: { count: 1, maintain: false } });
-    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(900);
-    expect(orderRecordOf(ctx.bastion, "other")?.lockedAt).toBe(10);
+    expect(recordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(900);
+    expect(recordOf(ctx.bastion, "other")?.lockedAt).toBe(10);
   });
 
   it("unlocks every locked order, so the owner can change them again", async () => {
@@ -520,9 +554,7 @@ describe("locking and unlocking orders", () => {
 
     // Assert
     expect(answer).toEqual({ ok: true, value: { count: 1, maintain: false } });
-    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
-      undefined,
-    );
+    expect(recordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(undefined);
     expect(await ctx.cancel()).toMatchObject({ ok: true });
   });
 
@@ -537,27 +569,11 @@ describe("locking and unlocking orders", () => {
     expect(ctx.bastion.updates).toHaveLength(before);
   });
 
-  it("locks an open Maintain too, which rolls its event", async () => {
-    // Arrange
-    const ctx = await setup();
-    const lockMaintain = vi.fn(() => Promise.resolve(true));
-    ctx.deps = { ...ctx.deps, lockMaintain };
-
-    // Act
-    const answer = await change(ctx, "lock");
-
-    // Assert
-    expect(lockMaintain).toHaveBeenCalledWith(ctx.character);
-    expect(answer).toEqual({ ok: true, value: { count: 1, maintain: true } });
-  });
-
   it("lets only a GM lock or unlock", async () => {
     const ctx = await setup();
 
     expect(await change(ctx, "lock", OWNER)).toEqual(refused("forbidden"));
     expect(await change(ctx, "unlock", OWNER)).toEqual(refused("forbidden"));
-    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
-      undefined,
-    );
+    expect(recordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(undefined);
   });
 });

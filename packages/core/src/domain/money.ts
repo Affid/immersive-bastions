@@ -58,12 +58,6 @@ function giveChange(coins: Coins, changeCopper: number): Coins {
   return result;
 }
 
-/** The coins with `copper` more, given as gold, silver and copper. */
-export function creditCopper(coins: Coins, copper: number): Coins {
-  checkAmount(copper);
-  return giveChange(coins, copper);
-}
-
 /**
  * The purse after paying `amountCopper`: exact coins first, largest
  * first; then the smallest coin that covers the rest is broken and the

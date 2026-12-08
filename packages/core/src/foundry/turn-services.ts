@@ -1,4 +1,5 @@
 import { liveLoreJournals } from "./live-journal.ts";
+import { orderChangeServices } from "./order-change-services.ts";
 import type { DayCall } from "./completions.ts";
 import type { TurnLogChunk } from "./turn-log-chunk.ts";
 import type { TurnLogEnv } from "./turn-log-write.ts";
@@ -61,6 +62,11 @@ export const turnServices = Object.freeze({
     env: TurnLogHandover,
     day?: DayCall,
   ): Promise<void> => {
+    // Orders lock before they move (PLAN-PLAY-FIXES.md 6), and before
+    // the snapshot, so an undo keeps them locked.
+    await orderChangeServices
+      .lockBefore(character, env.port)
+      .catch(env.onError);
     await (await chunk()).startTurnLog(character, days, logEnv(env), day);
   },
   /** Once the turn (or day) has settled: its entry (or the days' record). */

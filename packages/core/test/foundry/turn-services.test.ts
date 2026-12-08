@@ -5,6 +5,9 @@ import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import { turnLogHooks } from "../../src/foundry/turn-log-wiring.ts";
+import { recordFor } from "../../src/domain/order-record.ts";
+import { recordOf } from "../../src/foundry/order-records.ts";
+import { turnServices } from "../../src/foundry/turn-services.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
 describe("the turn log's wiring", () => {
@@ -81,5 +84,50 @@ describe("the turn log's wiring", () => {
       gold: { in: 0, out: 0 },
     });
     expect(bastion.getFlag("immersive-bastions", "turnLog")).toBeUndefined();
+  });
+});
+
+const M = "immersive-bastions";
+
+describe("turnServices.startTurnLog and orders (PLAN-PLAY-FIXES.md 6)", () => {
+  it("locks the open orders first, so an undo keeps them locked", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      progress: { value: 0, max: 10, order: "craft", paid: true },
+    });
+    world.documents.set(character.uuid, character);
+    const bastion = await ensureStorage(world, character);
+    await bastion.setFlag(M, `orderRecords.${facility.id}`, {
+      ...recordFor(
+        {
+          order: "craft",
+          days: 10,
+          craftItem: null,
+          quantity: 1,
+          buildingSize: null,
+          size: "roomy",
+          special: true,
+          trade: null,
+        },
+        { entryId: null, costGp: 0, recruit: null, issuedAt: 1, by: "u1" },
+      ),
+    });
+    world.time = 7000;
+    const onError = vi.fn();
+
+    // Act
+    await turnServices.startTurnLog(character, 7, {
+      port: world.port,
+      gm: memoryGmState(),
+      messages: () => [],
+      hooks: { on: () => 1 },
+      serial: createSerializer(),
+      onError,
+    });
+
+    // Assert
+    expect(recordOf(bastion, facility.id)?.lockedAt).toBe(7000);
+    expect(onError).not.toHaveBeenCalled();
   });
 });

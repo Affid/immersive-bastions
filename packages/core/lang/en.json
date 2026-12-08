@@ -376,6 +376,11 @@
       },
       "upkeep": {
         "text": "The army of {facility} went hungry: its food is {gold} gp short. By the rules an unfed army disbands. Pay, keep it anyway (waive the rest), or disband it."
+      },
+      "cancelled": {
+        "by": "Cancelled by {name}.",
+        "gm": "Cancelled by the GM.",
+        "gold": "{gold} gp refunded."
       }
     },
     "repair": {

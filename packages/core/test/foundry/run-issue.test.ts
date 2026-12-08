@@ -481,22 +481,14 @@ describe("replaying a Garden's Change (M6 part 4)", () => {
     expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
   });
 
-  it("marks the Change on the facility while it is issued, as the dialog does", async () => {
-    // Arrange: the GM's record reads the types before from that mark
+  it("keeps the types before a replayed Change on the facility, for a cancel", async () => {
+    // Arrange
     const ctx = await setup();
     await ctx.facility.update({
       "system.type": { value: "special", subtype: "garden" },
     });
     await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
-    const seen: unknown[] = [];
-    const use = ctx.activity.use.bind(ctx.activity);
-    Object.assign(ctx.activity, {
-      order: "change",
-      use: (...args: Parameters<typeof use>) => {
-        seen.push(ctx.facility.getFlag(M, "gardenChange"));
-        return use(...args);
-      },
-    });
+    Object.assign(ctx.activity, { order: "change" });
     await ctx.queue([
       {
         id: "a",
@@ -512,7 +504,7 @@ describe("replaying a Garden's Change (M6 part 4)", () => {
     await issueOwner(ctx.owner, 1, ctx.deps);
 
     // Assert
-    expect(seen).toEqual([{ slot: 0, type: "herb" }]);
+    expect(ctx.facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
     expect(ctx.facility.getFlag(M, "gardenBefore")).toEqual(["food"]);
     expect(ctx.facility.getFlag(M, "gardenChange")).toBeUndefined();
   });

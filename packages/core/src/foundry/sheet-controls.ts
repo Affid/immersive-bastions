@@ -5,6 +5,7 @@ import { REFRESH_HOOKS } from "./console.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
 import { maintainAndTell } from "./gm-turns.ts";
 import { lazyUse } from "./lazy-load.ts";
+import { liveConfirm } from "./live-env.ts";
 import type { SheetBastionChunk, SheetBastionDeps } from "./sheet-bastion.ts";
 import type { SheetView } from "./sheet-bastion-view.ts";
 import { readSheetInput } from "./sheet-model.ts";
@@ -74,6 +75,8 @@ function chunkDeps(deps: SheetDeps): SheetBastionDeps {
       tellOutcome(answer, `${MODULE_ID}.cards.outcome`, deps.port);
     },
     maintain: (character) => maintainAndTell(character, deps),
+    changeOrders: () => deps.settings().changeOrders,
+    confirm: liveConfirm,
   };
 }
 

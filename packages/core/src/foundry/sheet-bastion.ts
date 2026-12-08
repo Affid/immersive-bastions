@@ -1,4 +1,5 @@
 import { focusedKey, refocus } from "./focus-keep.ts";
+import { maintainConfirmed, type Confirm } from "./maintain-ask.ts";
 import {
   sheetHtml,
   sheetModel,
@@ -31,6 +32,10 @@ export interface SheetBastionDeps {
   readonly pay: (character: ActorDocument, entryId: string) => Promise<void>;
   /** Chooses Maintain through the GM's client, and says so. */
   readonly maintain: (character: ActorDocument) => Promise<void>;
+  /** Owners may change orders, so Maintain needs no confirmation. */
+  readonly changeOrders: () => boolean;
+  /** Foundry's yes-or-no dialog. */
+  readonly confirm: Confirm;
   readonly onError: (error: unknown) => void;
 }
 
@@ -98,7 +103,17 @@ function onClick(
   else if (data.ibStepOrder) useFacility(character, data.ibStepOrder, deps);
   else if (data.ibStepPay)
     ask(button, deps.pay(character, data.ibStepPay), deps);
-  else ask(button, deps.maintain(character), deps);
+  else ask(button, maintainAsked(character, deps), deps);
+}
+
+/** Maintain, once confirmed when it can't be taken back. */
+async function maintainAsked(
+  character: ActorDocument,
+  deps: SheetBastionDeps,
+): Promise<void> {
+  const l = (key: string) => deps.localize(key);
+  if (await maintainConfirmed(deps.changeOrders(), l, deps.confirm))
+    await deps.maintain(character);
 }
 
 /** Sections already wired; a redraw only replaces their HTML. */

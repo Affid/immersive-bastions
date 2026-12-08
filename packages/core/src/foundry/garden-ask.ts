@@ -5,13 +5,12 @@ import {
   changeGarden,
   gardenSlots,
   readGardenChange,
-  readGardenTypes,
   type GardenChange,
 } from "../domain/modes.ts";
 import { GARDEN } from "../domain/room-crafts.ts";
 import type { HookBus } from "./completions.ts";
 import { deletion } from "./deletion.ts";
-import { flag, FLAG } from "./flags.ts";
+import { FLAG } from "./flags.ts";
 import { facilityOf, isReplaying } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
@@ -54,26 +53,10 @@ export async function applyGardenChange(
   );
   const flags = `flags.${MODULE_ID}`;
   await facility.update({
-    ...(next
-      ? {
-          [`${flags}.${FLAG.gardenTypes}`]: next,
-          [`${flags}.${FLAG.gardenBefore}`]: types,
-        }
-      : {}),
+    ...(next ? { [`${flags}.${FLAG.gardenTypes}`]: next } : {}),
+    [`${flags}.${FLAG.gardenBefore}`]: types,
     [`${flags}.${FLAG.gardenChange}`]: deletion(),
   });
-}
-
-/** A Garden's types before its Change: as they are until it applies. */
-export function typesBefore(
-  facility: FacilityItem,
-  order: string,
-): readonly string[] | undefined {
-  if (!changesGarden(facility, order)) return undefined;
-  if (flag(facility, FLAG.gardenChange) !== undefined)
-    return gardenTypesOf(facility);
-  const size = facility.system.size ?? "";
-  return readGardenTypes(flag(facility, FLAG.gardenBefore), size);
 }
 
 /**

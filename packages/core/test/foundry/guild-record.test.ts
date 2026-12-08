@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
   recordAction,
   type RecordResult,
@@ -59,6 +60,7 @@ async function setup(guild: string | undefined, days = 7, typed = days) {
     userOwns: () => true,
     message: () => card as unknown as ChatMessageDocument,
     gmIds: () => ["gm1"],
+    gm: memoryGmState(),
   };
   const auditDeps = { ...shared, gmIds: () => ["gm1"] };
   const payload = {

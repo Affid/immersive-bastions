@@ -4,10 +4,46 @@
  * advance over it, whichever comes first. While open its owner may cancel
  * or change it. Maintain is open until its Bastion Event is rolled.
  */
-import type { OrderRecord } from "./order-record.ts";
-import { isOpenMaintain, type TurnRecord } from "./turn-mode.ts";
+import type { Later, OrderRecord } from "./order-record.ts";
+import type { TurnRecord } from "./turn-mode.ts";
 
 type Records = Readonly<Record<string, OrderRecord>>;
+
+const ID = /^[A-Za-z0-9]{1,64}$/;
+const MAX_TURN = 1_000_000;
+
+/**
+ * A stored record's lock, card and turn (order-record.ts), each left out
+ * when absent or not valid: a lock written as null is open.
+ */
+export function readLater(raw: unknown): Later {
+  if (typeof raw !== "object" || raw === null) return {};
+  const { lockedAt: at, messageId: id, turn } = raw as Record<string, unknown>;
+  const whole = Number.isSafeInteger(turn) && Number(turn) >= 0;
+  return {
+    ...(typeof at === "number" && Number.isFinite(at) ? { lockedAt: at } : {}),
+    ...(typeof id === "string" && ID.test(id) ? { messageId: id } : {}),
+    ...(whole && Number(turn) <= MAX_TURN ? { turn: Number(turn) } : {}),
+  };
+}
+
+/** Maintain chosen while orders can change: its event not rolled yet. */
+export const isOpenMaintain = (record: TurnRecord): boolean =>
+  record.mode === "maintain" && !record.eventRolled;
+
+/** "Give orders instead": an open Maintain goes; none once its event rolled. */
+export function takeBackMaintain(record: TurnRecord): TurnRecord | undefined {
+  return isOpenMaintain(record)
+    ? Object.freeze({ ...record, mode: "undecided" })
+    : undefined;
+}
+
+/** An open Maintain locks, its event to be rolled; none to lock otherwise. */
+export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
+  return isOpenMaintain(record)
+    ? Object.freeze({ ...record, eventRolled: true })
+    : undefined;
+}
 
 export const isOpenOrder = (record: OrderRecord): boolean =>
   record.lockedAt === undefined;

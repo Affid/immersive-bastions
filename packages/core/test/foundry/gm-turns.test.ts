@@ -7,7 +7,6 @@ import {
   askPresence,
   MAINTAIN_ACTION,
   maintainAction,
-  maintainAndTell,
   PRESENCE_ACTION,
   presenceAction,
   type TurnActionDeps,
@@ -85,76 +84,6 @@ describe("maintainAction", () => {
       await run(action, { characterUuid: character.uuid }, STRANGER),
     ).toEqual(refused("forbidden"));
     expect(await run(action, null, PLAYER)).toEqual(refused("malformed"));
-  });
-});
-
-describe("taking Maintain back", () => {
-  it("takes an open Maintain back for the owner", async () => {
-    // Arrange
-    const { character, bastion, deps } = await setup(true);
-    const action = maintainAction(deps);
-    await run(action, { characterUuid: character.uuid }, PLAYER);
-
-    // Act
-    const answer = await run(
-      action,
-      { characterUuid: character.uuid, back: true },
-      PLAYER,
-    );
-
-    // Assert
-    expect(answer).toEqual({ ok: true, value: "taken-back" });
-    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
-      mode: "undecided",
-    });
-    expect(deps.rollEvent).not.toHaveBeenCalled();
-  });
-});
-
-describe("maintainAndTell", () => {
-  it("asks first when Maintain can't be taken back, and stops on no", async () => {
-    // Arrange
-    const { character, deps } = await setup(false);
-    const askGm = vi.fn(() => Promise.resolve({ ok: true as const }));
-    const confirm = vi.fn(() => Promise.resolve(false));
-
-    // Act
-    await maintainAndTell(character, { ...deps, askGm, confirm });
-
-    // Assert
-    expect(confirm).toHaveBeenCalledWith(
-      "immersive-bastions.turns.maintain.ask",
-      "immersive-bastions.turns.maintain.asked",
-    );
-    expect(askGm).not.toHaveBeenCalled();
-  });
-
-  it("issues Maintain once the owner agrees", async () => {
-    const { character, deps } = await setup(false);
-    const askGm = vi.fn(() =>
-      Promise.resolve({ ok: true as const, value: "maintained" }),
-    );
-
-    await maintainAndTell(character, {
-      ...deps,
-      askGm,
-      confirm: () => Promise.resolve(true),
-    });
-
-    expect(askGm).toHaveBeenCalledOnce();
-  });
-
-  it("asks nothing while owners may change orders", async () => {
-    const { character, deps } = await setup(true);
-    const askGm = vi.fn(() =>
-      Promise.resolve({ ok: true as const, value: "maintained-open" }),
-    );
-    const confirm = vi.fn(() => Promise.resolve(false));
-
-    await maintainAndTell(character, { ...deps, askGm, confirm });
-
-    expect(confirm).not.toHaveBeenCalled();
-    expect(askGm).toHaveBeenCalledOnce();
   });
 });
 

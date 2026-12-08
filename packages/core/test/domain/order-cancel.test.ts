@@ -3,16 +3,20 @@ import {
   cancelledEntry,
   cancelRefusal,
   cancelSystemUpdate,
+  creditCopper,
   refundByDefault,
   refundSplit,
 } from "../../src/domain/order-cancel.ts";
 import {
   createEntry,
   transition,
-  withPaidFrom,
   type LedgerEntry,
 } from "../../src/domain/ledger.ts";
 import { recordFor, type OrderRecord } from "../../src/domain/order-record.ts";
+
+/** An entry paid with its split kept, as payments.ts keeps it. */
+const withPaidFrom = (entry: LedgerEntry, paidFrom: number): LedgerEntry =>
+  Object.freeze({ ...entry, paidFrom });
 
 const awaiting = (status: "awaiting" | "locked" = "awaiting"): LedgerEntry =>
   createEntry({
@@ -57,7 +61,7 @@ const CLEARED = {
 describe("refundSplit", () => {
   it("gives the coins back where they came from", () => {
     // Arrange: 10 gp from the character, 5 gp from the purse
-    const entry = withPaidFrom(paid(), { character: 1000, purse: 500 });
+    const entry = withPaidFrom(paid(), 1000);
 
     // Act
     const split = refundSplit(entry);
@@ -71,10 +75,10 @@ describe("refundSplit", () => {
   });
 
   it.each([
-    ["a split that doesn't add up", { character: 1000, purse: 1000 }],
-    ["fractional copper", { character: 0.5, purse: 1499.5 }],
-    ["negative copper", { character: -500, purse: 2000 }],
-    ["no object", "lots"],
+    ["more than was paid", 2000],
+    ["fractional copper", 0.5],
+    ["negative copper", -500],
+    ["not a number", "lots"],
   ])("puts %s into the purse", (_label, from) => {
     const entry = { ...paid(), paidFrom: from } as unknown as LedgerEntry;
 
@@ -233,5 +237,26 @@ describe("cancelRefusal", () => {
       cancelRefusal({ isGM: true, changeOrders: true, running: false }),
     ).toBe("missing");
     expect(cancelRefusal({ ...base, running: false })).toBe("missing");
+  });
+});
+
+describe("creditCopper", () => {
+  it("adds copper as gold, silver and copper", () => {
+    // Arrange
+    const coins = { pp: 2, gp: 1, ep: 0, sp: 0, cp: 0 };
+
+    // Act
+    const credited = creditCopper(coins, 1234);
+
+    // Assert
+    expect(credited).toEqual({ pp: 2, gp: 13, ep: 0, sp: 3, cp: 4 });
+    expect(coins.gp).toBe(1);
+  });
+
+  it("refuses a negative or fractional amount", () => {
+    const none = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+
+    expect(() => creditCopper(none, -1)).toThrow(RangeError);
+    expect(() => creditCopper(none, 0.5)).toThrow(RangeError);
   });
 });

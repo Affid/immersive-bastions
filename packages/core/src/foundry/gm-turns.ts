@@ -4,11 +4,9 @@ import { isTransportRefusal, refusalText } from "./gm-refusal.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy } from "./gm-owned.ts";
 import { refused } from "./gm-request.ts";
-import { liveConfirm } from "./live-env.ts";
 import {
   maintain,
   setPresence,
-  takeBackTurn,
   type MaintainOutcome,
   type TurnDeps,
 } from "./turn-engine.ts";
@@ -47,14 +45,14 @@ export function maintainAction(deps: TurnActionDeps): GmAction {
       deps,
     );
     if (!("character" in owned)) return owned;
-    // `back`: "Give orders instead" takes an open Maintain back.
-    const run =
-      (raw as { back?: unknown }).back === true ? takeBackTurn : maintain;
     return {
       key: owned.character.uuid,
       run: async () => ({
         ok: true,
-        value: await run(owned.character, { ...deps, canManage: () => true }),
+        value: await maintain(owned.character, {
+          ...deps,
+          canManage: () => true,
+        }),
       }),
     };
   };
@@ -96,16 +94,8 @@ export async function askMaintain(
 /** Asks for Maintain and tells the user how it went. */
 export async function maintainAndTell(
   character: ActorDocument,
-  deps: Pick<TurnDeps, "askGm" | "port" | "settings"> & {
-    readonly confirm?: (title: string, text: string) => Promise<boolean>;
-  },
+  deps: Pick<TurnDeps, "askGm" | "port">,
 ): Promise<void> {
-  const l = (key: string) =>
-    deps.port.localize(`${MODULE_ID}.turns.maintain.${key}`);
-  // Off, Maintain can't be taken back, so it asks first.
-  const ask = deps.confirm ?? liveConfirm;
-  if (!deps.settings().changeOrders && !(await ask(l("ask"), l("asked"))))
-    return;
   const outcome = await askMaintain(character, deps);
   deps.port.notify(
     "info",

@@ -30,9 +30,13 @@ function deps(): SheetBastionDeps {
     openBastion: vi.fn(),
     pay: vi.fn(() => Promise.resolve()),
     maintain: vi.fn(() => Promise.resolve()),
+    changeOrders: () => true,
+    confirm: vi.fn(() => Promise.resolve(true)),
     onError: vi.fn(),
   };
 }
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const model: SheetInput = {
   name: "Seren",
@@ -46,7 +50,7 @@ const model: SheetInput = {
 };
 
 describe("drawSheet", () => {
-  it("draws the model and wires the summary's buttons", () => {
+  it("draws the model and wires the summary's buttons", async () => {
     // Arrange
     const world = fakeWorld();
     const { character } = characterWithFacility(world);
@@ -59,6 +63,7 @@ describe("drawSheet", () => {
     section.click({ ibStepPay: "e1" });
     section.click({ ibStepMaintain: "" });
     section.click({ ibStepAnswer: "" });
+    await flush();
 
     // Assert
     expect(section.innerHTML).toContain("immersive-bastions.sheet.start.title");
@@ -66,6 +71,24 @@ describe("drawSheet", () => {
     expect(d.openBastion).toHaveBeenCalledWith(character.uuid, "overview");
     expect(d.pay).toHaveBeenCalledWith(character, "e1");
     expect(d.maintain).toHaveBeenCalledWith(character);
+  });
+
+  it("asks before Maintain when it can't be taken back", async () => {
+    // Arrange: the owner says no
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const confirm = vi.fn(() => Promise.resolve(false));
+    const d = { ...deps(), changeOrders: () => false, confirm };
+    const section = new FakeSection();
+
+    // Act
+    drawSheet(section, character, model, d);
+    section.click({ ibStepMaintain: "" });
+    await flush();
+
+    // Assert
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(d.maintain).not.toHaveBeenCalled();
   });
 
   it("opens the Bastion window at a facility from its tile", () => {

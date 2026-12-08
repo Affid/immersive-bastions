@@ -12,9 +12,9 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
+import type { GmStateStore } from "./gm-state.ts";
 import { roomOrderOf } from "./order-facts.ts";
 import { holdRoom } from "./hold-room.ts";
-import { typesBefore } from "./garden-ask.ts";
 import { craftChoices, type RoomVerdict } from "./room-craft-check.ts";
 import { holdOf, openOrderEntries } from "./room-store.ts";
 import { markOrdersTurn } from "./turn-engine.ts";
@@ -97,8 +97,8 @@ export interface RecordDeps extends PaymentDeps, PriceDeps {
   readonly rites?: (facility: FacilityItem, order: string) => Promise<void>;
   /** The GMs, who get the card of an item no tool list knows. */
   readonly gmIds: () => readonly string[];
-  /** The bastion's turn count, from the GM's state. */
-  readonly turnOf?: (bastion: ActorDocument) => number;
+  /** The GM's state, whose turn count a record keeps. */
+  readonly gm: GmStateStore;
 }
 
 export type RecordStatus = "free" | "paid" | "awaiting" | "deferred";
@@ -253,8 +253,6 @@ async function writeRecord(
           createdAt: now,
         });
   const entryId = entry?.id ?? null;
-  const gardenBefore = typesBefore(issued.facility, room.order);
-  const turn = deps.turnOf?.(issued.bastion);
   const record = recordFor(room, {
     entryId,
     costGp: priced.costGp,
@@ -267,8 +265,7 @@ async function writeRecord(
     messageId: issued.message.id,
     // A run's order locks at issue: nobody saw it to change it.
     ...(issued.payload.replay ? { lockedAt: now } : {}),
-    ...(turn === undefined ? {} : { turn }),
-    ...(gardenBefore ? { gardenBefore } : {}),
+    turn: deps.gm.get(issued.bastion.id).turn,
   });
   const flags = `flags.${MODULE_ID}`;
   await issued.bastion.update({

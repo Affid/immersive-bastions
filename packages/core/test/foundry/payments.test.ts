@@ -206,7 +206,7 @@ describe("payEntry", () => {
 
     // Assert
     expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
-      paidFrom: { character: 5000, purse: 15_000 },
+      paidFrom: 5000,
     });
   });
 
