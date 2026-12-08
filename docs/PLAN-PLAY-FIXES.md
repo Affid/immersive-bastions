@@ -149,6 +149,58 @@ The owner's table played a session on 0.1.1 and found seven problems:
    character's class levels change. It only raises a number below the
    level's, never lowers one, so a GM's higher house number stands.
 
+**Notes from building** (`readable`, 2026-12-08):
+
+- **Buttons.** The source test (`tools/source/button-classes.test.ts`)
+  allows the tabs and four files whose buttons sit in someone else's
+  markup: chat cards' `card-buttons` (`html.ts`, `choice-buttons.ts`,
+  `rest-choose.ts`), which dnd5e styles as its own cards' buttons, and
+  the Presets button in Foundry's region configuration
+  (`region-binding.ts`). The research and training buttons, shared by
+  chat cards and windows, got `ib-btn` too: no rule of the module
+  matches in chat, so they keep dnd5e's look there. The Actors
+  directory's Bastions button is made with `createElement` and stays
+  Foundry's.
+- **Main actions:** Write and Pick (research), a rest's pick, Who
+  trained? and the run window's Play. Pour, Meditate and Stop stay
+  plain, as a card's orders are its main buttons.
+- **The run window** got the `immersive-bastions-window` class only,
+  not `dnd5e2`, so its fields keep their look.
+- **Save turns primary** when a select's value differs from the option
+  drawn `selected`, on `change` and when drawn. The Bastion window now
+  puts kept values back before wiring its panels (it was after), so a
+  pick kept over a redraw keeps Save gold; no panel's wiring writes
+  values.
+- **Trade** is put in words in the entry (`trade-text.ts`), which
+  `sheet-model.ts` and the Facilities tab share, as `outcome-text.ts`,
+  so no file is shared by the window and sheet chunks alone. Added: a
+  stocked facility without a limit (the Armory) says dnd5e's "Fully
+  stocked"; a sale at cost (profit 0 or unset) leaves out "sold at".
+  Numbers aren't grouped (5000), as the module's other gold figures.
+- **Defenders** show when a facility has places or has defenders, as
+  the roster does (so "Defenders: 3 of 0" can show). Slots are drawn
+  up to 25, the slot table's most; hirelings share that cap (it was
+  12). `slotsHtml` is in `html.ts`, which the entry and both chunks
+  already share. The sheet's figure is the count alone when no facility
+  has places. The slot styles moved to the shared scope for the tiles;
+  the stylesheet's size is unchanged, so its budget stays 16 kB.
+- **The Storehouse.** The login sweep runs in the active GM's `setUp`,
+  after the bastions are set up and on its one load of `gm-services`;
+  the watch (`storehouse-watch.ts`, in the entry) only listens to
+  `createItem` (any facility or class), `updateItem` (a class's
+  `system.levels`) and `deleteItem` (a class). Foundry resets the actor
+  before those hooks, so `details.level` is current. The raise runs in
+  the character's queue, as the slot table's does.
+- **End-to-end, unrun:** `revert.spec.ts`'s Storehouse holds level 9's
+  numbers now (profit 20, limit 2,000), so the raise writes nothing
+  there, and its sale pays 60 gp instead of 55.
+- **Sizes** after the four steps: entry 354.1 kB (5.9 kB left), Bastion
+  window chunk 120.0 kB, `gm-services` 128.2 kB, `sheet-bastion`
+  16.1 kB, stylesheet 15.4 kB; no new file in the build.
+- **Open:** the screenshots for the owner (every Bastion window tab,
+  the Turn Console and the run window, dark and light, GM and player),
+  as the test Foundry was the other branch's.
+
 ## 5. B: `map-labels` (item 5)
 
 The owner's report: a room of the player's own character; the GM saw its
