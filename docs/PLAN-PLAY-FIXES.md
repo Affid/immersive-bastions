@@ -1,7 +1,9 @@
 # Plan: fixes from the owner's play (`readable`, `map-labels`, `order-changes`, `storage-tab`, `draw-rooms`)
 
-Status: approved by the owner on 2026-12-08, with the answers in section 10. Five branches, section 3. Branches C, D and E each get an HTML
-mockup the owner approves before their code.
+Status: approved by the owner on 2026-12-08, with the answers in section 10. Five branches, section 3. The mockup of C, D and E,
+"Immersive Bastions: Order changes, Storage tab, Draw rooms (mockup)",
+approved by the owner on 2026-12-08, with one change to D's purse
+(section 7).
 
 ## 1. Goal
 
@@ -353,8 +355,14 @@ orders; the GM locks them until they are done.
 - A **Storage** tab after Facilities (Overview, Facilities, Storage, Plan,
   Staff, Ledger, History, Guide); `api.bastion.open(uuid, "storage")`; a
   "?" to a short Guide line.
-- The purse first (its coins; Deposit stays on the Overview, with a
-  button there). Then a section per room with storage: each item's
+- The purse first, working in place (owner, on the mockup: "The purse
+  in D can be fully functioning", in the coin row of the character
+  sheet's inventory): dnd5e's coin icons with each denomination's
+  count, as on the character's sheet; a Deposit row (a number per coin,
+  through the existing deposit request) and a Take row that moves coins
+  from the purse to the character (a new request to the GM's client,
+  refused while the owner is away as Deposit is; the GM can always move
+  coins). The Overview keeps its Deposit. Then a section per room with storage: each item's
   picture, name and quantity, **Take** (moves it to the character through
   the existing `take` request) and a drag as from the container's sheet;
   "Open" for the container's sheet. General storage last. Rooms with
@@ -400,6 +408,8 @@ orders; the GM locks them until they are done.
    whichever comes first.
 4. The module applies the Storehouse's higher limits by level.
 5. Build it with agents, in parallel where it can be.
+6. The mockup: "all is nice", except that the Storage tab's purse works
+   in place, in the style of the character sheet's coin row (section 7).
 
 ## 11. F: `staff-slots` (items 8 and 9, added 2026-12-08)
 
