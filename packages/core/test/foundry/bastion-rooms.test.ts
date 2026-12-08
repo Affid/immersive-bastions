@@ -225,6 +225,9 @@ describe("roomsPart", () => {
     expect(html).toContain(
       "immersive-bastions.grove.space{&quot;large&quot;:&quot;2&quot;,&quot;small&quot;:&quot;8&quot;}",
     );
+    expect(html).toContain(
+      "immersive-bastions.bastion.rooms.defenders{&quot;count&quot;:&quot;0&quot;,&quot;max&quot;:&quot;16&quot;}",
+    );
     expect(html).not.toContain("immersive-bastions.guide.about.menagerie");
   });
 

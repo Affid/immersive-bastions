@@ -115,7 +115,7 @@
         "none": "This character has no facilities yet.",
         "progress": "Progress: {days} day(s) left",
         "hirelings": "{count} of {max} hirelings",
-        "defenders": "{count} defender(s)",
+        "defenders": "Defenders: {count} of {max}",
         "storage": "Storage",
         "presets": "Presets ({scene})",
         "storageOf": "Storage of {room}",

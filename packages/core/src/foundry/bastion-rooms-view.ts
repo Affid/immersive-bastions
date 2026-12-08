@@ -6,13 +6,14 @@ import { makesHtml, type RoomMakes } from "./room-makes.ts";
 import { meditationHtml, modeHtml } from "./room-modes-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { statusBadgeHtml } from "./facility-status.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, slotsHtml } from "./html.ts";
 
 /**
  * The Facilities tab's cards (docs/PLAN.md 8.9), built in code: the
  * facility's picture, name and size, its state as a badge, a progress
  * bar, what the next bastion turn does, a visiting caster, a Guildhall's
- * guild, its staff as filled and empty slots, its orders as the main
+ * guild, its hirelings and defenders as filled and empty slots of their
+ * places, its orders as the main
  * buttons, and smaller ones for its storage, asking the caster for a
  * spell, for the GM its presets on each scene, and Delete. The name opens
  * the facility's sheet. Every name is escaped.
@@ -41,7 +42,7 @@ export interface RoomCard {
   readonly progress: { readonly value: number; readonly max: number } | null;
   readonly daysLeft: number;
   readonly hirelings: { readonly count: number; readonly max: number };
-  readonly defenders: number;
+  readonly defenders: { readonly count: number; readonly max: number };
   /** The room's orders, each by its activity. */
   readonly orders: readonly {
     readonly activityId: string;
@@ -142,26 +143,22 @@ function progressHtml(room: RoomCard, l: Localize): string {
   return `<div><div class="ib-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(done)}" aria-label="${label}"><span style="width: ${String(pct)}%"></span></div><span class="ib-muted">${escapeHtml(left)}</span></div>`;
 }
 
-/** Hirelings as filled and empty slots, then the defenders in words. */
+/** Hirelings, then defenders, each as slots of their places and in words. */
 function staffText(room: RoomCard, l: Localize): string {
-  const { count, max } = room.hirelings;
-  const slots = Array.from(
-    { length: Math.min(Math.max(max, count), 12) },
-    (_v, i) => `<span class="ib-slot${i < count ? "" : " ib-empty"}"></span>`,
-  ).join("");
-  const parts = [
-    ...(max > 0
-      ? [
-          `${slots} ${escapeHtml(l(`${T}.hirelings`, { count: String(count), max: String(max) }))}`,
-        ]
-      : []),
-    ...(room.defenders > 0
-      ? [escapeHtml(l(`${T}.defenders`, { count: String(room.defenders) }))]
-      : []),
-  ];
-  return parts.length > 0
-    ? `<div class="ib-slots">${parts.join(" ")}</div>`
-    : "";
+  const line = (
+    staff: RoomCard["hirelings"],
+    key: "hirelings" | "defenders",
+  ): string => {
+    const data = { count: String(staff.count), max: String(staff.max) };
+    return `<div class="ib-slots">${slotsHtml(staff.count, staff.max)} ${escapeHtml(l(`${T}.${key}`, data))}</div>`;
+  };
+  const { hirelings, defenders } = room;
+  return [
+    hirelings.max > 0 ? line(hirelings, "hirelings") : "",
+    defenders.max > 0 || defenders.count > 0
+      ? line(defenders, "defenders")
+      : "",
+  ].join("");
 }
 
 function visitHtml(room: RoomCard, l: Localize): string {

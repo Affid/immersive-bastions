@@ -242,7 +242,10 @@ function readCards(
         count: hirelings?.value.length ?? 0,
         max: hirelings?.max ?? 0,
       },
-      defenders: defenders?.value.length ?? 0,
+      defenders: {
+        count: defenders?.value.length ?? 0,
+        max: defenders?.max ?? 0,
+      },
       orders: orderActivities(facility),
       regions: deps.boundRegions(facility.uuid),
       storage: containerOf(character, facility, deps) !== undefined,

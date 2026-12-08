@@ -39,7 +39,7 @@ const model: SheetInput = {
   days: 7,
   editable: true,
   tiles: [],
-  staff: { hirelings: 0, defenders: 0 },
+  staff: { hirelings: 0, defenders: 0, defenderMax: 0 },
   level: 5,
   chosen: { basic: 0, special: 0 },
   advancement: { basic: { 5: 2 }, special: { 5: 2 } },

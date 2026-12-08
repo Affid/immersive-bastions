@@ -51,12 +51,16 @@ export interface SheetTile {
   readonly outcome: string;
   /** Its trade, a line each (`trade-text.ts`). */
   readonly trade?: readonly string[];
+  /** Its defenders of their places; absent without either. */
+  readonly defenders?: { readonly count: number; readonly max: number };
 }
 
 /** The bastion's people, over all its facilities. */
 export interface SheetStaff {
   readonly hirelings: number;
   readonly defenders: number;
+  /** The defenders' places. */
+  readonly defenderMax: number;
 }
 
 interface SheetCommon extends SheetView {

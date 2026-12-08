@@ -18,6 +18,17 @@ export function escapeHtml(text: string): string {
 export const plainName = (name: string): string =>
   name.replace(/[[\]{}@]/g, "");
 
+/** The most slots drawn: the slot table's most, a Vast Barrack's 25. */
+const MOST_SLOTS = 25;
+
+/** Staff as filled and empty slots, one per place, the filled ones first. */
+export function slotsHtml(count: number, max: number): string {
+  return Array.from(
+    { length: Math.min(Math.max(max, count), MOST_SLOTS) },
+    (_v, i) => `<span class="ib-slot${i < count ? "" : " ib-empty"}"></span>`,
+  ).join("");
+}
+
 export interface CardButton {
   readonly action:
     "pay" | "forfeit" | "waive" | "disband" | "accept" | "reset" | "adopt";

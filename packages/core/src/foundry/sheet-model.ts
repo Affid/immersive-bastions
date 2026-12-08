@@ -29,6 +29,12 @@ export type SheetModelDeps = ForecastDeps & {
 const facilitiesOf = (character: ActorDocument): FacilityItem[] =>
   character.items.filter(isFacility) as FacilityItem[];
 
+/** A facility's defenders and their places. */
+const defendersOf = (facility: FacilityItem) => ({
+  count: facility.system.defenders?.value.length ?? 0,
+  max: facility.system.defenders?.max ?? 0,
+});
+
 function readTiles(
   character: ActorDocument,
   deps: SheetModelDeps,
@@ -43,6 +49,7 @@ function readTiles(
     const { progress } = facility.system;
     const held = holdOf(bastion, facility.id) !== undefined;
     const trade = tradeLines(facility.system, l);
+    const defenders = defendersOf(facility);
     return {
       id: facility.id,
       name: facility.name,
@@ -55,18 +62,20 @@ function readTiles(
         : null,
       outcome: room ? outcomeText(room.outcome, l) : "",
       ...(trade.length > 0 ? { trade } : {}),
+      ...(defenders.max > 0 || defenders.count > 0 ? { defenders } : {}),
     };
   });
 }
 
-/** Hirelings and defenders over all the character's facilities. */
+/** Hirelings, defenders and their places over all the facilities. */
 function readStaff(character: ActorDocument): SheetStaff {
   const facilities = facilitiesOf(character);
   const sum = (count: (f: FacilityItem) => number): number =>
     facilities.reduce((total, f) => total + count(f), 0);
   return {
     hirelings: sum((f) => f.system.hirelings?.value.length ?? 0),
-    defenders: sum((f) => f.system.defenders?.value.length ?? 0),
+    defenders: sum((f) => defendersOf(f).count),
+    defenderMax: sum((f) => defendersOf(f).max),
   };
 }
 

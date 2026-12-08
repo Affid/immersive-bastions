@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { buttonsHtml, escapeHtml } from "../../src/foundry/html.ts";
+import { buttonsHtml, escapeHtml, slotsHtml } from "../../src/foundry/html.ts";
 
 describe("escapeHtml", () => {
   it("escapes the characters that make HTML", () => {
     expect(escapeHtml(`<img src=x onerror="a('b')">&`)).toBe(
       "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;",
     );
+  });
+});
+
+describe("slotsHtml", () => {
+  it("draws a slot per place, the filled ones first", () => {
+    const html = slotsHtml(2, 3);
+
+    expect(html.match(/class="ib-slot"/g)).toHaveLength(2);
+    expect(html.match(/class="ib-slot ib-empty"/g)).toHaveLength(1);
+    expect(html.indexOf("ib-empty")).toBeGreaterThan(
+      html.lastIndexOf('class="ib-slot"'),
+    );
+  });
+
+  it("draws everyone over the places, and at most the slot table's 25", () => {
+    expect(slotsHtml(4, 2).match(/class="ib-slot"/g)).toHaveLength(4);
+    expect(slotsHtml(0, 99).match(/ib-slot/g)).toHaveLength(25);
+    expect(slotsHtml(0, 0)).toBe("");
   });
 });
 

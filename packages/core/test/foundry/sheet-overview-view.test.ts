@@ -54,7 +54,7 @@ describe("overviewHtml: the figures", () => {
           basic: { value: 2, max: 2, free: 0 },
           special: { value: 3, max: 4, free: 1 },
         },
-        staff: { hirelings: 5, defenders: 4 },
+        staff: { hirelings: 5, defenders: 4, defenderMax: 12 },
       }),
       summary(),
       l,
@@ -68,8 +68,20 @@ describe("overviewHtml: the figures", () => {
     expect(html).toContain(`${T}.basicCount(count=2)`);
     expect(html).toContain("<strong>5</strong>");
     expect(html).toContain("DND5E.FACILITY.FIELDS.hirelings.max.label");
-    expect(html).toContain("<strong>4</strong>");
+    expect(html).toContain("<strong>4 / 12</strong>");
     expect(html).toContain("DND5E.FACILITY.FIELDS.defenders.max.label");
+  });
+
+  it("shows the defenders alone when no facility has places for them", () => {
+    const html = overviewHtml(
+      model({ staff: { hirelings: 0, defenders: 0, defenderMax: 0 } }),
+      summary(),
+      l,
+    );
+
+    expect(html).toContain(
+      "<strong>0</strong><span>DND5E.FACILITY.FIELDS.defenders.max.label",
+    );
   });
 });
 
@@ -184,6 +196,20 @@ describe("overviewHtml: the facility tiles", () => {
     );
 
     expect(html).toContain("ib-st-held");
+  });
+
+  it("shows a facility's defenders of their places on its tile, as slots", () => {
+    const html = overviewHtml(
+      model({ tiles: [tile({ defenders: { count: 5, max: 12 } }), basicTile] }),
+      summary(),
+      l,
+    );
+
+    expect(html).toContain(
+      "immersive-bastions.bastion.rooms.defenders(count=5,max=12)",
+    );
+    expect(html.match(/class="ib-slot"/g)).toHaveLength(5);
+    expect(html.match(/class="ib-slot ib-empty"/g)).toHaveLength(7);
   });
 
   it("shows a facility's trade on its tile, escaped", () => {

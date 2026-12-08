@@ -53,7 +53,7 @@ export function model(over: Partial<SheetModel> = {}): SheetModel {
     days: 7,
     editable: true,
     tiles: [],
-    staff: { hirelings: 0, defenders: 0 },
+    staff: { hirelings: 0, defenders: 0, defenderMax: 0 },
     slots: slots(2, 2),
     ...over,
   };

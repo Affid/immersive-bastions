@@ -18,7 +18,7 @@ const forge: RoomCard = {
   progress: { value: 3, max: 7 },
   daysLeft: 4,
   hirelings: { count: 1, max: 2 },
-  defenders: 0,
+  defenders: { count: 0, max: 0 },
   orders: [{ activityId: "a1", order: "craft" }],
   regions: [{ uuid: "Scene.s.Region.r", scene: "Keep <i>" }],
   storage: true,
@@ -137,7 +137,7 @@ describe("roomsHtml", () => {
           storage: false,
           orders: [],
           regions: [],
-          defenders: 3,
+          defenders: { count: 3, max: 0 },
         },
       ],
       { canManage: true, isGM: true },
@@ -145,9 +145,27 @@ describe("roomsHtml", () => {
     );
 
     expect(html).toContain(esc(`${T}.hirelings{"count":"1","max":"2"}`));
-    expect(html).toContain(esc(`${T}.defenders{"count":"3"}`));
+    expect(html).toContain(esc(`${T}.defenders{"count":"3","max":"0"}`));
     expect(html).not.toContain("progressbar");
     expect(html).not.toContain("data-ib-room-storage");
+  });
+
+  it("shows the defenders of their places as slots, even with none yet", () => {
+    const html = roomsHtml(
+      [
+        {
+          ...forge,
+          hirelings: { count: 0, max: 0 },
+          defenders: { count: 0, max: 12 },
+        },
+      ],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).toContain(esc(`${T}.defenders{"count":"0","max":"12"}`));
+    expect(html.match(/class="ib-slot ib-empty"/g)).toHaveLength(12);
+    expect(html).not.toContain(`${T}.hirelings`);
   });
 
   it("shows the facility's trade, escaped, after what the turn's end does", () => {

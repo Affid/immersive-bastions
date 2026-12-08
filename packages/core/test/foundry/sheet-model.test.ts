@@ -39,7 +39,7 @@ describe("readSheetInput", () => {
       days: 7,
       editable: true,
       tiles: [],
-      staff: { hirelings: 0, defenders: 0 },
+      staff: { hirelings: 0, defenders: 0, defenderMax: 0 },
       level: 5,
       chosen: { basic: 0, special: 0 },
       advancement: { basic: { 5: 2 }, special: { 5: 2, 9: 4 } },
@@ -91,11 +91,59 @@ describe("readSheetInput", () => {
       "immersive-bastions.console.outcome.",
     );
     expect(model.tiles[1]?.progress).toBeNull();
-    expect(model.staff).toEqual({ hirelings: 2, defenders: 0 });
+    expect(model.staff).toEqual({
+      hirelings: 2,
+      defenders: 0,
+      defenderMax: 0,
+    });
     expect("facilities" in model).toBe(false);
     expect(model.chosen).toEqual({ basic: 1, special: 1 });
     expect(model.level).toBe(9);
     expect(model.state?.turn).toBe(1);
+  });
+
+  it("sums the defenders and their places, and puts them on each tile with places", () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world, "barrack", {
+      defenders: { value: ["Actor.d1", "Actor.d1"], max: 12 },
+    });
+    character.addItem({
+      name: "Second barrack",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "barrack" },
+        progress: { value: 0, max: null, order: "" },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+        defenders: { value: [], max: 12 },
+      },
+    });
+    character.addItem({
+      name: "Bedroom",
+      type: "facility",
+      system: {
+        type: { value: "basic", subtype: "bedroom" },
+        progress: { value: 0, max: null, order: "" },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+
+    // Act
+    const model = readSheetInput(character, view, deps(world));
+
+    // Assert
+    expect(model.staff).toEqual({
+      hirelings: 0,
+      defenders: 2,
+      defenderMax: 24,
+    });
+    expect(model.tiles.map((t) => t.defenders)).toEqual([
+      { count: 2, max: 12 },
+      { count: 0, max: 12 },
+      undefined,
+    ]);
   });
 
   it("reads a facility's trade onto its tile", () => {

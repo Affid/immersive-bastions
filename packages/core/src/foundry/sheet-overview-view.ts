@@ -6,9 +6,13 @@ import type {
 } from "../domain/next-steps.ts";
 import { formatCoins } from "./coins-text.ts";
 import { badgeStatus, statusBadgeHtml } from "./facility-status.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, slotsHtml } from "./html.ts";
 import { stepButtonHtml, stepText } from "./next-steps-view.ts";
-import type { SheetModel, SheetTile } from "./sheet-bastion-view.ts";
+import type {
+  SheetModel,
+  SheetStaff,
+  SheetTile,
+} from "./sheet-bastion-view.ts";
 
 /**
  * The bastion's overview on dnd5e's Bastion tab (docs/PLAN.md 8.9):
@@ -73,6 +77,12 @@ function stat(value: string, label: string, note = ""): string {
   return `<div class="ib-stat"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span>${small}</div>`;
 }
 
+/** "5 / 12": the defenders of their places, or alone without places. */
+const defendersFigure = ({ defenders, defenderMax }: SheetStaff): string =>
+  defenderMax > 0
+    ? `${String(defenders)} / ${String(defenderMax)}`
+    : String(defenders);
+
 function statsHtml(
   model: SheetModel,
   summary: BastionSummary,
@@ -91,7 +101,7 @@ function statsHtml(
       l("DND5E.FACILITY.FIELDS.hirelings.max.label"),
     ),
     stat(
-      String(model.staff.defenders),
+      defendersFigure(model.staff),
       l("DND5E.FACILITY.FIELDS.defenders.max.label"),
     ),
   ];
@@ -141,10 +151,23 @@ function progressHtml(tile: SheetTile): string {
   return `<span class="ib-progress"><span style="width: ${String(pct)}%"></span></span>`;
 }
 
+/** The tile's trade, then its defenders as slots of their places. */
+function figuresHtml(tile: SheetTile, l: Localize): string {
+  const trade = (tile.trade ?? []).map(
+    (line) => `<span>${escapeHtml(line)}</span>`,
+  );
+  const staff = tile.defenders;
+  if (!staff) return trade.join("");
+  const data = { count: String(staff.count), max: String(staff.max) };
+  const text = escapeHtml(l(`${MODULE_ID}.bastion.rooms.defenders`, data));
+  const slots = slotsHtml(staff.count, staff.max);
+  return [...trade, `<span class="ib-slots">${slots} ${text}</span>`].join("");
+}
+
 /**
  * A facility's tile: its picture and name, its state, its progress, what
- * the turn's end does and its trade. A basic facility with nothing under
- * way is named as such.
+ * the turn's end does, its trade and its defenders. A basic facility with
+ * nothing under way is named as such.
  */
 function tileHtml(tile: SheetTile, l: Localize): string {
   const img = tile.img
@@ -158,11 +181,8 @@ function tileHtml(tile: SheetTile, l: Localize): string {
     tile.special && tile.outcome
       ? `<span>${escapeHtml(tile.outcome)}</span>`
       : "";
-  const trade = (tile.trade ?? [])
-    .map((line) => `<span>${escapeHtml(line)}</span>`)
-    .join("");
   const title = escapeHtml(l(`${T}.tileOf`, { facility: tile.name }));
-  return `<li><button type="button" class="ib-tile" data-ib-tile="${escapeHtml(tile.id)}" title="${title}"><span class="ib-fart">${img}<strong>${escapeHtml(tile.name)}</strong></span><span class="ib-tbody">${state}${progressHtml(tile)}${outcome}${trade}</span></button></li>`;
+  return `<li><button type="button" class="ib-tile" data-ib-tile="${escapeHtml(tile.id)}" title="${title}"><span class="ib-fart">${img}<strong>${escapeHtml(tile.name)}</strong></span><span class="ib-tbody">${state}${progressHtml(tile)}${outcome}${figuresHtml(tile, l)}</span></button></li>`;
 }
 
 function tilesHtml(tiles: readonly SheetTile[], l: Localize): string {
