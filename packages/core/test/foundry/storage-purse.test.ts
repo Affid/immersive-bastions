@@ -14,7 +14,6 @@ const state: DepositPanelState = {
   held: { ...EMPTY_COINS, gp: 7 },
   canManage: true,
   blocked: false,
-  general: false,
 };
 
 describe("purseCardHtml", () => {
@@ -24,6 +23,7 @@ describe("purseCardHtml", () => {
 
     // Assert
     expect(html).toContain(`${S}.purse`);
+    expect(html).toContain('data-ib-guide-link="storage"');
     expect(html).toContain('value="125" readonly');
     expect(html).toContain('data-ib-coins-in="gp" min="0" max="7"');
     expect(html).toContain('data-ib-coins-out="gp" min="0" max="125"');

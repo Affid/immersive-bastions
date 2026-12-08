@@ -135,7 +135,7 @@ test("How bastions work opens the Bastion window's guide", async () => {
     "aria-selected",
     "true",
   );
-  await expect(bastion.locator("[data-ib-guide-sec]")).toHaveCount(7);
+  await expect(bastion.locator("[data-ib-guide-sec]")).toHaveCount(8);
   await closeWindow(player.page);
   expect(player.errors).toEqual([]);
 });

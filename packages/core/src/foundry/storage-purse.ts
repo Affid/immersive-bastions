@@ -7,6 +7,7 @@ import {
 } from "./coin-row.ts";
 import type { DepositPanelState } from "./deposit-panel.ts";
 import { DEPOSIT_ACTION } from "./gm-settle.ts";
+import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
 import { TAKE_COINS_ACTION } from "./take-coins-wiring.ts";
 
@@ -70,7 +71,7 @@ export function purseCardHtml(
   const title = l(`${S}.purse`);
   return [
     `<section class="ib-card">`,
-    `<h3 class="ib-card-title">${escapeHtml(title)}</h3>`,
+    `<h3 class="ib-card-title">${escapeHtml(title)} ${guideLinkHtml("storage", l)}</h3>`,
     coinsShownHtml(state.purse, title, l),
     rowsHtml(state, name, l),
     `</section>`,

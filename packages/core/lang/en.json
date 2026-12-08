@@ -1778,6 +1778,11 @@
         "body": "Many orders cost gold: an item's cost to make, a facility's new size, what a recruit or a trade costs. Others are free. The owner pays, from their own coins or from the bastion's purse.",
         "module": "The GM's client takes each cost from the owner's coins, then from the purse. What can't be paid waits, and makes no progress, until someone presses Pay on its card or in the Ledger. Deposit on the Overview moves coins into the purse."
       },
+      "storage": {
+        "title": "Storage",
+        "body": "What a bastion's facilities make stays at the bastion until someone takes it: items in storage, gold in the purse.",
+        "module": "Each facility's finished work goes into its own storage on the bastion actor, and what belongs to no facility into General storage. The Storage tab lists it all under the purse: Take moves an item or coins to the character, and an item dragged onto the character's sheet is taken too. While the owner is away, only the GM moves them."
+      },
       "people": {
         "title": "Hirelings and defenders",
         "body": "Hirelings work the special facilities and carry out their orders; each facility has room for a set number. Defenders protect the bastion: a Barrack's recruits, a Menagerie's creatures. When an attack comes, defenders may fall, and a bastion without any can lose the use of a facility for a bastion turn.",

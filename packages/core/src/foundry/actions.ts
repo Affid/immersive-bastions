@@ -32,8 +32,8 @@ export interface BastionActions {
   presets(regionUuid: string): boolean;
   /**
    * Owner or GM: opens the character's Bastion window, on a tab
-   * ("overview", "facilities", "plan", "staff", "ledger"; "rooms" still
-   * names Facilities) if one is named.
+   * ("overview", "facilities", "storage", "plan", "staff", "ledger",
+   * "history", "guide"; "rooms" still names Facilities) if one is named.
    */
   open(characterUuid: string, tab?: string): boolean;
   /** GM only: opens the slot table; false when it can't open. */

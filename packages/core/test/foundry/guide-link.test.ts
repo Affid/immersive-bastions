@@ -81,13 +81,14 @@ describe("wireGuideLinks", () => {
     expect(r.asked).toEqual([]);
   });
 
-  it("knows the guide's seven sections, in reading order", () => {
+  it("knows the guide's eight sections, in reading order", () => {
     expect(GUIDE_SECTIONS).toEqual([
       "bastion",
       "facilities",
       "turns",
       "orders",
       "money",
+      "storage",
       "people",
       "events",
     ]);

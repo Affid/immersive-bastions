@@ -19,6 +19,7 @@ export const GUIDE_SECTIONS = [
   "turns",
   "orders",
   "money",
+  "storage",
   "people",
   "events",
 ] as const;

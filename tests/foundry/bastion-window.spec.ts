@@ -169,20 +169,29 @@ test("the player opens a facility's storage from the Facilities tab", async () =
   expect(player.errors).toEqual([]);
 });
 
-test("the player opens the general storage from the Overview's purse card", async () => {
+test("the player opens the general storage from the Storage tab, reached from the Overview's purse card", async () => {
   // Arrange: something goes into the bastion's general storage
   await evaluate(
     gm.page,
     `${STATE}
-    await storage.createEmbeddedDocuments("Item", [{ name: "E2E Window General", type: "container",
-      flags: { "${M}": { general: true } } }]);`,
+    const [box] = await storage.createEmbeddedDocuments("Item", [{ name: "E2E Window General",
+      type: "container", flags: { "${M}": { general: true } } }]);
+    await storage.createEmbeddedDocuments("Item", [{ name: "E2E Window Goblet", type: "loot",
+      system: { container: box.id } }]);`,
     ctx,
   );
   const bastion = windowOf(player.page);
   await bastion.locator('[data-ib-tab="overview"]').click();
 
-  // Act
-  await bastion.locator("[data-ib-general-storage]").click();
+  // Act: the purse card's Storage opens the tab, whose general storage opens
+  await bastion
+    .locator('[data-ib-panel="overview"] [data-ib-show-tab="storage"]')
+    .click();
+  await expect(bastion.locator('[data-ib-tab="storage"]')).toBeFocused();
+  const general = bastion
+    .locator('[data-ib-panel="storage"] section.ib-card')
+    .filter({ hasText: "E2E Window Goblet" });
+  await general.locator("[data-ib-store-open]").first().click();
 
   // Assert: the general storage's sheet is open
   const isGeneral = `(app) => app.document?.getFlag?.("${M}", "general") === true`;
