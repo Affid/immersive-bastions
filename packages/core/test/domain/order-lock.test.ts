@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   isOpenOrder,
   lockedIds,
-  lockMaintain,
   maintainOpen,
   openIds,
   ordersThisTurn,
-  takeBackMaintain,
 } from "../../src/domain/order-lock.ts";
 import { recordFor, type OrderRecord } from "../../src/domain/order-record.ts";
-import { chooseMaintain, NEW_TURN } from "../../src/domain/turn-mode.ts";
+import { NEW_TURN } from "../../src/domain/turn-mode.ts";
 
 function record(changes: Partial<OrderRecord> = {}): OrderRecord {
   return {
@@ -90,36 +88,5 @@ describe("ordersThisTurn", () => {
     expect(ordersThisTurn({ smithy: record({ turn: 4 }) }, "smithy", 4)).toBe(
       false,
     );
-  });
-});
-
-describe("an open Maintain", () => {
-  it("takes an open Maintain back to an undecided turn", () => {
-    const open = chooseMaintain(NEW_TURN, false).record;
-
-    expect(takeBackMaintain(open)).toMatchObject({
-      mode: "undecided",
-      eventRolled: false,
-    });
-  });
-
-  it("can't take Maintain back once its event is rolled", () => {
-    const rolled = chooseMaintain(NEW_TURN).record;
-
-    expect(takeBackMaintain(rolled)).toBeUndefined();
-    expect(takeBackMaintain(NEW_TURN)).toBeUndefined();
-  });
-
-  it("rolls an open Maintain's event when it locks, once", () => {
-    // Arrange
-    const open = chooseMaintain(NEW_TURN, false).record;
-
-    // Act
-    const locked = lockMaintain(open);
-
-    // Assert
-    expect(locked).toMatchObject({ mode: "maintain", eventRolled: true });
-    expect(lockMaintain(locked ?? NEW_TURN)).toBeUndefined();
-    expect(lockMaintain(NEW_TURN)).toBeUndefined();
   });
 });

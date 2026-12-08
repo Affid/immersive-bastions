@@ -121,6 +121,7 @@ async function setup(options: Options = {}) {
     messages: () => [card as unknown as ChatMessageDocument],
     kit: orderKit,
     dropRite,
+    lockMaintain: vi.fn(() => Promise.resolve(false)),
   };
   const owned = { character, bastion };
   const cancel = (caller = OWNER, extra: object = {}): Promise<GmAnswer> =>
@@ -505,7 +506,7 @@ describe("locking and unlocking orders", () => {
     const answer = await change(ctx, "lock");
 
     // Assert
-    expect(answer).toEqual({ ok: true, value: { count: 1 } });
+    expect(answer).toEqual({ ok: true, value: { count: 1, maintain: false } });
     expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(900);
     expect(orderRecordOf(ctx.bastion, "other")?.lockedAt).toBe(10);
   });
@@ -518,7 +519,7 @@ describe("locking and unlocking orders", () => {
     const answer = await change(ctx, "unlock");
 
     // Assert
-    expect(answer).toEqual({ ok: true, value: { count: 1 } });
+    expect(answer).toEqual({ ok: true, value: { count: 1, maintain: false } });
     expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
       undefined,
     );
@@ -531,9 +532,23 @@ describe("locking and unlocking orders", () => {
 
     expect(await change(ctx, "lock")).toEqual({
       ok: true,
-      value: { count: 0 },
+      value: { count: 0, maintain: false },
     });
     expect(ctx.bastion.updates).toHaveLength(before);
+  });
+
+  it("locks an open Maintain too, which rolls its event", async () => {
+    // Arrange
+    const ctx = await setup();
+    const lockMaintain = vi.fn(() => Promise.resolve(true));
+    ctx.deps = { ...ctx.deps, lockMaintain };
+
+    // Act
+    const answer = await change(ctx, "lock");
+
+    // Assert
+    expect(lockMaintain).toHaveBeenCalledWith(ctx.character);
+    expect(answer).toEqual({ ok: true, value: { count: 1, maintain: true } });
   });
 
   it("lets only a GM lock or unlock", async () => {

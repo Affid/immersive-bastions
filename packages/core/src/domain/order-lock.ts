@@ -5,7 +5,7 @@
  * or change it. Maintain is open until its Bastion Event is rolled.
  */
 import type { OrderRecord } from "./order-record.ts";
-import type { TurnRecord } from "./turn-mode.ts";
+import { isOpenMaintain, type TurnRecord } from "./turn-mode.ts";
 
 type Records = Readonly<Record<string, OrderRecord>>;
 
@@ -28,29 +28,12 @@ export function lockedIds(records: Records): readonly string[] {
   });
 }
 
-const openMaintainOf = (record: TurnRecord): boolean =>
-  record.mode === "maintain" && !record.eventRolled;
-
 /** Maintain the owner may still take back: chosen, its event not rolled. */
 export function maintainOpen(
   record: TurnRecord,
   changeOrders: boolean,
 ): boolean {
-  return changeOrders && openMaintainOf(record);
-}
-
-/** "Give orders instead": an open Maintain goes; none once its event rolled. */
-export function takeBackMaintain(record: TurnRecord): TurnRecord | undefined {
-  return openMaintainOf(record)
-    ? Object.freeze({ ...record, mode: "undecided" })
-    : undefined;
-}
-
-/** An open Maintain locks, its event to be rolled; none to lock otherwise. */
-export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
-  return openMaintainOf(record)
-    ? Object.freeze({ ...record, eventRolled: true })
-    : undefined;
+  return changeOrders && isOpenMaintain(record);
 }
 
 /**

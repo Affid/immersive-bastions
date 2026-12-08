@@ -26,6 +26,7 @@ async function setup() {
     settings: () => DEFAULT_SETTINGS,
     gm: memoryGmState(),
     messages: () => [],
+    lockMaintain: () => Promise.resolve(false),
   };
   return { world, character, facility, bastion, env, changeOrder };
 }

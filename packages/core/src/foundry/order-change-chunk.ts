@@ -22,11 +22,13 @@ export async function changeOrder(
   if (change.how === "cancel") return cancelOrder(owned, change, caller, deps);
   // Only a GM locks or unlocks; the entry checked only who owns it.
   if (!caller.isGM) return refused("forbidden");
-  const ids =
-    change.how === "lock"
-      ? await lockOrders(owned.bastion, deps.port.worldTime())
-      : await unlockOrders(owned.bastion);
-  return { ok: true, value: { count: ids.length } };
+  if (change.how === "unlock") {
+    const ids = await unlockOrders(owned.bastion);
+    return { ok: true, value: { count: ids.length, maintain: false } };
+  }
+  const ids = await lockOrders(owned.bastion, deps.port.worldTime());
+  const maintain = await deps.lockMaintain(owned.character);
+  return { ok: true, value: { count: ids.length, maintain } };
 }
 
 export const orderChangeChunk = Object.freeze({ changeOrder, lockOrders });

@@ -394,6 +394,11 @@
       },
       "maintain": {
         "maintained": "The Maintain order is issued for this bastion turn.",
+        "maintained-open": "The Maintain order is issued for this bastion turn. Until a GM locks orders you can take it back with Give orders instead; its Bastion Event is rolled when it locks.",
+        "taken-back": "Maintain is taken back: give your orders on the Facilities tab.",
+        "locked": "Maintain is locked: its Bastion Event was rolled.",
+        "ask": "Maintain this bastion turn?",
+        "asked": "No orders this bastion turn: your hirelings keep the bastion, and its Bastion Event is rolled now. This can't be taken back.",
         "orders-given": "Orders were already given this bastion turn, so Maintain can't be issued.",
         "no-bastion": "This character's bastion isn't set up yet.",
         "no-character": "No such character.",

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import type { BastionSummary } from "../../src/domain/next-steps.ts";
 import { stepsHtml, wireSteps } from "../../src/foundry/bastion-steps.ts";
 import { characterWithFacility, fakeWorld } from "../fakes.ts";
@@ -85,6 +86,7 @@ describe("wireSteps", () => {
       port: world.port,
       askGm,
       onError: vi.fn(),
+      settings: () => DEFAULT_SETTINGS,
     };
     const app = { render: vi.fn() };
     wireSteps(panel as never, app, character, deps);

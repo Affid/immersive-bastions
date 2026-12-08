@@ -46,7 +46,7 @@ interface ButtonLike {
   disabled?: boolean;
 }
 
-type StepDeps = Pick<TurnDeps, "port" | "askGm" | "onError">;
+type StepDeps = Pick<TurnDeps, "port" | "askGm" | "onError" | "settings">;
 
 async function pay(
   character: ActorDocument,

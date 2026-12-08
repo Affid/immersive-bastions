@@ -129,6 +129,7 @@ import { lockBeforeAdvance, orderChangeAction } from "./order-change-wiring.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
+  lockMaintainTurn,
   presenceOf,
   sweepPendingEvents,
   type TurnDeps,
@@ -694,9 +695,8 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     [STAFF_ADD_ACTION]: staffAddAction({ ...env, userOwns: env.canUserManage }),
     [ORDER_CHANGE_ACTION]: orderChangeAction({
       ...env,
-      userOwns: env.canUserManage,
-      settings,
-      gm: env.gmState,
+      ...turnsAsGm,
+      lockMaintain: (character) => lockMaintainTurn(character, turnsAsGm),
     }),
   };
 }

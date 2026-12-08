@@ -8,11 +8,13 @@ import {
 import {
   closeBastionTurn,
   installTurnEngine,
+  lockMaintainTurn,
   maintain,
   markOrdersTurn,
   setPresence,
   setWalled,
   sweepPendingEvents,
+  takeBackTurn,
   turnRefusal,
   type TurnDeps,
 } from "../../src/foundry/turn-engine.ts";
@@ -51,7 +53,7 @@ async function setup(
 
 describe("maintain", () => {
   it("issues Maintain and rolls the event once on the GM's client", async () => {
-    const { character, bastion, deps } = await setup();
+    const { character, bastion, deps } = await setup({ changeOrders: false });
 
     expect(await maintain(character, deps)).toBe("maintained");
     expect(await maintain(character, deps)).toBe("maintained");
@@ -64,7 +66,7 @@ describe("maintain", () => {
   });
 
   it("rolls once even when two clicks arrive together", async () => {
-    const { character, deps } = await setup();
+    const { character, deps } = await setup({ changeOrders: false });
 
     await Promise.all([maintain(character, deps), maintain(character, deps)]);
 
@@ -82,6 +84,85 @@ describe("maintain", () => {
       idleTurns: 0,
     });
     expect(await maintain(character, deps)).toBe("orders-given");
+  });
+});
+
+describe("Maintain while owners may change orders", () => {
+  it("issues Maintain open: its event waits for the lock", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+
+    // Act
+    const outcome = await maintain(character, deps);
+
+    // Assert
+    expect(outcome).toBe("maintained-open");
+    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
+      mode: "maintain",
+      eventRolled: false,
+    });
+    expect(deps.rollEvent).not.toHaveBeenCalled();
+  });
+
+  it("takes an open Maintain back, so orders can be given", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+    await maintain(character, deps);
+
+    // Act
+    const outcome = await takeBackTurn(character, deps);
+
+    // Assert
+    expect(outcome).toBe("taken-back");
+    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
+      mode: "undecided",
+    });
+  });
+
+  it("can't take Maintain back once it is locked, or with the setting off", async () => {
+    const { character, deps } = await setup();
+    await maintain(character, deps);
+    await lockMaintainTurn(character, deps);
+
+    expect(await takeBackTurn(character, deps)).toBe("locked");
+
+    const off = await setup({ changeOrders: false });
+    await maintain(off.character, off.deps);
+    expect(await takeBackTurn(off.character, off.deps)).toBe("locked");
+  });
+
+  it("refuses someone who isn't the owner or a GM", async () => {
+    const stranger = await setup({}, { gm: false, owner: false });
+
+    expect(await takeBackTurn(stranger.character, stranger.deps)).toBe(
+      "forbidden",
+    );
+  });
+
+  it("rolls the event once when a GM locks an open Maintain", async () => {
+    // Arrange
+    const { character, bastion, deps } = await setup();
+    await maintain(character, deps);
+
+    // Act
+    const first = await lockMaintainTurn(character, deps);
+    const second = await lockMaintainTurn(character, deps);
+
+    // Assert
+    expect([first, second]).toEqual([true, false]);
+    expect(bastion.getFlag(M, "turnRecord")).toMatchObject({
+      eventRolled: true,
+    });
+    expect(deps.rollEvent).toHaveBeenCalledOnce();
+  });
+
+  it("rolls an open Maintain's event at the turn's end", async () => {
+    const { character, deps } = await setup();
+    await maintain(character, deps);
+
+    await closeBastionTurn(character, deps);
+
+    expect(deps.rollEvent).toHaveBeenCalledOnce();
   });
 });
 

@@ -15,6 +15,7 @@ import type { OrderKit } from "./order-kit.ts";
 import type { ModuleSettings } from "./settings.ts";
 import {
   isFacility,
+  type ActorDocument,
   type ChatMessageDocument,
   type FacilityItem,
 } from "./types.ts";
@@ -32,6 +33,8 @@ export interface OrderChangeDeps {
   /** The chat's messages, to find the order's card. */
   readonly messages: () => readonly ChatMessageDocument[];
   readonly kit: OrderKit;
+  /** A GM's lock of an open Maintain, which rolls its event (the entry's). */
+  readonly lockMaintain: (character: ActorDocument) => Promise<boolean>;
   /** A cancelled Empower's rite off whoever has it, from the GM's chunk. */
   readonly dropRite: (
     facility: FacilityItem,

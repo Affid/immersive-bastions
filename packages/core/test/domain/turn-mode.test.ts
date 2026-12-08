@@ -3,9 +3,11 @@ import {
   afterOrder,
   chooseMaintain,
   closeTurn,
+  lockMaintain,
   NEW_TURN,
   orderRefusal,
   PRESENT,
+  takeBackMaintain,
   type CloseOptions,
 } from "../../src/domain/turn-mode.ts";
 
@@ -173,5 +175,36 @@ describe("Maintain while orders can still change", () => {
     // Assert
     expect(record).toMatchObject({ mode: "maintain", eventRolled: false });
     expect(rollEvent).toBe(false);
+  });
+});
+
+describe("an open Maintain", () => {
+  it("takes an open Maintain back to an undecided turn", () => {
+    const open = chooseMaintain(NEW_TURN, false).record;
+
+    expect(takeBackMaintain(open)).toMatchObject({
+      mode: "undecided",
+      eventRolled: false,
+    });
+  });
+
+  it("can't take Maintain back once its event is rolled", () => {
+    const rolled = chooseMaintain(NEW_TURN).record;
+
+    expect(takeBackMaintain(rolled)).toBeUndefined();
+    expect(takeBackMaintain(NEW_TURN)).toBeUndefined();
+  });
+
+  it("rolls an open Maintain's event when it locks, once", () => {
+    // Arrange
+    const open = chooseMaintain(NEW_TURN, false).record;
+
+    // Act
+    const locked = lockMaintain(open);
+
+    // Assert
+    expect(locked).toMatchObject({ mode: "maintain", eventRolled: true });
+    expect(lockMaintain(locked ?? NEW_TURN)).toBeUndefined();
+    expect(lockMaintain(NEW_TURN)).toBeUndefined();
   });
 });

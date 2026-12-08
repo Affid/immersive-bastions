@@ -84,6 +84,24 @@ export function chooseMaintain(
   };
 }
 
+/** Maintain chosen while orders can change: its event not rolled yet. */
+export const isOpenMaintain = (record: TurnRecord): boolean =>
+  record.mode === "maintain" && !record.eventRolled;
+
+/** "Give orders instead": an open Maintain goes; none once its event rolled. */
+export function takeBackMaintain(record: TurnRecord): TurnRecord | undefined {
+  return isOpenMaintain(record)
+    ? Object.freeze({ ...record, mode: "undecided" })
+    : undefined;
+}
+
+/** An open Maintain locks, its event to be rolled; none to lock otherwise. */
+export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
+  return isOpenMaintain(record)
+    ? Object.freeze({ ...record, eventRolled: true })
+    : undefined;
+}
+
 export interface CloseOptions {
   /** An undecided turn becomes Maintain when it ends. */
   readonly autoMaintain: boolean;
