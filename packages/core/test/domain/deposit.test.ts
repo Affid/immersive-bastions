@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planDeposit } from "../../src/domain/deposit.ts";
+import { planDeposit, readCoinRequest } from "../../src/domain/deposit.ts";
 import { EMPTY_COINS } from "../../src/domain/money.ts";
 
 const held = { pp: 1, gp: 50, ep: 0, sp: 4, cp: 9 };
@@ -61,5 +61,23 @@ describe("planDeposit", () => {
     planDeposit({ held, purse }, { gp: 5 });
 
     expect(held).toEqual(before);
+  });
+});
+
+describe("readCoinRequest", () => {
+  it("reads counts by denomination, as numbers or short text", () => {
+    expect(readCoinRequest({ gp: "50", sp: 0 })).toEqual({ gp: "50", sp: 0 });
+  });
+
+  it.each([
+    null,
+    "5",
+    [],
+    { gp: {} },
+    { gold: 5 },
+    { gp: "1".repeat(20) },
+    { gp: true },
+  ])("refuses %j", (raw) => {
+    expect(readCoinRequest(raw)).toBeUndefined();
   });
 });

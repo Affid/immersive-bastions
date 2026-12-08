@@ -22,6 +22,7 @@ import {
 } from "./categories.ts";
 import { installChatCards, lockedCardData, tellOutcome } from "./chat.ts";
 import { installTake, takeAction, TAKE_ACTION } from "./storage-take.ts";
+import { TAKE_COINS_ACTION, takeCoinsAction } from "./take-coins-wiring.ts";
 import type { ConsoleSetup, ConsoleUi } from "./console.ts";
 import type { LiveRun, Runner, RunnerDeps } from "./run-control.ts";
 import { askWith } from "./run-ask.ts";
@@ -671,6 +672,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),
+    [TAKE_COINS_ACTION]: takeCoinsAction({ ...settle, services: env.services }),
     [CIRCLE_CAST_ACTION]: circleCastAction({
       ...settle,
       recipients: env.recipients,

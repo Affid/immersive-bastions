@@ -1,4 +1,4 @@
-import type { DepositRequest } from "../domain/deposit.ts";
+import { readCoinRequest } from "../domain/deposit.ts";
 import { deposit } from "./deposit.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import { ownedBy } from "./gm-owned.ts";
@@ -53,14 +53,6 @@ export interface SettleDeps extends PaymentDeps {
 }
 
 const ID = /^[A-Za-z0-9]{1,64}$/;
-const DENOMINATIONS: ReadonlySet<string> = new Set([
-  "pp",
-  "gp",
-  "ep",
-  "sp",
-  "cp",
-]);
-const MAX_COUNT_TEXT = 12;
 
 type Raw = Readonly<Record<string, unknown>>;
 
@@ -108,22 +100,9 @@ export function settleAction(deps: SettleDeps): GmAction {
   };
 }
 
-/** The counts typed in the Deposit form, by denomination. */
-function readCoins(raw: unknown): DepositRequest | undefined {
-  if (!isRecord(raw)) return undefined;
-  const entries = Object.entries(raw);
-  const fine = entries.every(
-    ([key, value]) =>
-      DENOMINATIONS.has(key) &&
-      (typeof value === "number" ||
-        (typeof value === "string" && value.length <= MAX_COUNT_TEXT)),
-  );
-  return fine ? Object.fromEntries(entries) : undefined;
-}
-
 export function depositAction(deps: SettleDeps): GmAction {
   return (raw, caller) => {
-    const coins = isRecord(raw) ? readCoins(raw.coins) : undefined;
+    const coins = isRecord(raw) ? readCoinRequest(raw.coins) : undefined;
     if (!isRecord(raw) || !coins) return refused("malformed");
     const owned = ownedBy(raw.characterUuid, caller, deps);
     if (!("character" in owned)) return owned;

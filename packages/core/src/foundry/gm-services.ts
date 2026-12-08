@@ -45,6 +45,7 @@ import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readSlotTableSetting } from "./slot-table-setting.ts";
 import { raiseAllStorehouses, raiseStorehouses } from "./storehouse-limits.ts";
+import { takeCoins } from "./take-coins.ts";
 import { turnServices } from "./turn-services.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -209,6 +210,8 @@ export const gmServices = Object.freeze({
       userOwns: liveUserOwns,
       packAccess: livePackAccess,
     }),
+  /** Coins from the purse to the character (a request). */
+  takeCoins,
   /** The visiting caster casts a spell for the owner (a request). */
   circleCast: (
     owned: Owned,

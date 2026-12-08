@@ -26,6 +26,23 @@ export interface Wallets {
 
 export type DepositRequest = Readonly<Partial<Record<Denomination, unknown>>>;
 
+/** The longest count text a form may send. */
+const MAX_COUNT_TEXT = 12;
+
+/** A request's counts by denomination, numbers or short text; else undefined. */
+export function readCoinRequest(raw: unknown): DepositRequest | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return undefined;
+  const entries = Object.entries(raw);
+  const fine = entries.every(
+    ([key, value]) =>
+      DENOMINATIONS.some((d) => d === key) &&
+      (typeof value === "number" ||
+        (typeof value === "string" && value.length <= MAX_COUNT_TEXT)),
+  );
+  return fine ? Object.fromEntries(entries) : undefined;
+}
+
 /** A whole number of zero or more; blank means zero. */
 function countOf(value: unknown): number | undefined {
   if (value === undefined || value === null) return 0;

@@ -510,6 +510,31 @@ describe("gmActions and a free hireling place", () => {
   });
 });
 
+describe("gmActions and the purse's coins", () => {
+  it("moves coins from the purse to the character through the GM's services", async () => {
+    // Arrange
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world);
+    ctx.world.documents.set(character.uuid, character);
+    const bastion = await ensureStorage(ctx.world, character);
+    await bastion.update({ "system.currency.gp": 9 });
+    const raw = { characterUuid: character.uuid, coins: { gp: 4 } };
+
+    // Act
+    const prepared = gmActions(ctx.start).takeCoins?.(raw, {
+      id: "player1",
+      isGM: false,
+    });
+    const answer =
+      prepared && "run" in prepared ? await prepared.run() : prepared;
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "taken" });
+    expect(bastion.system.currency).toMatchObject({ gp: 5 });
+    expect(character.system.currency).toMatchObject({ gp: 4 });
+  });
+});
+
 describe("gmActions and the circle's caster", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
