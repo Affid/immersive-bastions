@@ -22,7 +22,8 @@ const T = `${MODULE_ID}.trade`;
 const amount = (value: unknown): number =>
   typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
 
-function goodsLine(trade: Trade, l: Localize): string | undefined {
+/** The goods' worth of their limit; the Storage tab shows it too. */
+export function goodsLine(trade: Trade, l: Localize): string | undefined {
   const max = amount(trade.stock?.max);
   if (max <= 0)
     return trade.stock?.stocked === true

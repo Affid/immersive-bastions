@@ -14,6 +14,7 @@ import { liveForm } from "./live-form.ts";
 import { liveNpcs } from "./live-npcs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { staffPart } from "./roster-panel.ts";
+import { storagePart } from "./bastion-storage.ts";
 import type { BastionDeps, BastionWindowDeps } from "./start.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -69,6 +70,7 @@ export function bastionWindows(
     [
       overviewPart,
       roomsPart,
+      storagePart,
       planPart,
       staffPart,
       ledgerPart,

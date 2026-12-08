@@ -95,6 +95,7 @@
         "label": "Bastion",
         "overview": "Overview",
         "facilities": "Facilities",
+        "storage": "Storage",
         "plan": "Plan",
         "staff": "Staff",
         "ledger": "Ledger",
@@ -1235,6 +1236,20 @@
         "away": "The owner is away, so goods stay at the bastion. The GM can still move them.",
         "container": "Containers stay in storage for now. Take what's inside, or ask the GM to move it."
       }
+    },
+    "storage": {
+      "intro": "Take puts an item in {name}'s inventory. You can also drag it onto the character's sheet.",
+      "one": "1 item",
+      "many": "{count} items",
+      "open": "Open",
+      "openItem": "Open {item}",
+      "openStorage": "Open the storage of {room}",
+      "take": "Take",
+      "takeItem": "Take {item}",
+      "taken": "The {item} is now in {name}'s inventory.",
+      "goods": "{goods}. Goods are a sum, not items: the Trade order buys and sells them.",
+      "nothing": "Nothing stored: {names}.",
+      "none": "Nothing is stored yet."
     },
     "migration": {
       "done": "Immersive Bastions brought {count} bastion(s) up to date: players now see their bastion actor but change it through the GM's client. Moved to the bastions: {locked} locked result(s), {deliveries} delivery record(s); {records} running order(s) recorded as they are. Left behind: {dropped} record(s) on the facilities that the ledger didn't back or that were too many."

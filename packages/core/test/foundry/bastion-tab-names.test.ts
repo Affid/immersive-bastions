@@ -10,6 +10,7 @@ describe("isBastionTab", () => {
     expect(BASTION_TABS).toEqual([
       "overview",
       "facilities",
+      "storage",
       "plan",
       "staff",
       "ledger",
@@ -27,6 +28,7 @@ describe("tabNamed", () => {
     expect(tabNamed("guide")).toBe("guide");
     expect(tabNamed("rooms")).toBe("facilities");
     expect(tabNamed("history")).toBe("history");
+    expect(tabNamed("storage")).toBe("storage");
     expect(tabNamed("log")).toBeUndefined();
     expect(tabNamed(undefined)).toBeUndefined();
   });
