@@ -3,6 +3,7 @@ import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { cancelOrder, type OrderChangeDeps } from "./order-cancel-run.ts";
 import { readOrderChange } from "./order-change-read.ts";
+import { lockOrders, unlockOrders } from "./order-lock-run.ts";
 
 /**
  * Changing orders (docs/PLAN-PLAY-FIXES.md 6), GM-only work in a chunk of
@@ -19,9 +20,15 @@ export async function changeOrder(
   if (change?.characterUuid !== owned.character.uuid)
     return refused("malformed");
   if (change.how === "cancel") return cancelOrder(owned, change, caller, deps);
-  return refused("malformed");
+  // Only a GM locks or unlocks; the entry checked only who owns it.
+  if (!caller.isGM) return refused("forbidden");
+  const ids =
+    change.how === "lock"
+      ? await lockOrders(owned.bastion, deps.port.worldTime())
+      : await unlockOrders(owned.bastion);
+  return { ok: true, value: { count: ids.length } };
 }
 
-export const orderChangeChunk = Object.freeze({ changeOrder });
+export const orderChangeChunk = Object.freeze({ changeOrder, lockOrders });
 
 export type OrderChangeChunk = typeof orderChangeChunk;

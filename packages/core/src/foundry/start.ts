@@ -125,7 +125,7 @@ import { riteRecorder } from "./rite-record.ts";
 import { restChoiceButtons } from "./rest-choose.ts";
 import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
 import { ORDER_CHANGE_ACTION } from "./order-change-name.ts";
-import { orderChangeAction } from "./order-change-wiring.ts";
+import { lockBeforeAdvance, orderChangeAction } from "./order-change-wiring.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
@@ -495,7 +495,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
   return {
     port: env.port,
     isGM: env.isGM,
-    audit: (actor) => auditInQueue(actor, env),
+    audit: (actor) => auditInQueue(actor, env, false, true),
     settings,
     onError: env.onError,
     serial: characterQueue,
@@ -620,10 +620,13 @@ function auditInQueue(
   character: ActorDocument,
   env: StartEnv,
   quiet = false,
+  lock = false,
 ): Promise<void> {
-  return characterQueue(character.uuid, () =>
-    auditBastion(character, { ...auditDeps(env), quiet }),
-  );
+  return characterQueue(character.uuid, async () => {
+    await auditBastion(character, { ...auditDeps(env), quiet });
+    // Before an advance (PLAN-PLAY-FIXES.md 6).
+    if (lock) await lockBeforeAdvance(character, env);
+  });
 }
 
 /** The adoption wizard's Apply, when its chunk can be loaded (8.10). */

@@ -138,6 +138,8 @@ async function setup(options: Options = {}) {
   return { world, character, facility, bastion, card, deps, gm, cancel };
 }
 
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
 describe("an owner cancels an open order", () => {
   it("gives the coins back where they came from and clears the room", async () => {
     // Arrange
@@ -477,6 +479,70 @@ describe("a request to change orders", () => {
 
     expect(await ctx.cancel(OWNER, { facilityId: "nope" })).toEqual(
       refused("missing"),
+    );
+  });
+});
+
+describe("locking and unlocking orders", () => {
+  const change = (ctx: Ctx, how: string, caller = GM) =>
+    changeOrder(
+      { character: ctx.character, bastion: ctx.bastion },
+      { characterUuid: ctx.character.uuid, how },
+      caller,
+      ctx.deps,
+    );
+
+  it("locks every open order at the world's time, leaving locked ones", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "orderRecords.other", {
+      ...orderRecordOf(ctx.bastion, ctx.facility.id),
+      lockedAt: 10,
+    });
+    ctx.world.time = 900;
+
+    // Act
+    const answer = await change(ctx, "lock");
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: { count: 1 } });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(900);
+    expect(orderRecordOf(ctx.bastion, "other")?.lockedAt).toBe(10);
+  });
+
+  it("unlocks every locked order, so the owner can change them again", async () => {
+    // Arrange
+    const ctx = await setup({ record: { lockedAt: 500 } });
+
+    // Act
+    const answer = await change(ctx, "unlock");
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: { count: 1 } });
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
+      undefined,
+    );
+    expect(await ctx.cancel()).toMatchObject({ ok: true });
+  });
+
+  it("writes nothing when there is nothing to lock", async () => {
+    const ctx = await setup({ record: { lockedAt: 500 } });
+    const before = ctx.bastion.updates.length;
+
+    expect(await change(ctx, "lock")).toEqual({
+      ok: true,
+      value: { count: 0 },
+    });
+    expect(ctx.bastion.updates).toHaveLength(before);
+  });
+
+  it("lets only a GM lock or unlock", async () => {
+    const ctx = await setup();
+
+    expect(await change(ctx, "lock", OWNER)).toEqual(refused("forbidden"));
+    expect(await change(ctx, "unlock", OWNER)).toEqual(refused("forbidden"));
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
+      undefined,
     );
   });
 });

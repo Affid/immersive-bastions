@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { orderChangeServices } from "../../src/foundry/order-change-services.ts";
-import { orderChangeAction } from "../../src/foundry/order-change-wiring.ts";
+import {
+  lockBeforeAdvance,
+  orderChangeAction,
+} from "../../src/foundry/order-change-wiring.ts";
 import { orderKit } from "../../src/foundry/order-kit.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
@@ -81,5 +84,44 @@ describe("orderChangeServices", () => {
 
     // Assert
     expect(answer).toEqual({ ok: false, code: "missing" });
+  });
+});
+
+describe("lockBeforeAdvance", () => {
+  it("locks the bastion's open orders at the world's time, in the GM's chunk", async () => {
+    // Arrange
+    const ctx = await setup();
+    const lockOrders = vi.fn(() => Promise.resolve([]));
+    ctx.world.time = 4200;
+
+    // Act
+    await lockBeforeAdvance(ctx.character, {
+      port: ctx.world.port,
+      services: (() => Promise.resolve({ lockOrders })) as never,
+    });
+
+    // Assert
+    expect(lockOrders).toHaveBeenCalledWith(ctx.bastion, 4200);
+  });
+
+  it("does nothing for a character without a bastion", async () => {
+    const ctx = await setup();
+    const lockOrders = vi.fn(() => Promise.resolve([]));
+    ctx.world.actors.splice(ctx.world.actors.indexOf(ctx.bastion), 1);
+
+    await lockBeforeAdvance(ctx.character, {
+      port: ctx.world.port,
+      services: (() => Promise.resolve({ lockOrders })) as never,
+    });
+
+    expect(lockOrders).not.toHaveBeenCalled();
+  });
+});
+
+describe("orderChangeServices.lockOrders", () => {
+  it("locks through the chunk", async () => {
+    const ctx = await setup();
+
+    expect(await orderChangeServices.lockOrders(ctx.bastion, 5)).toEqual([]);
   });
 });

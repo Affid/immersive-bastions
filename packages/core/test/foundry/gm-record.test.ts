@@ -850,3 +850,25 @@ describe("what a cancel needs, kept at recording (order changes)", () => {
     ).toBeUndefined();
   });
 });
+
+describe("a run's orders lock at issue (order changes)", () => {
+  it("records a replayed order locked at the world's time", async () => {
+    const ctx = await setup({ gp: 500 });
+
+    await record(ctx, PLAYER, { ...ctx.payload, replay: true });
+
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt).toBe(
+      ctx.world.time,
+    );
+  });
+
+  it("records an order given by hand open", async () => {
+    const ctx = await setup({ gp: 500 });
+
+    await record(ctx);
+
+    expect(
+      orderRecordOf(ctx.bastion, ctx.facility.id)?.lockedAt,
+    ).toBeUndefined();
+  });
+});

@@ -265,6 +265,8 @@ async function writeRecord(
     issuedAt: now,
     by: issued.caller.id,
     messageId: issued.message.id,
+    // A run's order locks at issue: nobody saw it to change it.
+    ...(issued.payload.replay ? { lockedAt: now } : {}),
     ...(turn === undefined ? {} : { turn }),
     ...(gardenBefore ? { gardenBefore } : {}),
   });
