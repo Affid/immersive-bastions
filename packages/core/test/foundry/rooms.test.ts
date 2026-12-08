@@ -28,14 +28,15 @@ const M = "immersive-bastions";
 function region(
   id: string,
   facilityUuid?: string,
-  center = { x: 100, y: 200 },
+  bounds = { x: 0, y: 50, width: 200, height: 300 },
+  viewed = true,
 ) {
   const doc = new FakeItem({
     _id: id,
     name: id,
     flags: facilityUuid ? { [M]: { facilityUuid } } : {},
   });
-  return Object.assign(doc, { object: { center } });
+  return Object.assign(doc, { bounds, viewed });
 }
 
 function setup(
@@ -78,6 +79,16 @@ describe("roomModels", () => {
       visible: true,
       center: { x: 100, y: 200 },
     });
+  });
+
+  it("places a room on another level of the scene nowhere", () => {
+    const { scene, deps } = setup("all");
+    Object.assign(scene.regions.contents[0] ?? {}, { viewed: false });
+
+    const room = roomModels(scene, deps)[0];
+
+    expect(room?.visible).toBe(true);
+    expect(room?.center).toBeUndefined();
   });
 
   it.each([
@@ -392,8 +403,10 @@ describe("when the overlay redraws", () => {
       { flags: { "immersive-bastions": { turnRecord: {} } } },
     );
     fire("updateSetting", { key: "immersive-bastions.overlayVisibility" });
+    fire("drawRegion", {});
+    fire("destroyRegion", {});
 
-    expect(canvas).toHaveBeenCalledTimes(7);
+    expect(canvas).toHaveBeenCalledTimes(9);
     vi.useRealTimers();
   });
 

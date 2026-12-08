@@ -31,8 +31,10 @@ export interface RegionDocument extends FlagDocument {
   readonly hidden?: boolean;
   /** The levels it is on; none means every level. */
   readonly levels?: ReadonlySet<string>;
-  /** The region on the canvas, when the scene is drawn. */
-  readonly object?: { readonly center?: Point } | null;
+  /** On the level the canvas shows (Foundry v14). */
+  readonly viewed?: boolean;
+  /** Its shapes' bounding box, known without a canvas object. */
+  readonly bounds?: Point & { readonly width: number; readonly height: number };
 }
 
 export interface SceneDocument {
@@ -48,6 +50,7 @@ export interface RoomModel {
   readonly ownerName: string;
   readonly state: RoomState;
   readonly visible: boolean;
+  /** Where the room is on the map; none off the viewed level. */
   readonly center?: Point;
 }
 
@@ -118,7 +121,8 @@ export function roomModels(
   return scene.regions.contents.flatMap((region) => {
     const facility = facilityOfRegion(region, deps.port);
     if (!facility) return [];
-    const center = region.object?.center;
+    // Labels only for the level the canvas shows, as Foundry draws regions.
+    const box = region.viewed === true ? region.bounds : undefined;
     return [
       {
         regionId: region.id,
@@ -130,7 +134,11 @@ export function roomModels(
         visible:
           canSee(facility.parent, deps) &&
           (deps.isGM() || region.hidden !== true),
-        ...(center ? { center: { x: center.x, y: center.y } } : {}),
+        ...(box
+          ? {
+              center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+            }
+          : {}),
       },
     ];
   });

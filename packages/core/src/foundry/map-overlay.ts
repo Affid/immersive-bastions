@@ -238,11 +238,15 @@ export function installMapOverlay(hooks: HookBus, deps: OverlayDeps): void {
       }
     }, 50);
   };
+  // Foundry v14 draws a region's object only while its level is viewed,
+  // and may draw it after the canvas is ready.
   for (const hook of [
     "canvasReady",
     "createRegion",
     "updateRegion",
     "deleteRegion",
+    "drawRegion",
+    "destroyRegion",
   ])
     hooks.on(hook, redraw);
   hooks.on("createItem", (item: ItemDocument) => {
