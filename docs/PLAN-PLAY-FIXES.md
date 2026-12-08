@@ -223,6 +223,70 @@ it is bound to a facility of another actor with the same name.
    the text wrapping.
 5. Whatever else the reproduction finds.
 
+### Notes from building (2026-12-08)
+
+- **Reproduced** in the test Foundry, a GM and Player1 in two browsers
+  drawing the canvas (`joinWorld(browser, name, { canvas: true })`), on
+  a scene with two levels, Ground (its initial level) and Upstairs. The
+  player owns one character; another character has the same name:
+
+  | Cause                                                                                          | GM sees           | Player sees                                     | The owner's symptom |
+  | ---------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------- | ------------------- |
+  | The region is hidden                                                                           | yes               | no                                              | yes                 |
+  | Bound to the same-named character the player doesn't own                                       | yes               | no                                              | yes                 |
+  | The region is on Upstairs only; GM on Upstairs, player opening the scene on Ground             | yes               | no; her rooms on every level and on Ground show | yes                 |
+  | Token vision on, her only token Upstairs; GM opening on the initial level, a region on it only | yes               | no                                              | yes                 |
+  | Two 220 px labels 50 px apart                                                                  | both, one on top  | the same                                        | no                  |
+  | A region's object drawn after the overlay's redraw                                             | not seen          | not seen                                        | no                  |
+  | Basic facilities (Kitchen, Bedroom, Storage)                                                   | like special ones | like special ones                               | no                  |
+
+  A region moved onto the player's level by an update got its label at
+  once (the `updateRegion` redraw; the object is made in the same tick).
+  One exploration run looked as if a label showed another room's name:
+  the test had taken `createEmbeddedDocuments`' results in the order
+  asked, which Foundry doesn't promise; the spec now finds items by name.
+
+- **The owner's case:** the region was not hidden, bound to Audrey's
+  Kitchen, which Audrey owns, and its `levels` held one level, the one
+  the GM was viewing. v14 gives a region drawn on the canvas the level
+  being viewed (`RegionPalette._getDefaultLevelData`); a region with no
+  levels shows on every level. Each user's client views its own level
+  (`Canvas._determineInitialLevel`, `Scene#_getAvailableLevels`): a GM
+  the level last viewed in the session, else the scene's initial level;
+  a player the same if she may view it, else the nearest level she may;
+  with token vision, only levels where she sees a token of hers. A GM
+  changing level doesn't move the players. So the likeliest explanation:
+  Audrey's map showed another level of the scene than the GM's, and her
+  other rooms were on every level or on hers.
+- **Decisions:**
+  - Labels still show only on the level the map shows. The field's line
+    says "Only on Upstairs: players who view another level of this scene
+    don't see this label." before who sees it; clearing the region's
+    levels shows it on every level.
+  - The line's cases, first match: the facility is gone (the list then
+    showed "Not a bastion room" although the region was bound); the
+    region is hidden; it is on none of the scene's levels; then the
+    levels, if not all, and who: GMs only or everyone (the setting), the
+    owners by name (`FoundryPort.ownerNames`, users with Owner, GMs left
+    out), or nobody. It changes with the choice; the form redraws it
+    after a save.
+  - Same-named characters in the list: "Name (folder)", or
+    "Name (actor id)" when the folders don't tell them apart.
+  - A label's place comes from `region.bounds` (the document's shapes)
+    when `region.viewed`, never from `region.object`: that getter makes
+    an object outside the layer when read early, and was all 0.1.1
+    looked at. `api.bastion.rooms()` gives `width` as well.
+  - Label width: the room's, within 120 and 220 px, `breakWords` on.
+  - `map-labels.spec.ts` (5 tests, about three minutes with two canvases).
+    A client drawing the world's active scene holds socket events back
+    until it is done, so the spec waits for the canvas and for the new
+    scene before viewing it.
+    `pnpm test:foundry map-labels` in a worktree called `wt-map-labels`
+    runs every spec, as each path matches: use
+    `tests/foundry/map-labels`.
+- **Sizes:** the entry 350,759 to 353,063 bytes (6.9 kB left), the
+  stylesheet unchanged at 15,365, no new chunk and no split.
+
 ## 6. C: `order-changes` (item 4)
 
 The owner's model, approved: players choose, cancel and change their

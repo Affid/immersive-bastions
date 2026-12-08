@@ -112,7 +112,10 @@ before turning the module on for the first time.
    it. Its tabs work with the arrow keys, Home and End, and with screen
    readers.
 4. To show rooms on a map: open a region's configuration, and on its
-   Appearance tab pick the facility under "Bastion room". Its "Presets"
+   Appearance tab pick the facility under "Bastion room". A line below
+   it says who sees the room's label: players never see a hidden
+   region's, and see a region kept to some of the scene's levels only
+   while their map shows one of them. Its "Presets"
    button opens the room's presets: arrange the room the way it should
    look in a state, then press Capture on that state's row. A capture
    takes the tiles, lights, sounds, doors and drawings inside the region
