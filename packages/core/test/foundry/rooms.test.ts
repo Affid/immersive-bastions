@@ -78,6 +78,7 @@ describe("roomModels", () => {
       state: { status: "working", order: "craft", daysLeft: 5 },
       visible: true,
       center: { x: 100, y: 200 },
+      width: 200,
     });
   });
 
@@ -183,7 +184,9 @@ describe("the map overlay", () => {
     beginFill() {
       return this;
     }
-    drawRoundedRect() {
+    readonly rects: number[][] = [];
+    drawRoundedRect(...args: number[]) {
+      this.rects.push(args);
       return this;
     }
     endFill() {
@@ -192,9 +195,11 @@ describe("the map overlay", () => {
   }
   class FakeText extends FakeObject {
     readonly text: string;
-    constructor(text: string) {
+    readonly style: { wordWrapWidth?: number };
+    constructor(text: string, style: { wordWrapWidth?: number } = {}) {
       super();
       this.text = text;
+      this.style = style;
     }
   }
   const pixi = { Container: FakeObject, Graphics: FakeObject, Text: FakeText };
@@ -343,6 +348,39 @@ describe("the map overlay", () => {
         onError: vi.fn(),
       });
     }).not.toThrow();
+  });
+
+  it.each([
+    [80, 120],
+    [160, 160],
+    [600, 220],
+  ])("makes a room %i px wide a label %i px wide", (room, label) => {
+    // Arrange
+    const { world, scene } = setup("all");
+    Object.assign(scene.regions.contents[0] ?? {}, {
+      bounds: { x: 1000, y: 0, width: room, height: 100 },
+    });
+    const layer = new FakeObject();
+    const canvas = { ready: true, scene, interface: layer };
+
+    // Act
+    drawRooms({
+      port: world.port,
+      visibility: () => "all",
+      isGM: () => false,
+      isOwner: () => false,
+      canvas: () => canvas,
+      pixi: () => pixi,
+      onError: vi.fn(),
+    });
+
+    // Assert
+    const box = layer.children[0]?.children[0];
+    const [back] = box?.children ?? [];
+    const text = box?.children.find((c) => c instanceof FakeText);
+    expect(back?.rects[0]?.[2]).toBe(label);
+    expect(text?.style.wordWrapWidth).toBe(label - 12);
+    expect(box?.x).toBe(1000 + room / 2 - label / 2);
   });
 
   it("writes what a room is doing", () => {

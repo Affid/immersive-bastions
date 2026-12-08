@@ -67,7 +67,9 @@ export interface OverlayDeps extends RoomDeps {
 
 const LAYER = `${MODULE_ID}-rooms`;
 const LAYER_Z = 1050;
-const WIDTH = 220;
+/** A label is as wide as its room, within these bounds. */
+const MAX_WIDTH = 220;
+const MIN_WIDTH = 120;
 const BAR = 6;
 
 /** One colour per status, with an icon-like prefix so colour isn't the only cue. */
@@ -138,20 +140,22 @@ function drawRoom(
   deps: OverlayDeps,
 ): PixiObject {
   const box = new pixi.Container();
+  const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, room.width ?? 0));
   const text = new pixi.Text(
     roomLabel(room, (k, d) => deps.port.localize(k, d)),
     {
       fontSize: 16,
       fill: 0xffffff,
       wordWrap: true,
-      wordWrapWidth: WIDTH - 12,
+      breakWords: true,
+      wordWrapWidth: width - 12,
     },
   );
   const height = text.height + 12 + BAR;
   const back = new pixi.Graphics();
   back
     .beginFill(0x000000, 0.65)
-    .drawRoundedRect(0, 0, WIDTH, height, 6)
+    .drawRoundedRect(0, 0, width, height, 6)
     .endFill();
   const bar = new pixi.Graphics();
   bar
@@ -159,7 +163,7 @@ function drawRoom(
     .drawRoundedRect(
       6,
       height - BAR - 4,
-      Math.max(BAR, (WIDTH - 12) * room.state.fraction),
+      Math.max(BAR, (width - 12) * room.state.fraction),
       BAR,
       3,
     )
@@ -167,7 +171,7 @@ function drawRoom(
   text.x = 6;
   text.y = 4;
   box.addChild(back, bar, text);
-  box.x = center.x - WIDTH / 2;
+  box.x = center.x - width / 2;
   box.y = center.y - height / 2;
   box.eventMode = "static";
   box.cursor = "pointer";

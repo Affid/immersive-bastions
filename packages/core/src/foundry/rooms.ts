@@ -52,6 +52,8 @@ export interface RoomModel {
   readonly visible: boolean;
   /** Where the room is on the map; none off the viewed level. */
   readonly center?: Point;
+  /** How wide the room is on the map. */
+  readonly width?: number;
 }
 
 export interface RoomDeps {
@@ -137,6 +139,7 @@ export function roomModels(
         ...(box
           ? {
               center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+              width: box.width,
             }
           : {}),
       },
