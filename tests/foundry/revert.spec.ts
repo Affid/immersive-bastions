@@ -163,6 +163,7 @@ test.beforeAll(async ({ browser }) => {
       ownership: { default: 0, [playerId]: 3 }, system: { currency: { gp: 100 } } });
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Revert Fighter", type: "class", system: { levels: 9 } }]);
     // Foundry may return created items in any order: found by name below.
+    // The Storehouse holds level 9's limits, so the GM's client raises nothing.
     await hero.createEmbeddedDocuments("Item", [
       { name: "E2E Revert Smithy", type: "facility", system: {
         type: { value: "special", subtype: "smithy" }, building: { built: true }, size: "roomy",
@@ -170,7 +171,7 @@ test.beforeAll(async ({ browser }) => {
       { name: "E2E Revert Storehouse", type: "facility", system: {
         type: { value: "special", subtype: "storehouse" }, building: { built: true }, size: "roomy",
         progress: { value: 6, max: 7, order: "trade", paid: true },
-        trade: { profit: 10, stock: { value: 100, max: 500 }, pending: { operation: "sell", value: 50 } } } },
+        trade: { profit: 20, stock: { value: 100, max: 2000 }, pending: { operation: "sell", value: 50 } } } },
     ]);
     const smithy = hero.items.getName("E2E Revert Smithy");
     const store = hero.items.getName("E2E Revert Storehouse");
@@ -208,13 +209,13 @@ test.afterAll(async () => {
 });
 
 test("the GM undoes a turn from the Turn Console: progress, storage and purse back", async () => {
-  // Arrange: the craft and the sale finish, the sword and 55 gp arrive
+  // Arrange: the craft and the sale finish, the sword and 60 gp arrive
   await fixDice([]);
   await advance(ctx.heroId);
   await logged("hero", 1);
   await waitFor(
     gm.page,
-    `${STATE} return swords.length === 1 && storage.system.currency.gp === 55
+    `${STATE} return swords.length === 1 && storage.system.currency.gp === 60
       && smithy.system.progress.order === "" && store.system.trade.stock.value === 50;`,
   );
 

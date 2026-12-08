@@ -43,6 +43,7 @@ import { refused, type GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { SettingsStore } from "./settings.ts";
 import { readSlotTableSetting } from "./slot-table-setting.ts";
+import { raiseAllStorehouses, raiseStorehouses } from "./storehouse-limits.ts";
 import { turnServices } from "./turn-services.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -84,6 +85,10 @@ export const gmServices = Object.freeze({
       table: readSlotTableSetting(deps.settings),
       autoStaff: deps.autoStaff,
     }),
+  /** A character's Storehouses raised to its level's limits. */
+  raiseStorehouses,
+  /** At the GM's login: every character's Storehouses. */
+  raiseAllStorehouses,
   /** A Teleportation Circle's recruit: the roll, a visit, its card. */
   circleDone,
   /** Visits lose an advance's days; those that end get a card. */

@@ -115,6 +115,7 @@ import { installSheetControls } from "./sheet-controls.ts";
 import type { SheetBastionChunk } from "./sheet-bastion.ts";
 import { onStaffDeparted, type RosterDeps } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
+import { installStorehouseWatch } from "./storehouse-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
 import { installRestDialog } from "./rest-dialog.ts";
 import { riteRecorder } from "./rite-record.ts";
@@ -414,9 +415,11 @@ async function setUp(env: StartEnv, completion: CompletionDeps): Promise<void> {
     for (const item of character.items.filter(isFacility))
       await widenMenagerie(item as FacilityItem);
   await staffAll(characters, env);
+  if (characters.length === 0) return;
+  const services = await env.services();
+  await services.raiseAllStorehouses(characters, env.onError);
   // Last: the actors made above were filed as they were made.
-  if (characters.length > 0)
-    await (await env.services()).fileAll(characters, env.port, env.onError);
+  await services.fileAll(characters, env.port, env.onError);
 }
 
 function categoryLookup(
@@ -470,6 +473,7 @@ function listenForDocuments(env: StartEnv): void {
     ).catch(onError);
   });
   installSlotWatch({ ...env, serial: characterQueue });
+  installStorehouseWatch({ ...env, serial: characterQueue });
   installRestItemWatch(env);
   installFolderWatch(env);
 }

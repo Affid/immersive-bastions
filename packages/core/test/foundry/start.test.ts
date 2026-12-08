@@ -637,6 +637,30 @@ describe("startModule and the GM's services", () => {
     );
   });
 
+  it("raises the Storehouses to their owners' levels at the active GM's login", async () => {
+    // Arrange
+    const ctx = env();
+    const { character } = characterWithFacility(ctx.world, "storehouse");
+    const raiseAllStorehouses = vi.fn(() => Promise.resolve());
+    const start: StartEnv = {
+      ...ctx.start,
+      services: vi.fn<LoadServices>(() =>
+        Promise.resolve({ ...gmServices, raiseAllStorehouses }),
+      ),
+    };
+
+    // Act
+    startModule(start);
+    await flush();
+    await flush();
+
+    // Assert
+    expect(raiseAllStorehouses).toHaveBeenCalledWith(
+      [character],
+      start.onError,
+    );
+  });
+
   it("never loads them on a player's client", async () => {
     // Arrange
     const ctx = env();
