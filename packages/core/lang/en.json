@@ -1942,6 +1942,22 @@
       "cancel": "Cancel",
       "made": "Made {count} facility item(s) in {pack}.",
       "failed": "The facility items couldn't be made. The console has the details."
+    },
+    "draw": {
+      "label": "Drawing rooms",
+      "banner": "Draw: {name}",
+      "count": "({at} of {total})",
+      "level": "Level: {level}",
+      "skip": "Skip",
+      "skipOf": "Skip {name}",
+      "stop": "Stop",
+      "stopAll": "Stop drawing rooms",
+      "noScene": "View a scene to draw rooms on it.",
+      "drawnNone": "No room drawn on {scene}.",
+      "drawnOne": "1 room drawn on {scene}: {names}.",
+      "drawnMany": "{count} rooms drawn on {scene}: {names}.",
+      "skipped": "Skipped: {names}.",
+      "notDrawn": "Not drawn: {names}."
     }
   }
 }

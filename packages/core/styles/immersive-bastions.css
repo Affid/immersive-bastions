@@ -823,3 +823,18 @@
     text-decoration: underline;
   }
 }
+
+/* The banner over the canvas while a GM draws rooms. */
+.ib-draw-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: var(--dnd5e-border-gold);
+  border-radius: 6px;
+  background: var(--dnd5e-background-card);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  pointer-events: auto;
+}
