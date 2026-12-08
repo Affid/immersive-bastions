@@ -3,8 +3,10 @@ import {
   addEntry,
   createEntry,
   openEntriesFor,
+  paidFromPlan,
   transition,
   updateEntry,
+  withPaidFrom,
   type Ledger,
 } from "../../src/domain/ledger.ts";
 
@@ -61,6 +63,8 @@ describe("transition", () => {
     ["locked", "paid"],
     ["locked", "waived"],
     ["locked", "forfeited"],
+    ["awaiting", "cancelled"],
+    ["locked", "cancelled"],
     ["paid", "refunded"],
   ] as const)("allows %s to %s", (from, to) => {
     const start =
@@ -78,13 +82,17 @@ describe("transition", () => {
     ["forfeited", "paid"],
     ["locked", "declined"],
     ["declined", "paid"],
+    ["cancelled", "paid"],
+    ["paid", "cancelled"],
   ] as const)("refuses %s to %s", (from, to) => {
     const start =
       from === "waived" || from === "forfeited"
         ? transition(entry({ status: "locked" }), from, 150)
-        : from === "declined"
+        : from === "declined" || from === "cancelled"
           ? transition(entry(), from, 150)
-          : entry({ status: from });
+          : from === "paid"
+            ? transition(entry(), from, 150, "Actor.hero")
+            : entry({ status: from });
 
     expect(() => transition(start, to, 200)).toThrow(
       `A ledger entry can't go from "${from}" to "${to}"`,
@@ -138,5 +146,54 @@ describe("a ledger", () => {
 
     // Assert
     expect(open.map((e) => e.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("where a payment came from", () => {
+  it("splits a plan into the character's copper and the purse's", () => {
+    // Arrange: 10 gp from the character, 5 gp from the purse
+    const plan = [
+      {
+        id: "Actor.hero",
+        coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+        paidCopper: 1000,
+      },
+      {
+        id: "Actor.bastion",
+        coins: { pp: 0, gp: 5, ep: 0, sp: 0, cp: 0 },
+        paidCopper: 500,
+      },
+    ];
+
+    // Act
+    const from = paidFromPlan(plan, "Actor.hero");
+
+    // Assert
+    expect(from).toEqual({ character: 1000, purse: 500 });
+  });
+
+  it("counts nothing from the character when only the purse paid", () => {
+    const plan = [
+      {
+        id: "Actor.bastion",
+        coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+        paidCopper: 300,
+      },
+    ];
+
+    expect(paidFromPlan(plan, "Actor.hero")).toEqual({
+      character: 0,
+      purse: 300,
+    });
+  });
+
+  it("keeps the split on a frozen copy of the entry", () => {
+    const paid = transition(entry(), "paid", 200, "Actor.hero");
+
+    const kept = withPaidFrom(paid, { character: 20000, purse: 0 });
+
+    expect(kept.paidFrom).toEqual({ character: 20000, purse: 0 });
+    expect(Object.isFrozen(kept)).toBe(true);
+    expect(paid.paidFrom).toBeUndefined();
   });
 });

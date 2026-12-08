@@ -1,3 +1,5 @@
+import type { PurseDeduction } from "./money.ts";
+
 /**
  * What a bastion owes and has paid. Entries are frozen and only change
  * through `transition`, which allows the moves in TRANSITIONS.
@@ -10,10 +12,18 @@ export type LedgerStatus =
   | "forfeited"
   | "refunded"
   /** An event's cost the owner didn't take on (an opportunity, a bribe). */
-  | "declined";
+  | "declined"
+  /** An order cancelled before it was paid. */
+  | "cancelled";
 
 /** Where an entry comes from; "service" is a visitor's work, paid at once. */
 export type LedgerSource = "order" | "upkeep" | "bribe" | "event" | "service";
+
+/** Where a payment came from, in copper: the character, then the purse. */
+export interface PaidFrom {
+  readonly character: number;
+  readonly purse: number;
+}
 
 export interface LedgerEntry {
   readonly id: string;
@@ -27,6 +37,8 @@ export interface LedgerEntry {
   readonly createdAt: number;
   readonly resolvedAt?: number;
   readonly payerUuid?: string;
+  /** Kept since `order-changes`; older payments refund into the purse. */
+  readonly paidFrom?: PaidFrom;
 }
 
 /** An object keyed by entry id, as stored in a document's flags. */
@@ -35,13 +47,14 @@ export type Ledger = Readonly<Record<string, LedgerEntry>>;
 const STARTING: readonly LedgerStatus[] = ["awaiting", "locked"];
 
 const TRANSITIONS: Readonly<Record<LedgerStatus, readonly LedgerStatus[]>> = {
-  awaiting: ["paid", "waived", "refunded", "declined"],
-  locked: ["paid", "waived", "forfeited"],
+  awaiting: ["paid", "waived", "refunded", "declined", "cancelled"],
+  locked: ["paid", "waived", "forfeited", "cancelled"],
   paid: ["refunded"],
   waived: [],
   forfeited: [],
   refunded: [],
   declined: [],
+  cancelled: [],
 };
 
 const OPEN: readonly LedgerStatus[] = ["awaiting", "locked"];
@@ -74,6 +87,22 @@ export function transition(
     resolvedAt: at,
     ...(payerUuid === undefined ? {} : { payerUuid }),
   });
+}
+
+/** The copper a payment plan took from the character and from the rest. */
+export function paidFromPlan(
+  plan: readonly PurseDeduction[],
+  characterId: string,
+): PaidFrom {
+  const from = (mine: boolean): number =>
+    plan
+      .filter((step) => (step.id === characterId) === mine)
+      .reduce((sum, step) => sum + step.paidCopper, 0);
+  return { character: from(true), purse: from(false) };
+}
+
+export function withPaidFrom(entry: LedgerEntry, from: PaidFrom): LedgerEntry {
+  return Object.freeze({ ...entry, paidFrom: from });
 }
 
 export function addEntry(ledger: Ledger, entry: LedgerEntry): Ledger {

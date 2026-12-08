@@ -5,6 +5,7 @@ import {
   MAX_PENDING_RECORDS,
   readBastionVisits,
   readItemResults,
+  readLedger,
   readPendingValues,
 } from "../../src/foundry/flags.ts";
 import { FakeActor } from "../fakes.ts";
@@ -64,5 +65,30 @@ describe("readBastionVisits", () => {
     expect(FLAG.visits).toBe("visits");
     expect(visits).toEqual({ circleRoom000001: { daysLeft: 7 } });
     expect(readBastionVisits(new FakeActor({ type: "group" }))).toEqual({});
+  });
+});
+
+describe("readLedger", () => {
+  it("keeps a cancelled entry", () => {
+    // Arrange
+    const bastion = new FakeActor({
+      flags: {
+        "immersive-bastions": {
+          ledger: {
+            e1: {
+              id: "e1",
+              facilityId: "f1",
+              source: "order",
+              amountGp: 15,
+              status: "cancelled",
+              createdAt: 1,
+            },
+          },
+        },
+      },
+    });
+
+    // Act and assert
+    expect(readLedger(bastion).e1?.status).toBe("cancelled");
   });
 });

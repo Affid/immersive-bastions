@@ -194,6 +194,22 @@ describe("payEntry", () => {
     });
   });
 
+  it("keeps where the coins came from, so a cancel can give them back", async () => {
+    // Arrange: 50 gp of the owner's, 150 gp of the purse's
+    const { character, bastion, deps } = await setup("awaiting", {
+      hero: 50,
+      purse: 500,
+    });
+
+    // Act
+    await payEntry(character, "e1", deps);
+
+    // Assert
+    expect(bastion.getFlag(M, "ledger.e1")).toMatchObject({
+      paidFrom: { character: 5000, purse: 15_000 },
+    });
+  });
+
   it("doesn't mark a finished order paid, which would block reissuing it", async () => {
     // Arrange: the order already completed, so progress was reset
     const { character, facility, deps } = await setup("locked", {

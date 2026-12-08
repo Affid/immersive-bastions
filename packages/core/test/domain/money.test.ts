@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  creditCopper,
   deductFromPurses,
   EMPTY_COINS,
   planDeduction,
@@ -124,5 +125,18 @@ describe("deductFromPurses", () => {
     expect(deductFromPurses([{ id: "hero", coins: EMPTY_COINS }], 0)).toEqual(
       [],
     );
+  });
+});
+
+describe("creditCopper", () => {
+  it("adds copper as gold, silver and copper", () => {
+    expect(creditCopper(coins({ gp: 1, pp: 2 }), 1234)).toEqual(
+      coins({ pp: 2, gp: 13, sp: 3, cp: 4 }),
+    );
+  });
+
+  it("refuses a negative or fractional amount", () => {
+    expect(() => creditCopper(EMPTY_COINS, -1)).toThrow(RangeError);
+    expect(() => creditCopper(EMPTY_COINS, 0.5)).toThrow(RangeError);
   });
 });

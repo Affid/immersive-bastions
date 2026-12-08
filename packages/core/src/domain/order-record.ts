@@ -6,7 +6,12 @@
  */
 import { readRecruitChoice, type RecruitChoice } from "./recruit.ts";
 import { readNote, type ResearchNote } from "./research.ts";
-import { readBeneficiary, readTrainer, type Trainer } from "./modes.ts";
+import {
+  isGardenType,
+  readBeneficiary,
+  readTrainer,
+  type Trainer,
+} from "./modes.ts";
 import {
   MAKES_ITEMS,
   sameTrade,
@@ -38,9 +43,23 @@ export interface OrderRecord {
   readonly issuedAt: number;
   /** The user who issued it. */
   readonly by: string;
+  /** World time it locked; open, and the owner's to change, until then. */
+  readonly lockedAt?: number;
+  /** The order's card, marked when the order is cancelled. */
+  readonly messageId?: string;
+  /** The bastion's turn count when it was issued. */
+  readonly turn?: number;
+  /** A Garden's types before its Change order, put back on a cancel. */
+  readonly gardenBefore?: readonly string[];
 }
 
-export interface RecordExtra {
+/** What a record keeps past the room's order; absent when not known. */
+type Later = Pick<
+  OrderRecord,
+  "lockedAt" | "messageId" | "turn" | "gardenBefore"
+>;
+
+export interface RecordExtra extends Later {
   readonly entryId: string | null;
   readonly costGp: number;
   readonly recruit: RecruitChoice | null;
@@ -68,6 +87,17 @@ export function recordFor(room: RoomOrder, extra: RecordExtra): OrderRecord {
     beneficiary: extra.beneficiary ?? null,
     issuedAt: extra.issuedAt,
     by: extra.by,
+    ...laterOf(extra),
+  };
+}
+
+function laterOf(raw: Later): Later {
+  const { lockedAt, messageId, turn, gardenBefore } = raw;
+  return {
+    ...(lockedAt === undefined ? {} : { lockedAt }),
+    ...(messageId === undefined ? {} : { messageId }),
+    ...(turn === undefined ? {} : { turn }),
+    ...(gardenBefore === undefined ? {} : { gardenBefore }),
   };
 }
 
@@ -166,8 +196,31 @@ function scalarsOk(raw: Raw): boolean {
   );
 }
 
+const MAX_TURN = 1_000_000;
+
+/** Fields records gained since `order-changes`; null or absent is none. */
+function readLater(raw: Raw): Later | undefined {
+  const none = (v: unknown): v is null | undefined =>
+    v === undefined || v === null;
+  const types = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.length <= 2 && v.every(isGardenType);
+  const { lockedAt, messageId, turn, gardenBefore } = raw;
+  if (!none(lockedAt) && !Number.isFinite(lockedAt)) return undefined;
+  if (!none(messageId) && !isId(messageId)) return undefined;
+  if (!none(turn) && !wholeIn(turn, 0, MAX_TURN)) return undefined;
+  if (!none(gardenBefore) && !types(gardenBefore)) return undefined;
+  return {
+    ...(typeof lockedAt === "number" ? { lockedAt } : {}),
+    ...(isId(messageId) ? { messageId } : {}),
+    ...(typeof turn === "number" ? { turn } : {}),
+    ...(types(gardenBefore) ? { gardenBefore } : {}),
+  };
+}
+
 export function readOrderRecord(raw: unknown): OrderRecord | undefined {
   if (!isRecord(raw) || !scalarsOk(raw)) return undefined;
+  const later = readLater(raw);
+  if (!later) return undefined;
   const trade = readTrade(raw.trade);
   const recruit = readRecruit(raw.recruit);
   const note = readRecordNote(raw.note);
@@ -197,6 +250,7 @@ export function readOrderRecord(raw: unknown): OrderRecord | undefined {
     beneficiary,
     issuedAt: raw.issuedAt as number,
     by: raw.by as string,
+    ...later,
   };
 }
 

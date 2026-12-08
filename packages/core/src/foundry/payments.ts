@@ -1,7 +1,9 @@
 import { MODULE_ID } from "../constants.ts";
 import {
   isOpen,
+  paidFromPlan,
   transition,
+  withPaidFrom,
   type LedgerEntry,
   type LedgerStatus,
 } from "../domain/ledger.ts";
@@ -205,11 +207,9 @@ async function takePayment(
   const plan = deductFromPurses(purses, entry.amountGp * COPPER_PER_GOLD);
   if (!plan)
     return ownCoinsAllowed(bastion, awayPaysFromPurse) ? "short" : "short-away";
-  const settled = transition(
-    entry,
-    "paid",
-    deps.port.worldTime(),
-    character.uuid,
+  const settled = withPaidFrom(
+    transition(entry, "paid", deps.port.worldTime(), character.uuid),
+    paidFromPlan(plan, character.uuid),
   );
   await applyPayment(character, bastion, plan, {
     [`flags.${MODULE_ID}.${FLAG.ledger}.${entry.id}`]: settled,

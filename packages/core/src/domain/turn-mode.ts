@@ -61,16 +61,26 @@ export function afterOrder(record: TurnRecord): TurnRecord {
   return Object.freeze({ ...record, mode: "orders" });
 }
 
-/** The owner issues Maintain: the event is rolled at once, once. */
-export function chooseMaintain(record: TurnRecord): {
+/**
+ * The owner issues Maintain: the event is rolled at once, once; or, while
+ * owners may change orders, when Maintain locks (`lockMaintain`).
+ */
+export function chooseMaintain(
+  record: TurnRecord,
+  rollNow = true,
+): {
   readonly record: TurnRecord;
   readonly rollEvent: boolean;
 } {
   if (record.mode === "orders")
     throw new Error("Orders were already given this turn");
   return {
-    record: Object.freeze({ ...record, mode: "maintain", eventRolled: true }),
-    rollEvent: !record.eventRolled,
+    record: Object.freeze({
+      ...record,
+      mode: "maintain",
+      eventRolled: rollNow || record.eventRolled,
+    }),
+    rollEvent: rollNow && !record.eventRolled,
   };
 }
 

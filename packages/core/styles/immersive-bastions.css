@@ -472,7 +472,8 @@
     .ib-st-unbuilt,
     .ib-ledger-waived,
     .ib-ledger-forfeited,
-    .ib-ledger-refunded
+    .ib-ledger-refunded,
+    .ib-ledger-cancelled
   ) {
     color: var(--color-text-secondary);
   }

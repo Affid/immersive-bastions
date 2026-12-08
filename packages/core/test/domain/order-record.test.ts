@@ -333,3 +333,59 @@ describe("a beneficiary in the record", () => {
     ).toBeUndefined();
   });
 });
+
+describe("what a cancel and a lock need from the record", () => {
+  it("keeps the lock, the card, the bastion turn and a Garden's types", () => {
+    // Arrange
+    const kept = recordFor(room({ order: "change" }), {
+      entryId: null,
+      costGp: 0,
+      recruit: null,
+      issuedAt: 1000,
+      by: "user1",
+      lockedAt: 2000,
+      messageId: "card1",
+      turn: 3,
+      gardenBefore: ["herb"],
+    });
+
+    // Act
+    const read = readOrderRecord(kept);
+
+    // Assert
+    expect(read).toMatchObject({
+      lockedAt: 2000,
+      messageId: "card1",
+      turn: 3,
+      gardenBefore: ["herb"],
+    });
+  });
+
+  it("reads an older record as open, with no card, turn or types", () => {
+    const read = readOrderRecord(record());
+
+    expect(read).toBeDefined();
+    expect(read?.lockedAt).toBeUndefined();
+    expect(read?.messageId).toBeUndefined();
+    expect(read?.turn).toBeUndefined();
+    expect(read?.gardenBefore).toBeUndefined();
+  });
+
+  it("reads a lock written as null as open", () => {
+    expect(readOrderRecord({ ...record(), lockedAt: null })?.lockedAt).toBe(
+      undefined,
+    );
+  });
+
+  it.each([
+    ["a bad lock time", { lockedAt: "soon" }],
+    ["an endless lock time", { lockedAt: Number.POSITIVE_INFINITY }],
+    ["a bad card id", { messageId: "a b" }],
+    ["a bad turn", { turn: -1 }],
+    ["an unknown Garden type", { gardenBefore: ["roses"] }],
+    ["too many Garden types", { gardenBefore: ["herb", "food", "herb"] }],
+    ["Garden types that aren't a list", { gardenBefore: "herb" }],
+  ])("refuses %s", (_label, changes) => {
+    expect(readOrderRecord({ ...record(), ...changes })).toBeUndefined();
+  });
+});

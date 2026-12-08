@@ -164,3 +164,14 @@ describe("neglect", () => {
     expect(closeTurn(NEW_TURN, out, options).neglect).toBe("none");
   });
 });
+
+describe("Maintain while orders can still change", () => {
+  it("chooses Maintain without rolling, so its event waits for the lock", () => {
+    // Act
+    const { record, rollEvent } = chooseMaintain(NEW_TURN, false);
+
+    // Assert
+    expect(record).toMatchObject({ mode: "maintain", eventRolled: false });
+    expect(rollEvent).toBe(false);
+  });
+});
