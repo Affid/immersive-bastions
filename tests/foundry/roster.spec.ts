@@ -316,7 +316,10 @@ test("an NPC dropped from a compendium is copied in as the hero's hireling", asy
   const room = windowOf(player.page).locator(
     `[data-ib-room="${ctx.gardenId}"]`,
   );
-  await expect(room).toBeVisible({ timeout: 15_000 });
+  // The tab redraws at most once a second: the drop checks what it shows.
+  await expect(
+    windowOf(player.page).locator(`[data-ib-hire="${ctx.gardenId}"]`),
+  ).toBeVisible({ timeout: 15_000 });
 
   // Act: Foundry's drag data, as the Compendium window sends it
   await room.evaluate((el, uuid) => {
