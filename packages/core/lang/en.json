@@ -1238,6 +1238,17 @@
       }
     },
     "storage": {
+      "purse": "Purse",
+      "depositFrom": "Deposit from {name}",
+      "takeTo": "Take to {name}",
+      "awayCoins": "While the owner is away, coins can't be deposited or taken until they're back. The GM can still move them.",
+      "coins": {
+        "taken": "Coins taken from the bastion's purse.",
+        "away": "The owner is away, so the purse's coins stay at the bastion.",
+        "empty": "Enter how many coins to take.",
+        "invalid": "Coin counts must be whole numbers of zero or more.",
+        "too-much": "The purse doesn't hold that many coins."
+      },
       "intro": "Take puts an item in {name}'s inventory. You can also drag it onto the character's sheet.",
       "one": "1 item",
       "many": "{count} items",

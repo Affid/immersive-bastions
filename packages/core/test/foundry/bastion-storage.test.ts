@@ -85,6 +85,17 @@ describe("storagePart", () => {
     expect(html).toContain("data-ib-store-take=");
   });
 
+  it("starts with the purse, working in place, before the rooms", async () => {
+    const { character, deps } = await setup();
+
+    const html = storagePart.html(character, deps, l);
+
+    expect(html).toContain("data-ib-coins-take");
+    expect(html.indexOf("data-ib-coins-take")).toBeLessThan(
+      html.indexOf("Longsword"),
+    );
+  });
+
   it("says so while the bastion isn't set up yet", () => {
     const world = fakeWorld();
     const { character } = characterWithFacility(world);

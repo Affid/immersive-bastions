@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { EMPTY_COINS, type Coins, type Denomination } from "../domain/money.ts";
-import { tellOutcome } from "./chat.ts";
 import { coinLabel, formatCoins } from "./coins-text.ts";
+import { wireCoinRow } from "./coin-row.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { depositBlocked } from "./deposit.ts";
 import { flag, FLAG } from "./flags.ts";
@@ -77,30 +77,13 @@ export function wireDeposit(
   character: ActorDocument,
   deps: TurnDeps,
 ): void {
-  const button = panel.querySelector<HTMLButtonElement>(
-    "[data-ib-deposit-submit]",
-  );
-  button?.addEventListener("click", () => {
-    const inputs =
-      panel.querySelectorAll<HTMLInputElement>("[data-ib-deposit]");
-    const request = Object.fromEntries(
-      [...inputs].map((input): [string, string] => [
-        input.dataset.ibDeposit ?? "",
-        input.value,
-      ]),
-    );
-    button.disabled = true;
-    deps
-      .askGm(DEPOSIT_ACTION, { characterUuid: character.uuid, coins: request })
-      .then((answer) => {
-        tellOutcome(answer, `${T}.outcome`, deps.port);
-        app.render();
-      })
-      .catch((error: unknown) => {
-        button.disabled = false;
-        deps.onError(error);
-      });
-  });
+  const row = {
+    field: "data-ib-deposit",
+    submit: "[data-ib-deposit-submit]",
+    action: DEPOSIT_ACTION,
+    outcome: `${T}.outcome`,
+  };
+  wireCoinRow(panel, row, app, character, deps);
 }
 
 /** The bastion's general storage, if anything has gone into it. */
@@ -131,7 +114,7 @@ export function wireGeneralStorage(
 export function depositState(
   character: ActorDocument,
   bastion: ActorDocument,
-  deps: TurnDeps,
+  deps: Pick<TurnDeps, "canManage" | "settings" | "isGM">,
 ): DepositPanelState {
   return {
     purse: { ...EMPTY_COINS, ...bastion.system.currency },

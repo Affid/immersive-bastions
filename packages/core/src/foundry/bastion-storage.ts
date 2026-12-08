@@ -2,7 +2,9 @@ import { MODULE_ID } from "../constants.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { tellOutcome } from "./chat.ts";
+import { depositState } from "./deposit-panel.ts";
 import { escapeHtml } from "./html.ts";
+import { purseCardHtml, wirePurse } from "./storage-purse.ts";
 import { TAKE_ACTION } from "./storage-take.ts";
 import { readStorage } from "./storage-read.ts";
 import { storageHtml } from "./storage-view.ts";
@@ -11,10 +13,11 @@ import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Bastion window's Storage tab (docs/PLAN-PLAY-FIXES.md 7): what
- * each facility's storage holds, with Take, which moves an item to the
- * character through the `take` request, and a drag onto a sheet, which
- * the drop handling sends the same way (docs/PLAN.md 8.3).
+ * The Bastion window's Storage tab (docs/PLAN-PLAY-FIXES.md 7): the
+ * purse with Deposit and Take, then what each facility's storage holds,
+ * with Take, which moves an item to the character through the `take`
+ * request, and a drag onto a sheet, which the drop handling sends the
+ * same way (docs/PLAN.md 8.3).
  */
 
 export type StorageDeps = Pick<
@@ -93,9 +96,13 @@ export const storagePart: TabPart<StorageDeps> = {
     if (!bastion)
       return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
     const model = readStorage(character, bastion, l);
-    return storageHtml(model, character.name, deps.canManage(character), l);
+    return [
+      purseCardHtml(depositState(character, bastion, deps), character.name, l),
+      storageHtml(model, character.name, deps.canManage(character), l),
+    ].join("");
   },
   wire: (panel, app, character, deps) => {
+    wirePurse(panel, app, character, deps);
     panel.addEventListener("click", (event) => {
       const button = (event.target as Element | null)?.closest<
         HTMLButtonElement & Pressed

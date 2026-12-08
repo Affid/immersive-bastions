@@ -671,6 +671,11 @@
     gap: 4px;
   }
 
+  /* dnd5e's coin row (section.currency), wrapping in a narrow window. */
+  .ib-row > section.currency {
+    flex-wrap: wrap;
+  }
+
   .ib-coins {
     display: flex;
     flex-wrap: wrap;
