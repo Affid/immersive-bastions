@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { readRite } from "../domain/rest-benefits.ts";
+import { readRite, type RiteFlag } from "../domain/rest-benefits.ts";
 import { SANCTUM } from "../domain/rest-rooms.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { EffectTarget } from "./benefit-effects.ts";
@@ -8,6 +8,7 @@ import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import { isPlayerCharacter } from "./party.ts";
 import { orderRecordOf } from "./room-store.ts";
+import type { FoundryPort } from "./port.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
@@ -50,23 +51,45 @@ function riteTarget(
   return fits ? named : (owner as unknown as Target);
 }
 
-/** Removes the rite this owner's room put on anyone before: one at a time. */
-async function dropOld(
+/** Removes the rites that pass `test` from everyone who has one. */
+async function dropWhere(
   characters: readonly Target[],
-  kind: Kind,
-  ownerUuid: string,
+  test: (rite: RiteFlag) => boolean,
 ): Promise<void> {
   for (const character of characters) {
     const effects = (character as Partial<Target>).effects ?? [];
     const old = [...effects].flatMap((effect) => {
       const rite = readRite(effect.getFlag(MODULE_ID, FLAG.rite));
-      return rite?.kind === kind && rite.ownerUuid === ownerUuid
-        ? [effect.id]
-        : [];
+      return rite && test(rite) ? [effect.id] : [];
     });
     if (old.length > 0)
       await character.deleteEmbeddedDocuments("ActiveEffect", old);
   }
+}
+
+/** Removes the rite this owner's room put on anyone before: one at a time. */
+function dropOld(
+  characters: readonly Target[],
+  kind: Kind,
+  ownerUuid: string,
+): Promise<void> {
+  return dropWhere(
+    characters,
+    (rite) => rite.kind === kind && rite.ownerUuid === ownerUuid,
+  );
+}
+
+/** A cancelled Empower's rite comes off whoever has it (order changes). */
+export async function dropRite(
+  facility: FacilityItem,
+  port: FoundryPort,
+): Promise<void> {
+  const ownerUuid = facility.parent?.uuid;
+  if (!ownerUuid) return;
+  await dropWhere(
+    port.characters() as unknown as readonly Target[],
+    (rite) => rite.ownerUuid === ownerUuid && rite.facilityId === facility.id,
+  );
 }
 
 function riteData(

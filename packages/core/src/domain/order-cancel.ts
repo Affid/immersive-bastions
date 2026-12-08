@@ -4,9 +4,14 @@
  * is given back. An open order has made no progress, so a full refund
  * is always right; a GM cancelling a locked one decides.
  */
-import { COPPER_PER_GOLD } from "./money.ts";
 import { transition, type LedgerEntry, type PaidFrom } from "./ledger.ts";
 import type { OrderRecord } from "./order-record.ts";
+
+/**
+ * As money.ts's, kept here so the windows and the GM's chunk that read
+ * this file don't reach money.ts, which made the bundler split the entry.
+ */
+export const COPPER_PER_GP = 100;
 
 const wholeCopper = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
@@ -17,7 +22,7 @@ const wholeCopper = (value: unknown): value is number =>
  * split that doesn't add up to what was paid).
  */
 export function refundSplit(entry: LedgerEntry): PaidFrom {
-  const total = entry.amountGp * COPPER_PER_GOLD;
+  const total = entry.amountGp * COPPER_PER_GP;
   const from: unknown = entry.paidFrom;
   if (typeof from === "object" && from !== null) {
     const { character, purse } = from as Record<string, unknown>;
@@ -103,7 +108,7 @@ export function cancelSystemUpdate(
 }
 
 export type CancelRefusal =
-  "missing" | "forbidden" | "locked" | "away" | "out-of-commission";
+  "missing" | "gm-only" | "locked" | "away" | "out-of-commission";
 
 export interface CancelAsk {
   readonly isGM: boolean;
@@ -117,14 +122,15 @@ export interface CancelAsk {
 }
 
 /**
- * Why the order can't be cancelled by this caller, if it can't: a GM may
- * cancel any order; the owner only an open one the GM's client recorded,
- * while the setting allows it and the hirelings can be reached.
+ * Why the order can't be cancelled by this caller, if it can't: only a
+ * running order, never a record left behind; a GM may cancel any; the
+ * owner only an open one the GM's client recorded, while the setting
+ * allows it and the hirelings can be reached.
  */
 export function cancelRefusal(ask: CancelAsk): CancelRefusal | undefined {
-  if (!ask.running && !ask.record) return "missing";
+  if (!ask.running) return "missing";
   if (ask.isGM) return undefined;
-  if (!ask.changeOrders) return "forbidden";
+  if (!ask.changeOrders) return "gm-only";
   if (ask.record?.lockedAt !== undefined || !ask.record) return "locked";
   return ask.absent;
 }

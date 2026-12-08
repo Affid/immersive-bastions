@@ -5,11 +5,13 @@ import {
   changeGarden,
   gardenSlots,
   readGardenChange,
+  readGardenTypes,
   type GardenChange,
 } from "../domain/modes.ts";
 import { GARDEN } from "../domain/room-crafts.ts";
 import type { HookBus } from "./completions.ts";
-import { FLAG } from "./flags.ts";
+import { deletion } from "./deletion.ts";
+import { flag, FLAG } from "./flags.ts";
 import { facilityOf, isReplaying } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
@@ -33,7 +35,10 @@ export interface GardenQuestion {
   readonly options: readonly string[];
 }
 
-/** Sets the Garden's new type once its Change order is saved. */
+/**
+ * Sets the Garden's new type once its Change order is saved, keeping the
+ * types before for a cancel, in one update.
+ */
 export async function applyGardenChange(
   facility: FacilityItem,
   change: GardenChange,
@@ -47,8 +52,28 @@ export async function applyGardenChange(
     change.type,
     facility.system.size ?? "",
   );
-  if (next) await facility.setFlag(MODULE_ID, FLAG.gardenTypes, next);
-  await facility.unsetFlag(MODULE_ID, FLAG.gardenChange);
+  const flags = `flags.${MODULE_ID}`;
+  await facility.update({
+    ...(next
+      ? {
+          [`${flags}.${FLAG.gardenTypes}`]: next,
+          [`${flags}.${FLAG.gardenBefore}`]: types,
+        }
+      : {}),
+    [`${flags}.${FLAG.gardenChange}`]: deletion(),
+  });
+}
+
+/** A Garden's types before its Change: as they are until it applies. */
+export function typesBefore(
+  facility: FacilityItem,
+  order: string,
+): readonly string[] | undefined {
+  if (!changesGarden(facility, order)) return undefined;
+  if (flag(facility, FLAG.gardenChange) !== undefined)
+    return gardenTypesOf(facility);
+  const size = facility.system.size ?? "";
+  return readGardenTypes(flag(facility, FLAG.gardenBefore), size);
 }
 
 /**

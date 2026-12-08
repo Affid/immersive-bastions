@@ -17,10 +17,12 @@ import {
   type QueuedOrder,
 } from "../domain/week-plan.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { FLAG } from "./flags.ts";
 import { markReplay } from "./orders.ts";
 import { availableCopper, pursesFor } from "./payments.ts";
 import type { FoundryPort } from "./port.ts";
 import { roomHold } from "./room-store.ts";
+import { useWithChoice } from "./recruit-issue.ts";
 import { useRecruit } from "./run-recruit.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
@@ -134,18 +136,21 @@ async function replay(
   // A queued creature or troops are checked now and passed the picker.
   const picked = choosesRecruit(roomKind(facility), entry.order);
   // A planned order's numbers came from the owner: the rules price it.
+  const garden = changesGarden(facility, entry.order) ? entry.garden : null;
   const unmark = markReplay(facility.uuid);
   try {
     const used = picked
       ? await useRecruit(facility, entry.recruit, use, deps.port)
-      : await use();
+      : garden
+        ? // Marked while issued, so the GM's record sees the types before.
+          await useWithChoice(facility, FLAG.gardenChange, garden, use)
+        : await use();
     if (!used) return false;
   } finally {
     unmark();
   }
   // A Garden's queued Change takes its new type once issued (M6 part 4).
-  if (entry.garden && changesGarden(facility, entry.order))
-    await applyGardenChange(facility, entry.garden);
+  if (garden) await applyGardenChange(facility, garden);
   await deps.settled(facility.uuid);
   return true;
 }

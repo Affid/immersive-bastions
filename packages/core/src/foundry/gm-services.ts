@@ -47,6 +47,7 @@ import { readSlotTableSetting } from "./slot-table-setting.ts";
 import { raiseAllStorehouses, raiseStorehouses } from "./storehouse-limits.ts";
 import { takeCoins } from "./take-coins.ts";
 import { turnServices } from "./turn-services.ts";
+import { orderChangeServices } from "./order-change-services.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
@@ -57,6 +58,8 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 export const gmServices = Object.freeze({
   /** The turn log and its undo (docs/PLAN-REVERT.md). */
   ...turnServices,
+  /** Cancelling and locking orders (docs/PLAN-PLAY-FIXES.md 6). */
+  ...orderChangeServices,
   /** The character's loose bastion actor and staff into its folder. */
   fileCharacter: (
     character: ActorDocument,

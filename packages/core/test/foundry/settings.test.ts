@@ -39,6 +39,7 @@ describe("registerSettings", () => {
       "immersive-bastions.awayPaysFromPurse",
       "immersive-bastions.applyPresets",
       "immersive-bastions.confirmEvents",
+      "immersive-bastions.changeOrders",
       "immersive-bastions.eventTable",
       "immersive-bastions.setupDone",
     ]);
@@ -88,6 +89,13 @@ describe("readSettings", () => {
   it("holds events for a GM's confirmation by default, until switched off", () => {
     expect(readSettings(store()).confirmEvents).toBe(true);
     expect(readSettings(store({ confirmEvents: false })).confirmEvents).toBe(
+      false,
+    );
+  });
+
+  it("lets owners change orders until a GM locks them, by default", () => {
+    expect(readSettings(store()).changeOrders).toBe(true);
+    expect(readSettings(store({ changeOrders: false })).changeOrders).toBe(
       false,
     );
   });

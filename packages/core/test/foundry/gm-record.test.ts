@@ -782,3 +782,71 @@ describe("room crafts at recording (M6 part 4)", () => {
     expect(await record(ctx)).toEqual(refused("caps"));
   });
 });
+
+describe("what a cancel needs, kept at recording (order changes)", () => {
+  it("keeps the card and the bastion turn the order was given in", async () => {
+    // Arrange
+    const ctx = await setup();
+    const deps = { ...ctx.deps, turnOf: () => 3 };
+
+    // Act
+    const prepared = recordAction(deps)(ctx.payload, PLAYER);
+    await ("run" in prepared ? prepared.run() : prepared);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)).toMatchObject({
+      messageId: ctx.card.id,
+      turn: 3,
+    });
+  });
+
+  const changing = () =>
+    setup({
+      subtype: "garden",
+      card: { order: "change", costs: { gold: 0, days: 21 } },
+      system: {
+        progress: { value: 0, max: 21, order: "change", paid: false },
+        craft: { item: null, quantity: 1 },
+      },
+    });
+
+  it("keeps a Garden's types from before a Change not applied yet", async () => {
+    // Arrange: the owner's client hasn't set the new type yet
+    const ctx = await changing();
+    await ctx.facility.setFlag(M, "gardenTypes", ["food"]);
+    await ctx.facility.setFlag(M, "gardenChange", { slot: 0, type: "herb" });
+
+    // Act
+    expect((await record(ctx)).ok).toBe(true);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.gardenBefore).toEqual([
+      "food",
+    ]);
+  });
+
+  it("keeps the types the Change kept once it was applied", async () => {
+    // Arrange
+    const ctx = await changing();
+    await ctx.facility.setFlag(M, "gardenTypes", ["herb"]);
+    await ctx.facility.setFlag(M, "gardenBefore", ["food"]);
+
+    // Act
+    expect((await record(ctx)).ok).toBe(true);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.gardenBefore).toEqual([
+      "food",
+    ]);
+  });
+
+  it("keeps no types for an order that isn't a Garden's Change", async () => {
+    const ctx = await setup();
+
+    expect((await record(ctx)).ok).toBe(true);
+
+    expect(
+      orderRecordOf(ctx.bastion, ctx.facility.id)?.gardenBefore,
+    ).toBeUndefined();
+  });
+});

@@ -124,6 +124,8 @@ import { installRestDialog } from "./rest-dialog.ts";
 import { riteRecorder } from "./rite-record.ts";
 import { restChoiceButtons } from "./rest-choose.ts";
 import { installRestHook, REST_ACTION, restAction } from "./rest-wiring.ts";
+import { ORDER_CHANGE_ACTION } from "./order-change-name.ts";
+import { orderChangeAction } from "./order-change-wiring.ts";
 import {
   closeBastionTurn,
   installTurnEngine,
@@ -669,6 +671,7 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
       message: (id) => env.messages().find((m) => m.id === id),
       rites: riteRecorder(env),
       gmIds: env.gmIds,
+      turnOf: (bastion) => env.gmState.get(bastion.id).turn,
     }),
     [SETTLE_ACTION]: settleAction(settle),
     [DEPOSIT_ACTION]: depositAction(settle),
@@ -686,6 +689,12 @@ export function gmActions(env: StartEnv): Readonly<Record<string, GmAction>> {
     [BENEFIT_ACTION]: benefitAction({ ...env, userOwns: env.canUserManage }),
     [REST_ACTION]: restAction({ ...env, userOwns: env.canUserManage }),
     [STAFF_ADD_ACTION]: staffAddAction({ ...env, userOwns: env.canUserManage }),
+    [ORDER_CHANGE_ACTION]: orderChangeAction({
+      ...env,
+      userOwns: env.canUserManage,
+      settings,
+      gm: env.gmState,
+    }),
   };
 }
 

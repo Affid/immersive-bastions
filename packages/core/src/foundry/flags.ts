@@ -91,6 +91,10 @@ export const FLAG = {
   gardenTypes: "gardenTypes",
   /** On a Garden: its Change order's new type while being issued. */
   gardenChange: "gardenChange",
+  /** On a Garden: its types before its last Change. */
+  gardenBefore: "gardenBefore",
+  /** On an order's card: `{ gm, gold }` once cancelled. */
+  cancelled: "cancelled",
   /** On a bastion actor: Training Areas' finished Empower, by id. */
   trainings: "trainings",
   /** On a bastion actor: the drinks each Pub poured this turn, by room. */

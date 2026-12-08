@@ -207,7 +207,7 @@ describe("cancelRefusal", () => {
   });
 
   it("refuses the owner when only a GM cancels (setting off)", () => {
-    expect(cancelRefusal({ ...base, changeOrders: false })).toBe("forbidden");
+    expect(cancelRefusal({ ...base, changeOrders: false })).toBe("gm-only");
   });
 
   it("refuses an owner who can't reach the hirelings", () => {
@@ -228,9 +228,10 @@ describe("cancelRefusal", () => {
     ).toBeUndefined();
   });
 
-  it("finds nothing to cancel in an idle room without a record", () => {
+  it("finds nothing to cancel in an idle room, even with a record left", () => {
     expect(
       cancelRefusal({ isGM: true, changeOrders: true, running: false }),
     ).toBe("missing");
+    expect(cancelRefusal({ ...base, running: false })).toBe("missing");
   });
 });

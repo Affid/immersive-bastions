@@ -47,6 +47,10 @@
         "name": "Confirm event effects",
         "hint": "An Attack, Lost Hirelings, Friendly Visitors, Refugees, Guest or Treasure waits for a GM's Apply or Dismiss, shown only to GMs. One left until the end of the next bastion turn applies. Off, they apply as soon as they are rolled."
       },
+      "changeOrders": {
+        "name": "Players can change orders until a GM locks them",
+        "hint": "An order stays open until a GM locks orders on the Turn Console or a day passes: its owner can cancel it, with a full refund, or change it. Maintain can be taken back too, and its Bastion Event is rolled when it locks. Off, Maintain asks first and only a GM cancels orders."
+      },
       "eventTable": {
         "name": "Bastion Events table",
         "hint": "The uuid of the table to roll on. The DMG module's table by default; leave empty to roll a plain d100 and use the module's own short descriptions."
@@ -1211,7 +1215,10 @@
         "off-tap": "That drink isn't on tap.",
         "away": "The owner isn't at the bastion.",
         "already": "That is already under way.",
-        "stale": "A newer bastion turn was played since; look at the preview again."
+        "stale": "A newer bastion turn was played since; look at the preview again.",
+        "locked": "That order is locked: it runs until it is done. Ask your GM to change it.",
+        "gm-only": "Only a GM can cancel orders in this world.",
+        "out-of-commission": "The owner is out of commission (dead, captured or lost)."
       }
     },
     "holds": {

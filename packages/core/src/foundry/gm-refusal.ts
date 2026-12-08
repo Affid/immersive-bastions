@@ -23,6 +23,9 @@ const KNOWN: ReadonlySet<string> = new Set([
   "bad-recruit",
   "busy",
   "stale",
+  "locked",
+  "gm-only",
+  "out-of-commission",
 ]);
 
 /** Refusals of the request itself, not of what it asked for. */

@@ -186,6 +186,29 @@ describe("applyGardenChange", () => {
     });
     expect(facility.getFlag(M, "gardenTypes")).toEqual(["food"]);
   });
+
+  it("keeps the types before, in the same update, for a cancel to put back", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { facility } = characterWithFacility(world, "garden", {
+      size: "roomy",
+    });
+    await facility.setFlag(M, "gardenTypes", ["food"]);
+    await facility.setFlag(M, "gardenChange", { slot: 0, type: "herb" });
+    const before = facility.updates.length;
+
+    // Act
+    await applyGardenChange(facility as unknown as FacilityItem, {
+      slot: 0,
+      type: "herb",
+    });
+
+    // Assert
+    expect(facility.updates).toHaveLength(before + 1);
+    expect(facility.getFlag(M, "gardenTypes")).toEqual(["herb"]);
+    expect(facility.getFlag(M, "gardenBefore")).toEqual(["food"]);
+    expect(facility.getFlag(M, "gardenChange")).toBeUndefined();
+  });
 });
 
 describe("gardenLabel", () => {

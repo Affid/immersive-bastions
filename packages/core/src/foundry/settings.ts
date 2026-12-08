@@ -32,6 +32,8 @@ export interface ModuleSettings {
   readonly applyPresets: boolean;
   /** Events that change the bastion wait for a GM's Apply or Dismiss. */
   readonly confirmEvents: boolean;
+  /** Owners may cancel or change orders until a GM locks them. */
+  readonly changeOrders: boolean;
 }
 
 export const DMG_EVENT_TABLE =
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: ModuleSettings = Object.freeze({
   awayPaysFromPurse: true,
   applyPresets: true,
   confirmEvents: true,
+  changeOrders: true,
   craftAllowed: {},
 });
 
@@ -62,6 +65,7 @@ const BOOLEAN_SETTINGS = [
   "awayPaysFromPurse",
   "applyPresets",
   "confirmEvents",
+  "changeOrders",
 ] as const;
 
 export interface SettingsStore {
@@ -188,6 +192,7 @@ export function readSettings(store: SettingsStore): ModuleSettings {
     awayPaysFromPurse: readBoolean(store, "awayPaysFromPurse"),
     applyPresets: readBoolean(store, "applyPresets"),
     confirmEvents: readBoolean(store, "confirmEvents"),
+    changeOrders: readBoolean(store, "changeOrders"),
     craftAllowed: readCraftAllowed(store.get(MODULE_ID, CRAFT_ALLOWED_SETTING)),
     eventTable: typeof table === "string" ? table : DEFAULT_SETTINGS.eventTable,
     overlayVisibility: oneOf(
