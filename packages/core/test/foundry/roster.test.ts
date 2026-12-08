@@ -373,10 +373,13 @@ describe("dismissEntry", () => {
     expect(shared.deleted).toBe(false);
   });
 
-  it("only takes a GM's own actor out of the slot", async () => {
-    // Arrange: an actor the module didn't hire
+  it.each([
+    ["a GM", true],
+    ["a player", false],
+  ])("only takes %s's own NPC out of the slot", async (_who, gm) => {
+    // Arrange: an NPC added from Add an NPC, which the module didn't hire
     const s = setUp();
-    s.gm = true;
+    s.gm = gm;
     const own = new FakeActor({ name: "Cook", type: "npc" });
     s.world.actors.push(own);
     s.world.documents.set(own.uuid, own);
@@ -391,6 +394,7 @@ describe("dismissEntry", () => {
     );
 
     // Assert
+    expect(hirelingsOf(s.character, s.library)).toEqual([]);
     expect(own.deleted).toBe(false);
     expect(own.getFlag(M, "status")).toBeUndefined();
   });

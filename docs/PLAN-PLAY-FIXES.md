@@ -436,3 +436,46 @@ What changes:
   away and out of touch or out of commission.
 - Shipped in 0.1.2 with A and B: it restores something `ux` took away. No
   mockup; screenshots of the Staff tab, dark and light, go to the owner.
+
+**Notes from building** (`staff-slots`, 2026-12-08):
+
+- **A compendium NPC becomes the character's hireling:** the copy gets
+  the module's flags, is owned like the character, is filed in its
+  folder by the folder watch and is deleted when dismissed, as a
+  Menagerie copy is. Only world NPCs go in as they are (no flags,
+  ownership untouched, never deleted). The staff-ownership sync and
+  `retiring` only touch actors with the module's flags, so they leave a
+  world NPC alone; a test checks a player's dismissal keeps it.
+- **What the GM's client refuses** (`staff-add-npc.ts`): an actor that
+  isn't an NPC, a world actor the caller can't observe (a GM may add
+  any), a compendium the caller can't see, any of the module's actors
+  except the character's own hireling with no facility, and an NPC
+  already working in any bastion. It reads the facility and its free
+  places itself, and the owner's presence from the bastion and the GM's
+  state.
+- **One queue:** Hire and Add an NPC fill a place in the facility's
+  staffing queue (`staffQueue`, `staff.ts`), so a request and
+  auto-staffing never fill the same place twice.
+- **Free places** show only to those who may fill them (the owner while
+  present or in touch, and the GM), one row per place, at most 12, as
+  the roster's slot dots. The drag hint shows once under a facility with
+  free places. A hireling with no facility can be moved, not swapped,
+  and only a hireling with no status (not departed or dead).
+- **Add an NPC** leaves out the module's actors and those already in this
+  bastion; when none is left it says so and points to a compendium. Its
+  dialog is `live-form.ts`, which `outcome-ask` already used: the
+  bundler now puts it in a small shared file, `live-form` (0.9 kB),
+  loaded with either chunk. The entry isn't split.
+- **A drop** reads Foundry's drag data (`text/plain`, `{type: "Actor",
+uuid}`); a facility without a free place warns before asking.
+- **End-to-end, unrun:** `roster.spec.ts` adds Hire (filed in the
+  hero's folder), the Move to list of a hireling with no facility, Add
+  an NPC with a player's own NPC kept when dismissed, and a Guard
+  dropped from `dnd5e.actors24`. Its cleanup now deletes the hero's
+  folder too.
+- **Sizes:** entry 354,648 bytes, 565 over the branch's base (354,083):
+  the request's name, its caller check and six names the chunks import.
+  Bastion window chunk 128.5 kB, `gm-services` 132.8 kB, stylesheet
+  15.4 kB (unchanged; no new class).
+- **Open:** the screenshots of the Staff tab for the owner, dark and
+  light, as the test Foundry was another branch's.
