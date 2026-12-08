@@ -171,7 +171,7 @@ describe("the training's buttons", () => {
     const other = await setup("skills", false);
     expect(
       trainingPanelHtml(owner.character, owner.bastion, owner.deps, l),
-    ).toContain('data-ib-train="t1"');
+    ).toContain('class="ib-btn ib-primary" data-ib-train="t1"');
     const shown = trainingPanelHtml(
       other.character,
       other.bastion,

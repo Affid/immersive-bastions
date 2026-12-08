@@ -26,6 +26,10 @@ const VERBS: Readonly<Record<ResearchRequest["kind"], readonly string[]>> = {
   trinket: ["pick", "nothing"],
 };
 
+/** The GM's main action on a request: the first of its buttons. */
+const buttonClass = (i: number): string =>
+  i === 0 ? "ib-btn ib-primary" : "ib-btn";
+
 function itemText(request: ResearchRequest, l: Localize): string {
   const what = request.topic ? request.topic : l(`${T}.what.${request.kind}`);
   return l(`${T}.item`, { room: request.room, what });
@@ -39,8 +43,8 @@ export function researchButtonsHtml(
 ): string {
   const uuid = escapeHtml(characterUuid);
   const buttons = VERBS[request.kind].map(
-    (verb) =>
-      `<button type="button" data-ib-research="${verb}" data-ib-request="${escapeHtml(request.id)}" data-ib-character="${uuid}">${escapeHtml(l(`${T}.button.${verb}`))}</button>`,
+    (verb, i) =>
+      `<button type="button" class="${buttonClass(i)}" data-ib-research="${verb}" data-ib-request="${escapeHtml(request.id)}" data-ib-character="${uuid}">${escapeHtml(l(`${T}.button.${verb}`))}</button>`,
   );
   return `<div class="ib-research-buttons">${buttons.join("")}</div>`;
 }

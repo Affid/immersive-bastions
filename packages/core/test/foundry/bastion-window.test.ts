@@ -194,6 +194,58 @@ describe("createBastionWindows", () => {
     expect(app().renders).toBe(2);
   });
 
+  it("puts back what was picked before the panels are wired, so they see it", async () => {
+    // Arrange: a kept list, which a new draw would reset
+    FakeApplication.instances = [];
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world);
+    const kept = {
+      attributes: [{ name: "data-ib-pick", value: "1" }],
+      value: "picked",
+    };
+    const seen: string[] = [];
+    const windows = createBastionWindows(
+      FakeApplication as unknown as ApplicationBase,
+      { port: world.port, onError: vi.fn() },
+      [
+        {
+          tab: "overview",
+          html: () => `<p>${String(seen.length)}</p>`,
+          wire: () => {
+            seen.push(kept.value);
+          },
+        },
+      ],
+    );
+    windows.open(character);
+    await flush();
+    const content = app().content;
+    let html = content.innerHTML;
+    Object.defineProperty(content, "innerHTML", {
+      get: () => html,
+      set: (value: string) => {
+        html = value;
+        kept.value = "";
+      },
+    });
+    Object.assign(content, {
+      querySelectorAll: (selector: string) =>
+        selector.includes("data-ib-keep") ? [kept] : [],
+      querySelector: (selector: string) =>
+        selector === '[data-ib-pick="1"]'
+          ? kept
+          : FakeContent.prototype.querySelector.call(content, selector),
+    });
+    kept.value = "picked";
+
+    // Act
+    windows.refresh();
+    await flush();
+
+    // Assert
+    expect(seen.at(-1)).toBe("picked");
+  });
+
   it("gives the focus back to what opened it, each time it opens", async () => {
     // Arrange: opened from one button, closed, opened again from another
     const first = new FakeElement();

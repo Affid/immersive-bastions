@@ -120,6 +120,18 @@ async function setup() {
 }
 
 describe("the run window", () => {
+  it("shares the windows' style scope, so its buttons look like the others'", async () => {
+    const { app } = await setup();
+
+    const made = app().constructor as unknown as {
+      DEFAULT_OPTIONS: { classes: readonly string[] };
+    };
+
+    expect(made.DEFAULT_OPTIONS.classes).toEqual(
+      expect.arrayContaining(["immersive-bastions-window"]),
+    );
+  });
+
   it("opens on the setup, with each owner and a preview", async () => {
     const { app } = await setup();
 

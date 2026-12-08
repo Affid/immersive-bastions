@@ -89,7 +89,7 @@ const START: State = {
 const windowOptions = {
   id: `${MODULE_ID}-run`,
   tag: "section",
-  classes: [`${MODULE_ID}-run`],
+  classes: [`${MODULE_ID}-window`, `${MODULE_ID}-run`],
   window: {
     title: `${MODULE_ID}.run.title`,
     icon: "fa-solid fa-forward",

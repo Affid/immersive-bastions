@@ -97,11 +97,13 @@ describe("researchItemsHtml", () => {
 
     // Assert
     expect(html).toContain("Vecna &lt;b&gt;");
-    expect(html).toContain('data-ib-research="write"');
-    expect(html).toContain('data-ib-research="answered"');
-    expect(html).toContain('data-ib-research="drop"');
-    expect(html).toContain('data-ib-research="pick"');
-    expect(html).toContain('data-ib-research="nothing"');
+    expect(html).toContain(
+      'class="ib-btn ib-primary" data-ib-research="write"',
+    );
+    expect(html).toContain('class="ib-btn" data-ib-research="answered"');
+    expect(html).toContain('class="ib-btn" data-ib-research="drop"');
+    expect(html).toContain('class="ib-btn ib-primary" data-ib-research="pick"');
+    expect(html).toContain('class="ib-btn" data-ib-research="nothing"');
     expect(html).toContain('class="ib-research-buttons"');
   });
 

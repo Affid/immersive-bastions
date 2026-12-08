@@ -219,6 +219,26 @@ function pickedIn(panel: ParentNode, facilityId: string): readonly string[] {
     .filter((value) => value !== "");
 }
 
+/** What a select showed when drawn: its saved pick, or none. */
+const savedPick = (select: HTMLSelectElement): string =>
+  [...select.options].find((o) => o.defaultSelected)?.value ?? "";
+
+/** Each room's Save turns primary once a pick differs from what is saved. */
+export function markModeSaves(panel: ParentNode): void {
+  for (const button of panel.querySelectorAll<HTMLElement>(
+    "[data-ib-room-mode]",
+  )) {
+    const id = button.dataset.ibRoomMode;
+    if (!id) continue;
+    const changed = [
+      ...panel.querySelectorAll<HTMLSelectElement>(
+        `select[data-ib-mode-of="${id}"]`,
+      ),
+    ].some((select) => select.value !== savedPick(select));
+    button.classList.toggle("ib-primary", changed);
+  }
+}
+
 async function saveDrinks(
   facility: FacilityItem,
   picked: readonly string[],

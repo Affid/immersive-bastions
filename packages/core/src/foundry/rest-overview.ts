@@ -53,7 +53,7 @@ export function restPanelHtml(
   const waiting = waitingRestChoices(bastion).map(({ kind, choice }) => {
     const text = escapeHtml(l(`${T}.panel.${kind}`, { room: choice.room }));
     const button = answers
-      ? ` <button type="button" data-ib-rest="${kind}" data-ib-choice="${escapeHtml(choice.id)}" data-ib-character="${escapeHtml(character.uuid)}">${escapeHtml(l(`${T}.${kind}.pick`))}</button>`
+      ? ` <button type="button" class="ib-btn ib-primary" data-ib-rest="${kind}" data-ib-choice="${escapeHtml(choice.id)}" data-ib-character="${escapeHtml(character.uuid)}">${escapeHtml(l(`${T}.${kind}.pick`))}</button>`
       : "";
     return `<li>${text}${button}</li>`;
   });

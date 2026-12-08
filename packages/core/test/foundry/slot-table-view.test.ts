@@ -129,14 +129,14 @@ describe("slotTableHtml", () => {
 
   it("makes Save the primary button", () => {
     expect(slotTableHtml(view(), l)).toMatch(
-      /<button type="submit" class="ib-btn ib-primary"/,
+      /<button class="ib-btn ib-primary" type="submit"/,
     );
   });
 
   it("has Save, Reset to the rules and Cancel", () => {
     const html = slotTableHtml(view(), l);
 
-    expect(html).toContain(`<button type="submit"`);
+    expect(html).toMatch(/<button [^>]*type="submit"/);
     expect(html).toContain(`${T}.save`);
     expect(html).toContain(`data-ib-slot="reset"`);
     expect(html).toContain(`${T}.reset`);

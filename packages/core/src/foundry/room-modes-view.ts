@@ -63,7 +63,7 @@ function pourHtml(id: string, modes: ModeCard, l: Localize): string {
     return "";
   const buttons = modes.chosen.map((drink) => {
     const name = l(`${NAMES.drinks}.${drink}`);
-    return `<button type="button" data-ib-room-pour="${escapeHtml(id)}" data-ib-drink="${drink}">${escapeHtml(l(`${T}.pour`, { drink: name }))}</button>`;
+    return `<button type="button" class="ib-btn" data-ib-room-pour="${escapeHtml(id)}" data-ib-drink="${drink}">${escapeHtml(l(`${T}.pour`, { drink: name }))}</button>`;
   });
   return `<div class="ib-row">${buttons.join("")}</div>`;
 }
@@ -83,7 +83,8 @@ export function modeHtml(
   const selects = Array.from({ length: modes.slots }, (_, slot) =>
     selectHtml(room, modes, slot, l),
   ).join("");
-  const save = `<button type="button" data-ib-room-mode="${escapeHtml(room.id)}">${escapeHtml(l(`${T}.save`))}</button>`;
+  // Plain until a pick differs from what is saved (markModeSaves).
+  const save = `<button type="button" class="ib-btn" data-ib-room-mode="${escapeHtml(room.id)}">${escapeHtml(l(`${T}.save`))}</button>`;
   return `${chosen}<div class="ib-row">${selects}${save}</div>`;
 }
 
@@ -104,10 +105,10 @@ export function meditationHtml(
       ? ""
       : `<p>${escapeHtml(l(`${T}.meditating`, { days: String(meditation.days) }))}</p>`;
   const start = meditation.canStart
-    ? `<button type="button" data-ib-room-meditate="${id}">${escapeHtml(l(`${T}.meditate`))}</button>`
+    ? `<button type="button" class="ib-btn" data-ib-room-meditate="${id}">${escapeHtml(l(`${T}.meditate`))}</button>`
     : "";
   const stop = meditation.canStop
-    ? `<button type="button" data-ib-room-stop="${id}">${escapeHtml(l(`${T}.stop`))}</button>`
+    ? `<button type="button" class="ib-btn" data-ib-room-stop="${id}">${escapeHtml(l(`${T}.stop`))}</button>`
     : "";
   const buttons =
     start || stop ? `<div class="ib-row">${start}${stop}</div>` : "";

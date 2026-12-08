@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
+  markModeSaves,
   meditationCard,
   modeCard,
   saveMode,
@@ -254,7 +255,7 @@ describe("modeHtml", () => {
     expect(html).toContain("immersive-bastions.modes.drink.spider");
     expect(html).toContain('data-ib-mode-of="r1"');
     expect(html).toContain('data-ib-mode-slot="1"');
-    expect(html).toContain('data-ib-room-mode="r1"');
+    expect(html).toContain('class="ib-btn" data-ib-room-mode="r1"');
     expect(html).toContain("Pub &lt;b&gt;");
   });
 
@@ -291,6 +292,71 @@ describe("modeHtml", () => {
     );
     expect(books).toContain('data-ib-mode-slot="0" disabled');
     expect(modeHtml(room, l)).toBe("");
+  });
+});
+
+describe("markModeSaves", () => {
+  /** A select showing `value`, whose saved option is `saved`. */
+  const select = (value: string, saved?: string) => ({
+    value,
+    options: ["", "a", "b"].map((v) => ({
+      value: v,
+      defaultSelected: v === saved,
+    })),
+  });
+
+  function box(selects: Record<string, readonly ReturnType<typeof select>[]>) {
+    const buttons = Object.keys(selects).map((id) => {
+      const classes = new Set(["ib-btn"]);
+      return {
+        dataset: { ibRoomMode: id },
+        classes,
+        classList: {
+          toggle: (name: string, on: boolean) => {
+            if (on) classes.add(name);
+            else classes.delete(name);
+          },
+        },
+      };
+    });
+    return {
+      buttons,
+      querySelectorAll: (selector: string) => {
+        if (selector === "[data-ib-room-mode]") return buttons;
+        const id = /data-ib-mode-of="([^"]+)"/.exec(selector)?.[1] ?? "";
+        return selects[id] ?? [];
+      },
+    };
+  }
+
+  it("turns a room's Save primary once a pick differs from what is saved", () => {
+    // Arrange: r1 as saved, r2 changed, r3 picked where nothing was saved.
+    const panel = box({
+      r1: [select("a", "a"), select("")],
+      r2: [select("b", "a")],
+      r3: [select("a")],
+    });
+
+    // Act
+    markModeSaves(panel as never);
+
+    // Assert
+    expect(panel.buttons.map((b) => b.classes.has("ib-primary"))).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("turns it back once the picks are as saved again", () => {
+    const changed = select("b", "a");
+    const panel = box({ r1: [changed] });
+    markModeSaves(panel as never);
+    changed.value = "a";
+
+    markModeSaves(panel as never);
+
+    expect(panel.buttons[0]?.classes.has("ib-primary")).toBe(false);
   });
 });
 
@@ -331,7 +397,9 @@ describe("pouring from the Pub's card", () => {
       },
       l,
     );
-    expect(html).toContain('data-ib-room-pour="r1" data-ib-drink="spider"');
+    expect(html).toContain(
+      'class="ib-btn" data-ib-room-pour="r1" data-ib-drink="spider"',
+    );
     expect(html).toContain('data-ib-drink="positive"');
   });
 });
@@ -379,13 +447,13 @@ describe("Fortify Self on the chamber's card", () => {
         { ...room, meditation: { canStart: true, canStop: false } },
         l,
       ),
-    ).toContain('data-ib-room-meditate="c1"');
+    ).toContain('class="ib-btn" data-ib-room-meditate="c1"');
     const going = meditationHtml(
       { ...room, meditation: { days: 3, canStart: false, canStop: true } },
       l,
     );
     expect(going).toContain("&quot;days&quot;:&quot;3&quot;");
-    expect(going).toContain('data-ib-room-stop="c1"');
+    expect(going).toContain('class="ib-btn" data-ib-room-stop="c1"');
     expect(meditationHtml(room, l)).toBe("");
   });
 });

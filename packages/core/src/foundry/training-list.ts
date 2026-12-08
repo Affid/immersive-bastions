@@ -33,7 +33,7 @@ export function trainButtonHtml(
   training: Training,
   l: Localize,
 ): string {
-  return `<div class="ib-train-buttons"><button type="button" data-ib-train="${escapeHtml(training.id)}" data-ib-character="${escapeHtml(characterUuid)}">${escapeHtml(l(`${B}.train.choose`))}</button></div>`;
+  return `<div class="ib-train-buttons"><button type="button" class="ib-btn ib-primary" data-ib-train="${escapeHtml(training.id)}" data-ib-character="${escapeHtml(characterUuid)}">${escapeHtml(l(`${B}.train.choose`))}</button></div>`;
 }
 
 /** The Overview's section; the button for an owner or a GM. */

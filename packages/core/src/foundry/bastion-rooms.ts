@@ -4,7 +4,12 @@ import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { recordedNote, researchNoteOf } from "./research-note.ts";
 import { roomMakes } from "./room-makes.ts";
-import { meditationCard, modeCard, saveMode } from "./room-modes.ts";
+import {
+  markModeSaves,
+  meditationCard,
+  modeCard,
+  saveMode,
+} from "./room-modes.ts";
 import { restNoteKey } from "./rest-overview.ts";
 import { askBenefit, pourDrink } from "./room-pour.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
@@ -409,5 +414,11 @@ export const roomsPart: TabPart<RoomsDeps> = {
   },
   wire: (panel, app, character, deps) => {
     wireCards(panel, app, character, deps);
+    // Drawn with the picks kept over a redraw, then on each change.
+    markModeSaves(panel);
+    panel.addEventListener("change", (event) => {
+      const target = event.target as Element | null;
+      if (target?.matches("select[data-ib-mode-of]")) markModeSaves(panel);
+    });
   },
 };

@@ -93,18 +93,25 @@ function headHtml(l: Localize): string {
 }
 
 function buttonsHtml(l: Localize): string {
-  const button = (attributes: string, icon: string, key: string): string =>
-    `<button ${attributes}><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
+  const button = (
+    cls: string,
+    attributes: string,
+    icon: string,
+    key: string,
+  ): string =>
+    `<button class="${cls}" ${attributes}><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
   return [
     `<div class="ib-row ib-slot-buttons">`,
-    button(`type="submit" class="ib-btn ib-primary"`, "fa-floppy-disk", "save"),
+    button("ib-btn ib-primary", `type="submit"`, "fa-floppy-disk", "save"),
     button(
-      `type="button" class="ib-btn" data-ib-slot="reset"`,
+      "ib-btn",
+      `type="button" data-ib-slot="reset"`,
       "fa-rotate-left",
       "reset",
     ),
     button(
-      `type="button" class="ib-btn" data-ib-slot="cancel"`,
+      "ib-btn",
+      `type="button" data-ib-slot="cancel"`,
       "fa-xmark",
       "cancel",
     ),

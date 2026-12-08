@@ -107,6 +107,7 @@ describe("runSetupHtml", () => {
     const html = runSetupHtml(view({ weeks: "99" }), l);
 
     expect(html).toMatch(/data-ib-run="play"[^>]*disabled/);
+    expect(html).toContain('class="ib-btn ib-primary" data-ib-run="play"');
     expect(html).toContain(`${T}.badWeeks`);
   });
 
@@ -161,6 +162,7 @@ describe("runningHtml", () => {
 
     expect(html).toContain(`${T}.running[week=2,weeks=5]`);
     expect(html).toMatch(/data-ib-run="stop"(?![^>]*disabled)/);
+    expect(html).toContain('class="ib-btn" data-ib-run="stop"');
   });
 
   it("disables the stop button once pressed", () => {
@@ -179,7 +181,7 @@ describe("doneHtml", () => {
     const html = doneHtml(result, l);
 
     expect(html).toContain(text);
-    expect(html).toContain(`data-ib-run="back"`);
+    expect(html).toContain(`class="ib-btn" data-ib-run="back"`);
   });
 
   it("names the error of a failed run, escaped", () => {

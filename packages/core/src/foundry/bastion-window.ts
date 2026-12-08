@@ -165,8 +165,9 @@ function fill<D extends BastionWindowBase>(
   const focus = focusedKey(content);
   const values = typedValues(content);
   content.innerHTML = html;
-  wireWindow(app, content, deps, parts);
+  // Put back first, so the panels' wiring sees what was picked.
   restoreValues(content, values);
+  wireWindow(app, content, deps, parts);
   content.scrollTop = scroll;
   if (!focus) return;
   // A tab with the focus hands it to the open tab, which may have changed

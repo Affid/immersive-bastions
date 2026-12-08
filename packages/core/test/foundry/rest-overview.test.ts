@@ -65,7 +65,9 @@ describe("restPanelHtml", () => {
     // Assert
     expect(html).toContain(`${M}.rests.panel.gift{"room":"Observatory"}`);
     expect(html).toContain(`${M}.rests.panel.theater{"room":"Theater"}`);
-    expect(html).toContain('data-ib-rest="gift" data-ib-choice="g1"');
+    expect(html).toContain(
+      'class="ib-btn ib-primary" data-ib-rest="gift" data-ib-choice="g1"',
+    );
     expect(html).toContain('data-ib-rest="theater" data-ib-choice="t1"');
     expect(html).toContain(
       `${M}.rests.panel.charmDays{"name":"${M}.rests.charm.observatory.name","days":"7"}`,

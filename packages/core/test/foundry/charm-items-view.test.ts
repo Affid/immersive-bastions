@@ -67,6 +67,6 @@ describe("charmItemsHtml", () => {
   it("draws the field as a drop zone and Save as the primary button", () => {
     const html = charmItemsHtml({ rows: [row] }, l);
     expect(html).toMatch(/<input type="text" class="ib-drop"/);
-    expect(html).toMatch(/<button type="submit" class="ib-btn ib-primary"/);
+    expect(html).toMatch(/<button class="ib-btn ib-primary" type="submit"/);
   });
 });

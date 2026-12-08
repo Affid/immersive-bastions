@@ -60,12 +60,18 @@ async function setup(isGM = false, canManage = true) {
  */
 function panel(guild?: string) {
   const handlers: ((event: object) => void)[] = [];
+  const changes: ((event: object) => void)[] = [];
   const selects: string[] = [];
   return {
     handlers,
     selects,
     addEventListener: (event: string, fn: (event: object) => void) => {
       if (event === "click") handlers.push(fn);
+      if (event === "change") changes.push(fn);
+    },
+    querySelectorAll: (_selector: string): readonly object[] => [],
+    change(target: object) {
+      for (const fn of changes) fn({ target });
     },
     querySelector: (selector: string) => {
       if (guild === undefined || !selector.includes("data-ib-guild-of"))
@@ -675,5 +681,35 @@ describe("a room's mode on its card", () => {
       value: ["positive"],
       turn: 0,
     });
+  });
+
+  it("turns Save primary when drawn with a changed pick, and on each change", async () => {
+    // Arrange: a pick kept over a redraw, not what is saved.
+    const ctx = await setup();
+    const marks: boolean[] = [];
+    const save = {
+      dataset: { ibRoomMode: ctx.facility.id },
+      classList: {
+        toggle: (_name: string, on: boolean) => marks.push(on),
+      },
+    };
+    const pick = {
+      value: "positive",
+      options: [{ value: "positive", defaultSelected: false }],
+    };
+    const box = panel();
+    Object.assign(box, {
+      querySelectorAll: (selector: string) =>
+        selector === "[data-ib-room-mode]" ? [save] : [pick],
+    });
+
+    // Act
+    roomsPart.wire(box as never, { render: vi.fn() }, ctx.character, ctx.deps);
+    pick.value = "";
+    box.change({ matches: (s: string) => s === "select[data-ib-mode-of]" });
+    box.change({ matches: () => false });
+
+    // Assert
+    expect(marks).toEqual([true, false]);
   });
 });

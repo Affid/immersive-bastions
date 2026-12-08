@@ -34,7 +34,7 @@ export interface RunSetupView {
 
 const T = `${MODULE_ID}.run`;
 
-// The module has no stylesheet.
+// The window's layout; its buttons take the module's shared style.
 const COLUMN = "display: flex; flex-direction: column; gap: 0.5em";
 const ROW = "display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em";
 const LIST = "margin: 0.25em 0 0.25em 1.25em; padding: 0";
@@ -120,7 +120,7 @@ export function runSetupHtml(view: RunSetupView, l: Localize): string {
       ? `<p class="hint">${text(l(`${T}.badWeeks`, { max: String(MAX_WEEKS) }))}</p>`
       : "",
     owners,
-    `<div><button type="button" data-ib-run="play"${playable ? "" : " disabled"}><i class="fa-solid fa-forward" inert></i> ${text(l(`${T}.play`, { weeks: String(weeks ?? 0) }))}</button></div>`,
+    `<div><button type="button" class="ib-btn ib-primary" data-ib-run="play"${playable ? "" : " disabled"}><i class="fa-solid fa-forward" inert></i> ${text(l(`${T}.play`, { weeks: String(weeks ?? 0) }))}</button></div>`,
     `</div>`,
   ].join("");
 }
@@ -135,7 +135,7 @@ export function runningHtml(
   return [
     `<div class="immersive-bastions-run" style="${COLUMN}">`,
     `<p>${text(l(`${T}.running`, { week: String(week), weeks: String(weeks) }))}</p>`,
-    `<div><button type="button" data-ib-run="stop"${stopping ? " disabled" : ""}><i class="fa-solid fa-stop" inert></i> ${text(l(`${T}.stopButton`))}</button></div>`,
+    `<div><button type="button" class="ib-btn" data-ib-run="stop"${stopping ? " disabled" : ""}><i class="fa-solid fa-stop" inert></i> ${text(l(`${T}.stopButton`))}</button></div>`,
     `</div>`,
   ].join("");
 }
@@ -162,7 +162,7 @@ export function doneHtml(result: RunResult, l: Localize): string {
   return [
     `<div class="immersive-bastions-run" style="${COLUMN}">`,
     `<p>${text(resultText(result, l))}</p>`,
-    `<div><button type="button" data-ib-run="back"><i class="fa-solid fa-arrow-left" inert></i> ${text(l(`${T}.back`))}</button></div>`,
+    `<div><button type="button" class="ib-btn" data-ib-run="back"><i class="fa-solid fa-arrow-left" inert></i> ${text(l(`${T}.back`))}</button></div>`,
     `</div>`,
   ].join("");
 }
