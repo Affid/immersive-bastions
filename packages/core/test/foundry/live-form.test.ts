@@ -42,6 +42,23 @@ describe("liveForm", () => {
     expect(values).toEqual({ kind: "trinket", topic: "Vecna" });
   });
 
+  it("sets the dialog's width only when one is asked for", async () => {
+    // Arrange
+    const seen: object[] = [];
+    stubDialog((options) => {
+      seen.push(options);
+      return null;
+    });
+
+    // Act
+    await liveForm("Title", "", "OK", 360);
+    await liveForm("Title", "", "OK");
+
+    // Assert
+    expect(seen[0]).toMatchObject({ position: { width: 360 } });
+    expect(seen[1]).not.toHaveProperty("position");
+  });
+
   it("returns null when the dialog is closed, or there is none", async () => {
     stubDialog(() => null);
     expect(await liveForm("Title", "", "OK")).toBeNull();

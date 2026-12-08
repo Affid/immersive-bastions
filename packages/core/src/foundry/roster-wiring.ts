@@ -37,6 +37,7 @@ export interface RosterWindowDeps extends RosterDeps {
     title: string,
     content: string,
     ok: string,
+    width?: number,
   ) => Promise<Readonly<Record<string, string>> | null>;
 }
 

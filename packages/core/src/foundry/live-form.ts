@@ -47,12 +47,14 @@ export async function liveForm(
   title: string,
   content: string,
   ok: string,
+  width?: number,
 ): Promise<Readonly<Record<string, string>> | null> {
   const dialog = (globalThis as FormGlobals).foundry?.applications?.api
     ?.DialogV2;
   if (!dialog) return null;
   const picked = await dialog.wait({
     window: { title },
+    ...(width === undefined ? {} : { position: { width } }),
     content,
     rejectClose: false,
     modal: true,

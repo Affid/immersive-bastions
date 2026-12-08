@@ -77,6 +77,9 @@ export function addDropped(
 
 const FIELD = "actor";
 
+/** Wide enough for an NPC's whole name in the list, in pixels. */
+const PICK_WIDTH = 360;
+
 /** The NPCs that could take the place: not the module's, not here yet. */
 function choices(
   drawn: Drawn,
@@ -118,6 +121,7 @@ async function addNpc(
     l(`${T}.add.in`, { room: room.name }),
     pickHtml(options, l(`${T}.add.label`)),
     l(`${T}.add.confirm`),
+    PICK_WIDTH,
   );
   const uuid = fields?.[FIELD];
   if (uuid && options.some((o) => o.uuid === uuid))

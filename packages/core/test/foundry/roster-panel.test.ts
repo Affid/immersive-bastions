@@ -423,9 +423,16 @@ describe("staffPart", () => {
     await flush();
 
     // Assert
-    const [title, content, ok] = form.mock.calls[0] as unknown as string[];
+    const [title, content, ok, width] = form.mock.calls[0] as unknown as [
+      string,
+      string,
+      string,
+      number,
+    ];
     expect(title).toBe('immersive-bastions.roster.add.in {"room":"Garden"}');
     expect(ok).toBe("immersive-bastions.roster.add.confirm");
+    // Wide enough for an NPC's whole name in the list.
+    expect(width).toBeGreaterThanOrEqual(360);
     expect(content).toContain(
       '<option value="Actor.amy">&lt;i&gt;Amy&lt;/i&gt;</option><option value="Actor.zed">Zed</option></select>',
     );
