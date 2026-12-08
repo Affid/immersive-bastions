@@ -285,6 +285,64 @@ describe("staffPart", () => {
     expect(wolf.getFlag(M, "status")).toBe("departed");
   });
 
+  it("places a hireling with no facility chosen in its Move to list", async () => {
+    // Arrange
+    const s = setup();
+    const loose = staff(s.world, s.character, "Edda");
+    const app = await opened(s);
+    const select = app.content.control("place", "0");
+
+    // Act
+    select.value = s.garden.id;
+    select.fire("change");
+    await flush();
+
+    // Assert
+    expect(hirelings(s.garden)).toEqual([s.c.uuid, loose.uuid]);
+  });
+
+  it("places a hireling with no facility dragged onto one with a free place", async () => {
+    // Arrange
+    const s = setup();
+    const loose = staff(s.world, s.character, "Edda");
+    const app = await opened(s);
+    const row = app.content.control("loose", "0");
+    const room = app.content.control("room", s.garden.id);
+
+    // Act
+    row.fire("dragstart");
+    const over = room.fire("dragover");
+    room.fire("drop");
+    await flush();
+
+    // Assert
+    expect(over.defaultPrevented).toBe(true);
+    expect(hirelings(s.garden)).toEqual([s.c.uuid, loose.uuid]);
+  });
+
+  it("warns when a hireling with no facility is dropped on a full one, or the list is stale", async () => {
+    // Arrange
+    const s = setup();
+    staff(s.world, s.character, "Edda");
+    const app = await opened(s);
+
+    // Act: dropped on a person of the full Smithy; then a list naming no room
+    app.content.control("loose", "0").fire("dragstart");
+    app.content.control("entry", `${s.smithy.id}:0`).fire("drop");
+    await flush();
+    const select = app.content.control("place", "0");
+    select.value = "nowhere";
+    select.fire("change");
+    await flush();
+
+    // Assert
+    expect(hirelings(s.smithy)).toEqual([s.a.uuid]);
+    expect(s.world.notices.map((n) => n.message)).toEqual([
+      "immersive-bastions.roster.outcome.full",
+      "immersive-bastions.roster.outcome.gone",
+    ]);
+  });
+
   it("moves a hireling dragged onto a room with space", async () => {
     // Arrange
     const s = setup();

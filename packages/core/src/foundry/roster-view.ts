@@ -8,6 +8,7 @@ import {
 } from "../domain/roster.ts";
 import { guideLinkHtml } from "./guide-link.ts";
 import { escapeHtml } from "./html.ts";
+import { freeRooms, placeable } from "./roster-place.ts";
 import type {
   RosterArmy,
   RosterData,
@@ -262,17 +263,39 @@ function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
   ].join("");
 }
 
+/** A hireling with no facility: the facilities with a free place. */
+function placeList(index: number, data: RosterData, l: Localize): string {
+  const rooms = freeRooms(data);
+  if (rooms.length === 0) return "";
+  const options = rooms
+    .map(
+      (r) =>
+        `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`,
+    )
+    .join("");
+  const text = escapeHtml(l(`${T}.moveTo`));
+  return `<select data-ib-place="${String(index)}" aria-label="${text}"><option value="">${text}</option>${options}</select>`;
+}
+
+function unplacedRow(
+  uuid: string,
+  i: number,
+  view: RosterView,
+  l: Localize,
+): string {
+  const p = who(view.data, uuid, l);
+  if (view.refusal !== undefined)
+    return `<li class="ib-person">${portrait(p)}${label(p, l)}</li>`;
+  const list = placeable(view.data, uuid) ? placeList(i, view.data, l) : "";
+  const drag = list ? ` draggable="true" data-ib-loose="${String(i)}"` : "";
+  const button = `<button type="button" class="ib-btn" data-ib-unplaced="${String(i)}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`;
+  return `<li class="ib-person"${drag}>${portrait(p)}${label(p, l)}${list}${button}</li>`;
+}
+
 function unplacedSection(view: RosterView, l: Localize): string {
   if (view.data.unplaced.length === 0) return "";
-  const edit = view.refusal === undefined;
   const rows = view.data.unplaced
-    .map((uuid, i) => {
-      const p = who(view.data, uuid, l);
-      const button = edit
-        ? `<button type="button" class="ib-btn" data-ib-unplaced="${String(i)}"><i class="fa-solid fa-user-minus" inert></i> ${escapeHtml(l(`${T}.dismiss`))}</button>`
-        : "";
-      return `<li class="ib-person">${portrait(p)}${label(p, l)}${button}</li>`;
-    })
+    .map((uuid, i) => unplacedRow(uuid, i, view, l))
     .join("");
   return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.unplaced`))}</h3><ul class="ib-people">${rows}</ul></section>`;
 }

@@ -1,81 +1,35 @@
-import { MODULE_ID } from "../constants.ts";
-import {
-  moveTargets,
-  type MoveTarget,
-  type SlotEntry,
-} from "../domain/roster.ts";
+import type { MoveTarget } from "../domain/roster.ts";
 import type { TabPart } from "./bastion-window.ts";
 import {
   disbandArmy,
   dismissEntry,
   dismissUnplaced,
-  moveStaff,
   readRoster,
   setArmyHeadcount,
   staffRefusal,
   type DismissTarget,
-  type RosterData,
-  type RosterDeps,
 } from "./roster.ts";
 import { setDefending } from "./roster-defend.ts";
+import { wireDrag } from "./roster-drag.ts";
 import { rosterHtml } from "./roster-view.ts";
-import type { ActorDocument } from "./types.ts";
+import {
+  entryAt,
+  move,
+  place,
+  report,
+  T,
+  type ContentLike,
+  type Drawn,
+  type RosterWindowDeps,
+} from "./roster-wiring.ts";
+
+export type { RosterWindowDeps } from "./roster-wiring.ts";
 
 /**
- * The roster (docs/PLAN.md, 8.4), the Bastion window's Staff tab: "Move
+ * The roster (docs/PLAN.md 8.4), the Bastion window's Staff tab: "Move
  * to" lists, drag and drop, Dismiss with a confirmation, and a Menagerie
  * creature's shield. Built in code, like the Turn Console.
  */
-
-export interface RosterWindowDeps extends RosterDeps {
-  /** Foundry's yes/no dialog. */
-  readonly confirm: (title: string, text: string) => Promise<boolean>;
-  readonly onError: (error: unknown) => void;
-}
-
-interface EventLike {
-  preventDefault?(): void;
-  stopPropagation?(): void;
-  readonly dataTransfer?: {
-    setData(type: string, value: string): void;
-    effectAllowed?: string;
-  } | null;
-}
-
-interface ControlLike {
-  readonly dataset: Readonly<Record<string, string | undefined>>;
-  readonly value?: string;
-  addEventListener(event: string, fn: (event: EventLike) => void): void;
-}
-
-interface ContentLike {
-  innerHTML: string;
-  readonly style: Record<string, string>;
-  querySelectorAll(selector: string): Iterable<ControlLike>;
-}
-
-/** What one open window acts on: its character and what it last drew. */
-interface Drawn {
-  readonly character: ActorDocument;
-  readonly data: RosterData;
-  readonly redraw: () => void;
-}
-
-const T = `${MODULE_ID}.roster`;
-const DRAG_TYPE = `application/x-${MODULE_ID}-staff`;
-
-/** The entry being dragged in this client, if it's one of ours. */
-let dragging: SlotEntry | undefined;
-
-function entryAt(drawn: Drawn, key: string | undefined): SlotEntry | undefined {
-  const [roomId, index] = (key ?? "").split(":");
-  const i = Number(index);
-  const room = drawn.data.rooms.find((r) => r.id === roomId);
-  const uuid = room?.hirelings[i];
-  return room && uuid !== undefined
-    ? { roomId: room.id, index: i, uuid }
-    : undefined;
-}
 
 function targetFrom(drawn: Drawn, value: string): MoveTarget | undefined {
   const [kind, roomId, index] = value.split(":");
@@ -85,25 +39,6 @@ function targetFrom(drawn: Drawn, value: string): MoveTarget | undefined {
   return entry
     ? { kind, roomId, index: entry.index, uuid: entry.uuid }
     : undefined;
-}
-
-function report(outcome: string, ok: string, deps: RosterWindowDeps): void {
-  if (outcome !== ok)
-    deps.port.notify("warn", deps.port.localize(`${T}.outcome.${outcome}`));
-}
-
-function move(
-  drawn: Drawn,
-  from: SlotEntry,
-  to: MoveTarget,
-  deps: RosterWindowDeps,
-): void {
-  moveStaff(drawn.character, from, to, deps)
-    .then((outcome) => {
-      report(outcome, "moved", deps);
-      if (outcome !== "moved") drawn.redraw();
-    })
-    .catch(deps.onError);
 }
 
 async function confirmed(
@@ -181,6 +116,12 @@ function wireLists(
       const to = targetFrom(drawn, select.value ?? "");
       if (from && to) move(drawn, from, to, deps);
     });
+  for (const select of content.querySelectorAll("[data-ib-place]"))
+    select.addEventListener("change", () => {
+      const uuid = drawn.data.unplaced[Number(select.dataset.ibPlace)];
+      const roomId = select.value ?? "";
+      if (uuid !== undefined && roomId) place(drawn, uuid, roomId, deps);
+    });
   for (const button of content.querySelectorAll("[data-ib-dismiss]"))
     button.addEventListener("click", () => {
       dismiss(drawn, button.dataset.ibDismiss, deps).catch(deps.onError);
@@ -228,69 +169,6 @@ function wireArmy(
         })
         .catch(deps.onError);
     });
-}
-
-/** Where a dragged hireling goes when dropped on a room or a person. */
-function dropTarget(
-  drawn: Drawn,
-  from: SlotEntry,
-  roomId: string,
-  onto?: SlotEntry,
-): MoveTarget | undefined {
-  const targets = moveTargets(drawn.data.rooms, from);
-  const moveIn = targets.find((t) => t.kind === "move" && t.roomId === roomId);
-  if (moveIn) return moveIn;
-  return targets.find(
-    (t) => t.kind === "swap" && t.roomId === roomId && t.index === onto?.index,
-  );
-}
-
-function dropped(
-  drawn: Drawn,
-  roomId: string | undefined,
-  deps: RosterWindowDeps,
-  onto?: SlotEntry,
-): void {
-  const from = dragging;
-  dragging = undefined;
-  if (!from || !roomId) return;
-  const to = dropTarget(drawn, from, roomId, onto);
-  if (to) move(drawn, from, to, deps);
-  else report("full", "", deps);
-}
-
-function wireDrag(
-  content: ContentLike,
-  drawn: Drawn,
-  deps: RosterWindowDeps,
-): void {
-  for (const row of content.querySelectorAll("[data-ib-entry]")) {
-    row.addEventListener("dragstart", (event) => {
-      dragging = entryAt(drawn, row.dataset.ibEntry);
-      event.dataTransfer?.setData(DRAG_TYPE, row.dataset.ibEntry ?? "");
-    });
-    row.addEventListener("dragend", () => {
-      // A cancelled drag mustn't turn a later, unrelated drop into a move.
-      dragging = undefined;
-    });
-    row.addEventListener("drop", (event) => {
-      if (!dragging) return;
-      event.preventDefault?.();
-      event.stopPropagation?.();
-      const onto = entryAt(drawn, row.dataset.ibEntry);
-      dropped(drawn, onto?.roomId, deps, onto);
-    });
-  }
-  for (const room of content.querySelectorAll("[data-ib-room]")) {
-    room.addEventListener("dragover", (event) => {
-      if (dragging) event.preventDefault?.();
-    });
-    room.addEventListener("drop", (event) => {
-      if (!dragging) return;
-      event.preventDefault?.();
-      dropped(drawn, room.dataset.ibRoom, deps);
-    });
-  }
 }
 
 /**

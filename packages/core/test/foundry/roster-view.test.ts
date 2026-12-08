@@ -218,6 +218,55 @@ describe("rosterHtml", () => {
     expect(html).toContain('data-ib-unplaced="0"');
   });
 
+  it("offers a hireling with no facility the facilities with a free place, and a drag", () => {
+    // Arrange: the Garden has a free place; a creature and a leaving hireling don't move
+    const people = new Map([
+      ...data().people,
+      person("LOOSE", "Edda"),
+      person("WOLF", "Wolf", { role: "creature", status: "dead" }),
+      person("GOING", "Fenn", { status: "departed" }),
+    ]);
+    const unplaced = ["LOOSE", "WOLF", "GOING"];
+
+    // Act
+    const html = rosterHtml(
+      { data: data({ people, unplaced }), refusal: undefined },
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(
+      `<select data-ib-place="0" aria-label="immersive-bastions.roster.moveTo"><option value="">immersive-bastions.roster.moveTo</option><option value="garden">Garden</option></select>`,
+    );
+    expect(html).toContain('draggable="true" data-ib-loose="0"');
+    expect(html).not.toContain('data-ib-place="1"');
+    expect(html).not.toContain('data-ib-loose="2"');
+  });
+
+  it("offers no list or drag to a hireling with no facility when none has a free place", () => {
+    const people = new Map([...data().people, person("LOOSE", "Edda")]);
+    const rooms = [
+      room({ id: "smithy", name: "Smithy", hirelings: ["A", "B"] }),
+    ];
+
+    const full = rosterHtml(
+      {
+        data: data({ people, rooms, unplaced: ["LOOSE"] }),
+        refusal: undefined,
+      },
+      l,
+    );
+    const away = rosterHtml(
+      { data: data({ people, unplaced: ["LOOSE"] }), refusal: "away" },
+      l,
+    );
+
+    expect(full).not.toContain("data-ib-place");
+    expect(full).not.toContain("data-ib-loose");
+    expect(away).not.toContain("data-ib-place");
+    expect(away).not.toContain("data-ib-loose");
+  });
+
   it("says so when no room houses staff", () => {
     const html = rosterHtml(
       { data: data({ rooms: [], people: new Map() }), refusal: undefined },
