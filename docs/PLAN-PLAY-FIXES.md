@@ -369,6 +369,54 @@ orders; the GM locks them until they are done.
   nothing stored on one line.
 - For the owners and the GM; redrawn with the window's hooks.
 
+### Notes from building (`storage-tab`, 2026-12-08)
+
+- **Take for coins** is a new request, `takeCoins`. The entry only
+  registers it (`take-coins-wiring.ts`, checking the caller owns the
+  character); the work is in `gm-services` (`take-coins.ts`). It plans
+  with `planDeposit` the other way round (`domain/take-coins.ts`, kept
+  out of the entry), re-reads the purse, writes the purse first and
+  then the character, and puts the coins back in the purse if the
+  character's write fails. It is refused while the owner is away under
+  the same rule as Deposit (the setting "While away, pay only from the
+  bastion's purse"); the GM always can. Reading a request's coins moved
+  to `readCoinRequest` in `domain/deposit.ts`, shared by both.
+- **The coin rows** are dnd5e's `section.currency`, so the coin icons
+  and their look come from dnd5e's own styles: the purse's counts are
+  read-only fields, the rows number fields capped at what there is. The
+  Storage tab's fields are named `data-ib-coins-in` and
+  `data-ib-coins-out`, apart from the Overview's `data-ib-deposit`,
+  because the window keeps typed values by attribute across all its
+  tabs. Both rows and the Overview's Deposit share `coin-row.ts`, which
+  now clears the fields once sent, so a second press can't send the
+  same coins twice (the Overview's Deposit kept them before).
+- **A container inside a storage** is listed as one row with Open (its
+  sheet), not Take: `take` moves one item, and taking a container
+  would leave its contents behind. Simpler and safe; the container's
+  sheet still allows a drag.
+- **Not listed:** items loose on the bastion actor, outside every
+  storage. The module never puts any there (deliveries go into a
+  facility's container or the general storage); a GM's hand-dropped
+  item stays reachable from the actor's sheet.
+- A Storehouse's goods line is `goodsLine` from `trade-text.ts`, now
+  exported, so it reads as on the Facilities card: numbers as stored
+  ("2000", not "2,000").
+- The Overview's purse card keeps Deposit; its "General storage" button
+  became "Storage", a tab link shown always (the tab lists every
+  storage), so `wireGeneralStorage` went. The guide has an eighth
+  section, Storage, after Money; its "?" sits beside the Storage tab's
+  purse.
+- **Sizes:** the entry grew 559 bytes (356,387 to 356,946 of 360,000):
+  the request's registration and the tab name. The Bastion window
+  chunk is 128,880 bytes, `gm-services` 129,594, the stylesheet 15,496
+  (one rule for the coin row's wrap), so the budget raise to 18,000 the
+  owner approved wasn't needed. The built file list is as before: no
+  new split.
+- `tests/foundry/storage-tab.spec.ts` was written but not run (the
+  test Foundry was in use); `bastion-window.spec.ts` now reaches the
+  general storage through the Storage tab, and `ux.spec.ts` counts
+  eight guide sections. Neither was run either.
+
 ## 8. E: `draw-rooms` (item 6)
 
 - GM only: **Draw on map** on each facility's card, and **Draw rooms on

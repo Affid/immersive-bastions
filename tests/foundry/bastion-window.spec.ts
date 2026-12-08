@@ -2,7 +2,7 @@
 // the player opens it from the sheet's Manage bastion and moves between
 // its tabs by keyboard, opens the guide from a "?", opens a facility's
 // storage from the Facilities tab and the general storage from the
-// Overview, pays a
+// Storage tab, reached from the Overview's purse card, pays a
 // cost waiting for payment from the Ledger tab through the GM's client,
 // and maintains from the Overview tab, whose button fits a narrow window;
 // the GM waives an entry from the
