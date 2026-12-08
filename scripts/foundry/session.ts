@@ -53,24 +53,26 @@ async function submitJoin(
  * Opens a cookie-isolated context and joins the world as `userName`;
  * throws JoinRefused when Foundry refuses `password`. `prepare` runs on
  * the new context before the first page loads (to block a file, say).
+ * `canvas: true` draws the canvas, for the few tests that need the map.
  */
 export async function joinAs(
   browser: Browser,
   url: string,
   user: { readonly name: string; readonly password: string },
-  contextOptions: BrowserContextOptions = {},
+  contextOptions: BrowserContextOptions & { readonly canvas?: boolean } = {},
   prepare?: (context: BrowserContext) => Promise<void>,
 ): Promise<Page> {
+  const { canvas = false, ...options } = contextOptions;
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
-    ...contextOptions,
+    ...options,
   });
   await prepare?.(context);
   // Foundry's "no canvas" client setting: headless Chrome draws the canvas
   // in software, and three pages of it starved the A/V tests.
-  await context.addInitScript(() => {
-    localStorage.setItem("core.noCanvas", "true");
-  });
+  await context.addInitScript((noCanvas) => {
+    localStorage.setItem("core.noCanvas", String(noCanvas));
+  }, !canvas);
   const page = await context.newPage();
   if (!(await submitJoin(page, url, user.name, user.password))) {
     await context.close();

@@ -80,15 +80,21 @@ function readCore(page: Page): Promise<CoreSeen> {
  */
 const OLD_KEY_WARNING = /forced (deletion|replacement)/i;
 
-/** Joins the world as `name`, then loads it again with errors recorded. */
+/**
+ * Joins the world as `name`, then loads it again with errors recorded;
+ * `canvas: true` draws the map, which the tests otherwise skip.
+ */
 export async function joinWorld(
   browser: Browser,
   name: string,
+  options: { readonly canvas?: boolean } = {},
 ): Promise<Visitor> {
-  const page = await joinAs(browser, FOUNDRY_URL, {
-    name,
-    password: env.userPassword,
-  });
+  const page = await joinAs(
+    browser,
+    FOUNDRY_URL,
+    { name, password: env.userPassword },
+    { canvas: options.canvas === true },
+  );
   const errors: string[] = [];
   page.on("console", (message) => {
     const text = message.text();
