@@ -129,6 +129,31 @@ describe("roomsPart", () => {
     expect(html).toContain('data-ib-room-presets="Scene.s.Region.r"');
   });
 
+  it("shows a Storehouse's goods and what its running Trade order buys", async () => {
+    // Arrange
+    const { character, facility, deps } = await setup();
+    await facility.update({
+      "system.type": { value: "special", subtype: "storehouse" },
+      "system.progress": { value: 1, max: 7, order: "trade", paid: true },
+      "system.trade": {
+        stock: { value: 120, max: 500 },
+        profit: 10,
+        pending: { operation: "buy", value: 200, creatures: [] },
+      },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain(
+      "immersive-bastions.trade.goodsProfit{&quot;value&quot;:&quot;120&quot;",
+    );
+    expect(html).toContain(
+      "immersive-bastions.trade.buying{&quot;value&quot;:&quot;200&quot;}",
+    );
+  });
+
   it("says what a basic facility is for, without repeating that it's idle", async () => {
     // Arrange
     const { character, deps } = await setup();

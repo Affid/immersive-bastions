@@ -142,9 +142,9 @@ function progressHtml(tile: SheetTile): string {
 }
 
 /**
- * A facility's tile: its picture and name, its state, its progress and
- * what the turn's end does. A basic facility with nothing under way is
- * named as such.
+ * A facility's tile: its picture and name, its state, its progress, what
+ * the turn's end does and its trade. A basic facility with nothing under
+ * way is named as such.
  */
 function tileHtml(tile: SheetTile, l: Localize): string {
   const img = tile.img
@@ -158,8 +158,11 @@ function tileHtml(tile: SheetTile, l: Localize): string {
     tile.special && tile.outcome
       ? `<span>${escapeHtml(tile.outcome)}</span>`
       : "";
+  const trade = (tile.trade ?? [])
+    .map((line) => `<span>${escapeHtml(line)}</span>`)
+    .join("");
   const title = escapeHtml(l(`${T}.tileOf`, { facility: tile.name }));
-  return `<li><button type="button" class="ib-tile" data-ib-tile="${escapeHtml(tile.id)}" title="${title}"><span class="ib-fart">${img}<strong>${escapeHtml(tile.name)}</strong></span><span class="ib-tbody">${state}${progressHtml(tile)}${outcome}</span></button></li>`;
+  return `<li><button type="button" class="ib-tile" data-ib-tile="${escapeHtml(tile.id)}" title="${title}"><span class="ib-fart">${img}<strong>${escapeHtml(tile.name)}</strong></span><span class="ib-tbody">${state}${progressHtml(tile)}${outcome}${trade}</span></button></li>`;
 }
 
 function tilesHtml(tiles: readonly SheetTile[], l: Localize): string {

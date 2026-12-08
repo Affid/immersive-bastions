@@ -21,6 +21,7 @@ import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
 import { askForSpell, type SpellAskDeps } from "./circle-ask.ts";
 import { outcomeText } from "./outcome-text.ts";
+import { tradeLines } from "./trade-text.ts";
 import { aboutKey } from "./facility-about.ts";
 import { chooseFacility } from "./facility-choose.ts";
 import { readSlotInput } from "./facility-slots-read.ts";
@@ -185,6 +186,14 @@ function bookFields(
   };
 }
 
+function tradeField(
+  facility: FacilityItem,
+  l: Localize,
+): Pick<RoomCard, "trade"> {
+  const trade = tradeLines(facility.system, l);
+  return trade.length > 0 ? { trade } : {};
+}
+
 function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
   const restNote = restNoteKey(subtype);
   return restNote ? { restNote } : {};
@@ -240,6 +249,7 @@ function readCards(
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...tradeField(facility, l),
       ...aboutField(facility),
       ...bookFields(facility, deps.port),
       ...restNoteField(roomKind(facility)),

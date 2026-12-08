@@ -98,6 +98,22 @@ describe("readSheetInput", () => {
     expect(model.state?.turn).toBe(1);
   });
 
+  it("reads a facility's trade onto its tile", () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character } = characterWithFacility(world, "storehouse", {
+      trade: { stock: { value: 120, max: 500 }, profit: 10 },
+    });
+
+    // Act
+    const model = readSheetInput(character, view, deps(world));
+
+    // Assert
+    expect(model.tiles[0]?.trade).toEqual([
+      'immersive-bastions.trade.goodsProfit {"value":"120","max":"500","profit":"10"}',
+    ]);
+  });
+
   it("reads dnd5e's own slot table when none is given", () => {
     // Arrange
     const world = fakeWorld();

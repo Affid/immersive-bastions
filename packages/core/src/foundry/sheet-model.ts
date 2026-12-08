@@ -5,6 +5,7 @@ import { readForecast, type ForecastDeps } from "./forecast-read.ts";
 import { outcomeText } from "./outcome-text.ts";
 import { holdOf } from "./room-store.ts";
 import { facilityRoomState } from "./rooms.ts";
+import { tradeLines } from "./trade-text.ts";
 import type {
   SheetInput,
   SheetStaff,
@@ -41,6 +42,7 @@ function readTiles(
     const room = forecast?.rooms.find((r) => r.id === facility.id);
     const { progress } = facility.system;
     const held = holdOf(bastion, facility.id) !== undefined;
+    const trade = tradeLines(facility.system, l);
     return {
       id: facility.id,
       name: facility.name,
@@ -52,6 +54,7 @@ function readTiles(
         ? { value: progress.value, max: progress.max ?? 0 }
         : null,
       outcome: room ? outcomeText(room.outcome, l) : "",
+      ...(trade.length > 0 ? { trade } : {}),
     };
   });
 }

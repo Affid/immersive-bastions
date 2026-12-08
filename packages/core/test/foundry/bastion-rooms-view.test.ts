@@ -150,6 +150,23 @@ describe("roomsHtml", () => {
     expect(html).not.toContain("data-ib-room-storage");
   });
 
+  it("shows the facility's trade, escaped, after what the turn's end does", () => {
+    const html = roomsHtml(
+      [{ ...forge, trade: ["Goods worth 120 of 500 gp", "<b>Buying</b>"] }],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).toContain("<p>Goods worth 120 of 500 gp</p>");
+    expect(html).toContain("<p>&lt;b&gt;Buying&lt;/b&gt;</p>");
+    expect(html.indexOf("Goods worth")).toBeGreaterThan(
+      html.indexOf("makes a sword"),
+    );
+    expect(roomsHtml([forge], { canManage: true, isGM: false }, l)).not.toMatch(
+      /Goods worth/,
+    );
+  });
+
   it("shows a visiting caster's days left on its room's card only", () => {
     const circle: RoomCard = {
       ...forge,

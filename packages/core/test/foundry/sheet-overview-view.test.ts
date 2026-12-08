@@ -186,6 +186,23 @@ describe("overviewHtml: the facility tiles", () => {
     expect(html).toContain("ib-st-held");
   });
 
+  it("shows a facility's trade on its tile, escaped", () => {
+    const html = overviewHtml(
+      model({
+        tiles: [
+          tile({ trade: ["Goods worth 120 of 500 gp", "<b>Buying</b>"] }),
+          basicTile,
+        ],
+      }),
+      summary(),
+      l,
+    );
+
+    expect(html).toContain("<span>Goods worth 120 of 500 gp</span>");
+    expect(html).toContain("<span>&lt;b&gt;Buying&lt;/b&gt;</span>");
+    expect(html.match(/Goods worth/g)).toHaveLength(1);
+  });
+
   it("escapes names, pictures and forecasts", () => {
     const html = overviewHtml(
       model({

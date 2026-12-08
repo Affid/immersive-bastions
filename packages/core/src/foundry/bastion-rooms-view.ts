@@ -81,6 +81,8 @@ export interface RoomCard {
   readonly meditation?: MeditationCard;
   /** What a craft or harvest room makes (M6 part 4). */
   readonly makes?: RoomMakes;
+  /** The facility's trade, a line each (`trade-text.ts`). */
+  readonly trade?: readonly string[];
 }
 
 export interface RoomsAccess {
@@ -306,6 +308,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     stateHtml(room, l),
     progressHtml(room, l),
     room.outcome ? `<p>${escapeHtml(room.outcome)}</p>` : "",
+    (room.trade ?? []).map((line) => `<p>${escapeHtml(line)}</p>`).join(""),
     researchHtml(room, l),
     room.about ? `<p class="ib-muted">${escapeHtml(l(room.about))}</p>` : "",
     spaceHtml(room, l),

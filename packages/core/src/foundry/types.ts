@@ -33,7 +33,19 @@ export interface FacilitySystem {
     readonly max: number | null;
   };
   readonly trade?: {
-    readonly stock?: { readonly stocked?: boolean };
+    /** Goods' worth and its limit in gold, or stocked for Fully Stock. */
+    readonly stock?: {
+      readonly stocked?: boolean;
+      readonly value?: number | null;
+      readonly max?: number | null;
+    };
+    /** A sale's premium, in percent. */
+    readonly profit?: number | null;
+    /** Livestock, as Actor UUIDs, and their places. */
+    readonly creatures?: {
+      readonly value?: readonly string[];
+      readonly max?: number | null;
+    };
     /** A deal waiting for the order to complete. */
     readonly pending?: {
       readonly operation?: string | null;

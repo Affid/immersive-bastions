@@ -49,6 +49,8 @@ export interface SheetTile {
   readonly progress: { readonly value: number; readonly max: number } | null;
   /** What the end of the bastion turn does to it, in words. */
   readonly outcome: string;
+  /** Its trade, a line each (`trade-text.ts`). */
+  readonly trade?: readonly string[];
 }
 
 /** The bastion's people, over all its facilities. */

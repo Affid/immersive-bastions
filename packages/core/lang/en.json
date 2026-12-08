@@ -575,6 +575,16 @@
         "unbuilt": "not built yet"
       }
     },
+    "trade": {
+      "goods": "Goods worth {value} of {max} gp",
+      "goodsProfit": "Goods worth {value} of {max} gp, sold at +{profit}%",
+      "creatures": "Creatures: {count} of {max}",
+      "buying": "Buying goods worth {value} gp",
+      "selling": "Selling goods worth {value} gp",
+      "buyingCreatures": "Buying {count} creature(s) for {value} gp",
+      "sellingCreatures": "Selling {count} creature(s) for {value} gp",
+      "buyingStock": "Buying: Fully Stock"
+    },
     "presets": {
       "title": "Room presets: {room}",
       "open": "Presets",
