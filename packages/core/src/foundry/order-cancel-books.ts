@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import type { LedgerEntry, PaidFrom } from "../domain/ledger.ts";
+import type { PaidFrom } from "../domain/ledger.ts";
 import {
   cancelledEntry,
   COPPER_PER_GP,
@@ -8,14 +8,13 @@ import {
 } from "../domain/order-cancel.ts";
 import { ordersThisTurn } from "../domain/order-lock.ts";
 import type { OrderRecord } from "../domain/order-record.ts";
-import { recordsOf } from "./order-records.ts";
+import { entryOf, recordsOf } from "./order-records.ts";
 import { deletion } from "./deletion.ts";
-import { FLAG, readLedger, readTurnRecord } from "./flags.ts";
+import { FLAG, readTurnRecord } from "./flags.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { OrderKit } from "./order-change-wiring.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
-import { openOrderEntries } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
@@ -36,16 +35,6 @@ export interface Cancelling {
 const F = `flags.${MODULE_ID}`;
 const NONE: PaidFrom = { character: 0, purse: 0 };
 const NO_COINS = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
-
-/** The order's ledger entry: the record's, else an open one for the room. */
-export function entryOf(
-  bastion: ActorDocument,
-  facilityId: string,
-  record: OrderRecord | undefined,
-): LedgerEntry | undefined {
-  if (record?.entryId) return readLedger(bastion)[record.entryId];
-  return openOrderEntries(bastion, facilityId)[0];
-}
 
 /** The coins after the refund, as a payment plan that adds instead. */
 function refundPlan(owned: Owned, split: PaidFrom) {

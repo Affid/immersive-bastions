@@ -1,7 +1,9 @@
+import type { LedgerEntry } from "../domain/ledger.ts";
 import { readLater } from "../domain/order-lock.ts";
 import { readOrderRecord, type OrderRecord } from "../domain/order-record.ts";
-import { flag, FLAG } from "./flags.ts";
-import type { FlagDocument } from "./types.ts";
+import { flag, FLAG, readLedger } from "./flags.ts";
+import { openOrderEntries } from "./room-store.ts";
+import type { ActorDocument, FlagDocument } from "./types.ts";
 
 /**
  * A bastion's order records with their lock, card and turn
@@ -31,4 +33,14 @@ export function recordOf(
   facilityId: string,
 ): OrderRecord | undefined {
   return recordsOf(bastion)[facilityId];
+}
+
+/** The order's ledger entry: the record's, else an open one for the room. */
+export function entryOf(
+  bastion: ActorDocument,
+  facilityId: string,
+  record: OrderRecord | undefined,
+): LedgerEntry | undefined {
+  if (record?.entryId) return readLedger(bastion)[record.entryId];
+  return openOrderEntries(bastion, facilityId)[0];
 }
