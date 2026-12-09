@@ -531,7 +531,10 @@ to undo).
   identifier doesn't collect it. The module's effects are its own, not
   the book's: Reconnaissance gives advantage on every Survival check,
   not only to forage or navigate, and has no end, so delete it when the
-  journey ends. The Station's travel pace and the noble's news stay
+  journey ends. The book's own Harper Hideout and Travel Station items
+  keep their activities (Train, Reconnaissance), which the module never
+  uses: using one by hand adds the book's effect beside the module's.
+  The Station's travel pace and the noble's news stay
   with the table and the GM. Only the module's own undead defenders
   come back; one placed by hand doesn't. An attack rolled at the end of
   the noble's last bastion turn comes after the noble's d2, so it
