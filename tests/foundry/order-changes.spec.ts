@@ -6,7 +6,7 @@
 // a locked order with or without a refund. "Players can change orders
 // until a GM locks them" is on, as by default. Everything a test creates
 // is named "E2E Orders" and deleted afterwards.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { joinWorld, type Visitor } from "./world.ts";
 
 const M = "immersive-bastions";
@@ -67,7 +67,8 @@ const STATE = `
 const CRAFT = `
   const f = game.actors.get(arg.heroId).items.get(arg.smithyId);
   const a = f.system.activities.find((x) => x.type === "order" && x.order === "craft");
-  return !!(await a.use({ craft: { item: arg.swordUuid, quantity: 1 } }, { configure: false }, {}));
+  return !!(await a.use({ costs: { days: 7, gold: 0 }, craft: { item: arg.swordUuid, quantity: 1 } },
+    { configure: false }, {}));
 `;
 
 /** Moves world time on, so the next advance is a new bastion turn. */
@@ -90,6 +91,9 @@ async function openTab(visitor: Visitor, tab: string) {
   await win.locator(`[data-ib-tab="${tab}"]`).click();
   return win;
 }
+
+const facilitiesPanel = (win: Locator) =>
+  win.locator('[data-ib-panel="facilities"]');
 
 const dialogNamed = (page: Page, text: string) =>
   page.locator("dialog.application").filter({ hasText: text }).last();
@@ -160,7 +164,10 @@ test("the player cancels a paid craft from its card and gets the coins back", as
   await expect(win).toContainText("Open: you can cancel or change this order");
 
   // Act
-  await win.locator(`[data-ib-order-cancel="${ctx.smithyId}"]`).click();
+  // The Overview's cards carry the same buttons, in a hidden panel.
+  await facilitiesPanel(win)
+    .locator(`[data-ib-order-cancel="${ctx.smithyId}"]`)
+    .click();
   const ask = dialogNamed(
     player.page,
     "Cancel the order of E2E Orders Smithy?",
@@ -250,12 +257,13 @@ test("Unlock lets the player change orders again", async () => {
   // Assert
   await waitFor(
     gm.page,
-    `${STATE} return !!record && record.lockedAt === undefined;`,
+    // Unlock writes null, which the module reads as open.
+    `${STATE} return !!record && typeof record.lockedAt !== "number";`,
     ctx,
   );
   const win = await openTab(player, "facilities");
   await expect(
-    win.locator(`[data-ib-order-change="${ctx.smithyId}"]`),
+    facilitiesPanel(win).locator(`[data-ib-order-change="${ctx.smithyId}"]`),
   ).toBeVisible();
 });
 

@@ -101,17 +101,19 @@ test.beforeAll(async ({ browser }) => {
     ]);
     return { heroId: hero.id, heroUuid: hero.uuid, smithyUuid: smithy.uuid };`,
   );
-  await waitFor(gm.page, `${STATE} return !!storage;`, ctx);
-  // The Smithy's storage, as a first delivery makes it, with two items;
-  // the Storehouse's goods; coins in the purse.
+  // The GM's client makes each facility's storage when it is built.
+  const box = `storage?.items.find((i) => i.type === "container"
+    && i.getFlag("${M}", "facilityUuid") === arg.smithyUuid)`;
+  await waitFor(gm.page, `${STATE} return !!${box};`, ctx);
+  // The Smithy's storage with two items; the Storehouse's goods; coins in
+  // the purse.
   await evaluate(
     gm.page,
     `${STATE}
     const store = hero.items.find((i) => i.name === "E2E Storage Storehouse");
     await store.update({ "system.trade.stock.value": 450, "system.trade.stock.max": 500 });
     await storage.update({ "system.currency.gp": 125 });
-    const [box] = await storage.createEmbeddedDocuments("Item", [{ name: "E2E Storage Smithy",
-      type: "container", flags: { "${M}": { facilityUuid: arg.smithyUuid } } }]);
+    const box = ${box};
     await storage.createEmbeddedDocuments("Item", [
       { name: "E2E Storage Longsword", type: "weapon", system: { container: box.id } },
       { name: "E2E Storage Shield", type: "equipment", system: { container: box.id } },

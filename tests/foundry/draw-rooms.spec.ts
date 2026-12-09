@@ -12,7 +12,12 @@ const M = "immersive-bastions";
 const KEEP = "E2E Draw Keep";
 const CELLAR = "E2E Draw Cellar";
 let gm: Visitor;
-let ctx: { readonly arinId: string; readonly arinUuid: string };
+let ctx: {
+  readonly arinId: string;
+  readonly arinUuid: string;
+  /** The facilities with no room on the keep, in the character's order. */
+  readonly undrawn: readonly [string, string];
+};
 
 function evaluate<T>(
   page: Page,
@@ -106,7 +111,9 @@ test.beforeAll(async ({ browser }) => {
       const scene = await Scene.create({ name, width: 3000, height: 2000 });
       await scene.createEmbeddedDocuments("Region", [{ name: "Old study", shapes: rect, flags: bind }]);
     }
-    return { arinId: arin.id, arinUuid: arin.uuid };`,
+    // Drawn in the character's order, which Foundry keeps, not creation's.
+    const undrawn = arin.items.filter((i) => i.type === "facility" && i.id !== library.id).map((i) => i.name);
+    return { arinId: arin.id, arinUuid: arin.uuid, undrawn };`,
   );
   await view(KEEP);
 });
@@ -137,7 +144,8 @@ test("each rectangle drawn becomes the next facility's room, named after it", as
   await windowOf()
     .getByRole("button", { name: "Draw rooms on this scene" })
     .click();
-  await expect(banner()).toContainText("Draw: Smithy");
+  const [first, second] = ctx.undrawn;
+  await expect(banner()).toContainText(`Draw: ${first}`);
   await expect(banner()).toContainText("(1 of 2)");
   const tool = await evaluate<string>(
     gm.page,
@@ -152,10 +160,10 @@ test("each rectangle drawn becomes the next facility's room, named after it", as
 
   // Act
   await dragRoom(-200);
-  await expect(banner()).toContainText("Draw: Bedroom");
+  await expect(banner()).toContainText(`Draw: ${second}`);
   const afterFirst = await evaluate<{ controlled: number; open: boolean }>(
     gm.page,
-    `const region = game.scenes.getName("${KEEP}").regions.getName("Smithy");
+    `const region = game.scenes.getName("${KEEP}").regions.getName("${first}");
     return { controlled: canvas.regions.controlled.length, open: !!region?.sheet?.rendered };`,
   );
   await dragRoom(100);
@@ -164,7 +172,7 @@ test("each rectangle drawn becomes the next facility's room, named after it", as
   expect(afterFirst).toEqual({ controlled: 0, open: false });
   await expect(banner()).toHaveCount(0);
   await expect(
-    notice(`2 rooms drawn on ${KEEP}: Smithy, Bedroom.`),
+    notice(`2 rooms drawn on ${KEEP}: ${first}, ${second}.`),
   ).toBeVisible();
   expect(await keepRooms()).toEqual([
     "Bedroom: Bedroom",
