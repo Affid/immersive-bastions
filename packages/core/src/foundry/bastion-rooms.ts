@@ -220,6 +220,23 @@ function researchField(
   return note ? { research: note } : {};
 }
 
+/** Hirelings and defenders, each taken of its places. */
+function slotFields(
+  facility: FacilityItem,
+): Pick<RoomCard, "hirelings" | "defenders"> {
+  const { hirelings, defenders } = facility.system;
+  return {
+    hirelings: {
+      count: hirelings?.value.length ?? 0,
+      max: hirelings?.max ?? 0,
+    },
+    defenders: {
+      count: defenders?.value.length ?? 0,
+      max: defenders?.max ?? 0,
+    },
+  };
+}
+
 function readCards(
   character: ActorDocument,
   deps: RoomsDeps,
@@ -232,7 +249,7 @@ function readCards(
   return facilitiesOf(character).map((facility) => {
     const orderState = orders.get(facility.id);
     const state = facilityRoomState(facility, deps.port);
-    const { progress, hirelings, defenders } = facility.system;
+    const { progress } = facility.system;
     const room = forecast?.rooms.find((r) => r.id === facility.id);
     const size = (facility.system as { size?: unknown }).size;
     const held = holdOf(bastion, facility.id) !== undefined;
@@ -249,14 +266,7 @@ function readCards(
         ? { value: progress.value, max: progress.max ?? 0 }
         : null,
       daysLeft: state.daysLeft,
-      hirelings: {
-        count: hirelings?.value.length ?? 0,
-        max: hirelings?.max ?? 0,
-      },
-      defenders: {
-        count: defenders?.value.length ?? 0,
-        max: defenders?.max ?? 0,
-      },
+      ...slotFields(facility),
       orders: orderActivities(facility),
       ...regionFields(facility, deps, l),
       storage: containerOf(character, facility, deps) !== undefined,
