@@ -1,4 +1,4 @@
-// The setting books' rooms, part 2 (docs/PLAN-FAERUN-ROOMS.md), end to end
+// The setting books' rooms, part 2 (docs/PLAN.md 8.13), end to end
 // with a GM and a player in two browsers, the Heroes of Faerûn rooms made
 // by hand with the book's identifiers (the book itself is never needed):
 // the Harper Hideout's d2, odd and even, and its trainees' 7-day skills

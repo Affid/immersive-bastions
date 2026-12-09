@@ -22,7 +22,7 @@ import { roomKind } from "../domain/room-kind.ts";
  * Research at a lore room asks its note first (docs/PLAN.md 8.6): the
  * Library's or Archive's topic, the Trophy Room's topic or trinket hunt,
  * the Pub's creature to look for; so does the Noble Residence's Recruit,
- * its news (docs/PLAN-FAERUN-ROOMS.md 3.3). dnd5e's own use is stopped,
+ * its news (docs/PLAN.md 8.13). dnd5e's own use is stopped,
  * the dialog loads from the `outcome-ask` chunk, the note is saved on the
  * facility, and the order is issued as the recruit pickers do
  * (recruit-issue.ts).

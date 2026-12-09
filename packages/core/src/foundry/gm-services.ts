@@ -104,7 +104,7 @@ export const gmServices = Object.freeze({
   passVisits,
   /** An attack ends every visit. */
   endVisits,
-  /** An attack sends the rooms' visitors away (docs/PLAN-FAERUN-ROOMS.md). */
+  /** An attack sends the rooms' visitors away (docs/PLAN.md 8.13). */
   visitorsAttacked,
   /** A Necropolis's undead lose an advance's days; those due rise (3.5). */
   passReturns,

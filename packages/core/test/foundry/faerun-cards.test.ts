@@ -17,7 +17,7 @@ import {
 
 /**
  * The Heroes of Faerûn rooms' cards on the Facilities tab
- * (docs/PLAN-FAERUN-ROOMS.md 4.4): the noble's question while the
+ * (docs/PLAN.md 8.13): the noble's question while the
  * Recruit runs, the Necropolis's undead coming back, the rest lines.
  */
 const M = "immersive-bastions";

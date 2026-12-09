@@ -211,7 +211,7 @@ function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
 
 /**
  * The note of the running research or noble's Recruit
- * (docs/PLAN-FAERUN-ROOMS.md 4.4): as recorded, else the room's own.
+ * (docs/PLAN.md 8.13): as recorded, else the room's own.
  */
 function researchField(
   facility: FacilityItem,

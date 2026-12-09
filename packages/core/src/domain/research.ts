@@ -4,7 +4,7 @@
  * Trophy Room a topic or its trinket hunt; the Pub's spies an optional
  * creature to look for. The Noble Residence's Recruit asks its news the
  * same way: whom, and from which settlement the noble comes
- * (docs/PLAN-FAERUN-ROOMS.md 3.3). The note is kept on the facility,
+ * (docs/PLAN.md 8.13). The note is kept on the facility,
  * which the owner writes, so every read is checked and cleaned.
  */
 import { CULT_ARCHIVE } from "./room-kind.ts";

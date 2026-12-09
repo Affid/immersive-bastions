@@ -27,7 +27,7 @@ export interface VisitWatchDeps {
 const hasVisits = (bastion: ActorDocument): boolean =>
   Object.keys(readBastionVisits(bastion)).length > 0;
 
-/** docs/PLAN-FAERUN-ROOMS.md 3.5 */
+/** docs/PLAN.md 8.13 */
 function hasReturns(bastion: ActorDocument): boolean {
   const returns = flag(bastion, FLAG.undeadReturns);
   return typeof returns === "object" && Object.keys(returns ?? {}).length > 0;

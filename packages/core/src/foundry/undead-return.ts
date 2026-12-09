@@ -21,7 +21,7 @@ import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * The Red Wizard Necropolis's undead defenders coming back
- * (docs/PLAN-FAERUN-ROOMS.md 3.5), on the active GM's client, in the GM's
+ * (docs/PLAN.md 8.13), on the active GM's client, in the GM's
  * chunk: each of the module's undead defenders destroyed is recorded on
  * the bastion with 14 days to go; at none left it takes its place again
  * if the room is open and has one free, else it is gone for good. Only

@@ -1,6 +1,6 @@
 /**
  * The Heroes of Faerûn rooms whose results part 2 of the setting books'
- * rooms gives (docs/PLAN-FAERUN-ROOMS.md), by kind (`room-kind.ts`):
+ * rooms gives (docs/PLAN.md 8.13), by kind (`room-kind.ts`):
  * dnd5e's identifiers for the book's rooms, which have no subtype. Facts
  * only, no book text.
  */

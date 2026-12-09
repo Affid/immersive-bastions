@@ -13,7 +13,7 @@ import { takeDeparted } from "./visitors.ts";
 
 /**
  * The Lords' Alliance Noble Residence's finished Recruit
- * (docs/PLAN-FAERUN-ROOMS.md 3.3), on the active GM's client, in the GM's
+ * (docs/PLAN.md 8.13), on the active GM's client, in the GM's
  * chunk, in the character's queue: a d2 at the end, as the Harper's. Even,
  * a noble came and stayed, and the news the owner asked for becomes a
  * hidden page in their lore journal and a request the GM answers, as

@@ -11,8 +11,8 @@ import { presenceOf } from "./turn-engine.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
- * The Heroes of Faerûn rooms' finished orders (docs/PLAN-FAERUN-ROOMS.md
- * 3.1 and 3.6), on the active GM's client, in the GM's chunk, in the
+ * The Heroes of Faerûn rooms' finished orders (docs/PLAN.md 8.13), on
+ * the active GM's client, in the GM's chunk, in the
  * character's queue: the Amethyst Dragon Den's Empower gives the owner
  * psychic resistance for 7 days if the owner is at the bastion then;
  * the Zhentarim Travel Station's Research gives the owner Reconnaissance,

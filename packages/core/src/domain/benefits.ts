@@ -11,7 +11,7 @@ import type { Coach } from "./trainings.ts";
  * The benefits as Active Effect data, mechanics only (docs/PLAN.md 8.6,
  * M6 part 2): Foundry v14 changes (`type` strings) with dnd5e 6.1.2 keys,
  * and a duration Foundry counts down, or none for Zhentarim Reconnaissance,
- * which lasts until the journey ends (docs/PLAN-FAERUN-ROOMS.md 3.6).
+ * which lasts until the journey ends (docs/PLAN.md 8.13).
  * Names and descriptions come from the language file. Bigby's Burden and
  * Kiss of the Spider Queen copy what dnd5e's SRD spells Enlarge and Spider
  * Climb do.

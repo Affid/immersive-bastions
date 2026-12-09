@@ -4,7 +4,7 @@ import { cleanText } from "./research.ts";
 
 /**
  * A Training Area's finished Empower (docs/PLAN.md 8.6, M6 part 2), or a
- * Harper Hideout's Harper (docs/PLAN-FAERUN-ROOMS.md 3.2): a choice on
+ * Harper Hideout's Harper (docs/PLAN.md 8.13): a choice on
  * the bastion actor, which only the GM's client writes, for the owner to
  * say who trained, and each trainee's skill or weapon. It lapses at the
  * end of the next bastion turn, as event choices do.

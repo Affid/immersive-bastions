@@ -48,7 +48,7 @@ export async function readyForRecruit(
  * a Barrack's or Necropolis's defenders, a Menagerie's creature, a War
  * Room's lieutenant or soldiers, a Teleportation Circle's roll for a
  * caster, a Guildhall's assignment (8.6), an Emerald Enclave Grove's d2
- * (8.13) and a Noble Residence's noble (docs/PLAN-FAERUN-ROOMS.md 3.3),
+ * (8.13) and a Noble Residence's noble (docs/PLAN.md 8.13),
  * the last four in the GM's chunk. dnd5e itself does nothing for any
  * recruit.
  */

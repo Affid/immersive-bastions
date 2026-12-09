@@ -6,7 +6,7 @@ import type { FacilityItem } from "./types.ts";
 
 /**
  * The Order of the Gauntlet Tournament Field's Hold Tournament finished
- * (docs/PLAN-FAERUN-ROOMS.md 3.4), on the active GM's client, in the GM's
+ * (docs/PLAN.md 8.13), on the active GM's client, in the GM's
  * chunk: the owner's renown with the Order rose by 1. With dnd5e's Renown
  * on, the owner also gets a renown item for the faction; else the card
  * alone says to note it on the character.

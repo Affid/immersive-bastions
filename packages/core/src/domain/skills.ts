@@ -4,7 +4,7 @@ export type Ability = (typeof ABILITIES)[number];
 
 /** The Skills Expert trainer's five skills, by dnd5e key (M6 part 2). */
 export const TRAINING_SKILLS = ["acr", "ath", "prf", "slt", "ste"] as const;
-/** A Harper Hideout's Harper's three (docs/PLAN-FAERUN-ROOMS.md 3.2). */
+/** A Harper Hideout's Harper's three (docs/PLAN.md 8.13). */
 const HARPER_SKILLS = ["dec", "inv", "prf"] as const;
 export type TrainingSkill =
   (typeof TRAINING_SKILLS)[number] | (typeof HARPER_SKILLS)[number];

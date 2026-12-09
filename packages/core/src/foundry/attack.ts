@@ -45,7 +45,7 @@ interface AttackScene {
 /**
  * The Tournament Fields whose knight is there to help, each taking a die
  * off an attack as a lieutenant does: the room keeps its hireling and
- * isn't shut (docs/PLAN-FAERUN-ROOMS.md 3.4).
+ * isn't shut (docs/PLAN.md 8.13).
  */
 export function knightRooms(
   facilities: readonly FacilityItem[],

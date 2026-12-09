@@ -2,7 +2,7 @@ import { cleanText, MAX_TOPIC } from "./research.ts";
 
 /**
  * Research waiting for the GM (docs/PLAN.md 8.6): a lore question, a
- * spies' report or a noble's news (docs/PLAN-FAERUN-ROOMS.md 3.3) to
+ * spies' report or a noble's news (docs/PLAN.md 8.13) to
  * answer in the character's lore journal, or a trinket for the GM to pick. Kept on the bastion actor, which only the GM's
  * client writes, by id; read with limits like every flag.
  */

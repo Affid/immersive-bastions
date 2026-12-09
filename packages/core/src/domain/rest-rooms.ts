@@ -6,7 +6,7 @@ import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
  * rooms give something on a rest at the bastion, and the once-per-long-
  * rest marks the rest dialog reads. The Zhentarim Travel Station's
  * travel pace is a line on the rest card, the Lords' Alliance Noble
- * Residence gives Heroic Inspiration (docs/PLAN-FAERUN-ROOMS.md 3.3, 3.6).
+ * Residence gives Heroic Inspiration (docs/PLAN.md 8.13).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",

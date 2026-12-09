@@ -9,7 +9,7 @@ import type { FacilityItem } from "./types.ts";
 import { takeDeparted } from "./visitors.ts";
 
 /**
- * The Harper Hideout's finished Empower (docs/PLAN-FAERUN-ROOMS.md 3.2),
+ * The Harper Hideout's finished Empower (docs/PLAN.md 8.13),
  * on the active GM's client, in the GM's chunk, in the character's queue:
  * a d2 at the end, as the Grove's. Even, a Harper stayed and trained
  * whoever the owner or a GM ticks, as at a Training Area, with the

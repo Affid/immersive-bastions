@@ -12,7 +12,7 @@ import {
 } from "./types.ts";
 
 /**
- * Visitors an attack sends away (docs/PLAN-FAERUN-ROOMS.md 3.2), on the
+ * Visitors an attack sends away (docs/PLAN.md 8.13), on the
  * active GM's client, in the GM's chunk: after an attack's card, each
  * room whose running order has a visitor is marked on the bastion with
  * its order record's issue time; the order's end takes the mark. An

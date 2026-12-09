@@ -1,6 +1,6 @@
 /**
  * The Red Wizard Necropolis's undead defenders coming back
- * (docs/PLAN-FAERUN-ROOMS.md 3.5): each of the module's undead defenders
+ * (docs/PLAN.md 8.13): each of the module's undead defenders
  * destroyed rises again 14 days later, if its room is open and has a
  * free place then. Kept on the bastion actor as the days left for each,
  * by facility id, so read with limits.

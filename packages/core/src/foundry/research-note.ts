@@ -9,7 +9,7 @@ import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The owner's note for research at a lore room (docs/PLAN.md 8.6) or a
- * noble's Recruit (docs/PLAN-FAERUN-ROOMS.md 3.3), as the GM's client
+ * noble's Recruit (docs/PLAN.md 8.13), as the GM's client
  * copies it into the order record: read with limits, and only when the
  * order asks for one of that kind. The recorded copy is what the outcome
  * uses, so editing the flag later changes nothing.

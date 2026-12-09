@@ -1,8 +1,8 @@
 import { HARPER_HIDEOUT, NOBLE_RESIDENCE } from "./faerun-rooms.ts";
 
 /**
- * Visitors a room's running order brings (docs/PLAN-FAERUN-ROOMS.md 3.2,
- * 3.3): the Harper Hideout's Harper while its Empower runs, the Noble
+ * Visitors a room's running order brings (docs/PLAN.md 8.13): the
+ * Harper Hideout's Harper while its Empower runs, the Noble
  * Residence's noble in its Recruit's second week. An attack sends them
  * away: the GM's client marks the room on the bastion with its order
  * record's issue time, and the order then gives nothing at its end. A
@@ -43,7 +43,7 @@ const UNKNOWN: AttackTurns = { attack: undefined, issued: undefined };
  * Whether an attack now sends away the visitor of the room's order. A
  * turn's end advances the rooms before its event rolls, so the turn the
  * attack belongs to counts too: one in the noble's first turn leaves them
- * be at day 7 (docs/PLAN-FAERUN-ROOMS.md 9, step 8).
+ * be at day 7 (docs/PLAN.md 13, item 327).
  */
 export function visitorLeaves(
   kind: string,

@@ -13,7 +13,7 @@ import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
  * (docs/PLAN.md 8.6), keyed by the facility's kind (`room-kind.ts`) and
  * the order: the lore rooms' research, the Gaming Hall's trade, the
  * Training Area's, Observatory's and Theater's Empower, and the Heroes of
- * Faerûn rooms' (docs/PLAN-FAERUN-ROOMS.md): the Amethyst Dragon Den's
+ * Faerûn rooms' (docs/PLAN.md 8.13): the Amethyst Dragon Den's
  * Harper Hideout's and Tournament Field's Empower and the Zhentarim
  * Travel Station's Research. The work runs on the active GM's client, from
  * the GM's chunk.

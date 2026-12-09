@@ -5,7 +5,7 @@ import { noteKinds, type NoteKind, type ResearchNote } from "./research.ts";
 /**
  * Orders that ask a note when issued or queued: research at a lore room
  * (docs/PLAN.md 8.6) and the Noble Residence's Recruit, whose news names
- * whom and from where (docs/PLAN-FAERUN-ROOMS.md 3.3). Apart from
+ * whom and from where (docs/PLAN.md 8.13). Apart from
  * `research.ts`, which the dialogs' chunk reads, so that chunk reaches
  * none of the entry's rules.
  */

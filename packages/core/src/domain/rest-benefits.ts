@@ -18,7 +18,7 @@ import { pickSlot } from "./spell-slots.ts";
  * (the owner's choice 3). Temp HP from the Sanctum's and Demiplane's
  * Empower come at long rests while their effect lasts. A long rest at
  * the bastion with a usable Zhentarim Travel Station says the group's
- * travel pace can be one step faster (docs/PLAN-FAERUN-ROOMS.md 3.6);
+ * travel pace can be one step faster (docs/PLAN.md 8.13);
  * with a usable Lords' Alliance Noble Residence it gives Heroic
  * Inspiration, unless the owner has it or lent the rooms to a noble
  * (its Recruit runs, 3.3).
