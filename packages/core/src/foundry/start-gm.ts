@@ -48,6 +48,7 @@ import { onStaffDeparted } from "./roster.ts";
 import { installSlotWatch } from "./slot-watch.ts";
 import { installStorehouseWatch } from "./storehouse-watch.ts";
 import { installRestItemWatch } from "./rest-items-watch.ts";
+import { installOutpostWatch } from "./outpost.ts";
 import { riteRecorder } from "./rite-record.ts";
 import { REST_ACTION, restAction } from "./rest-wiring.ts";
 import {
@@ -156,6 +157,7 @@ export async function setUp(
   if (characters.length === 0) return;
   const services = await env.services();
   await services.raiseAllStorehouses(characters, env.onError);
+  await services.outpostAll(characters, env).catch(env.onError);
   // Last: the actors made above were filed as they were made.
   await services.fileAll(characters, env.port, env.onError);
 }
@@ -200,6 +202,7 @@ export function listenForDocuments(env: StartEnv): void {
   installStorehouseWatch({ ...env, serial: characterQueue });
   installRestItemWatch(env);
   installFolderWatch(env);
+  installOutpostWatch({ ...env, serial: characterQueue });
 }
 
 /** The adoption wizard's Apply, when its chunk can be loaded (8.10). */

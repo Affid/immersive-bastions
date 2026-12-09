@@ -19,6 +19,7 @@ const NAMES: Readonly<Record<ModeKind, string>> = {
   garden: `${MODULE_ID}.modes.garden`,
   plane: `${MODULE_ID}.zone.plane`,
   origins: `${MODULE_ID}.museum.origin`,
+  house: `${MODULE_ID}.dragonmark.house`,
 };
 
 /** A line under the picks: what stays, and how it changes. */
@@ -29,6 +30,7 @@ function hintHtml(modes: ModeCard, l: Localize): string {
     "garden",
     "plane",
     "origins",
+    "house",
   ];
   if (!kinds.includes(modes.kind) || modes.chosen.length === 0) return "";
   return `<p class="ib-muted">${escapeHtml(l(`${T}.${modes.kind}Hint`))}</p>`;
@@ -52,7 +54,7 @@ function selectHtml(
   slot: number,
   l: Localize,
 ): string {
-  const current = modes.chosen[slot] ?? "";
+  const current = modes.chosen[slot] ?? modes.suggested ?? "";
   const options = [
     `<option value="">${escapeHtml(l(`${T}.pick`))}</option>`,
     ...modes.options.map(

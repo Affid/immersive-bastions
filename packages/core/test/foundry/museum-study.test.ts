@@ -23,6 +23,8 @@ async function setup(size = "roomy") {
     size,
   });
   await facility.setFlag(M, "origins", ["khyber"]);
+  // A rest reads the owner's effects (the Dragonmark Outpost's slot).
+  Object.assign(character, { effects: [] });
   const bastion = await ensureStorage(world, character);
   const deps = {
     port: world.port,

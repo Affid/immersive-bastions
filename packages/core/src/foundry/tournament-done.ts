@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { tell } from "./benefit-common.ts";
 import type { CircleDeps } from "./circle.ts";
 import { plainName } from "./html.ts";
+import { liveRenownOn } from "./renown.ts";
 import type { FacilityItem } from "./types.ts";
 
 /**
@@ -22,29 +23,19 @@ const RENOWN_ICON = "systems/dnd5e/icons/svg/items/renown.svg";
 /** On a renown item the module gave: the uuid of the room it came from. */
 const RENOWN_FLAG = "renown";
 
-interface Globals {
-  readonly game?: {
-    readonly settings?: { get?(scope: string, key: string): unknown };
-  };
-}
+export { liveRenownOn };
 
-/** dnd5e's Renown setting; off when it can't be read. */
-export function liveRenownOn(): boolean {
-  try {
-    const g = globalThis as Globals;
-    return g.game?.settings?.get?.("dnd5e", "renownScore") === true;
-  } catch {
-    // An older dnd5e without the setting: no renown items.
-    return false;
-  }
-}
-
-function renownItem(facility: FacilityItem, deps: TournamentDeps): object {
+/** A renown item of +1 with the faction, from the room (the Outpost's too). */
+export function renownItem(
+  facility: FacilityItem,
+  faction: string,
+  name: string,
+): object {
   return {
-    name: deps.port.localize(`${MODULE_ID}.faerun.renown.name`),
+    name,
     type: "renown",
     img: RENOWN_ICON,
-    system: { modifiers: [{ faction: RENOWN_FACTION, value: 1 }] },
+    system: { modifiers: [{ faction, value: 1 }] },
     flags: { [MODULE_ID]: { [RENOWN_FLAG]: facility.uuid } },
   };
 }
@@ -58,7 +49,11 @@ export async function tournamentDone(
   const renown = (deps.renownOn ?? liveRenownOn)();
   if (renown)
     await character.createEmbeddedDocuments("Item", [
-      renownItem(facility, deps),
+      renownItem(
+        facility,
+        RENOWN_FACTION,
+        deps.port.localize(`${MODULE_ID}.faerun.renown.name`),
+      ),
     ]);
   const key = renown ? "tournament" : "tournamentNote";
   const line = deps.port.localize(`${MODULE_ID}.faerun.card.${key}`, {

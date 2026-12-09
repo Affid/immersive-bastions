@@ -53,6 +53,7 @@ import { raiseAllStorehouses, raiseStorehouses } from "./storehouse-limits.ts";
 import { takeCoins } from "./take-coins.ts";
 import { turnServices } from "./turn-services.ts";
 import { orderChangeServices } from "./order-change-services.ts";
+import { outpostAll, outpostHouse } from "./outpost-done.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
 /**
@@ -244,6 +245,10 @@ export const gmServices = Object.freeze({
     }),
   /** Before an advance: a Museum study's days (PLAN-KHORVAIRE-ROOMS.md 4.8). */
   passStudy,
+  /** A Dragonmark Outpost's house saved: +1 renown with it, once. */
+  outpostHouse,
+  /** At the GM's login: the Outposts' renown still owed. */
+  outpostAll,
 });
 
 export type GmServices = typeof gmServices;

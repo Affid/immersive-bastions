@@ -3,6 +3,7 @@ import {
   HARPER_HIDEOUT,
   ZHENTARIM_STATION,
 } from "./faerun-rooms.ts";
+import { DRAGONMARK_OUTPOST } from "./khorvaire-rooms.ts";
 import type { Drink } from "./modes.ts";
 import { HARPER, type Ability, type TrainingSkill } from "./skills.ts";
 import type { Coach } from "./trainings.ts";
@@ -20,6 +21,8 @@ export interface EffectChange {
   readonly key: string;
   readonly type: "add" | "upgrade";
   readonly value: string | number;
+  /** Foundry v14's phase; "final" for what dnd5e works out late. */
+  readonly phase?: "final";
 }
 
 export interface Benefit {
@@ -157,7 +160,8 @@ export function trainingBenefit(
 }
 
 /** The book rooms whose order ends with a benefit of their own. */
-export type BenefitRoom = typeof AMETHYST_DEN | typeof ZHENTARIM_STATION;
+export type BenefitRoom =
+  typeof AMETHYST_DEN | typeof ZHENTARIM_STATION | typeof DRAGONMARK_OUTPOST;
 
 const ROOM_BENEFITS: Readonly<
   Record<BenefitRoom, Pick<Benefit, "duration" | "changes">>
@@ -172,6 +176,14 @@ const ROOM_BENEFITS: Readonly<
   [ZHENTARIM_STATION]: {
     duration: null,
     changes: [change("system.skills.sur.roll.mode", "add", 1)],
+  },
+  // One more level 2 slot until the next long rest (the rest's code ends
+  // it). dnd5e works a slot's max out late: only a final change counts.
+  [DRAGONMARK_OUTPOST]: {
+    duration: null,
+    changes: [
+      { ...change("system.spells.spell2.max", "add", 1), phase: "final" },
+    ],
   },
 };
 

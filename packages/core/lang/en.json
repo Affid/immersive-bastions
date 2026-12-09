@@ -168,7 +168,8 @@
             "tools": "An artisan's tool of {room}",
             "garden": "A garden type of {room}",
             "plane": "The plane of {room}",
-            "origins": "A treasure's origin in {room}"
+            "origins": "A treasure's origin in {room}",
+            "house": "The dragonmarked house of {room}"
           },
           "pour": "Pour {drink}",
           "meditating": "Meditating: {days} of 7 days",
@@ -195,7 +196,12 @@
           "originsNone": "No treasure chosen yet. Choose its origin to study it.",
           "originsHint": "Chosen treasures stay; a Vast Museum adds a second, of another origin.",
           "originsTitle": "The Museum's treasures",
-          "originsConfirm": "Keep {names}? Once chosen, only the GM can change them."
+          "originsConfirm": "Keep {names}? Once chosen, only the GM can change them.",
+          "house": "House: {names}",
+          "houseNone": "No house chosen yet. Choosing one raises your renown with it by 1.",
+          "houseHint": "Only the GM can change the house.",
+          "houseTitle": "Dragonmarked house",
+          "houseConfirm": "Keep {house}? Your renown with it rises by 1, and only the GM can change it."
         },
         "makes": {
           "tools": "Crafts with: {names}",
@@ -1173,7 +1179,7 @@
         "zhentarim-travel-station": "Reconnaissance: after 7 days you have advantage on Survival checks for your next journey. Delete the effect when the journey ends.",
         "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
         "construct-forge": "Recruit builds one construct from the book's list, in its own days and for its own cost. It joins as a defender, with a place of its own, unless taken off defence.",
-        "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
+        "dragonmark-outpost": "Choose your dragonmarked house for +1 renown with it. With a Dragonmark feat, a long rest here gives one more level 2 spell slot until your next long rest. Empower: House Favor, one favor your renown allows; not again until your renown with the house rises.",
         "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
         "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",
         "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
@@ -1533,7 +1539,8 @@
         "room": {
           "amethyst-dragon-den": "Amethyst Dragon Den: Psychic Resistance",
           "harper-hideout": "Harper Training ({detail})",
-          "zhentarim-travel-station": "Zhentarim Reconnaissance"
+          "zhentarim-travel-station": "Zhentarim Reconnaissance",
+          "dragonmark-outpost": "Dragonmark Outpost: Extra Level 2 Spell Slot"
         }
       },
       "text": {
@@ -1556,7 +1563,8 @@
         "room": {
           "amethyst-dragon-den": "Seven days of psionic training at the bastion's Amethyst Dragon Den: you resist psychic damage. Lasts 7 days.",
           "harper-hideout": "Seven days of training with a visiting Harper at the bastion's Harper Hideout: proficiency in {detail}. Lasts 7 days.",
-          "zhentarim-travel-station": "Scouting from the bastion's Zhentarim Travel Station: advantage on Wisdom (Survival) checks for your next journey. Heroes of Faerûn limits it to foraging and navigating, but here it applies to every Survival check, so roll the others normally. It has no fixed end: the owner deletes this effect when the journey ends."
+          "zhentarim-travel-station": "Scouting from the bastion's Zhentarim Travel Station: advantage on Wisdom (Survival) checks for your next journey. Heroes of Faerûn limits it to foraging and navigating, but here it applies to every Survival check, so roll the others normally. It has no fixed end: the owner deletes this effect when the journey ends.",
+          "dragonmark-outpost": "One more level 2 spell slot from a long rest at the bastion's Dragonmark Outpost. Use it only for a spell you prepared through a Dragonmark feat: dnd5e can't limit it to those, so the table does. It lasts until your next long rest: one at the bastion keeps it, one elsewhere ends it."
         }
       },
       "skill": {
@@ -1813,7 +1821,8 @@
         "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road.",
         "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited.",
         "artificers-forge": "After a short or long rest at the bastion: each of your magic items that regains charges in that rest regains one more.",
-        "museum": "After a long rest at the bastion, once 7 days of study are done: the studied treasure's charm, for 7 days or until used."
+        "museum": "After a long rest at the bastion, once 7 days of study are done: the studied treasure's charm, for 7 days or until used.",
+        "dragonmark-outpost": "After a long rest at the bastion, with a Dragonmark feat: one more level 2 spell slot until your next long rest."
       }
     },
     "adoption": {
@@ -2274,6 +2283,37 @@
         "studying": "The study has begun.",
         "stopped": "The study has ended.",
         "held": "You hold a Museum charm: no new study until it is used or ends."
+      }
+    },
+    "dragonmark": {
+      "house": {
+        "cannith": "House Cannith",
+        "deneith": "House Deneith",
+        "ghallanda": "House Ghallanda",
+        "jorasco": "House Jorasco",
+        "kundarak": "House Kundarak",
+        "lyrandar": "House Lyrandar",
+        "medani": "House Medani",
+        "orien": "House Orien",
+        "phiarlan": "House Phiarlan",
+        "sivis": "House Sivis",
+        "tharashk": "House Tharashk",
+        "thuranni": "House Thuranni",
+        "vadalis": "House Vadalis"
+      },
+      "houseNone": "their dragonmarked house",
+      "renownName": "+1 {house}",
+      "favorUsed": "House Favor was used at renown {renown}. It can be asked again once your renown with {house} rises.",
+      "card": {
+        "renown": "{name}'s renown with {house} rose by 1 for the Dragonmark Outpost.",
+        "renownNote": "{name}'s renown with {house} rises by 1 for the Dragonmark Outpost. dnd5e's Renown is off: note it on the character.",
+        "favor": "House Favor: {name} may call in one favor from {house} that their renown allows. It doesn't count against their favors.",
+        "favorAt": "Used at renown {renown}. It can be asked again once {name}'s renown with {house} rises.",
+        "favorNote": "It can't be asked again until {name}'s renown with the house rises; the table keeps track."
+      },
+      "rest": {
+        "slot": "One more level 2 spell slot until your next long rest, for spells from a Dragonmark feat (Dragonmark Outpost).",
+        "end": "The Dragonmark Outpost's extra level 2 spell slot ended."
       }
     }
   }

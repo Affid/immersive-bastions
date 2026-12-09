@@ -159,6 +159,12 @@ export const FLAG = {
   origins: "origins",
   /** On a bastion actor: the owner's study of a Museum's treasure. */
   study: "study",
+  /** On a Dragonmark Outpost: its house; owners write it. */
+  house: "house",
+  /** On a Dragonmark Outpost: the renown House Favor was used at. */
+  favorAt: "favorAt",
+  /** On a Dragonmark Outpost: its +1 renown was given. */
+  renownGiven: "renownGiven",
 } as const;
 
 export function flag(doc: Pick<FlagDocument, "getFlag">, key: string): unknown {

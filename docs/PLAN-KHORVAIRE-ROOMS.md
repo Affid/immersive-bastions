@@ -367,6 +367,25 @@ types). The bundle doesn't change size.
   again once your renown with House Cannith rises."). With Renown off, the
   room card says it was used and the table keeps track.
 - The Outpost joins `REST_ROOMS`.
+- **Checked in the test Foundry (step 12, dnd5e 6.1.2, Foundry v14.370):**
+  a level 5 wizard has 3 level 2 slots. An effect adding 1 to
+  `system.spells.spell2.max` in the default phase (`initial`) leaves 3:
+  dnd5e works the max out at the start of the final phase, over it. With
+  `phase: "final"` on the change it reads 4. A long rest with the effect
+  refills the slots to 4 and keeps the effect. Deleting the effect brings
+  the max back to 3 but leaves the value at 4 (dnd5e doesn't clamp a
+  levelled slot's value), so the GM's client lowers it. The book's own
+  disabled effect has no phase, so it wouldn't work even if enabled.
+- **As built (step 12):**
+  - The entry reads a house from its flag as any lower-case word (the
+    13 houses and the marks are the Bastion window's alone), to keep the
+    entry small; the window only saves one of the 13.
+  - At the active GM's login, an Outpost with a house and no `renownGiven`
+    gets its renown, for a house saved while no GM was online.
+  - The favor's card names "their dragonmarked house" while none is
+    picked; then, as with Renown off, the table keeps track.
+  - Joining `REST_ROOMS` gives the card its rest line now (a string);
+    step 14 can reword it.
 
 ### 4.4 Inquisitive Agency
 

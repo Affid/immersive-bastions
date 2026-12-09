@@ -46,8 +46,13 @@ import {
   MUSEUM_ORIGINS,
   readPlane,
 } from "../domain/khorvaire-charms.ts";
-import { MANIFEST_ZONE, MUSEUM } from "../domain/khorvaire-rooms.ts";
+import {
+  DRAGONMARK_OUTPOST,
+  MANIFEST_ZONE,
+  MUSEUM,
+} from "../domain/khorvaire-rooms.ts";
 import { canSaveOrigins, originSlots, readOrigins } from "../domain/museum.ts";
+import { houseCard, saveHouse } from "./outpost-mode.ts";
 
 /**
  * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 to 4):
@@ -67,7 +72,8 @@ export type ModeKind =
   | "tools"
   | "garden"
   | "plane"
-  | "origins";
+  | "origins"
+  | "house";
 
 export interface ModeCard {
   readonly kind: ModeKind;
@@ -82,6 +88,8 @@ export interface ModeCard {
   readonly pour?: boolean;
   /** Names for options that aren't modes (the Sanctum's characters). */
   readonly labels?: Readonly<Record<string, string>>;
+  /** A one-slot mode's first pick while none is saved (the house). */
+  readonly suggested?: string;
 }
 
 export interface ModeDeps {
@@ -232,6 +240,8 @@ export function modeCard(
     return ritesCard(facility, character, deps, viewer.manages);
   if (subtype === PUB) return drinksCard(facility, bastion, viewer, deps);
   if (subtype === MANIFEST_ZONE) return planeCard(facility, viewer);
+  if (subtype === DRAGONMARK_OUTPOST)
+    return houseCard(facility, character, gm, viewer.manages);
   return pickedCard(facility, viewer);
 }
 
@@ -417,6 +427,7 @@ export async function saveMode(
   else if (subtype === GARDEN) await saveGarden(room, picked, deps);
   else if (subtype === MANIFEST_ZONE) await savePlane(room, picked, deps);
   else if (subtype === MUSEUM) await saveOrigins(room, picked, deps);
+  else if (subtype === DRAGONMARK_OUTPOST) await saveHouse(room, picked, deps);
   await app.render();
 }
 

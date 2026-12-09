@@ -5,7 +5,7 @@ import {
   ZHENTARIM_STATION,
 } from "./faerun-rooms.ts";
 import { GAMING_HALL } from "./gaming-hall.ts";
-import { MANIFEST_ZONE } from "./khorvaire-rooms.ts";
+import { DRAGONMARK_OUTPOST, MANIFEST_ZONE } from "./khorvaire-rooms.ts";
 import { asksNote } from "./research.ts";
 import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
 
@@ -16,8 +16,9 @@ import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
  * Training Area's, Observatory's and Theater's Empower, and the Heroes of
  * Faerûn rooms' (docs/PLAN.md 8.13): the Amethyst Dragon Den's
  * Harper Hideout's and Tournament Field's Empower and the Zhentarim
- * Travel Station's Research; the Manifest Zone's Empower. The work runs on
- * the active GM's client, from the GM's chunk.
+ * Travel Station's Research; the Manifest Zone's Empower; the Dragonmark
+ * Outpost's House Favor (docs/PLAN-KHORVAIRE-ROOMS.md 4.3). The work runs
+ * on the active GM's client, from the GM's chunk.
  */
 export type OutcomeKind =
   | "research"
@@ -29,7 +30,8 @@ export type OutcomeKind =
   | "den"
   | "harper"
   | "reconnaissance"
-  | "manifest";
+  | "manifest"
+  | "favor";
 
 const TRAINING_AREA = "trainingArea";
 
@@ -49,6 +51,7 @@ export function outcomeOf(
     if (subtype === AMETHYST_DEN) return "den";
     if (subtype === HARPER_HIDEOUT) return "harper";
     if (subtype === MANIFEST_ZONE) return "manifest";
+    if (subtype === DRAGONMARK_OUTPOST) return "favor";
   }
   return undefined;
 }

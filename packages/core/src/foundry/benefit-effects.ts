@@ -5,6 +5,7 @@ import {
   HARPER_HIDEOUT,
   ZHENTARIM_STATION,
 } from "../domain/faerun-rooms.ts";
+import { DRAGONMARK_OUTPOST } from "../domain/khorvaire-rooms.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 
@@ -56,6 +57,7 @@ const ROOM_ICONS: ReadonlyMap<string, string> = new Map([
   [AMETHYST_DEN, "icons/magic/defensive/shield-hex-purple.webp"],
   [HARPER_HIDEOUT, "icons/tools/instruments/harp-white.webp"],
   [ZHENTARIM_STATION, "icons/tools/navigation/compass-worn-copper.webp"],
+  [DRAGONMARK_OUTPOST, "icons/magic/symbols/rune-sigil-horned-blue.webp"],
 ]);
 
 const iconOf = (benefit: Benefit): string =>

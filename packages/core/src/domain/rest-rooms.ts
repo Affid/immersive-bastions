@@ -9,7 +9,8 @@ import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
  * Residence gives Heroic Inspiration (docs/PLAN.md 8.13). The
  * Artificer's Forge gives the owner's magic items one more charge
  * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1). The Museum gives a studied
- * treasure's charm after a long rest (4.8).
+ * treasure's charm after a long rest (4.8), the Dragonmark Outpost a
+ * level 2 slot (4.3).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",
@@ -37,6 +38,8 @@ export const OBSERVATORY = "observatory";
 const ARTIFICERS_FORGE = "artificers-forge";
 /** `MUSEUM` of khorvaire-rooms.ts, written out too; a test keeps them equal. */
 const MUSEUM = "museum";
+/** `DRAGONMARK_OUTPOST` of khorvaire-rooms.ts, written out the same way. */
+const DRAGONMARK_OUTPOST = "dragonmark-outpost";
 
 const REST_ROOMS: ReadonlySet<string> = new Set([
   ...FACILITY_CHARMS,
@@ -47,6 +50,7 @@ const REST_ROOMS: ReadonlySet<string> = new Set([
   NOBLE_RESIDENCE,
   ARTIFICERS_FORGE,
   MUSEUM,
+  DRAGONMARK_OUTPOST,
 ]);
 
 /** Whether rooms of these kinds give anything on a rest at the bastion. */

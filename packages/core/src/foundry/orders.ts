@@ -24,6 +24,7 @@ import { roomHold } from "./room-store.ts";
 import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import { goldText } from "./html.ts";
+import { favorVeto } from "./outpost.ts";
 
 /** dnd5e's order activity, as the hooks receive it. */
 export interface OrderActivity {
@@ -253,7 +254,7 @@ const zoneVeto = (facility: FacilityItem, order?: string) =>
 /**
  * Refuses an order the room can't take (awaiting payment, locked
  * results, a Guildhall without its guild, a full Necropolis, a Zone
- * without its plane).
+ * without its plane, a House Favor used at the owner's renown).
  */
 function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
@@ -267,7 +268,7 @@ function vetoListener(deps: OrderDeps): Listener {
       }) ??
       recruitVeto(facility, activity.order) ??
       zoneVeto(facility, activity.order);
-    if (!veto) return undefined;
+    if (!veto) return favorVeto(facility, activity.order, deps.port);
     const places = defenderPlaces(facility);
     deps.port.notify(
       "warn",

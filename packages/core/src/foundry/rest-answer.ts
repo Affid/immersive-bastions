@@ -25,6 +25,7 @@ import type { GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { giveCharm, heldCharms } from "./rest-items.ts";
 import { museumRest } from "./museum-study.ts";
+import { outpostRest } from "./outpost-rest.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, itemsOf } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
@@ -35,10 +36,10 @@ import { roomKind } from "../domain/room-kind.ts";
  * owns the character or is a GM (checked before). The owner of a bastion
  * gets its charms, the Workshop's and Noble Residence's inspiration, the
  * Sacristy's slot, the Zhentarim Travel Station's travel pace line and
- * the Artificer's Forge's extra charges (given on the resting client)
- * and a studied Museum treasure's charm as the rules allow; any
- * character gets temp HP from the rites on it. What came is told on one
- * card.
+ * the Artificer's Forge's extra charges (given on the resting client),
+ * a studied Museum treasure's charm and the Dragonmark Outpost's level 2
+ * slot as the rules allow; any character gets temp HP from the rites on
+ * it. What came is told on one card.
  */
 export interface RestDeps extends CircleDeps {
   readonly gm: GmStateStore;
@@ -174,6 +175,7 @@ async function ownerRest(
       { kind: request.kind, atBastion },
       deps,
     )),
+    ...(await outpostRest(character, bastion, request.kind, atBastion, deps)),
   ];
 }
 
