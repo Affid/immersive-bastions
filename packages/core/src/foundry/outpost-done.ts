@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import { houseFaction, readHouse, renownWith } from "../domain/dragonmark.ts";
+import { houseFaction, renownWith } from "../domain/dragonmark.ts";
+import { isHouse, type House } from "../domain/dragonmark-marks.ts";
 import { DRAGONMARK_OUTPOST } from "../domain/khorvaire-rooms.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import { tell } from "./benefit-common.ts";
@@ -33,6 +34,12 @@ const names = (
   house: deps.port.localize(house ? `${T}.house.${house}` : `${T}.houseNone`),
 });
 
+/** The room's house, when it is one of the 13 (the entry checks less). */
+function houseOf(facility: FacilityItem): House | undefined {
+  const raw = flag(facility, FLAG.house);
+  return isHouse(raw) ? raw : undefined;
+}
+
 const renownOn = (deps: TournamentDeps): boolean =>
   (deps.renownOn ?? liveRenownOn)();
 
@@ -43,7 +50,7 @@ export async function outpostHouse(
 ): Promise<void> {
   const character = facility.parent;
   if (!character || roomKind(facility) !== DRAGONMARK_OUTPOST) return;
-  const house = readHouse(flag(facility, FLAG.house));
+  const house = houseOf(facility);
   if (!house || flag(facility, FLAG.renownGiven) === true) return;
   // The mark first: a failure after it never gives the renown twice.
   await facility.setFlag(MODULE_ID, FLAG.renownGiven, true);
@@ -78,7 +85,7 @@ export async function favorDone(
 ): Promise<void> {
   const character = facility.parent;
   if (!character) return;
-  const house = readHouse(flag(facility, FLAG.house));
+  const house = houseOf(facility);
   const data = names(character, house, deps);
   const lines = [deps.port.localize(`${T}.card.favor`, data)];
   if (house && renownOn(deps)) {

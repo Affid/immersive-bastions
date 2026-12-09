@@ -108,6 +108,19 @@ describe("outpostHouse", () => {
     expect(other.world.messages).toHaveLength(0);
   });
 
+  it("gives no renown for a house that isn't one of the 13", async () => {
+    // Arrange: a word written to the flag from the console
+    const ctx = await setup(true, "nobody");
+
+    // Act
+    await outpostHouse(ctx.real, ctx.deps);
+
+    // Assert
+    expect(renownItems(ctx)).toEqual([]);
+    expect(ctx.world.messages).toHaveLength(0);
+    expect(ctx.facility.getFlag(M, "renownGiven")).toBeUndefined();
+  });
+
   it("does nothing for a facility without a character", async () => {
     // Arrange
     const ctx = await setup(true);
@@ -182,6 +195,18 @@ describe("favorDone", () => {
     const card = lastCard(ctx.world);
     expect(card).toContain(`${M}.dragonmark.houseNone`);
     expect(card).toContain(`${M}.dragonmark.card.favorNote`);
+  });
+
+  it("treats a house that isn't one of the 13 as none", async () => {
+    // Arrange
+    const ctx = await setup(true, "nobody");
+
+    // Act
+    await favorDone(ctx.real, ctx.deps);
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "favorAt")).toBeUndefined();
+    expect(lastCard(ctx.world)).toContain(`${M}.dragonmark.houseNone`);
   });
 
   it("does nothing for a facility without a character", async () => {
