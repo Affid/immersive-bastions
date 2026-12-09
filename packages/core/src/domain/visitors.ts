@@ -82,13 +82,16 @@ export function readDeparted(raw: unknown): Departed {
   return Object.freeze(Object.fromEntries(marks));
 }
 
-/** Whether the order recorded at `issuedAt` lost its visitor to an attack. */
+/**
+ * Whether the order recorded at `issuedAt` lost its visitor to an
+ * attack; never for an order with no record.
+ */
 export function sentAway(
   departed: Departed,
   facilityId: string,
-  issuedAt: number,
+  issuedAt: number | undefined,
 ): boolean {
-  return Object.hasOwn(departed, facilityId)
+  return issuedAt !== undefined && Object.hasOwn(departed, facilityId)
     ? departed[facilityId] === issuedAt
     : false;
 }

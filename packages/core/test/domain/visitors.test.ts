@@ -131,4 +131,8 @@ describe("sentAway", () => {
     expect(sentAway(departed, "room2", 120)).toBe(false);
     expect(sentAway(departed, "constructor", 120)).toBe(false);
   });
+
+  it("counts no mark for an order with no record", () => {
+    expect(sentAway({ room1: 0 }, "room1", undefined)).toBe(false);
+  });
 });

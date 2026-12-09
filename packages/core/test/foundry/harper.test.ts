@@ -6,7 +6,7 @@ import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { harperDone } from "../../src/foundry/harper-done.ts";
 import { outcomeDone } from "../../src/foundry/outcome-done.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
-import { visitorsAttacked } from "../../src/foundry/visitors.ts";
+import { takeDeparted, visitorsAttacked } from "../../src/foundry/visitors.ts";
 import {
   characterWithFacility,
   ensureStorage,
@@ -297,5 +297,33 @@ describe("visitorsAttacked", () => {
     // Assert
     expect(idle.bastion.getFlag(M, "departed")).toBeUndefined();
     expect(bastion.getFlag(M, "departed")).toBeUndefined();
+  });
+
+  it("marks nothing for an order with no record, as a macro's", async () => {
+    // Arrange
+    const ctx = await setup({ value: 3, max: 7, order: "empower" });
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, null);
+
+    // Act
+    await visitorsAttacked(ctx.character, ctx.bastion);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "departed")).toBeUndefined();
+  });
+});
+
+describe("takeDeparted", () => {
+  it("counts no leftover mark for an order with no record", async () => {
+    // Arrange: a mark of 0, as an unrecorded order once got
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, null);
+    await ctx.bastion.setFlag(M, `departed.${ctx.facility.id}`, 0);
+
+    // Act
+    const away = await takeDeparted(ctx.bastion, ctx.facility.id);
+
+    // Assert
+    expect(away).toBe(false);
+    expect(ctx.bastion.getFlag(M, "departed")).toEqual({});
   });
 });
