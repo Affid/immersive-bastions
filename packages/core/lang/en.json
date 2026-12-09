@@ -1423,6 +1423,10 @@
         },
         "fortify": {
           "fortify": "Fortify Self ({detail})"
+        },
+        "room": {
+          "amethyst-dragon-den": "Amethyst Dragon Den: Psychic Resistance",
+          "zhentarim-travel-station": "Zhentarim Reconnaissance"
         }
       },
       "text": {
@@ -1441,6 +1445,10 @@
         },
         "fortify": {
           "fortify": "Advantage on {detail} saving throws. Lasts 7 days."
+        },
+        "room": {
+          "amethyst-dragon-den": "Seven days of psionic training at the bastion's Amethyst Dragon Den: you resist psychic damage. Lasts 7 days.",
+          "zhentarim-travel-station": "Scouting from the bastion's Zhentarim Travel Station: advantage on Wisdom (Survival) checks for your next journey. Heroes of Faerûn limits it to foraging and navigating, but here it applies to every Survival check, so roll the others normally. It has no fixed end: the owner deletes this effect when the journey ends."
         }
       },
       "skill": {

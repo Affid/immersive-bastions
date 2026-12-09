@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   drinkBenefit,
   fortifyBenefit,
+  roomBenefit,
   trainingBenefit,
 } from "../../src/domain/benefits.ts";
+import {
+  AMETHYST_DEN,
+  ZHENTARIM_STATION,
+} from "../../src/domain/faerun-rooms.ts";
 
 describe("drinkBenefit", () => {
   it("makes Bigby's Burden grow the drinker as Enlarge does, for 24 hours", () => {
@@ -92,6 +97,47 @@ describe("trainingBenefit", () => {
   it("describes Battle and Unarmed Combat Expert without changes", () => {
     expect(trainingBenefit("battle", {}, false).changes).toEqual([]);
     expect(trainingBenefit("unarmed", {}, false).changes).toEqual([]);
+  });
+});
+
+describe("roomBenefit", () => {
+  it("gives the Amethyst Dragon Den's psychic resistance for 7 days, in its own slot", () => {
+    // Act
+    const benefit = roomBenefit(AMETHYST_DEN);
+
+    // Assert
+    expect(benefit).toEqual({
+      slot: "room.amethyst-dragon-den",
+      kind: "room",
+      name: "amethyst-dragon-den",
+      duration: { value: 7, units: "days" },
+      changes: [
+        { key: "system.traits.dr.value", type: "add", value: "psychic" },
+      ],
+    });
+  });
+
+  it("gives Zhentarim Reconnaissance's Survival advantage with no fixed end", () => {
+    // Act
+    const benefit = roomBenefit(ZHENTARIM_STATION);
+
+    // Assert
+    expect(benefit.slot).toBe("room.zhentarim-travel-station");
+    expect(benefit.duration).toBeNull();
+    expect(benefit.changes).toEqual([
+      { key: "system.skills.sur.roll.mode", type: "add", value: 1 },
+    ]);
+  });
+
+  it("keeps each room's benefit apart from the others' slots", () => {
+    const slots = [
+      roomBenefit(AMETHYST_DEN).slot,
+      roomBenefit(ZHENTARIM_STATION).slot,
+      trainingBenefit("skills", { skill: "ste" }, false).slot,
+      fortifyBenefit(["con", "wis"]).slot,
+      drinkBenefit("positive", { darkvision: 0 }).slot,
+    ];
+    expect(new Set(slots).size).toBe(slots.length);
   });
 });
 

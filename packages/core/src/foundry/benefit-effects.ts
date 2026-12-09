@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Benefit } from "../domain/benefits.ts";
+import { AMETHYST_DEN, ZHENTARIM_STATION } from "../domain/faerun-rooms.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 
@@ -7,8 +8,8 @@ import { escapeHtml } from "./html.ts";
  * A benefit as an Active Effect on a character (docs/PLAN.md 8.6, M6
  * part 2), on the active GM's client, in the GM's chunk: named and
  * described from the language file, timed in hours or days so Foundry and
- * dnd5e end it, marked with the module's flag. A new benefit replaces an
- * earlier one of the same slot.
+ * dnd5e end it (or untimed, for one with no fixed end), marked with the
+ * module's flag. A new benefit replaces an earlier one of the same slot.
  */
 export interface EffectDoc {
   readonly id: string;
@@ -43,7 +44,18 @@ const ICONS: Readonly<Record<Benefit["kind"], string>> = {
   drink: "icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
   training: "icons/skills/melee/hand-grip-sword-orange.webp",
   fortify: "icons/magic/defensive/barrier-shield-dome-blue-purple.webp",
+  room: "icons/magic/perception/eye-ringed-green.webp",
 };
+
+/** A book room's benefit gets an icon of its own (Foundry core icons). */
+const ROOM_ICONS: ReadonlyMap<string, string> = new Map([
+  [AMETHYST_DEN, "icons/magic/defensive/shield-hex-purple.webp"],
+  [ZHENTARIM_STATION, "icons/tools/navigation/compass-worn-copper.webp"],
+]);
+
+const iconOf = (benefit: Benefit): string =>
+  (benefit.kind === "room" ? ROOM_ICONS.get(benefit.name) : undefined) ??
+  ICONS[benefit.kind];
 
 const T = `${MODULE_ID}.benefits`;
 
@@ -63,11 +75,11 @@ export function effectData(
   const id = `${benefit.kind}.${benefit.name}`;
   return {
     name: l(`${T}.name.${id}`, data),
-    img: ICONS[benefit.kind],
+    img: iconOf(benefit),
     type: "base",
     description: `<p>${escapeHtml(l(`${T}.text.${id}`, data))}</p>`,
     origin: source.facilityUuid,
-    duration: { ...benefit.duration },
+    ...(benefit.duration ? { duration: { ...benefit.duration } } : {}),
     system: { changes: benefit.changes.map((c) => ({ ...c })) },
     transfer: false,
     disabled: false,

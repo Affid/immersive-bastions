@@ -1,12 +1,15 @@
+import { AMETHYST_DEN, ZHENTARIM_STATION } from "./faerun-rooms.ts";
 import type { Drink, Trainer } from "./modes.ts";
 import type { Ability, TrainingSkill } from "./skills.ts";
 
 /**
  * The benefits as Active Effect data, mechanics only (docs/PLAN.md 8.6,
  * M6 part 2): Foundry v14 changes (`type` strings) with dnd5e 6.1.2 keys,
- * and a duration Foundry counts down. Names and descriptions come from the
- * language file. Bigby's Burden and Kiss of the Spider Queen copy what
- * dnd5e's SRD spells Enlarge and Spider Climb do.
+ * and a duration Foundry counts down, or none for Zhentarim Reconnaissance,
+ * which lasts until the journey ends (docs/PLAN-FAERUN-ROOMS.md 3.6).
+ * Names and descriptions come from the language file. Bigby's Burden and
+ * Kiss of the Spider Queen copy what dnd5e's SRD spells Enlarge and Spider
+ * Climb do.
  */
 export interface EffectChange {
   readonly key: string;
@@ -17,15 +20,19 @@ export interface EffectChange {
 export interface Benefit {
   /** One benefit per slot and character; a new one replaces the old. */
   readonly slot: string;
-  readonly kind: "drink" | "training" | "fortify";
-  /** The drink, the trainer, or "fortify": the language key's last part. */
+  readonly kind: "drink" | "training" | "fortify" | "room";
+  /**
+   * The drink, the trainer, "fortify", or a book room's kind: the
+   * language key's last part.
+   */
   readonly name: string;
   /** The skill, weapon or saves it names, if any. */
   readonly detail?: string;
+  /** None: no fixed end, it lasts until the owner or a GM deletes it. */
   readonly duration: {
     readonly value: number;
     readonly units: "hours" | "days";
-  };
+  } | null;
   readonly changes: readonly EffectChange[];
 }
 
@@ -138,6 +145,35 @@ export function trainingBenefit(
       : {}),
     duration: A_WEEK,
     changes: trainingChanges(trainer, pick, proficient),
+  };
+}
+
+/** The book rooms whose order ends with a benefit of their own. */
+export type BenefitRoom = typeof AMETHYST_DEN | typeof ZHENTARIM_STATION;
+
+const ROOM_BENEFITS: Readonly<
+  Record<BenefitRoom, Pick<Benefit, "duration" | "changes">>
+> = {
+  // Psionic training: resistance to psychic damage for 7 days.
+  [AMETHYST_DEN]: {
+    duration: A_WEEK,
+    changes: [change("system.traits.dr.value", "add", "psychic")],
+  },
+  // Reconnaissance: advantage on Survival until the journey ends. dnd5e
+  // can't limit it to foraging and navigating, as the book does.
+  [ZHENTARIM_STATION]: {
+    duration: null,
+    changes: [change("system.skills.sur.roll.mode", "add", 1)],
+  },
+};
+
+/** A book room's own benefit, in a slot of that room's alone. */
+export function roomBenefit(room: BenefitRoom): Benefit {
+  return {
+    slot: `room.${room}`,
+    kind: "room",
+    name: room,
+    ...ROOM_BENEFITS[room],
   };
 }
 
