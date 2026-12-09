@@ -1,7 +1,11 @@
 import { findBastionActor } from "./bastion-actor.ts";
 import type { Caller } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import { cancelOrder, type OrderChangeDeps } from "./order-cancel-run.ts";
+import {
+  callerAbsent,
+  cancelOrder,
+  type OrderChangeDeps,
+} from "./order-cancel-run.ts";
 import { readOrderChange } from "./order-change-read.ts";
 import { lockOrders, unlockOrders } from "./order-lock-run.ts";
 import { lockMaintainTurn, takeBackTurn } from "./order-maintain-run.ts";
@@ -24,8 +28,11 @@ export async function changeOrder(
   const owned = deps.kit.ownedBy(change.characterUuid, caller, deps);
   if (!("character" in owned)) return owned;
   if (change.how === "cancel") return cancelOrder(owned, change, caller, deps);
-  if (change.how === "back")
+  if (change.how === "back") {
+    const absent = callerAbsent(owned, caller, deps);
+    if (absent) return refused(absent);
     return { ok: true, value: await takeBackTurn(owned, deps) };
+  }
   // Only a GM locks or unlocks; the entry checked only who owns it.
   if (!caller.isGM) return refused("forbidden");
   if (change.how === "unlock") {

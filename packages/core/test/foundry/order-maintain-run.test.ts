@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Caller } from "../../src/foundry/gm-handlers.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { refused } from "../../src/foundry/gm-request.ts";
 import type { OrderChangeDeps } from "../../src/foundry/order-cancel-run.ts";
 import { changeOrder } from "../../src/foundry/order-change-chunk.ts";
 import { orderKit } from "../../src/foundry/order-change-wiring.ts";
@@ -75,6 +76,21 @@ describe("Give orders instead", () => {
     const { ask } = await setup(false, { changeOrders: false });
 
     expect(await ask("back")).toEqual({ ok: true, value: "locked" });
+  });
+
+  it("is refused while the owner can't reach the hirelings, as a cancel is", async () => {
+    // Arrange
+    const { bastion, ask } = await setup();
+    await bastion.setFlag(M, "presence", { away: true, canCommunicate: false });
+
+    // Act
+    const answers = [await ask("back"), await ask("back", GM)];
+
+    // Assert: the GM still can
+    expect(answers).toEqual([
+      refused("away"),
+      { ok: true, value: "taken-back" },
+    ]);
   });
 });
 
