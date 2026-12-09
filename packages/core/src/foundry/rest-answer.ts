@@ -30,10 +30,10 @@ import { roomKind } from "../domain/room-kind.ts";
  * A character's finished rest (docs/PLAN.md 8.6, M6 part 3), on the active
  * GM's client, in the GM's chunk, in the character's queue. The caller
  * owns the character or is a GM (checked before). The owner of a bastion
- * gets its charms, the Workshop's inspiration, the Sacristy's slot and
- * the Zhentarim Travel Station's travel pace line as the rules allow; any
- * character gets temp HP from the rites on it. What came is told on one
- * card.
+ * gets its charms, the Workshop's and Noble Residence's inspiration, the
+ * Sacristy's slot and the Zhentarim Travel Station's travel pace line as
+ * the rules allow; any character gets temp HP from the rites on it. What
+ * came is told on one card.
  */
 export interface RestDeps extends CircleDeps {
   readonly gm: GmStateStore;
@@ -77,6 +77,7 @@ function roomsOf(character: ActorDocument): readonly RestRoom[] {
             subtype: roomKind(item),
             usable:
               item.system.building?.built !== false && !item.system.disabled,
+            recruiting: item.system.progress.order === "recruit",
           },
         ]
       : [],
@@ -102,9 +103,9 @@ async function applyGrant(
     const item = await giveCharm(character, charm.key, charm.facilityId, deps);
     if (item) lines.push(l("charm", { charm: item.name }));
   }
-  if (grant.inspiration) {
+  if (grant.inspiration || grant.noble) {
     await character.update({ "system.attributes.inspiration": true });
-    lines.push(l("inspiration"));
+    lines.push(l(grant.noble ? "noble" : "inspiration"));
   }
   if (grant.slot !== null) {
     const key = `spell${String(grant.slot)}`;

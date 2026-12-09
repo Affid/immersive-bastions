@@ -1,5 +1,5 @@
 import { facilityCharmOf } from "./charms.ts";
-import { ZHENTARIM_STATION } from "./faerun-rooms.ts";
+import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
 import {
   NO_MARKS,
   SACRISTY,
@@ -18,7 +18,10 @@ import { pickSlot } from "./spell-slots.ts";
  * (the owner's choice 3). Temp HP from the Sanctum's and Demiplane's
  * Empower come at long rests while their effect lasts. A long rest at
  * the bastion with a usable Zhentarim Travel Station says the group's
- * travel pace can be one step faster (docs/PLAN-FAERUN-ROOMS.md 3.6).
+ * travel pace can be one step faster (docs/PLAN-FAERUN-ROOMS.md 3.6);
+ * with a usable Lords' Alliance Noble Residence it gives Heroic
+ * Inspiration, unless the owner has it or lent the rooms to a noble
+ * (its Recruit runs, 3.3).
  */
 export type RestKind = "short" | "long";
 
@@ -27,6 +30,8 @@ export interface RestRoom {
   readonly subtype: string;
   /** Built and not shut down. */
   readonly usable: boolean;
+  /** Its Recruit order runs. */
+  readonly recruiting?: boolean;
 }
 
 export interface OwnerRest {
@@ -55,6 +60,8 @@ export interface OwnerGrant {
   readonly slot: number | null;
   /** The Zhentarim Travel Station's travel pace, a card line only. */
   readonly pace: boolean;
+  /** The Noble Residence's Heroic Inspiration, after a long rest. */
+  readonly noble: boolean;
   readonly marks: RestMarks;
 }
 
@@ -84,6 +91,7 @@ function shortGrant(rest: OwnerRest): OwnerGrant {
     inspiration,
     slot,
     pace: false,
+    noble: false,
     marks: {
       workshop: rest.marks.workshop || inspiration,
       sacristy: rest.marks.sacristy || slot !== null,
@@ -91,21 +99,30 @@ function shortGrant(rest: OwnerRest): OwnerGrant {
   };
 }
 
+/** The residence the owner still has: usable, not lent to a noble. */
+const residence = (rooms: readonly RestRoom[]): boolean =>
+  rooms.some(
+    (r) => r.usable && r.subtype === NOBLE_RESIDENCE && r.recruiting !== true,
+  );
+
 export function ownerGrant(rest: OwnerRest): OwnerGrant {
+  const home = rest.atBastion;
   if (rest.kind === "long")
     return {
-      charms: rest.atBastion ? charmsFor(rest) : [],
+      charms: home ? charmsFor(rest) : [],
       inspiration: false,
       slot: null,
-      pace: rest.atBastion && usableRoom(rest.rooms, ZHENTARIM_STATION),
+      pace: home && usableRoom(rest.rooms, ZHENTARIM_STATION),
+      noble: home && !rest.inspired && residence(rest.rooms),
       marks: NO_MARKS,
     };
-  if (!rest.atBastion)
+  if (!home)
     return {
       charms: [],
       inspiration: false,
       slot: null,
       pace: false,
+      noble: false,
       marks: rest.marks,
     };
   return shortGrant(rest);

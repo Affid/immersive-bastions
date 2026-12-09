@@ -309,3 +309,52 @@ describe("answerRest, no card when nothing comes", () => {
     expect(ctx.world.messages).toEqual([]);
   });
 });
+
+describe("a long rest with a Lords' Alliance Noble Residence", () => {
+  async function withResidence(
+    progress = { value: 0, max: null as number | null, order: "" },
+  ) {
+    const ctx = await setup();
+    await ctx.facility.update({ system: { disabled: true } });
+    ctx.character.addItem({
+      name: "Residence",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "" },
+        identifier: "lords-alliance-noble-residence",
+        progress: { ...progress, paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+      },
+    });
+    return ctx;
+  }
+
+  it("gives the owner Heroic Inspiration, with a line naming the room", async () => {
+    // Arrange
+    const ctx = await withResidence();
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(ctx.character.system).toMatchObject({
+      attributes: { inspiration: true },
+    });
+    expect(lastCard(ctx.world)).toContain(`${M}.rests.card.noble`);
+  });
+
+  it("gives none while the residence's Recruit runs", async () => {
+    // Arrange
+    const ctx = await withResidence({ value: 7, max: 14, order: "recruit" });
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(ctx.character.system).toMatchObject({
+      attributes: { inspiration: false },
+    });
+    expect(ctx.world.messages).toEqual([]);
+  });
+});

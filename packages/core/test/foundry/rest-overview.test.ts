@@ -125,5 +125,8 @@ describe("restNoteKey", () => {
     expect(restNoteKey("zhentarim-travel-station")).toBe(
       `${M}.rests.room.zhentarim-travel-station`,
     );
+    expect(restNoteKey("lords-alliance-noble-residence")).toBe(
+      `${M}.rests.room.lords-alliance-noble-residence`,
+    );
   });
 });

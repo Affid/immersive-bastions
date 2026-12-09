@@ -1569,7 +1569,7 @@
       "dialog": {
         "legend": "Bastion",
         "atBastion": "Rested at the bastion",
-        "hint": "Charms, the Workshop's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points and the Zhentarim Travel Station's travel pace come only from a rest at the bastion.",
+        "hint": "Charms, the Workshop's and the Noble Residence's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points and the Zhentarim Travel Station's travel pace come only from a rest at the bastion.",
         "slot": "Sacristy: spell slot back",
         "level": "Level {level}"
       },
@@ -1577,6 +1577,7 @@
         "room": "Bastion rest",
         "charm": "Gained {charm}.",
         "inspiration": "Gained Heroic Inspiration from the Workshop.",
+        "noble": "Gained Heroic Inspiration from the Lords' Alliance Noble Residence.",
         "slot": "Regained a level {level} spell slot from the Sacristy.",
         "temp": "Now has {amount} temporary hit points from the bastion's rites.",
         "pace": "Your group's travel pace can be one step faster on the road (Zhentarim Travel Station)."
@@ -1646,7 +1647,8 @@
         "sacristy": "After a short rest at the bastion: one spent spell slot of level 5 or lower, once per long rest.",
         "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
         "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed.",
-        "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road."
+        "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road.",
+        "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already. Not while its Recruit runs: the visiting noble has the rooms."
       }
     },
     "adoption": {

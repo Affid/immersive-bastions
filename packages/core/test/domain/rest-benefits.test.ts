@@ -11,7 +11,10 @@ import {
   type OwnerRest,
   type RestRoom,
 } from "../../src/domain/rest-benefits.ts";
-import { ZHENTARIM_STATION } from "../../src/domain/faerun-rooms.ts";
+import {
+  NOBLE_RESIDENCE,
+  ZHENTARIM_STATION,
+} from "../../src/domain/faerun-rooms.ts";
 
 const room = (
   subtype: string,
@@ -94,6 +97,36 @@ describe("ownerGrant, the Zhentarim Travel Station's travel pace", () => {
   });
 });
 
+describe("ownerGrant, the Noble Residence's Heroic Inspiration", () => {
+  const residence = [room(NOBLE_RESIDENCE)];
+
+  it("gives Heroic Inspiration after a long rest at the bastion", () => {
+    const grant = ownerGrant(rest({ rooms: residence }));
+    expect(grant.noble).toBe(true);
+    expect(grant.inspiration).toBe(false);
+  });
+
+  it("gives none to an owner inspired already, away, or after a short rest", () => {
+    expect(ownerGrant(rest({ rooms: residence, inspired: true })).noble).toBe(
+      false,
+    );
+    expect(ownerGrant(rest({ rooms: residence, atBastion: false })).noble).toBe(
+      false,
+    );
+    expect(ownerGrant(rest({ rooms: residence, kind: "short" })).noble).toBe(
+      false,
+    );
+  });
+
+  it("gives none from a shut residence or while its Recruit runs", () => {
+    const shut = [room(NOBLE_RESIDENCE, { usable: false })];
+    const lent = [room(NOBLE_RESIDENCE, { recruiting: true })];
+    expect(ownerGrant(rest({ rooms: shut })).noble).toBe(false);
+    expect(ownerGrant(rest({ rooms: lent })).noble).toBe(false);
+    expect(ownerGrant(rest({ rooms: [room("workshop")] })).noble).toBe(false);
+  });
+});
+
 describe("ownerGrant, short rests", () => {
   const rooms = [room("workshop"), room("sacristy"), room("sanctum")];
 
@@ -106,6 +139,7 @@ describe("ownerGrant, short rests", () => {
       inspiration: true,
       slot: 1,
       pace: false,
+      noble: false,
       marks: { workshop: true, sacristy: true },
     });
   });
@@ -141,6 +175,7 @@ describe("ownerGrant, short rests", () => {
       inspiration: false,
       slot: null,
       pace: false,
+      noble: false,
       marks: NO_MARKS,
     });
     const shut = [
@@ -201,6 +236,7 @@ describe("hasRestBenefit and readRestMarks", () => {
     expect(hasRestBenefit(["observatory"])).toBe(true);
     expect(hasRestBenefit(["pub", "library"])).toBe(false);
     expect(hasRestBenefit([ZHENTARIM_STATION])).toBe(true);
+    expect(hasRestBenefit([NOBLE_RESIDENCE])).toBe(true);
   });
 
   it("reads marks as booleans only", () => {
