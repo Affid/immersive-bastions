@@ -203,6 +203,12 @@ function freeButton(
   return `<button type="button" class="ib-btn" data-ib-${attr}="${escapeHtml(room.id)}" aria-label="${escapeHtml(l(label, { room: room.name }))}"><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(key))}</button>`;
 }
 
+/** The GM staffs the facility at once: a hire for each free place. */
+function hireAllButton(room: RoomSlots, l: Localize): string {
+  const label = escapeHtml(l(`${T}.hireAllIn`, { room: room.name }));
+  return `<p class="ib-row"><button type="button" class="ib-btn" data-ib-staff="${escapeHtml(room.id)}" aria-label="${label}"><i class="fa-solid fa-users" inert></i> ${escapeHtml(l(`${T}.hireAll`))}</button></p>`;
+}
+
 /** A free hireling place: Hire, or Add an NPC. */
 function freeRow(room: RoomSlots, l: Localize): string {
   return `<li class="ib-person"><i class="fa-solid fa-user-plus ib-portrait" inert></i><span class="ib-grow ib-muted">${escapeHtml(l(`${T}.free`))}</span>${freeButton("hire", room, l)}${freeButton("add", room, l)}</li>`;
@@ -291,12 +297,14 @@ function roomSection(room: RoomSlots, view: RosterView, l: Localize): string {
   const hint = free
     ? `<p class="ib-muted">${escapeHtml(l(`${T}.add.hint`))}</p>`
     : "";
+  const staffAll = free && view.gm ? hireAllButton(room, l) : "";
   return [
     `<section class="ib-card" data-ib-room="${escapeHtml(room.id)}">`,
     `<h3 class="ib-card-title">${escapeHtml(room.name)} ${slotCounts(room, l)}</h3>`,
     rows
       ? `<ul class="ib-people">${rows}</ul>`
       : `<p class="ib-muted">${escapeHtml(l(`${T}.empty`))}</p>`,
+    staffAll,
     hint,
     `</section>`,
   ].join("");

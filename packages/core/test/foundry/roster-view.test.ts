@@ -287,6 +287,30 @@ describe("rosterHtml", () => {
     );
   });
 
+  it("gives the GM one button to hire for every free place of a facility", () => {
+    // Arrange: the Garden has one free place, the Workshop three; the Smithy none
+    const rooms = [
+      ...data().rooms,
+      room({ id: "workshop", name: "Workshop", hirelingMax: 3 }),
+    ];
+
+    // Act
+    const gm = rosterHtml(
+      { data: data({ rooms }), refusal: undefined, gm: true },
+      l,
+    );
+    const owner = rosterHtml({ data: data({ rooms }), refusal: undefined }, l);
+
+    // Assert
+    expect(gm.match(/data-ib-staff="workshop"/g)).toHaveLength(1);
+    expect(gm).toContain('data-ib-staff="garden"');
+    expect(gm).not.toContain('data-ib-staff="smithy"');
+    expect(gm).toContain(
+      `aria-label="${shown("immersive-bastions.roster.hireAllIn", { room: "Workshop" })}"`,
+    );
+    expect(owner).not.toContain("data-ib-staff");
+  });
+
   it("offers Add an NPC in each free place, and the drag hint once per facility", () => {
     const rooms = [
       ...data().rooms,

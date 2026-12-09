@@ -346,3 +346,29 @@ test("an NPC dropped from a compendium is copied in as the hero's hireling", asy
   );
   expect(player.errors).toEqual([]);
 });
+
+test("the GM hires for every free place of a facility at one press", async () => {
+  // Arrange: the Library gets two more places; the GM opens the Staff tab
+  await evaluate(
+    gm.page,
+    `await game.actors.get(arg.heroId).items.get(arg.libraryId)
+      .update({ "system.hirelings.max": 3 });
+    await game.modules.get("${M}").api.bastion.open(game.actors.get(arg.heroId).uuid, "staff");`,
+    ctx,
+  );
+  const button = windowOf(gm.page).locator(
+    `[data-ib-staff="${ctx.libraryId}"]`,
+  );
+  await expect(button).toBeVisible({ timeout: 15_000 });
+
+  // Act
+  await button.click();
+
+  // Assert
+  await waitFor(
+    gm.page,
+    `${SLOTS} return slots(arg.libraryId).length === 3;`,
+    ctx,
+  );
+  expect(gm.errors).toEqual([]);
+});

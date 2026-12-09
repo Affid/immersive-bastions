@@ -1,5 +1,6 @@
 import { refusalText } from "./gm-refusal.ts";
 import type { GmAnswer } from "./gm-request.ts";
+import { freeHirelingSlots } from "../domain/roster.ts";
 import { escapeHtml } from "./html.ts";
 import { freeRooms } from "./roster-place.ts";
 import {
@@ -61,6 +62,26 @@ export async function askPlace(
   });
   // Filled, the facility's update draws the tab again.
   if (!tell(answer, deps)) drawn.redraw();
+}
+
+/** The GM's one press: a hire per free place, stopping at a refusal. */
+async function hireAll(
+  drawn: Drawn,
+  roomId: string,
+  deps: RosterWindowDeps,
+): Promise<void> {
+  const room = drawn.data.rooms.find((r) => r.id === roomId);
+  const places = room ? freeHirelingSlots(room) : 0;
+  for (let i = 0; i < places; i++) {
+    const answer = await deps.askGm(STAFF_ADD_ACTION, {
+      characterUuid: drawn.character.uuid,
+      roomId,
+    });
+    if (!tell(answer, deps)) {
+      drawn.redraw();
+      return;
+    }
+  }
 }
 
 /** An actor dropped on a facility: asked for if the facility has room. */
@@ -137,6 +158,11 @@ export function wireHire(
     button.addEventListener("click", () => {
       const roomId = button.dataset.ibHire;
       if (roomId) askPlace(drawn, roomId, deps).catch(deps.onError);
+    });
+  for (const button of content.querySelectorAll("[data-ib-staff]"))
+    button.addEventListener("click", () => {
+      const roomId = button.dataset.ibStaff;
+      if (roomId) hireAll(drawn, roomId, deps).catch(deps.onError);
     });
   for (const button of content.querySelectorAll("[data-ib-add]"))
     button.addEventListener("click", () => {

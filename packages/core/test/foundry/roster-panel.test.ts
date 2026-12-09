@@ -375,6 +375,25 @@ describe("staffPart", () => {
     expect(app.renders).toBe(0);
   });
 
+  it("hires for every free place of a facility at the GM's one press", async () => {
+    // Arrange: the Garden has two free places
+    const s = setup();
+    s.garden.system.hirelings = { value: [], max: 2 };
+    const app = await opened({ ...s, deps: { ...s.deps, isGM: () => true } });
+
+    // Act
+    app.content.control("staff", s.garden.id).fire("click");
+    await flush();
+    await flush();
+
+    // Assert: one request per place, each through the GM's client
+    expect(s.deps.askGm).toHaveBeenCalledTimes(2);
+    expect(s.deps.askGm).toHaveBeenCalledWith("staffAdd", {
+      characterUuid: s.character.uuid,
+      roomId: s.garden.id,
+    });
+  });
+
   it("warns in the roster's words, or the request's, when a hire is refused", async () => {
     // Arrange: the GM's client answers three ways
     const s = setup();

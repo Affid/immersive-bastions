@@ -1003,6 +1003,8 @@
       "free": "Free place",
       "hire": "Hire",
       "hireIn": "Hire a hireling for {room}",
+      "hireAll": "Hire for every free place",
+      "hireAllIn": "Hire for every free place in {room}",
       "add": {
         "button": "Add an NPC",
         "in": "Add an NPC to {room}",
