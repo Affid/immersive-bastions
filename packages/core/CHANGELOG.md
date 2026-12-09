@@ -1,5 +1,14 @@
 # @immersive-bastions/core
 
+## 0.1.2
+
+### Patch Changes
+
+- cc3b909: Auto-staffing fills a facility once, when it is built or enlarged, and no longer at every GM login, so a place a player frees for their own NPC stays free. A facility built while no GM was online is still staffed at the next login. A facility you emptied by dismissals before 0.1.2 gets filled once more at the first GM login after the update; dismiss them again if you want the places free. The GM gets "Hire for every free place" on the Staff tab, beside a facility with free places. Add an NPC now takes only an NPC the player owns, on the GM's side too, and leaves no stray copy when the facility can't take it.
+- 5ba3206: A region's "Bastion room" field tells the GM who sees the room's label on the map: players don't see a hidden region's label; a region kept to some levels of a scene shows its label only to those viewing one of them (each user's map can show another level than the GM's); and only the owners of the facility's character see it, named, or only GMs when no player owns the character. Characters with the same name are told apart in its list by their folder. A room's label is no wider than the room, and labels redraw when Foundry draws regions.
+- 786821e: Every button in the module's windows now looks like a button, and a step's main action is gold: Save, Pour, Meditate and Stop on the Facilities cards, a rest's pick, the GM's research buttons, "Who trained?" and the run window's Play, Stop and Back. A facility's mode Save turns gold once a pick differs from what is saved. A facility's card and its tile on dnd5e's Bastion tab show its trade ("Goods worth 120 of 500 gp, sold at +10%", "Creatures: 2 of 3", and what a running Trade order buys or sells) and its defenders of their places ("Defenders: 5 of 12", as slots); the Bastion tab's defenders figure reads "5 / 12". The Storehouse's goods limit and sales premium rise with its owner's level, as the rules give them (500, 2,000 or 5,000 gp; 10, 20, 50 or 100 percent); a GM's higher number stands.
+- 02da559: The Staff tab fills free hireling places again, as dnd5e's facility lists did before the module hid them. Each free place is a row with Hire, which asks the GM's client for a new hireling named as auto-staffing names them and filed in the character's folder, and Add an NPC, which lists the NPCs you own (every NPC for the GM). An NPC can also be dragged onto a facility from the Actors directory or a compendium. An NPC you add goes in as it is: linked, its ownership left alone, never deleted when dismissed. A compendium NPC is copied into the world first, as the character's hireling. A hireling with no facility now has a "Move to" list and drags onto a facility. As with moves, never more than a facility's slots, and nothing while the owner is away and out of touch or out of commission.
+
 ## 0.1.1
 
 ### Patch Changes
