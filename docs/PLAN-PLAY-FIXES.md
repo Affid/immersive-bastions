@@ -578,6 +578,53 @@ false`, and the mode releases selected regions when it starts. A
   budget goes to 365 kB, noted in PLAN.md; slimming waits for the
   optimizing step.
 
+**Putting C, D and E together (2026-12-09).** D was rebased onto `main`
+after 0.1.2, E onto D and C onto E; the conflicts were the places all
+three add to (the GM's actions, the Facilities cards, the language
+file, the README's table), each kept whole.
+
+| Measure              | Size     | Budget                     |
+| -------------------- | -------- | -------------------------- |
+| Entry                | 359.4 kB | 360 kB (365 kB not needed) |
+| Bastion window chunk | 157.4 kB | 150 kB, now 160 kB         |
+| GM chunk             | 135.7 kB | the chunk budget           |
+| `order-change-chunk` | 13.7 kB  | the chunk budget           |
+| Stylesheet           | 15.9 kB  | 16 kB                      |
+
+- The Bastion window's chunk is over 150 kB only with all three: the
+  Storage tab, the Facilities tab's drawing lines and the order cards.
+  A chunk the window loads on demand is counted with what it imports
+  from the window's chunk, so moving code out of it doesn't lower the
+  count: `queue-order.ts` loaded on the first "Plan an order" made the
+  window 151.4 kB and its own chunk 158 kB. The chunk budget is at 160
+  kB in a commit of its own, for the owner to approve with 0.2.0;
+  otherwise the split waits for the size check to count a nested chunk
+  without its importer, or for minifying.
+- The three end-to-end specs ran for the first time and needed fixes
+  in the tests only: the drawing follows the character's order of
+  facilities, which Foundry keeps rather than creation's; a facility's
+  storage is made with the facility, so the test fills that one;
+  dnd5e's `use` needs the order's costs; the Overview's cards repeat
+  the order buttons in a hidden panel; an unlock writes `null`, which
+  the module reads as open.
+- Code and security reviews of `main...order-changes`, neither with
+  critical or high findings. Fixed: a cancel clears the room before its
+  refund (a room that can't be cleared refunds nothing, so a refunded
+  order never runs on) and writes its books in the bastion's turn
+  queue, where a turn's close writes the turn record; orders lock
+  before an advance in the character's queue, so a cancel asked for
+  first finishes before anything moves and one asked for later finds
+  the order locked; a take reads its item again in the queue, so two
+  takes of one item move it once; "Give orders instead" is refused
+  while the owner can't reach the hirelings, as a cancel is. Accepted:
+  the order change's queue key read before the payload is checked (the
+  serializer drops a key when its task ends, and anything but a
+  character's uuid is refused before any write); coins written whole
+  from a read in the character's queue, as payments always have been;
+  the two-actor writes of Take and coins without a transaction (each
+  puts back what it took when its second write fails); a region change
+  redrawing open Bastion windows (typed values and focus are kept).
+
 ## 10. The owner's answers (2026-12-08)
 
 1. The missing label was on a room of the player's own character; the GM
