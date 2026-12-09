@@ -116,6 +116,45 @@ async function visiting(
 }
 
 describe("roomsPart", () => {
+  it("lets the GM draw rooms on the viewed scene, from the slot bar and each card", async () => {
+    // Arrange
+    const { character, facility, deps } = await setup(true);
+    const drawRooms = vi.fn();
+    const gm: RoomsDeps = {
+      ...deps,
+      viewedScene: () => ({ name: "Keep", bound: new Set() }),
+      drawRooms,
+    };
+    const p = panel();
+
+    // Act
+    const html = roomsPart.html(character, gm, l);
+    roomsPart.wire(p as unknown as Element, { render: vi.fn() }, character, gm);
+    p.click({ ibRoomDrawAll: "" });
+
+    // Assert
+    expect(html).toContain("data-ib-room-draw-all");
+    expect(html).toContain(`data-ib-room-draw="${facility.id}"`);
+    expect(html).toContain(
+      `immersive-bastions.draw.place.elsewhere{&quot;scenes&quot;:&quot;Keep&quot;,&quot;scene&quot;:&quot;Keep&quot;}`,
+    );
+    expect(drawRooms).toHaveBeenCalledWith([
+      { uuid: facility.uuid, name: "Smithy" },
+    ]);
+  });
+
+  it("shows players neither the drawing line nor where a facility is", async () => {
+    const { character, deps } = await setup(false);
+
+    const html = roomsPart.html(
+      character,
+      { ...deps, viewedScene: () => undefined, drawRooms: vi.fn() },
+      l,
+    );
+
+    expect(html).not.toContain("immersive-bastions.draw");
+  });
+
   it("shows each room with its state, progress, staff and buttons", async () => {
     const { character, deps } = await setup(true);
 

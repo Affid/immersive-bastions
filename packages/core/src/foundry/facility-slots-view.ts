@@ -57,13 +57,15 @@ function buttonsHtml(
     : "";
 }
 
+/** The bar, with `extra` (the GM's drawing line) on a line of its own. */
 export function slotsLineHtml(
   slots: Readonly<Record<FacilityKind, Slots>>,
   canManage: boolean,
   l: Localize,
+  extra = "",
 ): string {
   const counts =
     countHtml("special", slots.special, l) + countHtml("basic", slots.basic, l);
   const buttons = canManage ? buttonsHtml(slots, l) : "";
-  return `<div class="ib-slotbar ib-row">${counts}${guideLinkHtml("facilities", l)}${buttons}</div>`;
+  return `<div class="ib-slotbar ib-row">${counts}${guideLinkHtml("facilities", l)}${buttons}${extra}</div>`;
 }

@@ -1944,6 +1944,18 @@
       "failed": "The facility items couldn't be made. The console has the details."
     },
     "draw": {
+      "drawAll": "Draw rooms on this scene",
+      "drawOne": "Draw on map",
+      "drawOneOf": "Draw {room} on the map",
+      "undrawn": "{scene}: {count} of {total} facilities aren't drawn yet.",
+      "undrawnOne": "{scene}: 1 of {total} facilities isn't drawn yet.",
+      "allDrawn": "{scene}: every facility is drawn.",
+      "place": {
+        "on": "On the map: {scenes}.",
+        "elsewhere": "On the map: {scenes}; not on {scene} yet.",
+        "notHere": "On the map: not on {scene} yet.",
+        "none": "On the map: not drawn yet."
+      },
       "label": "Drawing rooms",
       "banner": "Draw: {name}",
       "count": "({at} of {total})",

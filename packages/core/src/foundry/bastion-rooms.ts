@@ -26,6 +26,12 @@ import { aboutKey } from "./facility-about.ts";
 import { chooseFacility } from "./facility-choose.ts";
 import { readSlotInput } from "./facility-slots-read.ts";
 import { slotsLineHtml } from "./facility-slots-view.ts";
+import {
+  drawLine,
+  regionFields,
+  wireDraw,
+  type DrawDeps,
+} from "./room-draw.ts";
 import { freeSlots } from "../domain/next-steps.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
@@ -48,7 +54,8 @@ import type { FoundryPort } from "./port.ts";
 
 /**
  * The Bastion window's Facilities tab (docs/PLAN.md 8.9): a card
- * per facility; the week plan has a tab of its own. Orders go
+ * per facility; the week plan has a tab of its own. The GM draws rooms
+ * from it (`room-draw.ts`, docs/PLAN-PLAY-FIXES.md 8). Orders go
  * through dnd5e's own use of the facility's activity, as on the sheet; a
  * visiting caster is asked for a spell through `circle-ask.ts`.
  */
@@ -67,7 +74,7 @@ export type RoomsDeps = TurnDeps &
     readonly outcomeAsk?: () => Promise<OutcomeAsk>;
     /** The recruit pickers' dialogs, to queue a creature or troops. */
     readonly recruitDialogs?: RecruitDialogs;
-  };
+  } & Pick<DrawDeps, "viewedScene" | "drawRooms">;
 
 const T = `${MODULE_ID}.bastion.rooms`;
 
@@ -247,7 +254,7 @@ function readCards(
         max: defenders?.max ?? 0,
       },
       orders: orderActivities(facility),
-      regions: deps.boundRegions(facility.uuid),
+      ...regionFields(facility, deps, l),
       storage: containerOf(character, facility, deps) !== undefined,
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
@@ -417,7 +424,12 @@ export const roomsPart: TabPart<RoomsDeps> = {
   html: (character, deps, l) => {
     const canManage = deps.canManage(character);
     return (
-      slotsLineHtml(slotsOf(character), canManage, l) +
+      slotsLineHtml(
+        slotsOf(character),
+        canManage,
+        l,
+        drawLine(character, deps, l),
+      ) +
       roomsHtml(
         readCards(character, deps, l),
         { canManage, isGM: deps.isGM() },
@@ -427,6 +439,7 @@ export const roomsPart: TabPart<RoomsDeps> = {
   },
   wire: (panel, app, character, deps) => {
     wireCards(panel, app, character, deps);
+    wireDraw(panel, character, deps);
     // Drawn with the picks kept over a redraw, then on each change.
     markModeSaves(panel);
     panel.addEventListener("change", (event) => {

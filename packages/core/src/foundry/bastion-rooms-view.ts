@@ -15,8 +15,9 @@ import { escapeHtml, slotsHtml } from "./html.ts";
  * guild, its hirelings and defenders as filled and empty slots of their
  * places, its orders as the main
  * buttons, and smaller ones for its storage, asking the caster for a
- * spell, for the GM its presets on each scene, and Delete. The name opens
- * the facility's sheet. Every name is escaped.
+ * spell, for the GM where it is on the map, its presets on each scene and
+ * Draw on map, and Delete. The name opens the facility's sheet. Every
+ * name is escaped.
  */
 
 type Localize = (
@@ -84,6 +85,10 @@ export interface RoomCard {
   readonly makes?: RoomMakes;
   /** The facility's trade, a line each (`trade-text.ts`). */
   readonly trade?: readonly string[];
+  /** For the GM: where the facility is on the map, in words. */
+  readonly map?: string;
+  /** For the GM: whether it can be drawn on the scene being viewed. */
+  readonly draw?: boolean;
 }
 
 export interface RoomsAccess {
@@ -92,6 +97,7 @@ export interface RoomsAccess {
 }
 
 const T = `${MODULE_ID}.bastion.rooms`;
+const D = `${MODULE_ID}.draw`;
 
 const SIZES: ReadonlySet<string> = new Set(["cramped", "roomy", "vast"]);
 
@@ -224,7 +230,34 @@ function ordersHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   return `<div class="ib-row">${buttons.join("")}</div>`;
 }
 
-/** Storage, a visiting caster, the GM's presets and Delete, in a smaller row. */
+/** For the GM: the room's presets on each scene, and Draw on map. */
+function gmButtons(
+  room: RoomCard,
+  access: RoomsAccess,
+  l: Localize,
+): readonly string[] {
+  if (!access.isGM) return [];
+  const presets = room.regions.map((r) => {
+    const text = l(`${T}.presets`, { scene: r.scene });
+    return button("presets", r.uuid, text, text);
+  });
+  const draw = room.draw
+    ? [
+        button(
+          "draw",
+          room.id,
+          l(`${D}.drawOne`),
+          l(`${D}.drawOneOf`, { room: room.name }),
+        ),
+      ]
+    : [];
+  return [...presets, ...draw];
+}
+
+/**
+ * Storage, a visiting caster, the GM's presets and Draw on map, and
+ * Delete, in a smaller row.
+ */
 function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   const buttons = [
     ...(room.storage
@@ -247,12 +280,7 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
           ),
         ]
       : []),
-    ...(access.isGM
-      ? room.regions.map((r) => {
-          const text = l(`${T}.presets`, { scene: r.scene });
-          return button("presets", r.uuid, text, text);
-        })
-      : []),
+    ...gmButtons(room, access, l),
     ...(access.canManage
       ? [
           button(
@@ -319,6 +347,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     guildHtml(room, l),
     staffText(room, l),
     ordersHtml(room, access, l),
+    room.map ? `<p class="ib-muted">${escapeHtml(room.map)}</p>` : "",
     extrasHtml(room, access, l),
     `</div></li>`,
   ].join("");

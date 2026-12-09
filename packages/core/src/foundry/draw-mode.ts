@@ -16,9 +16,7 @@ import {
   type Banner,
   type BannerHost,
 } from "./draw-banner.ts";
-import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
-import { isFacility, type ItemDocument } from "./types.ts";
 
 /**
  * Drawing rooms (docs/PLAN-PLAY-FIXES.md 8), GM only: the canvas switches
@@ -74,11 +72,20 @@ export interface KeyPress {
   preventDefault(): void;
 }
 
-export interface DrawEnv {
-  readonly port: Pick<
-    FoundryPort,
-    "localize" | "notify" | "userId" | "fromUuidSync"
-  >;
+/**
+ * What the drawing needs of the module's rules, handed over by the Bastion
+ * window's chunk: importing the rule files here would make the bundler
+ * split the entry's shared files (docs/PLAN.md 13, item 185).
+ */
+export interface DrawRules {
+  /** The region flag that makes a region a facility's room (`FLAG.room`). */
+  readonly roomFlag: string;
+  /** Whether a facility still exists. */
+  readonly exists: (facilityUuid: string) => boolean;
+}
+
+export interface DrawEnv extends DrawRules {
+  readonly port: Pick<FoundryPort, "localize" | "notify" | "userId">;
   readonly isGM: () => boolean;
   readonly hooks: DrawHooks;
   readonly canvas: () => DrawCanvas | undefined;
@@ -126,10 +133,9 @@ const TOOL = "rectangle";
 /** The queue past facilities deleted since it was made. */
 function present(env: DrawEnv, queue: DrawQueue): DrawQueue {
   const entry = current(queue);
-  const found = entry
-    ? (env.port.fromUuidSync(entry.uuid) as ItemDocument | undefined)
-    : undefined;
-  return entry && !isFacility(found) ? present(env, markSkipped(queue)) : queue;
+  return entry && !env.exists(entry.uuid)
+    ? present(env, markSkipped(queue))
+    : queue;
 }
 
 /** The level drawn on, named only when the scene has several. */
@@ -185,13 +191,13 @@ function bindDrawn(env: DrawEnv, hold: Hold) {
     if (!session || userId !== env.port.userId()) return;
     if (region.parent?.id !== session.sceneId) return;
     if (options.controlObject !== true || options.isUndo === true) return;
-    if (typeof flag(region, FLAG.room) === "string") return;
+    if (typeof region.getFlag(MODULE_ID, env.roomFlag) === "string") return;
     const queue = present(env, session.queue);
     const entry = current(queue);
     if (!entry) return;
     region.updateSource({
       name: entry.name,
-      flags: { [MODULE_ID]: { [FLAG.room]: entry.uuid } },
+      flags: { [MODULE_ID]: { [env.roomFlag]: entry.uuid } },
     });
     // Not selected: v14 adds the next drawing to a selected region.
     options.controlObject = false;

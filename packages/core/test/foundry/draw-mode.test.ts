@@ -85,9 +85,9 @@ function setup(options: Options = {}) {
       localize: (key, data) => (data ? `${key}${JSON.stringify(data)}` : key),
       notify: (level, message) => notices.push({ level, message }),
       userId: () => "gm1",
-      fromUuidSync: (uuid) =>
-        gone.has(uuid) ? undefined : { type: "facility" },
     },
+    roomFlag: "facilityUuid",
+    exists: (uuid) => !gone.has(uuid),
     isGM: () => options.isGM ?? true,
     hooks: {
       on: (hook, fn) => {

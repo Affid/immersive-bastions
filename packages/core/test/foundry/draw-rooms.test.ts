@@ -42,8 +42,9 @@ const port = {
   localize: (key: string) => key,
   notify: vi.fn(),
   userId: () => "gm1",
-  fromUuidSync: () => ({ type: "facility" }),
 };
+
+const rules = { roomFlag: "facilityUuid", exists: () => true };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -54,7 +55,7 @@ describe("makeDrawMode", () => {
     // Arrange
     const top = element();
     const { hooks, keys } = stubFoundry(top);
-    const mode = makeDrawMode({ port, isGM: () => true });
+    const mode = makeDrawMode({ port, isGM: () => true, ...rules });
 
     // Act
     const started = mode.start([SMITHY]);
@@ -76,7 +77,7 @@ describe("makeDrawMode", () => {
   it("falls back to the page's body, and stops listening when it ends", () => {
     // Arrange
     const { body, keys, hooks } = stubFoundry(null);
-    const mode = makeDrawMode({ port, isGM: () => true });
+    const mode = makeDrawMode({ port, isGM: () => true, ...rules });
     mode.start([SMITHY]);
     const [, listener] = keys.add.mock.calls[0] as unknown as [string, object];
 

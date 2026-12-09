@@ -13,8 +13,14 @@ import { liveAsk, liveBrowseActor } from "./live-env.ts";
 import { liveForm } from "./live-form.ts";
 import { liveNpcs } from "./live-npcs.ts";
 import { liveWizardList } from "./live-spells.ts";
+import {
+  drawRoomsLoader,
+  liveViewedScene,
+  watchRooms,
+} from "./room-draw-live.ts";
 import { staffPart } from "./roster-panel.ts";
 import { storagePart } from "./bastion-storage.ts";
+import type { HookBus } from "./completions.ts";
 import type { BastionDeps, BastionWindowDeps } from "./start.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -42,8 +48,9 @@ function header(
  * The Bastion window with its header and tabs (docs/PLAN.md 8.9): the root of
  * the chunk the window loads from, so none of its tabs is in the entry.
  * It adds the Teleportation Circle's spell picker: dnd5e's Compendium
- * Browser and its Wizard list; the recruit pickers' dialogs; and the
- * Staff tab's list of NPCs to add.
+ * Browser and its Wizard list; the recruit pickers' dialogs; the
+ * Staff tab's list of NPCs to add; and the GM's drawing of rooms, with
+ * redraws as rooms change on the map.
  */
 export function bastionWindows(
   base: ApplicationBase,
@@ -63,8 +70,11 @@ export function bastionWindows(
       confirm: deps.confirm,
       ask: liveAsk,
     },
+    // The GM's drawing of rooms; its mode loads on the first press.
+    viewedScene: liveViewedScene,
+    drawRooms: drawRoomsLoader(deps),
   };
-  return createBastionWindows<BastionDeps>(
+  const windows = createBastionWindows<BastionDeps>(
     base,
     full,
     [
@@ -79,4 +89,9 @@ export function bastionWindows(
     ],
     header,
   );
+  const hooks = (globalThis as unknown as { Hooks?: HookBus }).Hooks;
+  watchRooms(hooks, () => {
+    windows.refresh();
+  });
+  return windows;
 }

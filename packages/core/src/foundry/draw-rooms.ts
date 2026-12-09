@@ -6,6 +6,7 @@ import {
   type DrawEnv,
   type DrawHooks,
   type DrawMode,
+  type DrawRules,
   type KeyPress,
 } from "./draw-mode.ts";
 
@@ -32,7 +33,12 @@ interface LiveGlobals {
 /** Foundry's top-centre area over the canvas, where the banner goes. */
 const TOP = "ui-top";
 
-export function makeDrawMode(deps: Pick<DrawEnv, "port" | "isGM">): DrawMode {
+/** The mode, given the port and the rules the window's chunk hands over. */
+export type MakeDrawMode = (
+  deps: Pick<DrawEnv, "port" | "isGM"> & DrawRules,
+) => DrawMode;
+
+export const makeDrawMode: MakeDrawMode = (deps) => {
   const g = globalThis as unknown as LiveGlobals;
   return createDrawMode({
     ...deps,
@@ -49,4 +55,4 @@ export function makeDrawMode(deps: Pick<DrawEnv, "port" | "isGM">): DrawMode {
       };
     },
   });
-}
+};

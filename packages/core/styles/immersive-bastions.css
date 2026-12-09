@@ -701,6 +701,10 @@
     background: var(--dnd5e-background-card);
   }
 
+  .ib-wide {
+    flex-basis: 100%;
+  }
+
   .ib-rooms {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));

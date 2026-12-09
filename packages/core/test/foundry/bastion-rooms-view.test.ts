@@ -25,6 +25,34 @@ const forge: RoomCard = {
 };
 
 describe("roomsHtml", () => {
+  it("says where the facility is on the map, and offers the GM to draw it", () => {
+    // Act
+    const html = roomsHtml(
+      [{ ...forge, map: "On the map: Keep", draw: true }],
+      { canManage: true, isGM: true },
+      l,
+    );
+
+    // Assert
+    expect(html).toContain('<p class="ib-muted">On the map: Keep</p>');
+    expect(html).toContain(
+      `<button type="button" class="ib-btn" data-ib-room-draw="f1" aria-label="${esc(`immersive-bastions.draw.drawOneOf{"room":"Forge &lt;b&gt;"}`)}">immersive-bastions.draw.drawOne</button>`,
+    );
+    expect(html.indexOf("On the map")).toBeLessThan(
+      html.indexOf("data-ib-room-presets"),
+    );
+  });
+
+  it("offers drawing on the map to the GM only", () => {
+    const html = roomsHtml(
+      [{ ...forge, draw: true }],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    expect(html).not.toContain("data-ib-room-draw");
+  });
+
   it("draws the facility's picture and size, its staff as slots, its orders first", () => {
     // Act
     const html = roomsHtml(

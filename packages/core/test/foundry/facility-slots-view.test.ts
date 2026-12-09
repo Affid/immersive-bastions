@@ -50,4 +50,10 @@ describe("slotsLineHtml", () => {
 
     expect(html).not.toContain("data-ib-room-choose");
   });
+
+  it("puts a line of its caller's at the end of the bar", () => {
+    const html = slotsLineHtml(slots(1, 1), true, l, "<div>draw</div>");
+
+    expect(html).toMatch(/<div>draw<\/div><\/div>$/);
+  });
 });
