@@ -156,6 +156,23 @@ describe("undead defenders lost in an attack", () => {
     expect(returns(s.bastion)).toEqual({ [ROOM]: [14] });
     expect(lines).toHaveLength(1);
   });
+
+  it("buries nobody when their return can't be recorded", async () => {
+    // Arrange: the bastion refuses the record
+    const s = await setup(2);
+    vi.spyOn(s.bastion, "update").mockRejectedValueOnce(new Error("x"));
+
+    // Act
+    const burying = buryAndRecord(
+      [{ facility: asFacility(s.necropolis), index: 1 }],
+      s.bastion,
+      s.world.port,
+    );
+
+    // Assert
+    await expect(burying).rejects.toThrow("x");
+    expect(slots(s.necropolis)).toHaveLength(2);
+  });
 });
 
 describe("passReturns", () => {

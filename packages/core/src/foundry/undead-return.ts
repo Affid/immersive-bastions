@@ -108,7 +108,9 @@ async function recordReturns(
 
 /**
  * Takes the dead out of their rooms (`buryDefenders`); the module's
- * undead defenders among them are recorded to come back. Apart from
+ * undead defenders among them are recorded to come back first, so a
+ * failed record buries nobody. Should the burying fail after it, those
+ * recorded rise only into free places (`rejoining`). Apart from
  * `defenders.ts`, which the event dialogs' chunk loads too. Returns the
  * card's lines about those coming back.
  */
@@ -118,8 +120,9 @@ export async function buryAndRecord(
   port: FoundryPort,
 ): Promise<readonly string[]> {
   const losses = undeadLosses(dead, bastion, port);
+  const lines = await recordReturns(bastion, losses, port);
   await buryDefenders(dead, port);
-  return recordReturns(bastion, losses, port);
+  return lines;
 }
 
 export interface ReturnDeps extends CircleDeps {
