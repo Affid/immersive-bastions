@@ -139,7 +139,12 @@
           "lore": "Researching: {topic}",
           "trinket": "Hunting for a trinket",
           "spiesFor": "The spies are gathering news and looking for {creature}",
-          "spies": "The spies are gathering news"
+          "spies": "The spies are gathering news",
+          "news": "News asked: {who}. From: {place}."
+        },
+        "returns": {
+          "same": "Coming back: {count} undead defender(s), in {days} day(s).",
+          "first": "Coming back: {count} undead defender(s), the first in {days} day(s)."
         },
         "mode": {
           "trainer": "Trainer: {names}",
@@ -1118,14 +1123,14 @@
       "hof": "Heroes of Faerûn",
       "efa": "Forge of the Artificer",
       "about": {
-        "amethyst-dragon-den": "Empower: Psionic Defenses, 7 days of training. The module keeps the order and its days; apply its result by hand.",
+        "amethyst-dragon-den": "Seven days of psionic training. At the end, if you are at the bastion, you resist psychic damage for 7 days.",
         "cult-of-the-dragon-archive": "Research: you give a topic, and the GM answers it in your character's lore journal.",
         "emerald-enclave-grove": "A haven for creatures of nature. Its recruit order invites one from the Grove's list, free; at the end a d2 decides whether it comes. They defend the bastion unless taken off defence.",
-        "harper-hideout": "Empower: Harper Training, 7 days. The module keeps the order and its days; apply its result by hand.",
-        "lords-alliance-noble-residence": "Recruit: a visiting noble, 14 days. The module keeps the order and its days; apply its result by hand. Its Inspiration after a long rest is applied by hand too.",
-        "order-of-the-gauntlet-tournament-field": "Empower: Hold Tournament, 2,000 GP of prizes over 14 days. Apply its result by hand.",
-        "red-wizard-necropolis": "Recruit: Undead defenders, 7 days. The module keeps the order and its days; apply its result by hand.",
-        "zhentarim-travel-station": "Research: Reconnaissance for a journey, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "harper-hideout": "A Harper may stay for the order's 7 days: a d2 at the end decides. Whoever trained picks Deception, Investigation or Performance, proficient for 7 days. An attack sends the Harper away.",
+        "lords-alliance-noble-residence": "Invites a noble for 14 days; a d2 at the end decides whether one came. Their news goes to your lore journal for the GM to answer.",
+        "order-of-the-gauntlet-tournament-field": "Its knight isn't a defender, but while the knight is here an attack rolls one die fewer for lost defenders. Hold Tournament: 2,000 GP of prizes over 14 days, then +1 renown with the Order of the Gauntlet.",
+        "red-wizard-necropolis": "Recruit raises up to 4 undead defenders, 8 at most; it's refused while full. One destroyed comes back after 14 days, if there's room and the Necropolis isn't shut.",
+        "zhentarim-travel-station": "Reconnaissance: after 7 days you have advantage on Survival checks for your next journey. Delete the effect when the journey ends.",
         "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
         "construct-forge": "Recruit: a Construct. Until the module knows the book's list, the GM issues this order with the construct's days and cost; apply its result by hand.",
         "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
@@ -1684,7 +1689,7 @@
         "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
         "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed.",
         "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road.",
-        "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already. Not while its Recruit runs: the visiting noble has the rooms."
+        "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited."
       }
     },
     "adoption": {

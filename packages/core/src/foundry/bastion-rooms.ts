@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { RoomOutcome } from "../domain/forecast.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
-import { recordedNote, researchNoteOf } from "./research-note.ts";
+import { researchNoteOf } from "./research-note.ts";
 import { roomMakes } from "./room-makes.ts";
 import {
   markModeSaves,
@@ -36,7 +36,7 @@ import { freeSlots } from "../domain/next-steps.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { orderActivities } from "./facility-orders.ts";
-import { holdOf } from "./room-store.ts";
+import { holdOf, orderRecordOf } from "./room-store.ts";
 import { wireOrderButtons } from "./order-actions.ts";
 import { orderStates } from "./order-open.ts";
 import { facilityRoomState } from "./rooms.ts";
@@ -51,6 +51,7 @@ import {
 import { roomKind } from "../domain/room-kind.ts";
 import { bookOf } from "../domain/book-rooms.ts";
 import { creatureRoom, spaceLeft } from "../domain/menagerie.ts";
+import { readReturns } from "../domain/undead-returns.ts";
 import { housedSizes } from "./creatures.ts";
 import type { FoundryPort } from "./port.ts";
 
@@ -208,16 +209,35 @@ function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
   return restNote ? { restNote } : {};
 }
 
-/** The running research's note: as recorded, else the room's own. */
+/**
+ * The note of the running research or noble's Recruit
+ * (docs/PLAN-FAERUN-ROOMS.md 4.4): as recorded, else the room's own.
+ */
 function researchField(
   facility: FacilityItem,
   bastion: ActorDocument | undefined,
 ): Pick<RoomCard, "research"> {
-  if (facility.system.progress.order !== "research") return {};
+  const { order } = facility.system.progress;
+  if (order !== "research" && order !== "recruit") return {};
+  const record = bastion ? orderRecordOf(bastion, facility.id) : undefined;
   const note =
-    (bastion ? recordedNote(facility, bastion) : null) ??
-    researchNoteOf(facility, "research");
+    (record?.order === order ? record.note : null) ??
+    researchNoteOf(facility, order);
   return note ? { research: note } : {};
+}
+
+/** A Necropolis's undead coming back: how many, and the soonest's days. */
+function returnsField(
+  facility: FacilityItem,
+  bastion: ActorDocument | undefined,
+): Pick<RoomCard, "returns"> {
+  const days = bastion
+    ? readReturns(flag(bastion, FLAG.undeadReturns))[facility.id]
+    : undefined;
+  if (!days?.length) return {};
+  const soonest = Math.min(...days);
+  const same = days.every((d) => d === soonest);
+  return { returns: { count: days.length, days: soonest, same } };
 }
 
 /** Hirelings and defenders, each taken of its places. */
@@ -273,6 +293,7 @@ function readCards(
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...returnsField(facility, bastion),
       ...tradeField(facility, l),
       ...aboutField(facility),
       ...bookFields(facility, deps.port),

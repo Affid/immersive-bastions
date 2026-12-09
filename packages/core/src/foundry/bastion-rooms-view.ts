@@ -69,8 +69,15 @@ export interface RoomCard {
   readonly guild?: Guild;
   /** Whether this user may choose the Guildhall's guild now. */
   readonly guildPick?: boolean;
-  /** The note of the research the room runs (docs/PLAN.md 8.6). */
+  /** The note of the research or noble's Recruit the room runs (8.6). */
   readonly research?: ResearchNote;
+  /** A Necropolis's undead coming back: how many, the soonest's days. */
+  readonly returns?: {
+    readonly count: number;
+    readonly days: number;
+    /** Whether all come back that day. */
+    readonly same: boolean;
+  };
   /** The language key of what the room gives on rests (M6 part 3). */
   readonly restNote?: string;
   /** The language key of what the facility is for. */
@@ -301,10 +308,14 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     : "";
 }
 
-/** What the room's running research looks into. */
+/** What the room's running research looks into; a noble's news, boxed. */
 function researchHtml(room: RoomCard, l: Localize): string {
   const note = room.research;
-  if (!note || note.kind === "news") return "";
+  if (!note) return "";
+  if (note.kind === "news")
+    return boxHtml(
+      l(`${T}.research.news`, { who: note.who, place: note.place }),
+    );
   const text =
     note.kind === "lore"
       ? l(`${T}.research.lore`, { topic: note.topic })
@@ -314,6 +325,17 @@ function researchHtml(room: RoomCard, l: Localize): string {
           ? l(`${T}.research.spiesFor`, { creature: note.creature })
           : l(`${T}.research.spies`);
   return `<p>${escapeHtml(text)}</p>`;
+}
+
+const boxHtml = (text: string): string =>
+  `<p class="ib-note">${escapeHtml(text)}</p>`;
+
+/** A Necropolis's undead coming back, boxed. */
+function returnsHtml(room: RoomCard, l: Localize): string {
+  const back = room.returns;
+  if (!back) return "";
+  const data = { count: String(back.count), days: String(back.days) };
+  return boxHtml(l(`${T}.returns.${back.same ? "same" : "first"}`, data));
 }
 
 /** The Emerald Enclave Grove's space left for creatures. */
@@ -351,6 +373,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     visitHtml(room, l),
     guildHtml(room, l),
     staffText(room, l),
+    returnsHtml(room, l),
     ordersHtml(room, access, l),
     room.map ? `<p class="ib-muted">${escapeHtml(room.map)}</p>` : "",
     extrasHtml(room, access, l),
