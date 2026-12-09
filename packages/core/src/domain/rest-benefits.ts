@@ -1,5 +1,6 @@
 import { facilityCharmOf } from "./charms.ts";
 import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
+import { ARTIFICERS_FORGE } from "./room-kind.ts";
 import {
   NO_MARKS,
   SACRISTY,
@@ -128,13 +129,17 @@ export function ownerGrant(rest: OwnerRest): OwnerGrant {
   return shortGrant(rest);
 }
 
-/** The dialog's box when there was one, else presence; never when away. */
-export function restAtBastion(
-  box: boolean | null,
-  presence: { readonly away: boolean; readonly outOfCommission: boolean },
-): boolean {
-  if (presence.away || presence.outOfCommission) return false;
-  return box ?? true;
+/**
+ * The items the Artificer's Forge gave one more charge, as the resting
+ * client says: kept only for a rest at the bastion with a usable Forge
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1).
+ */
+export function forgeCharged(
+  atBastion: boolean,
+  rooms: readonly RestRoom[],
+  charged: readonly string[],
+): readonly string[] {
+  return atBastion && usableRoom(rooms, ARTIFICERS_FORGE) ? charged : [];
 }
 
 /** A Sanctum's or Demiplane's Empower that lasts on the resting character. */
@@ -192,5 +197,6 @@ export {
   hasRestBenefit,
   NO_MARKS,
   readRestMarks,
+  restAtBastion,
   type RestMarks,
 } from "./rest-rooms.ts";

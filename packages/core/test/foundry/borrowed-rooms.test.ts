@@ -23,34 +23,34 @@ function withBook(world: ReturnType<typeof fakeWorld>): void {
 }
 
 describe("a book room that borrows a DMG room's subtype", () => {
-  it("offers no rest at the bastion for an Artificer's Forge or a Cult of the Dragon Archive", async () => {
-    // Arrange: a Workshop and an Arcane Study by subtype, the books' by identifier
+  it("offers no Arcane Study rest for a Cult of the Dragon Archive; the Artificer's Forge has its own", async () => {
+    // Arrange: an Arcane Study and a Workshop by subtype, the books' by identifier
     const world = fakeWorld();
-    const { character } = characterWithFacility(world, "workshop", {
+    const { character } = characterWithFacility(world, "arcaneStudy", {
       ...BUILT,
-      identifier: "artificers-forge",
+      identifier: "cult-of-the-dragon-archive",
     });
+    await ensureStorage(world, character);
+    const archiveOnly = restDialogView(character, "long", world.port);
     character.addItem({
-      name: "Cult of the Dragon Archive",
+      name: "Artificer's Forge",
       type: "facility",
       system: {
         ...BUILT,
-        identifier: "cult-of-the-dragon-archive",
-        type: { value: "special", subtype: "arcaneStudy" },
+        identifier: "artificers-forge",
+        type: { value: "special", subtype: "workshop" },
         progress: { value: 0, max: null, order: "", paid: false },
         craft: { item: null, quantity: 1 },
         disabled: false,
       },
     });
-    await ensureStorage(world, character);
 
     // Act
-    const long = restDialogView(character, "long", world.port);
-    const short = restDialogView(character, "short", world.port);
+    const withForge = restDialogView(character, "short", world.port);
 
-    // Assert
-    expect(long).toBeUndefined();
-    expect(short).toBeUndefined();
+    // Assert: the Forge's extra charge asks the box (4.1)
+    expect(archiveOnly).toBeUndefined();
+    expect(withForge).toEqual({ atBastion: true, slots: [] });
   });
 
   it("shows no Arcane Study crafts on a Cult of the Dragon Archive", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_MARKS,
+  forgeCharged,
   hasRestBenefit,
   ownerGrant,
   readRestMarks,
@@ -185,6 +186,21 @@ describe("ownerGrant, short rests", () => {
     expect(
       ownerGrant(rest({ kind: "short", rooms: shut, spent: [2] })).slot,
     ).toBeNull();
+  });
+});
+
+describe("forgeCharged, the Artificer's Forge", () => {
+  const forge = [room("artificers-forge")];
+
+  it("keeps the charged items at the bastion with a usable Forge", () => {
+    expect(forgeCharged(true, forge, ["wand1"])).toEqual(["wand1"]);
+  });
+
+  it("keeps none away, with a shut Forge or with only a Workshop", () => {
+    const shut = [room("artificers-forge", { usable: false })];
+    expect(forgeCharged(false, forge, ["wand1"])).toEqual([]);
+    expect(forgeCharged(true, shut, ["wand1"])).toEqual([]);
+    expect(forgeCharged(true, [room("workshop")], ["wand1"])).toEqual([]);
   });
 });
 

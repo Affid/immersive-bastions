@@ -358,3 +358,71 @@ describe("a long rest with a Lords' Alliance Noble Residence", () => {
     expect(ctx.world.messages).toEqual([]);
   });
 });
+
+describe("answerRest, the Artificer's Forge", () => {
+  async function withForge(forge: Record<string, unknown> = {}) {
+    // Arrange: the Forge carries the Workshop's subtype and the book's identifier
+    const ctx = await setup();
+    ctx.character.addItem({
+      name: "Artificer's Forge",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "workshop" },
+        identifier: "artificers-forge",
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled: false,
+        ...forge,
+      },
+    });
+    const wand = ctx.character.addItem({
+      name: "Wand of [[Magic]] Missiles",
+      type: "consumable",
+    });
+    const rest = (charged: readonly string[], atBastion = true) =>
+      answerRest(
+        ctx.character,
+        {
+          characterUuid: ctx.character.uuid,
+          action: "rest",
+          kind: "short",
+          atBastion,
+          slot: null,
+          charged,
+        },
+        PLAYER,
+        ctx.deps,
+      );
+    return { ...ctx, wand, rest };
+  }
+
+  it("names the items given one more charge on the rest card", async () => {
+    // Arrange
+    const ctx = await withForge();
+
+    // Act
+    await ctx.rest([ctx.wand.id, "gone1"]);
+
+    // Assert
+    const card = lastCard(ctx.world);
+    expect(card).toContain(`${M}.rests.card.forge`);
+    expect(card).toContain("Wand of Magic Missiles");
+    expect(card).not.toContain("gone1");
+    expect(card).not.toContain(`${M}.rests.card.inspiration`);
+  });
+
+  it("names none away from the bastion, with a shut Forge or no known item", async () => {
+    // Arrange
+    const home = await withForge();
+    const shut = await withForge({ disabled: true });
+
+    // Act
+    await home.rest([home.wand.id], false);
+    await home.rest(["gone1"]);
+    await shut.rest([shut.wand.id]);
+
+    // Assert
+    expect(home.world.messages).toEqual([]);
+    expect(shut.world.messages).toEqual([]);
+  });
+});

@@ -3,6 +3,7 @@ import { hasRestBenefit } from "../domain/rest-rooms.ts";
 import { tellOutcome } from "./chat.ts";
 import type { HookBus } from "./completions.ts";
 import { FLAG } from "./flags.ts";
+import { installForgeCharge } from "./forge-charge.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import { ownedBy } from "./gm-owned.ts";
@@ -28,6 +29,7 @@ export const REST_ACTION = "restAction";
 export interface RestHookDeps {
   readonly hooks: HookBus;
   readonly port: FoundryPort;
+  readonly gmState: GmStateStore;
   readonly askGm: (action: string, payload: unknown) => Promise<GmAnswer>;
   readonly isOwner: (actor: ActorDocument) => boolean;
   readonly onError: (error: unknown) => void;
@@ -60,6 +62,8 @@ function tellRest(answer: GmAnswer, port: FoundryPort): void {
 }
 
 export function installRestHook(deps: RestHookDeps): void {
+  // The Artificer's Forge's extra charge, named on the rest's card.
+  const chargedOf = installForgeCharge(deps);
   deps.hooks.on(
     "dnd5e.restCompleted",
     (actor: ActorDocument | null, result: unknown, config: unknown) => {
@@ -67,6 +71,7 @@ export function installRestHook(deps: RestHookDeps): void {
       if (!hasBastionBenefit(actor) && !hasRite(actor)) return;
       const choice = readDialogChoice(config);
       const type = (result as { type?: unknown } | null)?.type;
+      const charged = chargedOf(result);
       deps
         .askGm(REST_ACTION, {
           characterUuid: actor.uuid,
@@ -74,6 +79,7 @@ export function installRestHook(deps: RestHookDeps): void {
           kind: type === "short" ? "short" : "long",
           atBastion: choice.atBastion,
           slot: choice.slot,
+          ...(charged.length > 0 ? { charged } : {}),
         })
         .then((answer) => {
           tellRest(answer, deps.port);

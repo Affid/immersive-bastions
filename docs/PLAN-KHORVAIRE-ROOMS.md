@@ -298,10 +298,12 @@ types). The bundle doesn't change size.
   that regains item uses in that rest regains one more, up to its max.
 - **How:** in `dnd5e.preRestCompleted` on the resting client (entry), the
   module lowers `system.uses.spent` by one more in `result.updateItems`,
-  only where the rest already lowered it. The items' names go with
-  `restAction`, and the rest card says "One more charge: Wand of Magic
-  Missiles (Artificer's Forge)".
-- The Forge joins `REST_ROOMS`, so its owner sees the box.
+  only where the rest already lowered it. The items' ids go with
+  `restAction` (`charged`); the GM's client names them from the
+  character's own items, so no player text reaches the card, which says
+  "One more charge: Wand of Magic Missiles (Artificer's Forge)".
+- The Forge joins `REST_ROOMS`, so its owner sees the box; its rest line
+  on the card (`rests.room`) comes with that, in step 7.
 - **Crafting assistants:** the module doesn't track the owner's own
   crafting by the DMG's rules; the card's about line says the magewrights
   divide that time.

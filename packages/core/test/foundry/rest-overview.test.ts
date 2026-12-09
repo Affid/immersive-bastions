@@ -129,4 +129,10 @@ describe("restNoteKey", () => {
       `${M}.rests.room.lords-alliance-noble-residence`,
     );
   });
+
+  it("names the Artificer's Forge's extra charge", () => {
+    expect(restNoteKey("artificers-forge")).toBe(
+      `${M}.rests.room.artificers-forge`,
+    );
+  });
 });

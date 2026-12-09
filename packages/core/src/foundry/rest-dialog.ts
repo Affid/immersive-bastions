@@ -51,7 +51,7 @@ const MAX_SLOT = 5;
 const usable = (room: FacilityItem): boolean =>
   room.system.building?.built !== false && !room.system.disabled;
 
-function usableRooms(actor: ActorDocument): readonly FacilityItem[] {
+export function usableRooms(actor: ActorDocument): readonly FacilityItem[] {
   return itemsOf(actor).flatMap((item) =>
     isFacility(item) && usable(item) ? [item] : [],
   );

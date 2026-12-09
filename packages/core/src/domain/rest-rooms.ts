@@ -6,7 +6,9 @@ import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
  * rooms give something on a rest at the bastion, and the once-per-long-
  * rest marks the rest dialog reads. The Zhentarim Travel Station's
  * travel pace is a line on the rest card, the Lords' Alliance Noble
- * Residence gives Heroic Inspiration (docs/PLAN.md 8.13).
+ * Residence gives Heroic Inspiration (docs/PLAN.md 8.13). The
+ * Artificer's Forge gives the owner's magic items one more charge
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",
@@ -27,6 +29,11 @@ export const DEMIPLANE = "demiplane";
 export const SANCTUM = "sanctum";
 export const THEATER = "theater";
 export const OBSERVATORY = "observatory";
+/**
+ * `ARTIFICERS_FORGE` of room-kind.ts, written out: imported, it made the
+ * bundler split room-kind.ts off the entry. A test keeps them equal.
+ */
+const ARTIFICERS_FORGE = "artificers-forge";
 
 const REST_ROOMS: ReadonlySet<string> = new Set([
   ...FACILITY_CHARMS,
@@ -35,11 +42,24 @@ const REST_ROOMS: ReadonlySet<string> = new Set([
   DEMIPLANE,
   ZHENTARIM_STATION,
   NOBLE_RESIDENCE,
+  ARTIFICERS_FORGE,
 ]);
 
 /** Whether rooms of these kinds give anything on a rest at the bastion. */
 export function hasRestBenefit(subtypes: readonly string[]): boolean {
   return subtypes.some((s) => REST_ROOMS.has(s));
+}
+
+/**
+ * The dialog's box when there was one, else presence; never when away.
+ * Here, not with the GM's rules, because the resting client reads it too.
+ */
+export function restAtBastion(
+  box: boolean | null,
+  presence: { readonly away: boolean; readonly outOfCommission: boolean },
+): boolean {
+  if (presence.away || presence.outOfCommission) return false;
+  return box ?? true;
 }
 
 /** Once-per-long-rest benefits already taken, on the bastion actor. */

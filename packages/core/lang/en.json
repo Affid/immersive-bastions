@@ -1625,7 +1625,7 @@
       "dialog": {
         "legend": "Bastion",
         "atBastion": "Rested at the bastion",
-        "hint": "Charms, the Workshop's and the Noble Residence's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points and the Zhentarim Travel Station's travel pace come only from a rest at the bastion.",
+        "hint": "Charms, the Workshop's and the Noble Residence's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points, the Zhentarim Travel Station's travel pace and the Artificer's Forge's extra charges come only from a rest at the bastion.",
         "slot": "Sacristy: spell slot back",
         "level": "Level {level}"
       },
@@ -1636,7 +1636,8 @@
         "noble": "Gained Heroic Inspiration from the Lords' Alliance Noble Residence.",
         "slot": "Regained a level {level} spell slot from the Sacristy.",
         "temp": "Now has {amount} temporary hit points from the bastion's rites.",
-        "pace": "Your group's travel pace can be one step faster on the road (Zhentarim Travel Station)."
+        "pace": "Your group's travel pace can be one step faster on the road (Zhentarim Travel Station).",
+        "forge": "One more charge: {items} (Artificer's Forge)."
       },
       "rite": {
         "rites": {
@@ -1704,7 +1705,8 @@
         "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
         "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed.",
         "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road.",
-        "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited."
+        "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited.",
+        "artificers-forge": "After a short or long rest at the bastion: each of your magic items that regains charges in that rest regains one more."
       }
     },
     "adoption": {

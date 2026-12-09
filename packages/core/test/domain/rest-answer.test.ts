@@ -29,6 +29,32 @@ describe("readRestAction, a rest", () => {
   });
 });
 
+describe("readRestAction, the Artificer's Forge", () => {
+  const rest = {
+    characterUuid: "Actor.hero1",
+    action: "rest",
+    kind: "long",
+    atBastion: true,
+    slot: null,
+  };
+
+  it("reads the items given one more charge, and none when left out", () => {
+    expect(readRestAction({ ...rest, charged: ["wand1", "staff2"] })).toEqual({
+      ...rest,
+      charged: ["wand1", "staff2"],
+    });
+    expect(readRestAction(rest)).not.toHaveProperty("charged");
+  });
+
+  it("refuses a list that isn't item ids, or too long a list", () => {
+    expect(readRestAction({ ...rest, charged: "wand1" })).toBeUndefined();
+    expect(readRestAction({ ...rest, charged: ["a.b"] })).toBeUndefined();
+    expect(readRestAction({ ...rest, charged: [7] })).toBeUndefined();
+    const many = Array.from({ length: 101 }, (_, i) => `item${String(i)}`);
+    expect(readRestAction({ ...rest, charged: many })).toBeUndefined();
+  });
+});
+
 describe("readRestAction, the Observatory and the Theater", () => {
   it("reads a gift and a theater answer", () => {
     const gift = {

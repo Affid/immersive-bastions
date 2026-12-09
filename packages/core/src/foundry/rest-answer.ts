@@ -3,6 +3,7 @@ import type { CharmPicks } from "../domain/charm-items.ts";
 import { isFacilityCharm } from "../domain/charms.ts";
 import type { RestAction } from "../domain/rest-answer.ts";
 import {
+  forgeCharged,
   ownerGrant,
   readRestMarks,
   readRite,
@@ -19,6 +20,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { cardData, type CircleDeps } from "./circle.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { Caller } from "./gm-handlers.ts";
+import { plainName } from "./html.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { giveCharm, heldCharms } from "./rest-items.ts";
@@ -31,8 +33,9 @@ import { roomKind } from "../domain/room-kind.ts";
  * GM's client, in the GM's chunk, in the character's queue. The caller
  * owns the character or is a GM (checked before). The owner of a bastion
  * gets its charms, the Workshop's and Noble Residence's inspiration, the
- * Sacristy's slot and the Zhentarim Travel Station's travel pace line as
- * the rules allow; any character gets temp HP from the rites on it. What
+ * Sacristy's slot, the Zhentarim Travel Station's travel pace line and
+ * the Artificer's Forge's extra charges (given on the resting client)
+ * as the rules allow; any character gets temp HP from the rites on it. What
  * came is told on one card.
  */
 export interface RestDeps extends CircleDeps {
@@ -118,6 +121,20 @@ async function applyGrant(
   return lines;
 }
 
+/** The Artificer's Forge's line: the items it gave one more charge. */
+function forgeLine(
+  character: ActorDocument,
+  ids: readonly string[],
+  deps: RestDeps,
+): readonly string[] {
+  const names = [...new Set(ids)].flatMap((id) => {
+    const item = character.items.get(id);
+    return item ? [plainName(item.name)] : [];
+  });
+  if (names.length === 0) return [];
+  return [deps.port.localize(`${T}.forge`, { items: names.join(", ") })];
+}
+
 async function ownerRest(
   character: Resting,
   bastion: ActorDocument,
@@ -126,10 +143,11 @@ async function ownerRest(
   deps: RestDeps,
 ): Promise<readonly string[]> {
   const marks = readRestMarks(flag(bastion, FLAG.restMarks));
+  const rooms = roomsOf(character);
   const grant = ownerGrant({
     kind: request.kind,
     atBastion,
-    rooms: roomsOf(character),
+    rooms,
     held: heldCharms(character, deps.port.worldTime()).filter(isFacilityCharm),
     marks,
     inspired: character.system.attributes?.inspiration === true,
@@ -144,7 +162,11 @@ async function ownerRest(
     await bastion.update({
       [`flags.${MODULE_ID}.${FLAG.restMarks}`]: grant.marks,
     });
-  return applyGrant(character, grant, deps);
+  const charged = forgeCharged(atBastion, rooms, request.charged ?? []);
+  return [
+    ...(await applyGrant(character, grant, deps)),
+    ...forgeLine(character, charged, deps),
+  ];
 }
 
 function ritesOn(character: Resting, deps: RestDeps): readonly Rite[] {

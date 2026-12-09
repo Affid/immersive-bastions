@@ -22,6 +22,7 @@ describe("installRestHook", () => {
     const { character } = characterWithFacility(world, subtype);
     await ensureStorage(world, character);
     let hook: ((...args: unknown[]) => void) | undefined;
+    let pre: ((...args: unknown[]) => void) | undefined;
     const askGm = vi.fn(() =>
       Promise.resolve({ ok: true as const, value: "rested" }),
     );
@@ -29,15 +30,23 @@ describe("installRestHook", () => {
       hooks: {
         on: (name, fn) => {
           if (name === "dnd5e.restCompleted") hook = fn as typeof hook;
+          if (name === "dnd5e.preRestCompleted") pre = fn as typeof pre;
           return 1;
         },
       },
       port: world.port,
+      gmState: memoryGmState(),
       askGm,
       isOwner: () => true,
       onError: vi.fn(),
     });
-    return { world, character, askGm, rest: (...a: unknown[]) => hook?.(...a) };
+    return {
+      world,
+      character,
+      askGm,
+      rest: (...a: unknown[]) => hook?.(...a),
+      preRest: (...a: unknown[]) => pre?.(...a),
+    };
   }
 
   it("asks the GM's client with the dialog's box and slot", async () => {
@@ -54,6 +63,38 @@ describe("installRestHook", () => {
       kind: "short",
       atBastion: true,
       slot: 2,
+    });
+  });
+
+  it("names the items the Artificer's Forge gave one more charge", async () => {
+    // Arrange
+    const ctx = await setup("workshop");
+    const forge = ctx.character.items.all[0];
+    if (forge) Object.assign(forge.system, { identifier: "artificers-forge" });
+    const wand = ctx.character.addItem({
+      name: "Wand",
+      type: "consumable",
+      system: { properties: ["mgc"], uses: { spent: 4, max: 7 } },
+    });
+    const result = {
+      type: "long",
+      updateItems: [{ _id: wand.id, system: { uses: { spent: 2 } } }],
+    };
+    const config = { [M]: { atBastion: true } };
+
+    // Act
+    ctx.preRest(ctx.character, result, config);
+    ctx.rest(ctx.character, result, config);
+
+    // Assert
+    expect(result.updateItems[0]?.system.uses.spent).toBe(1);
+    expect(ctx.askGm).toHaveBeenCalledExactlyOnceWith(REST_ACTION, {
+      characterUuid: ctx.character.uuid,
+      action: "rest",
+      kind: "long",
+      atBastion: true,
+      slot: null,
+      charged: [wand.id],
     });
   });
 
