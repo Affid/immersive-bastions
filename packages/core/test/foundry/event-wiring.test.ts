@@ -65,10 +65,14 @@ describe("an attack", () => {
     const { character, bastion, env, services } = await setup();
 
     // Act
-    await eventDeps(env, settings).onAttack?.(character, bastion);
+    await eventDeps(env, settings).onAttack?.(character, bastion, 5);
 
     // Assert
-    expect(services.visitorsAttacked).toHaveBeenCalledWith(character, bastion);
+    expect(services.visitorsAttacked).toHaveBeenCalledWith(
+      character,
+      bastion,
+      5,
+    );
   });
 
   it("reports a failure without failing the attack", async () => {

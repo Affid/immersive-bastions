@@ -46,6 +46,64 @@ describe("visitorLeaves, the Noble Residence", () => {
   });
 });
 
+describe("visitorLeaves, by the attack's bastion turn", () => {
+  it("leaves the noble be for an attack in the Recruit's own turn, even at its end", () => {
+    // The turn's end advanced the order to day 7 before its event rolled.
+    expect(
+      visitorLeaves(NOBLE_RESIDENCE, running("recruit", 7, 14), {
+        attack: 5,
+        issued: 5,
+      }),
+    ).toBe(false);
+    expect(
+      visitorLeaves(NOBLE_RESIDENCE, running("recruit", 7, 14), {
+        attack: 6,
+        issued: 5,
+      }),
+    ).toBe(true);
+  });
+
+  it("still needs the noble's day 7, as when the calendar moves day by day", () => {
+    expect(
+      visitorLeaves(NOBLE_RESIDENCE, running("recruit", 6, 14), {
+        attack: 6,
+        issued: 5,
+      }),
+    ).toBe(false);
+  });
+
+  it("leaves the Harper be for an attack rolled before the Empower was issued", () => {
+    expect(
+      visitorLeaves(HARPER_HIDEOUT, running("empower"), {
+        attack: 4,
+        issued: 5,
+      }),
+    ).toBe(false);
+    expect(
+      visitorLeaves(HARPER_HIDEOUT, running("empower"), {
+        attack: 5,
+        issued: 5,
+      }),
+    ).toBe(true);
+  });
+
+  it("goes by the order's days alone when either turn isn't known", () => {
+    const noble = running("recruit", 7, 14);
+    expect(
+      visitorLeaves(NOBLE_RESIDENCE, noble, {
+        attack: undefined,
+        issued: 5,
+      }),
+    ).toBe(true);
+    expect(
+      visitorLeaves(NOBLE_RESIDENCE, noble, {
+        attack: 5,
+        issued: undefined,
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("readDeparted", () => {
   it("keeps the rooms marked with an issue time, and drops broken marks", () => {
     // Act

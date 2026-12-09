@@ -33,16 +33,17 @@ export interface EventWiring extends VisitWatchDeps {
 type Attacked = (
   character: ActorDocument,
   bastion: ActorDocument,
+  turn?: number,
 ) => Promise<void>;
 
 /** After an attack's card: visiting casters and the rooms' visitors leave. */
 function attacked(env: EventWiring): Attacked {
   const visits = visitsAttacked(env);
-  return async (character, bastion) => {
+  return async (character, bastion, turn) => {
     await visits(character, bastion);
     await env
       .services()
-      .then((gm) => gm.visitorsAttacked(character, bastion))
+      .then((gm) => gm.visitorsAttacked(character, bastion, turn))
       .catch(env.onError);
   };
 }

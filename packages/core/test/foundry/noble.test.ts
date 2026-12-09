@@ -230,4 +230,35 @@ describe("an attack while the noble stays", () => {
     });
     expect(coming.bastion.getFlag(M, "departed")).toBeUndefined();
   });
+
+  it("doesn't count an attack at the end of the first week, after its days", async () => {
+    // Arrange: issued in turn 5; that turn's end took it to day 7
+    const ctx = await setup(NEWS, { value: 7, max: 14, order: "recruit" });
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}.turn`, 5);
+
+    // Act
+    await visitorsAttacked(ctx.character, ctx.bastion, 5);
+    const before = ctx.bastion.getFlag(M, "departed");
+    await visitorsAttacked(ctx.character, ctx.bastion, 6);
+
+    // Assert
+    expect(before).toBeUndefined();
+    expect(ctx.bastion.getFlag(M, "departed")).toEqual({
+      [ctx.facility.id]: ISSUED,
+    });
+  });
+
+  it("goes by the order's days for a record without its turn", async () => {
+    // Arrange
+    const ctx = await setup(NEWS, { value: 7, max: 14, order: "recruit" });
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}.turn`, "x");
+
+    // Act
+    await visitorsAttacked(ctx.character, ctx.bastion, 5);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "departed")).toEqual({
+      [ctx.facility.id]: ISSUED,
+    });
+  });
 });

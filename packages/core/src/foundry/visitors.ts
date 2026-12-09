@@ -19,12 +19,37 @@ const DEPARTED = `flags.${MODULE_ID}.${FLAG.departed}`;
 const issuedAt = (bastion: ActorDocument, facilityId: string): number =>
   orderRecordOf(bastion, facilityId)?.issuedAt ?? 0;
 
+/**
+ * The GM's turn count the order was recorded in, which the entry's
+ * reader leaves out; undefined when the record has none.
+ */
+function issueTurn(
+  bastion: ActorDocument,
+  facilityId: string,
+): number | undefined {
+  const records = flag(bastion, FLAG.orderRecords);
+  const record =
+    typeof records === "object" &&
+    records !== null &&
+    Object.hasOwn(records, facilityId)
+      ? (records as Readonly<Record<string, { turn?: unknown }>>)[facilityId]
+      : undefined;
+  const turn = record?.turn;
+  return Number.isSafeInteger(turn) ? (turn as number) : undefined;
+}
+
+/** `turn`: the GM's turn count the attack belongs to, when known. */
 export async function visitorsAttacked(
   character: ActorDocument,
   bastion: ActorDocument,
+  turn?: number,
 ): Promise<void> {
   const marks = itemsOf(character).flatMap((item) =>
-    isFacility(item) && visitorLeaves(roomKind(item), item.system.progress)
+    isFacility(item) &&
+    visitorLeaves(roomKind(item), item.system.progress, {
+      attack: turn,
+      issued: issueTurn(bastion, item.id),
+    })
       ? [[`${DEPARTED}.${item.id}`, issuedAt(bastion, item.id)] as const]
       : [],
   );

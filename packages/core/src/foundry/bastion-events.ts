@@ -11,10 +11,14 @@ import { hasInnerPeace, offerPeace, usePeace } from "./inner-peace.ts";
 import type { ActorDocument } from "./types.ts";
 
 export interface EventDeps extends DrawDeps, ApplyDeps, HoldDeps {
-  /** After an attack's card: visiting casters leave (docs/PLAN.md 8.6). */
+  /**
+   * After an attack's card: visiting casters leave (docs/PLAN.md 8.6).
+   * `turn`: the GM's turn count the attack was rolled in, when known.
+   */
   readonly onAttack?: (
     character: ActorDocument,
     bastion: ActorDocument,
+    turn?: number,
   ) => Promise<void>;
 }
 
@@ -71,7 +75,12 @@ export async function applyRolledEvent(
       ...(applied.choiceId ? { [FLAG.choiceId]: applied.choiceId } : {}),
     }),
   );
-  if (kind === "attack") await deps.onAttack?.(character, bastion);
+  if (kind === "attack")
+    await deps.onAttack?.(
+      character,
+      bastion,
+      rolledIn ?? deps.turnOf?.(bastion),
+    );
 }
 
 /**

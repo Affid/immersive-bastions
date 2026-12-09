@@ -12,12 +12,14 @@ interface Stay {
   readonly order: string;
   /** The day of the order from which the visitor is there. */
   readonly from: number;
+  /** The bastion turns after the order's own from which they are there. */
+  readonly turns: number;
 }
 
 const STAYS: Readonly<Record<string, Stay>> = {
-  [HARPER_HIDEOUT]: { order: "empower", from: 0 },
+  [HARPER_HIDEOUT]: { order: "empower", from: 0, turns: 0 },
   // The noble arrives within the first 7 days and stays 7.
-  [NOBLE_RESIDENCE]: { order: "recruit", from: 7 },
+  [NOBLE_RESIDENCE]: { order: "recruit", from: 7, turns: 1 },
 };
 
 export interface Progress {
@@ -26,13 +28,37 @@ export interface Progress {
   readonly max: number | null;
 }
 
-/** Whether an attack now sends away the visitor of the room's order. */
-export function visitorLeaves(kind: string, progress: Progress): boolean {
+/**
+ * The GM's bastion turn counts of the attack and of the order's issue;
+ * undefined when not known.
+ */
+export interface AttackTurns {
+  readonly attack: number | undefined;
+  readonly issued: number | undefined;
+}
+
+const UNKNOWN: AttackTurns = { attack: undefined, issued: undefined };
+
+/**
+ * Whether an attack now sends away the visitor of the room's order. A
+ * turn's end advances the rooms before its event rolls, so the turn the
+ * attack belongs to counts too: one in the noble's first turn leaves them
+ * be at day 7 (docs/PLAN-FAERUN-ROOMS.md 9, step 8).
+ */
+export function visitorLeaves(
+  kind: string,
+  progress: Progress,
+  turns: AttackTurns = UNKNOWN,
+): boolean {
   const stay = Object.hasOwn(STAYS, kind) ? STAYS[kind] : undefined;
+  const { attack, issued } = turns;
   return (
     progress.order === stay?.order &&
     (progress.max ?? 0) > 0 &&
-    progress.value >= stay.from
+    progress.value >= stay.from &&
+    (attack === undefined ||
+      issued === undefined ||
+      attack - issued >= stay.turns)
   );
 }
 

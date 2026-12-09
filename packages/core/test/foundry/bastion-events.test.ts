@@ -185,8 +185,28 @@ describe("rollBastionEvent", () => {
     await rollBastionEvent(character, { ...deps, onAttack });
 
     // Assert
-    expect(onAttack.mock.calls).toEqual([[character, bastion]]);
+    expect(onAttack.mock.calls).toEqual([[character, bastion, undefined]]);
     expect(cardsAtAttack).toEqual([1]);
+  });
+
+  it("tells the attack's turn: rolled now, or when it was held", async () => {
+    // Arrange
+    const { world, character, bastion, deps } = await setup();
+    const onAttack = vi.fn((_c: unknown, _b: unknown, _t?: number) =>
+      Promise.resolve(),
+    );
+    const now = { ...deps, onAttack, turnOf: () => 6 };
+    world.rolls.push([52], [4, 4, 4, 5, 6, 2], [4, 4, 4, 5, 6, 2]);
+
+    // Act
+    await rollBastionEvent(character, now);
+    await applyRolledEvent("attack", character, bastion, now, true, 5);
+
+    // Assert
+    expect(onAttack.mock.calls).toEqual([
+      [character, bastion, 6],
+      [character, bastion, 5],
+    ]);
   });
 
   it("marks a Menagerie creature killed in an attack dead and keeps its actor", async () => {
