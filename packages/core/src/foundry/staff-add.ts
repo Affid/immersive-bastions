@@ -1,27 +1,23 @@
+import { MODULE_ID } from "../constants.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import { freeHirelingSlots } from "../domain/roster.ts";
 import { readStaffAdd } from "../domain/staff-add.ts";
 import { absentRefusal } from "../domain/turn-mode.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
+import { FLAG } from "./flags.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
-import { hireOne, staffQueue } from "./staff.ts";
+import { hireOne, MAX_SLOTS, staffQueue } from "./staff.ts";
 import {
   npcSource,
   type NpcDeps,
   type NpcRefusal,
   type NpcSource,
 } from "./staff-add-npc.ts";
-import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
-import {
-  isFacility,
-  loadedActor,
-  type ActorDocument,
-  type FacilityItem,
-} from "./types.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * A free hireling place filled on request (docs/PLAN-PLAY-FIXES.md 11),
@@ -48,7 +44,10 @@ export type StaffAddOutcome =
 
 const said = (value: StaffAddOutcome): GmAnswer => ({ ok: true, value });
 
-/** The facility's free hireling places, counted as moves count them. */
+/**
+ * The facility's free hireling places, counted as moves count them, and
+ * no more than auto-staffing fills: the item's slots are the owner's to edit.
+ */
 function freePlaces(facility: FacilityItem): number {
   const hirelings = facility.system.hirelings;
   return freeHirelingSlots({
@@ -56,7 +55,7 @@ function freePlaces(facility: FacilityItem): number {
     name: facility.name,
     subtype: roomKind(facility),
     hirelings: hirelings?.value ?? [],
-    hirelingMax: hirelings?.max ?? 0,
+    hirelingMax: Math.min(hirelings?.max ?? 0, MAX_SLOTS),
     defenders: [],
     defenderMax: 0,
   });
@@ -76,18 +75,21 @@ function fill(
   facility: FacilityItem,
   source: NpcSource,
   done: "hired" | "added",
-  port: FoundryPort,
 ): Promise<StaffAddOutcome> {
   return staffQueue(facility.uuid, async () => {
     if (freePlaces(facility) === 0) return "full";
-    const uuid = await source.make();
-    if (uuid === undefined) return "gone";
+    const made = await source.make();
+    if (made === undefined) return "gone";
     const value = facility.system.hirelings?.value ?? [];
     try {
-      await facility.update({ "system.hirelings.value": [...value, uuid] });
+      await facility.update({
+        "system.hirelings.value": [...value, made.uuid],
+        [`flags.${MODULE_ID}.${FLAG.staffed}`]: true,
+      });
     } catch (error) {
-      // Made for this place only, and carrying the module's flags.
-      if (source.fresh) await loadedActor(port.fromUuidSync(uuid))?.delete?.();
+      // Made for this place only. The facility's error is the one thrown:
+      // a copy that can't be deleted shows with no facility, to dismiss.
+      if (source.fresh) await made.delete?.().catch(() => undefined);
       throw error;
     }
     return done;
@@ -99,12 +101,11 @@ function fillNpc(
   facility: FacilityItem,
   actorUuid: string,
   source: NpcSource,
-  port: FoundryPort,
 ): Promise<StaffAddOutcome> {
   const { recheck } = source;
-  if (!recheck) return fill(facility, source, "added", port);
+  if (!recheck) return fill(facility, source, "added");
   return staffQueue(`npc:${actorUuid}`, () =>
-    Promise.resolve(recheck() ?? fill(facility, source, "added", port)),
+    Promise.resolve(recheck() ?? fill(facility, source, "added")),
   );
 }
 
@@ -117,14 +118,13 @@ async function fillFor(
   deps: StaffAddDeps,
 ): Promise<StaffAddOutcome> {
   if (actorUuid === undefined) {
-    const make = async () =>
-      (await hireOne(character, facility, deps.port)).uuid;
-    return fill(facility, { make, fresh: true }, "hired", deps.port);
+    const make = () => hireOne(character, facility, deps.port);
+    return fill(facility, { make, fresh: true }, "hired");
   }
   const source = await npcSource(character, actorUuid, caller, deps);
   return typeof source === "string"
     ? source
-    : fillNpc(facility, actorUuid, source, deps.port);
+    : fillNpc(facility, actorUuid, source);
 }
 
 export async function addStaff(

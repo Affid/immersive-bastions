@@ -29,9 +29,15 @@ export interface NpcDeps {
 
 export type NpcRefusal = "gone" | "not-npc" | "unseen" | "taken";
 
-/** How to get the NPC's uuid into the facility, once it has room. */
+/** The actor that takes the place: its uuid, and a way to delete it. */
+export interface PlacedActor {
+  readonly uuid: string;
+  delete?(): Promise<unknown>;
+}
+
+/** How to get the NPC into the facility, once it has room. */
 export interface NpcSource {
-  readonly make: () => Promise<string | undefined>;
+  readonly make: () => Promise<PlacedActor | undefined>;
   /**
    * A world NPC is checked again in its own turn, so two characters
    * asking for it at once don't both get it.
@@ -90,7 +96,7 @@ function worldNpc(
   if (actor.type !== "npc") return "not-npc";
   const recheck = () =>
     taken(actor, character, deps.port) ? ("taken" as const) : undefined;
-  return recheck() ?? { make: () => Promise.resolve(actor.uuid), recheck };
+  return recheck() ?? { make: () => Promise.resolve(actor), recheck };
 }
 
 interface PackSource {
@@ -122,14 +128,12 @@ async function packNpc(
   const viewers = caller.isGM ? [] : [caller.id];
   return {
     fresh: true,
-    make: async () =>
-      (
-        await deps.port.importActor(
-          uuid,
-          staffData(character, name, "hireling"),
-          viewers,
-        )
-      )?.uuid,
+    make: () =>
+      deps.port.importActor(
+        uuid,
+        staffData(character, name, "hireling"),
+        viewers,
+      ),
   };
 }
 

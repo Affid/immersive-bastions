@@ -360,14 +360,14 @@ async function onFacilityCreated(
     await staffFacility(character, item, env.port);
 }
 
-/**
- * Staffs, at login, a facility auto-staffing never filled (built while no
- * GM was on); a place freed later stays free for the owner (setting).
- */
 const neverStaffed = (item: FacilityItem): boolean =>
   flag(item, FLAG.staffed) !== true &&
   (item.system.hirelings?.value.length ?? 0) === 0;
 
+/**
+ * Staffs, at login, a facility never filled (built while no GM was on);
+ * a place freed later stays free for the owner (setting).
+ */
 async function staffAll(
   characters: readonly ActorDocument[],
   env: StartEnv,

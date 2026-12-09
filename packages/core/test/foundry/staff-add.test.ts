@@ -69,6 +69,61 @@ describe("addStaff: Hire", () => {
     expect(hired?.ownership).toEqual(s.character.ownership);
   });
 
+  it("marks the facility it fills, so the login sweep leaves it alone after", async () => {
+    const s = await setUp();
+
+    await addStaff(s.owned, { roomId: s.smithy.id }, PLAYER, s.deps);
+
+    expect(s.smithy.getFlag(M, "staffed")).toBe(true);
+  });
+
+  it("counts no more than twelve free places, however many slots the item claims", async () => {
+    // Arrange: twelve hirelings, and slots raised by hand
+    const s = await setUp();
+    const twelve = Array.from({ length: 12 }, (_v, i) => `Actor.h${i}`);
+    s.smithy.system.hirelings = { value: twelve, max: 999 };
+
+    // Act
+    const answer = await addStaff(s.owned, { roomId: s.smithy.id }, GM, s.deps);
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "full" });
+  });
+
+  it("deletes the hireling it made when the facility can't take it", async () => {
+    const s = await setUp();
+    s.smithy.update = () => Promise.reject(new Error("refused"));
+
+    const asked = addStaff(s.owned, { roomId: s.smithy.id }, GM, s.deps);
+
+    await expect(asked).rejects.toThrow("refused");
+    const made = s.world.actors.filter((a) => a.getFlag(M, "role"));
+    expect(made.map((a) => a.deleted)).toEqual([true]);
+  });
+
+  it("keeps the facility's error when the hireling can't be deleted either", async () => {
+    // Arrange: the facility refuses, and so does the deletion
+    const s = await setUp();
+    s.smithy.update = () => Promise.reject(new Error("refused"));
+    const create = s.world.port.createActor.bind(s.world.port);
+    const port = {
+      ...s.world.port,
+      createActor: async (data: object) =>
+        Object.assign(await create(data), {
+          delete: () => Promise.reject(new Error("gone")),
+        }),
+    };
+
+    // Act
+    const asked = addStaff(s.owned, { roomId: s.smithy.id }, GM, {
+      ...s.deps,
+      port,
+    });
+
+    // Assert
+    await expect(asked).rejects.toThrow("refused");
+  });
+
   it("refuses a full facility, the War Room and a facility that's gone", async () => {
     const s = await setUp();
     const ask = (roomId: string) =>

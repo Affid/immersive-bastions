@@ -394,6 +394,28 @@ describe("staffPart", () => {
     });
   });
 
+  it("stops hiring for every free place at the first refusal", async () => {
+    // Arrange: two free places; the GM's client answers that it's full
+    const s = setup();
+    s.garden.system.hirelings = { value: [], max: 2 };
+    const askGm = vi.fn(() =>
+      Promise.resolve<GmAnswer>({ ok: true, value: "full" }),
+    );
+    const deps = { ...s.deps, isGM: () => true, askGm };
+    const app = await opened({ ...s, deps });
+
+    // Act
+    app.content.control("staff", s.garden.id).fire("click");
+    await flush();
+    await flush();
+
+    // Assert
+    expect(askGm).toHaveBeenCalledTimes(1);
+    expect(s.world.notices.map((n) => n.message)).toEqual([
+      "immersive-bastions.roster.outcome.full",
+    ]);
+  });
+
   it("warns in the roster's words, or the request's, when a hire is refused", async () => {
     // Arrange: the GM's client answers three ways
     const s = setup();

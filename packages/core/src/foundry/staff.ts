@@ -19,7 +19,7 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 const T = `${MODULE_ID}.staff`;
 const NAME_PICKS = 1000;
 /** No room has more hireling slots than this; more is a mistake or a forgery. */
-const MAX_SLOTS = 12;
+export const MAX_SLOTS = 12;
 
 /** A new hireling for the room; a War Room's are lieutenants. */
 export function hireOne(
