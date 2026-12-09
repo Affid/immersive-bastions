@@ -1,4 +1,5 @@
 import { isExpired, isSpent } from "../domain/charms.ts";
+import { useEffectsOf } from "./charm-build.ts";
 import type { FoundryPort } from "./port.ts";
 import { restItemOf } from "./rest-items.ts";
 import type { ItemDocument } from "./types.ts";
@@ -6,7 +7,9 @@ import type { ItemDocument } from "./types.ts";
 /**
  * Charms and Theater dice that have ended (docs/PLAN.md 8.6, M6 part 3):
  * removed by the active GM's client, in the GM's chunk, once their uses
- * are spent or a facility charm's 7 days are over.
+ * are spent or a facility charm's days are over. A spent timed charm
+ * first puts its use's effect on its holder
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
  */
 const usesOf = (item: ItemDocument): { max?: unknown; spent?: unknown } =>
   (item.system as { uses?: { max?: unknown; spent?: unknown } } | null)?.uses ??
@@ -17,11 +20,35 @@ function ended(item: ItemDocument, now: number): boolean {
   return flag !== undefined && (isExpired(flag, now) || isSpent(usesOf(item)));
 }
 
+interface EffectHolder {
+  createEmbeddedDocuments(
+    type: "ActiveEffect",
+    data: readonly object[],
+  ): Promise<unknown>;
+}
+
+/** Items being ended: the watch and the sweep may both reach one. */
+const ending = new Set<string>();
+
+async function endItem(item: ItemDocument): Promise<void> {
+  if (ending.has(item.uuid)) return;
+  ending.add(item.uuid);
+  try {
+    const effects = isSpent(usesOf(item)) ? useEffectsOf(item) : [];
+    const holder = item.parent as unknown as EffectHolder | null;
+    if (holder && effects.length > 0)
+      await holder.createEmbeddedDocuments("ActiveEffect", effects);
+    await item.delete?.();
+  } finally {
+    ending.delete(item.uuid);
+  }
+}
+
 /** Removes the item if it is still there and spent. */
 export async function removeIfSpent(item: ItemDocument): Promise<void> {
   const still = item.parent?.items.get(item.id);
   if (still && restItemOf(still) && isSpent(usesOf(still)))
-    await still.delete?.();
+    await endItem(still);
 }
 
 /** Removes every character's ended charms and dice. */
@@ -31,5 +58,5 @@ export async function sweepRestItems(
   const now = port.worldTime();
   for (const actor of port.characters())
     for (const item of actor.items.filter((i) => ended(i, now)))
-      await item.delete?.();
+      await endItem(item);
 }

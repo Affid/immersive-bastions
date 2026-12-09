@@ -1581,7 +1581,7 @@
     },
     "charmItems": {
       "title": "Charm items",
-      "intro": "Drop an item on a row, or paste its UUID, to give it instead of the module's own charm. The module still marks the copy, gives it one use if it has none, and removes it once used or, for a facility's charm, after 7 days. An empty row uses the module's own item.",
+      "intro": "Drop an item on a row, or paste its UUID, to give it instead of the module's own charm. The module still marks the copy, gives it one use if it has none, and removes it once used or, for a charm that lasts 7 days, after 7 days. An empty row uses the module's own item.",
       "heads": {
         "charm": "Charm",
         "item": "Item UUID",
@@ -1638,6 +1638,73 @@
         "vitality": {
           "name": "Charm of Vitality",
           "text": "As a Magic action, gain a Potion of Vitality's benefit once; then the charm is gone."
+        },
+        "manifestDaanvi": {
+          "name": "Manifest Charm (Daanvi)",
+          "text": "Spend this charm, no action needed, to end the Blinded, Deafened, Paralyzed or Poisoned condition on yourself. Lasts until used."
+        },
+        "manifestDolurrh": {
+          "name": "Manifest Charm (Dolurrh)",
+          "text": "When you cast a Necromancy spell with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestFernia": {
+          "name": "Manifest Charm (Fernia)",
+          "text": "When you cast a spell that deals Fire damage with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestIrian": {
+          "name": "Manifest Charm (Irian)",
+          "text": "When you cast a spell that restores Hit Points or deals Radiant damage with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestLamannia": {
+          "name": "Manifest Charm (Lamannia)",
+          "text": "When you cast a spell that conjures or summons a Beast, an Elemental or a Fey with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestMabar": {
+          "name": "Manifest Charm (Mabar)",
+          "text": "When you cast a spell that animates or summons Undead with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestRisia": {
+          "name": "Manifest Charm (Risia)",
+          "text": "When you cast a spell that deals Cold damage with a spell slot, spend this charm to cast it as if with a slot one level higher. Lasts until used."
+        },
+        "manifestShavarath": {
+          "name": "Manifest Charm (Shavarath)",
+          "text": "When you score a Critical Hit, spend this charm, no action needed, to deal 10 extra damage of a type the attack dealt. Lasts until used."
+        },
+        "manifestSyrania": {
+          "name": "Manifest Charm (Syrania)",
+          "text": "As a Bonus Action, spend this charm to gain a Fly Speed equal to your Speed for 1 minute. Lasts until used.",
+          "use": "Manifest Charm (Syrania): Fly Speed"
+        },
+        "manifestThelanis": {
+          "name": "Manifest Charm (Thelanis)",
+          "text": "When you cast an Enchantment or Illusion spell, spend this charm to give one target Disadvantage on its saving throw against it. Lasts until used."
+        },
+        "manifestXoriat": {
+          "name": "Manifest Charm (Xoriat)",
+          "text": "When you cast a spell with a spell slot, you can spend this charm to roll on the Wild Magic Surge table. Lasts until used."
+        },
+        "museumArgonnessen": {
+          "name": "Museum Charm (Argonnessen)",
+          "text": "While you have this charm, you know Draconic. Spend it to cast Dragon's Breath at level 4, on yourself only, without a spell slot or components. Lasts 7 days or until used; the Museum gives no other charm while you have it."
+        },
+        "museumAshtakala": {
+          "name": "Museum Charm (Ashtakala)",
+          "text": "While you have this charm, you know Abyssal and Infernal. Spend it to cast Ray of Sickness at level 4 without a spell slot or components. Lasts 7 days or until used; the Museum gives no other charm while you have it."
+        },
+        "museumDhakaan": {
+          "name": "Museum Charm (Dhakaan)",
+          "text": "While you have this charm, you know Goblin. As a Bonus Action, spend it to cast Staggering Smite without a spell slot or components (dnd5e's SRD lacks the spell: apply it yourself). Lasts 7 days or until used; the Museum gives no other charm while you have it."
+        },
+        "museumKhyber": {
+          "name": "Museum Charm (Khyber)",
+          "text": "While you have this charm, you have Darkvision out to 120 feet. Spend it to gain Truesight out to 60 feet for 1 minute. Lasts 7 days or until used; the Museum gives no other charm while you have it.",
+          "use": "Museum Charm (Khyber): Truesight"
+        },
+        "museumXendrik": {
+          "name": "Museum Charm (Xen'drik)",
+          "text": "While you have this charm, you know Giant. As a Bonus Action, spend it to make your Strength score 25 for 1 hour. Lasts 7 days or until used; the Museum gives no other charm while you have it.",
+          "use": "Museum Charm (Xen'drik): Strength 25"
         }
       },
       "theaterDie": {

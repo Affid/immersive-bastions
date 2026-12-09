@@ -3,6 +3,7 @@ import { SECONDS_PER_DAY } from "../../src/domain/time.ts";
 import {
   charmItemData,
   giveCharm,
+  giveCharmOnce,
   giveTheaterDie,
   heldCharms,
   restItemOf,
@@ -218,6 +219,79 @@ describe("held charms and giving", () => {
     const [first, , third] = hero.items.all;
     expect(first && restItemOf(first)?.kind).toBe("charm");
     expect(third && restItemOf(third)).toBeUndefined();
+  });
+});
+
+describe("giveCharmOnce", () => {
+  const deps = (world: ReturnType<typeof fakeWorld>) => ({
+    port: world.port,
+    picks: {},
+  });
+
+  it("gives a charm the character doesn't hold", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const hero = new FakeActor({ name: "Hero" });
+
+    // Act
+    const gift = await giveCharmOnce(hero, "manifestFernia", "z1", deps(world));
+
+    // Assert
+    expect(gift.held).toBe(false);
+    expect(gift.item?.name).toBe(`${M}.rests.charm.manifestFernia.name`);
+    expect(hero.items.all).toHaveLength(1);
+  });
+
+  it("gives nothing while that charm is held, and names the one held", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const hero = new FakeActor({ name: "Hero" });
+    const first = await giveCharmOnce(hero, "museumKhyber", "m1", deps(world));
+    await giveCharmOnce(hero, "manifestFernia", "z1", deps(world));
+
+    // Act
+    const again = await giveCharmOnce(hero, "museumKhyber", "m1", deps(world));
+
+    // Assert
+    expect(again).toEqual({ held: true, item: first.item });
+    expect(hero.items.all).toHaveLength(2);
+  });
+
+  it("gives it again once the held one is spent or has ended", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const hero = new FakeActor({ name: "Hero" });
+    const first = await giveCharmOnce(
+      hero,
+      "manifestDaanvi",
+      "z1",
+      deps(world),
+    );
+    await giveCharmOnce(hero, "museumArgonnessen", "m1", deps(world));
+    await first.item?.update({ system: { uses: { spent: 1 } } });
+    world.time += 8 * SECONDS_PER_DAY;
+
+    // Act
+    const daanvi = await giveCharmOnce(
+      hero,
+      "manifestDaanvi",
+      "z1",
+      deps(world),
+    );
+    const museum = await giveCharmOnce(
+      hero,
+      "museumArgonnessen",
+      "m1",
+      deps(world),
+    );
+
+    // Assert
+    expect(daanvi.held).toBe(false);
+    expect(museum.held).toBe(false);
+    expect(heldCharms(hero, world.time)).toEqual([
+      "manifestDaanvi",
+      "museumArgonnessen",
+    ]);
   });
 });
 

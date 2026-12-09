@@ -8,11 +8,15 @@ import {
   isSpent,
   readRestItemFlag,
 } from "../../src/domain/charms.ts";
+import {
+  MANIFEST_CHARMS,
+  MUSEUM_CHARMS,
+} from "../../src/domain/khorvaire-charms.ts";
 import { SECONDS_PER_DAY } from "../../src/domain/time.ts";
 
 describe("charm specs", () => {
-  it("covers the five facility charms and the three gifts", () => {
-    expect(CHARM_KEYS).toEqual([
+  it("covers the facility charms, the gifts, the planes and the origins", () => {
+    expect(CHARM_KEYS.slice(0, 8)).toEqual([
       "arcaneStudy",
       "sanctuary",
       "reliquary",
@@ -22,6 +26,8 @@ describe("charm specs", () => {
       "heroism",
       "vitality",
     ]);
+    expect(CHARM_KEYS.slice(8)).toEqual([...MANIFEST_CHARMS, ...MUSEUM_CHARMS]);
+    expect(Object.keys(CHARM_SPECS)).toEqual([...CHARM_KEYS]);
   });
 
   it("casts dnd5e's spells, without Material components where the room says", () => {
@@ -29,22 +35,110 @@ describe("charm specs", () => {
       kind: "cast",
       spellId: "phbsplIdentify00",
       uses: 1,
-      noMaterial: true,
+      free: ["material"],
       days: 7,
     });
-    expect(CHARM_SPECS.reliquary).toMatchObject({ noMaterial: true });
-    expect(CHARM_SPECS.sanctum).toMatchObject({ noMaterial: false, uses: 1 });
+    expect(CHARM_SPECS.reliquary).toMatchObject({ free: ["material"] });
+    expect(CHARM_SPECS.sanctum).toMatchObject({ free: [], uses: 1 });
     expect(CHARM_SPECS.darkvision).toEqual({
       kind: "cast",
       spellId: "phbsplDarkvision",
       uses: 3,
-      noMaterial: false,
+      free: [],
       days: null,
     });
     expect(CHARM_SPECS.heroism).toEqual({
       kind: "potion",
       potionId: "dmgPotionOfHeroi",
       uses: 1,
+    });
+  });
+
+  it("gives the Manifest Charms their use alone, Syrania's a timed fly speed", () => {
+    // Assert: description only, until used
+    expect(CHARM_SPECS.manifestFernia).toEqual({
+      kind: "note",
+      activation: "special",
+      days: null,
+    });
+    expect(
+      MANIFEST_CHARMS.filter((key) => CHARM_SPECS[key].kind === "note"),
+    ).toHaveLength(10);
+    expect(CHARM_SPECS.manifestSyrania).toEqual({
+      kind: "timed",
+      activation: "bonus",
+      duration: { value: 1, units: "minutes" },
+      changes: [
+        {
+          key: "system.attributes.movement.speeds.fly",
+          type: "upgrade",
+          value: "@attributes.movement.speed",
+        },
+      ],
+      days: null,
+    });
+  });
+
+  it("gives the Museum charms a language or darkvision while held, and their use", () => {
+    // Assert: casts at level 4 with no components
+    expect(CHARM_SPECS.museumArgonnessen).toEqual({
+      kind: "cast",
+      spellId: "phbsplDragonsBre",
+      uses: 1,
+      free: ["vocal", "somatic", "material"],
+      level: 4,
+      days: 7,
+      held: [
+        {
+          key: "system.traits.languages.value",
+          type: "add",
+          value: "draconic",
+        },
+      ],
+    });
+    expect(CHARM_SPECS.museumAshtakala).toMatchObject({
+      kind: "cast",
+      spellId: "phbsplRayofSickn",
+      level: 4,
+      held: [{ value: "abyssal" }, { value: "infernal" }],
+    });
+    // Staggering Smite isn't in dnd5e's SRD: description only
+    expect(CHARM_SPECS.museumDhakaan).toEqual({
+      kind: "note",
+      activation: "bonus",
+      days: 7,
+      held: [
+        { key: "system.traits.languages.value", type: "add", value: "goblin" },
+      ],
+    });
+    expect(CHARM_SPECS.museumKhyber).toEqual({
+      kind: "timed",
+      activation: "special",
+      duration: { value: 1, units: "minutes" },
+      changes: [
+        {
+          key: "system.attributes.senses.ranges.truesight",
+          type: "upgrade",
+          value: 60,
+        },
+      ],
+      days: 7,
+      held: [
+        {
+          key: "system.attributes.senses.ranges.darkvision",
+          type: "upgrade",
+          value: 120,
+        },
+      ],
+    });
+    expect(CHARM_SPECS.museumXendrik).toMatchObject({
+      kind: "timed",
+      activation: "bonus",
+      duration: { value: 1, units: "hours" },
+      changes: [
+        { key: "system.abilities.str.value", type: "upgrade", value: 25 },
+      ],
+      held: [{ value: "giant" }],
     });
   });
 
@@ -59,6 +153,13 @@ describe("charmExpiry and isExpired", () => {
   it("gives facility charms 7 days and gifts none", () => {
     expect(charmExpiry("sanctum", 100)).toBe(100 + 7 * SECONDS_PER_DAY);
     expect(charmExpiry("heroism", 100)).toBeNull();
+  });
+
+  it("ends a Museum charm after 7 days and a Manifest Charm only when used", () => {
+    expect(charmExpiry("museumKhyber", 100)).toBe(100 + 7 * SECONDS_PER_DAY);
+    expect(charmExpiry("museumDhakaan", 100)).toBe(100 + 7 * SECONDS_PER_DAY);
+    expect(charmExpiry("manifestSyrania", 100)).toBeNull();
+    expect(charmExpiry("manifestDaanvi", 100)).toBeNull();
   });
 
   it("expires a charm at its time, never a die", () => {
@@ -108,6 +209,14 @@ describe("readRestItemFlag", () => {
         expiresAt: null,
       }),
     ).toMatchObject({ key: "heroism" });
+    expect(
+      readRestItemFlag({
+        kind: "charm",
+        key: "museumXendrik",
+        facilityId: "m1",
+        expiresAt: 20,
+      }),
+    ).toMatchObject({ key: "museumXendrik" });
     expect(readRestItemFlag({ kind: "theaterDie", faces: 8 })).toEqual({
       kind: "theaterDie",
       faces: 8,

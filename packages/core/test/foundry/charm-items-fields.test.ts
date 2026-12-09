@@ -30,13 +30,14 @@ describe("readCharmFields", () => {
         { name: "sanctum", value: ` ${item.uuid} ` },
         { name: "heroism", value: "" },
         { name: "unknown", value: item.uuid },
+        { name: "manifestSyrania", value: item.uuid },
       ],
       world.port,
     );
 
     // Assert
     expect(read).toEqual({
-      picks: { sanctum: item.uuid },
+      picks: { sanctum: item.uuid, manifestSyrania: item.uuid },
       invalid: [],
       warnings: [],
     });
@@ -114,7 +115,11 @@ describe("charmItemsView", () => {
     );
 
     // Assert
-    expect(view.rows).toHaveLength(8);
+    expect(view.rows).toHaveLength(24);
+    expect(view.rows.find((r) => r.key === "museumKhyber")).toMatchObject({
+      label: `${M}.rests.charm.museumKhyber.name`,
+      state: "own",
+    });
     expect(view.rows.find((r) => r.key === "sanctum")).toEqual({
       key: "sanctum",
       label: `${M}.rests.charm.sanctum.name`,

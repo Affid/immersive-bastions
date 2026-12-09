@@ -1,14 +1,15 @@
 import { MODULE_ID } from "../constants.ts";
 import { pickOf, type CharmPicks } from "../domain/charm-items.ts";
 import {
-  CHARM_SPECS,
   charmExpiry,
   isExpired,
+  isSpent,
   readRestItemFlag,
   type CharmKey,
   type RestItemFlag,
 } from "../domain/charms.ts";
 import type { TheaterFaces } from "../domain/theater.ts";
+import { builtCharm, isRecord, loadObject } from "./charm-build.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
@@ -17,14 +18,10 @@ import { itemsOf, type ActorDocument, type ItemDocument } from "./types.ts";
 /**
  * Charms and Theater dice as items (docs/PLAN.md 8.6, M6 part 3), made on
  * the active GM's client, in the GM's chunk. A charm is the GM's pick
- * when there is one, else built here: a dnd5e charm feat casting dnd5e's
- * SRD spell with no slot, or copying dnd5e's SRD potion. Each carries the
- * module's flag, which the watch reads to remove it when spent or
- * expired.
+ * when there is one, else the module's own (`charm-build.ts`). Each
+ * carries the module's flag, which the watch reads to remove it when
+ * spent or expired. A character holds one charm of a key at a time.
  */
-export const SPELLS_PACK = "Compendium.dnd5e.spells24.Item";
-export const POTIONS_PACK = "Compendium.dnd5e.equipment24.Item";
-
 export interface RestItemDeps {
   readonly port: Pick<
     FoundryPort,
@@ -37,31 +34,33 @@ type Data = Record<string, unknown>;
 
 const T = `${MODULE_ID}.rests`;
 
-const ICONS: Readonly<Record<CharmKey, string>> = {
-  arcaneStudy: "icons/magic/symbols/runes-carved-stone-red.webp",
-  sanctuary: "icons/magic/symbols/runes-carved-stone-purple.webp",
-  reliquary: "icons/magic/symbols/circled-gem-pink.webp",
-  sanctum: "icons/magic/symbols/rune-sigil-green.webp",
-  observatory: "icons/magic/symbols/runes-carved-stone-green.webp",
-  darkvision: "icons/magic/perception/eye-ringed-green.webp",
-  heroism: "icons/commodities/materials/orb-tassle-blue-yellow.webp",
-  vitality: "icons/magic/life/heart-area-circle-red-green.webp",
-};
 const DIE_ICON = "icons/sundries/gaming/dice-runed-brown.webp";
 
 export function restItemOf(item: ItemDocument): RestItemFlag | undefined {
   return readRestItemFlag(item.getFlag(MODULE_ID, FLAG.restItem));
 }
 
-/** The module's charms the actor holds that haven't ended. */
+const usesOf = (item: ItemDocument) =>
+  (item.system as { uses?: { max?: unknown; spent?: unknown } } | null)?.uses;
+
+/** The module's charms the actor holds, neither expired nor spent. */
+function heldItems(actor: ActorDocument, now: number) {
+  return itemsOf(actor).flatMap((item) => {
+    const flag = restItemOf(item);
+    return flag?.kind === "charm" &&
+      !isExpired(flag, now) &&
+      !isSpent(usesOf(item))
+      ? [{ item, key: flag.key }]
+      : [];
+  });
+}
+
+/** The keys of the module's charms the actor holds that haven't ended. */
 export function heldCharms(
   actor: ActorDocument,
   now: number,
 ): readonly CharmKey[] {
-  return itemsOf(actor).flatMap((item) => {
-    const flag = restItemOf(item);
-    return flag?.kind === "charm" && !isExpired(flag, now) ? [flag.key] : [];
-  });
+  return heldItems(actor, now).map((held) => held.key);
 }
 
 const usesOne = { targets: [{ type: "itemUses", value: "1" }] };
@@ -77,111 +76,6 @@ function charmFlag(key: CharmKey, facilityId: string | null, now: number) {
       },
     },
   };
-}
-
-function charmShell(
-  key: CharmKey,
-  uses: number,
-  deps: RestItemDeps,
-): { readonly name: string; readonly img: string; readonly system: Data } {
-  const l = (part: string): string =>
-    deps.port.localize(`${T}.charm.${key}.${part}`);
-  return {
-    name: l("name"),
-    img: ICONS[key],
-    system: {
-      type: { value: "supernaturalGift", subtype: "charm" },
-      description: { value: `<p>${escapeHtml(l("text"))}</p>` },
-      uses: { max: String(uses), spent: 0, recovery: [] },
-    },
-  };
-}
-
-function castActivity(spellId: string, noMaterial: boolean, id: string): Data {
-  return {
-    _id: id,
-    type: "cast",
-    activation: { type: "action" },
-    consumption: { spellSlot: false, ...usesOne },
-    spell: {
-      uuid: `${SPELLS_PACK}.${spellId}`,
-      properties: noMaterial ? ["material"] : [],
-      spellbook: true,
-    },
-  };
-}
-
-const isRecord = (value: unknown): value is Data =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-async function loadObject(
-  uuid: string,
-  deps: RestItemDeps,
-): Promise<Data | undefined> {
-  const doc = (await deps.port.fromUuid(uuid)) as {
-    toObject?: () => unknown;
-  } | null;
-  const data = typeof doc?.toObject === "function" ? doc.toObject() : null;
-  return isRecord(data) ? data : undefined;
-}
-
-/** A potion's activities, each using the charm's one use, effects linked. */
-function potionActivities(potion: Data, effects: readonly Data[]): Data {
-  const system = isRecord(potion.system) ? potion.system : {};
-  const source = isRecord(system.activities) ? system.activities : {};
-  const links = effects.map((e) => ({ _id: e._id }));
-  return Object.fromEntries(
-    Object.entries(source).map(([id, raw]) => {
-      const activity = isRecord(raw) ? raw : {};
-      const own = Array.isArray(activity.effects) ? activity.effects : [];
-      return [
-        id,
-        {
-          ...activity,
-          consumption: usesOne,
-          effects: own.length > 0 ? own : links,
-        },
-      ];
-    }),
-  );
-}
-
-async function potionCharm(
-  key: CharmKey,
-  potionId: string,
-  deps: RestItemDeps,
-): Promise<Data> {
-  const shell = charmShell(key, 1, deps);
-  const potion = await loadObject(`${POTIONS_PACK}.${potionId}`, deps);
-  if (!potion)
-    deps.port.notify("warn", deps.port.localize(`${T}.potionMissing`));
-  const effects = (Array.isArray(potion?.effects) ? potion.effects : [])
-    .filter(isRecord)
-    .filter((e) => e.transfer !== true);
-  return {
-    ...shell,
-    type: "feat",
-    system: {
-      ...shell.system,
-      activities: potion ? potionActivities(potion, effects) : {},
-    },
-    effects,
-  };
-}
-
-function builtCharm(key: CharmKey, deps: RestItemDeps): Promise<Data> {
-  const spec = CHARM_SPECS[key];
-  if (spec.kind === "potion") return potionCharm(key, spec.potionId, deps);
-  const shell = charmShell(key, spec.uses, deps);
-  const id = deps.port.randomId();
-  return Promise.resolve({
-    ...shell,
-    type: "feat",
-    system: {
-      ...shell.system,
-      activities: { [id]: castActivity(spec.spellId, spec.noMaterial, id) },
-    },
-  });
 }
 
 const DROPPED = ["_id", "folder", "sort", "ownership", "_stats"];
@@ -231,6 +125,30 @@ export async function giveCharm(
   const data = await charmItemData(key, facilityId, deps);
   const [item] = await target.createEmbeddedDocuments("Item", [data]);
   return item;
+}
+
+/** A charm given, or the one of that key the character already holds. */
+export interface CharmGift {
+  readonly held: boolean;
+  readonly item: ItemDocument | undefined;
+}
+
+/**
+ * The charm, unless the character holds one of that key: the DMG allows
+ * one instance of a charm at a time. For the Manifest Zone and the Museum
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.7, 4.8).
+ */
+export async function giveCharmOnce(
+  target: ActorDocument,
+  key: CharmKey,
+  facilityId: string | null,
+  deps: RestItemDeps,
+): Promise<CharmGift> {
+  const held = heldItems(target, deps.port.worldTime()).find(
+    (h) => h.key === key,
+  );
+  if (held) return { held: true, item: held.item };
+  return { held: false, item: await giveCharm(target, key, facilityId, deps) };
 }
 
 /** A Theater die: one use, rolled by its activity. */

@@ -109,11 +109,16 @@ export class FakeItem extends FakeDocument implements ItemDocument {
   parent: FakeActor | null = null;
   /** The compendium pack it is in (`dnd5e.spells`), or null. */
   readonly pack: string | null;
+  /** Its embedded effects' data, when it was made with some. */
+  readonly effectData: Data[] | undefined;
 
   constructor(data: Data) {
     super(data);
     this.type = (data.type as string | undefined) ?? "loot";
     this.pack = (data.pack as string | undefined) ?? null;
+    this.effectData = Array.isArray(data.effects)
+      ? structuredClone(data.effects as Data[])
+      : undefined;
   }
 
   get uuid(): string {
@@ -142,6 +147,7 @@ export class FakeItem extends FakeDocument implements ItemDocument {
       type: this.type,
       system: this.system,
       flags: this.flags,
+      ...(this.effectData ? { effects: this.effectData } : {}),
     });
   }
 }

@@ -1,4 +1,10 @@
 import {
+  MANIFEST_CHARMS,
+  MUSEUM_CHARMS,
+  type ManifestCharm,
+  type MuseumCharm,
+} from "./khorvaire-charms.ts";
+import {
   FACILITY_CHARMS,
   GIFT_CHARMS,
   type FacilityCharm,
@@ -8,13 +14,16 @@ import {
 /**
  * The module's flag on a charm or Theater die it gave (docs/PLAN.md 8.6,
  * M6 part 3), read with limits; apart from the charms' specs so the
- * windows can read it without them.
+ * windows can read it without them. The Manifest Zone's and Museum's
+ * charms have a key each (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
  */
-export type CharmKey = FacilityCharm | GiftCharm;
+export type CharmKey = FacilityCharm | GiftCharm | ManifestCharm | MuseumCharm;
 
 export const CHARM_KEYS: readonly CharmKey[] = [
   ...FACILITY_CHARMS,
   ...GIFT_CHARMS,
+  ...MANIFEST_CHARMS,
+  ...MUSEUM_CHARMS,
 ];
 
 export function isCharmKey(value: unknown): value is CharmKey {

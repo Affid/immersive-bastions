@@ -483,6 +483,13 @@ What the module does, and what stays the table's.
     Khyber's truesight for 1 minute, Xen'drik's Strength 25 for 1 hour);
   - description only, spending its one use (the other Manifest Charms,
     and Staggering Smite, which isn't in the SRD).
+  - As built (step 9): the effect while held is a part any of the
+    module's own kinds can carry, as the Museum's charms pair it with a
+    cast, a timed effect or a note. A timed charm keeps its effect on the
+    item, inert and marked; the active GM's client puts it on the holder
+    when the charm is spent, just before the watch removes it (dnd5e's
+    card can't apply an effect of an item already deleted). Xen'drik's
+    Strength is an upgrade to 25, never lowering a higher score.
 - **Keys:** a charm key per plane and per origin (`manifestFernia`,
   `museumKhyber`), apart from the room kinds; "held" is per key, so the
   same charm isn't given twice.
