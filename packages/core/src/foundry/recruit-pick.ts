@@ -9,11 +9,13 @@ import {
   spaceLeft,
   type CreatureRoom,
 } from "../domain/menagerie.ts";
-import type { RecruitChoice } from "../domain/recruit.ts";
+import { CONSTRUCT_FORGE } from "../domain/khorvaire-rooms.ts";
+import { recruitCosts, type RecruitChoice } from "../domain/recruit.ts";
 import { housedAfter, type RecruitsAhead } from "../domain/recruit-ahead.ts";
 import { WAR_ROOM } from "../domain/war-room.ts";
 import type { QueuedRecruit } from "../domain/week-plan.ts";
 import type { HookBus } from "./completions.ts";
+import { chooseConstruct, pickConstruct } from "./construct-pick.ts";
 import { creatureTraits, housedSizes } from "./creatures.ts";
 import { facilityOf } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
@@ -35,7 +37,8 @@ export type { PickDeps } from "./recruit-issue.ts";
 
 /**
  * The pickers of recruit orders that bring someone in: the Menagerie's
- * creature, from dnd5e's Compendium Browser, and the War Room's troops
+ * creature, from dnd5e's Compendium Browser, the Construct Forge's
+ * construct (construct-pick.ts) and the War Room's troops
  * (troop-pick.ts). See recruit-issue.ts for how the order is then issued.
  */
 
@@ -133,18 +136,14 @@ async function pickCreature(
 ): Promise<void> {
   const choice = await chooseCreature(facility, deps);
   if (!choice) return;
-  const room = creatureRoom(roomKind(facility));
-  const costs = {
-    days: deps.port.turnDays(),
-    gold: creatureCost(choice.cr, room) ?? 0,
-  };
+  const costs = recruitCosts(roomKind(facility), choice, deps.port.turnDays());
   await issueChosen(activity, facility, choice, costs, deps.port);
 }
 
 /**
- * A Menagerie's creature or the War Room's troops for the week plan,
- * chosen in the same dialogs, once those ahead have come (docs/PLAN.md
- * 8.1); nothing is issued. Null when cancelled or refused.
+ * A Menagerie's creature, a construct or the War Room's troops for the
+ * week plan, chosen in the same dialogs, once those ahead have come
+ * (docs/PLAN.md 8.1); nothing is issued. Null when cancelled or refused.
  */
 export function chooseRecruit(
   facility: FacilityItem,
@@ -152,6 +151,8 @@ export function chooseRecruit(
   ahead: RecruitsAhead,
 ): Promise<QueuedRecruit | null> {
   const how: ChooseHow = { ahead, queue: true };
+  if (roomKind(facility) === CONSTRUCT_FORGE)
+    return chooseConstruct(facility, deps);
   return creatureRoom(roomKind(facility))
     ? chooseCreature(facility, deps, how)
     : chooseTroops(facility, deps, how);
@@ -165,9 +166,20 @@ function pickFor(
   facility: FacilityItem,
   deps: PickDeps,
 ): Promise<void> {
+  if (roomKind(facility) === CONSTRUCT_FORGE)
+    return pickConstruct(activity, facility, deps);
   return creatureRoom(roomKind(facility))
     ? pickCreature(activity, facility, deps)
     : pickTroops(activity, facility, deps);
+}
+
+/** Whether the room's recruit is picked first, with the dialogs at hand. */
+function picksFirst(subtype: string, deps: PickDeps): boolean {
+  if (subtype === CONSTRUCT_FORGE) return deps.outcomeAsk !== undefined;
+  return (
+    creatureRoom(subtype) !== undefined ||
+    (subtype === WAR_ROOM && deps.ask !== undefined)
+  );
 }
 
 /** Stops a creature room's or War Room's recruit order to pick its recruit first. */
@@ -175,9 +187,7 @@ export function installRecruitPicker(hooks: HookBus, deps: PickDeps): void {
   hooks.on("dnd5e.preUseActivity", (activity: RecruitActivity) => {
     const facility = facilityOf(activity);
     if (!facility || activity.order !== "recruit") return undefined;
-    const subtype = roomKind(facility);
-    const picked =
-      creatureRoom(subtype) !== undefined || (subtype === WAR_ROOM && deps.ask);
+    const picked = picksFirst(roomKind(facility), deps);
     if (!picked || takePass(facility)) return undefined;
     if (picking.has(facility.uuid)) return false;
     picking.add(facility.uuid);

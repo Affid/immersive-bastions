@@ -361,6 +361,7 @@ describe("queueing research at a lore room", () => {
                 askGift: vi.fn(),
                 askTheater: vi.fn(),
                 askGarden: vi.fn(),
+                askConstruct: vi.fn(),
               }),
           }
         : {}),
@@ -474,6 +475,7 @@ describe("queueing the Noble Residence's Recruit", () => {
           askGift: vi.fn(),
           askTheater: vi.fn(),
           askGarden: vi.fn(),
+          askConstruct: vi.fn(),
         }),
     };
     const room = facility as unknown as FacilityItem;
@@ -523,6 +525,7 @@ describe("queueing the Inquisitive Agency's Research", () => {
           askGift: vi.fn(),
           askTheater: vi.fn(),
           askGarden: vi.fn(),
+          askConstruct: vi.fn(),
         }),
     };
     const room = facility as unknown as FacilityItem;
@@ -571,6 +574,7 @@ describe("queueing a Garden's Change (M6 part 4)", () => {
           askGift: vi.fn(),
           askTheater: vi.fn(),
           askGarden,
+          askConstruct: vi.fn(),
         }),
     };
     return { character, room: facility as unknown as FacilityItem, deps };
@@ -740,5 +744,113 @@ describe("queueing a Menagerie's or War Room's recruit (M4's leftovers)", () => 
 
     expect(await ctx.queue()).toBe("not-an-order");
     expect(FakeDialog.opened).toBe(0);
+  });
+});
+
+describe("queueing a creature room's recruit at its own price", () => {
+  const SWORD = "Compendium.dnd5e.actors24.Actor.mmAnimatedFlying";
+  const DRYAD = "Compendium.dnd5e.actors24.Actor.dryad";
+
+  async function room(system: object, picked: string | null) {
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      defenders: { value: [], max: 16 },
+      ...system,
+    });
+    facility.system.activities = new Map([
+      ["recruit000000000", activity("recruit000000000", "recruit")],
+    ]);
+    await ensureStorage(world, character);
+    world.documents.set(SWORD, {
+      name: "Animated Flying Sword",
+      type: "npc",
+      system: { traits: { size: "sm" }, details: { cr: 0.25 } },
+    });
+    world.documents.set(DRYAD, {
+      name: "Dryad",
+      type: "npc",
+      system: {
+        traits: { size: "med" },
+        details: { cr: 1, type: { value: "fey" } },
+      },
+    });
+    const askConstruct = vi.fn(() => Promise.resolve(picked));
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      outcomeAsk: () =>
+        Promise.resolve({
+          askNote: vi.fn(),
+          askDrinker: vi.fn(),
+          askTrainees: vi.fn(),
+          askGift: vi.fn(),
+          askTheater: vi.fn(),
+          askGarden: vi.fn(),
+          askConstruct,
+        }),
+      recruitDialogs: {
+        browseActor: vi.fn(() => Promise.resolve(DRYAD)),
+        confirm: vi.fn(() => Promise.resolve(true)),
+      },
+    };
+    const forge = facility as unknown as FacilityItem;
+    const queue = () => queueOrder(character, forge, "recruit000000000", deps);
+    const queued = () => readPlan(character).plan[forge.id]?.queue ?? [];
+    return { deps, askConstruct, queue, queued };
+  }
+
+  it("asks the Construct Forge's construct in its list, at the list's days and cost", async () => {
+    // Arrange
+    const ctx = await room(
+      { identifier: "construct-forge" },
+      "mmAnimatedFlying",
+    );
+
+    // Act
+    const outcome = await ctx.queue();
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(ctx.deps.recruitDialogs?.browseActor).not.toHaveBeenCalled();
+    const [entry] = ctx.queued();
+    expect(entry?.recruit).toEqual({
+      kind: "creature",
+      sourceUuid: SWORD,
+      name: "Animated Flying Sword",
+      size: "sm",
+      cr: 0.25,
+    });
+    expect(entry?.config).toEqual({ costs: { days: 7, gold: 250 } });
+    expect(entry?.label).toBe(
+      "DND5E.FACILITY.Orders.recruit.inf: Animated Flying Sword",
+    );
+  });
+
+  it("queues nothing when the list is closed", async () => {
+    const ctx = await room({ identifier: "construct-forge" }, null);
+
+    expect(await ctx.queue()).toBe("cancelled");
+    expect(ctx.queued()).toEqual([]);
+  });
+
+  it("queues the Grove's creature for free, not at a Menagerie's price", async () => {
+    // Arrange
+    const ctx = await room(
+      {
+        identifier: "emerald-enclave-grove",
+        type: { value: "special", subtype: "menagerie" },
+      },
+      null,
+    );
+
+    // Act
+    const outcome = await ctx.queue();
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(ctx.queued()[0]?.config).toEqual({ costs: { days: 7, gold: 0 } });
   });
 });

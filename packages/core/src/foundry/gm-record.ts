@@ -31,6 +31,7 @@ import {
   correctRoom,
   loadCraftItem,
   priceByRules,
+  recruitChoices,
   recruitPrice,
   rolledDays,
   typedCosts,
@@ -203,7 +204,7 @@ async function priceOf(
     };
   const choices = {
     buyBaseItem: issued.payload.buyBaseItem,
-    ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
+    ...recruitChoices(recruit),
     ...craftChoices(rules),
   };
   const priced = await priceByRules(issued.room, choices, typed.gold, deps);

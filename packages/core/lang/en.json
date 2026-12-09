@@ -1120,6 +1120,32 @@
       "declined": "{creature} declined the invitation to {room} (d2: {roll}). Nothing came of the order.",
       "space": "Room for 2 Large or 1 Huge. Space left now: {large} Large, or {small} Small or Medium."
     },
+    "constructs": {
+      "title": "{room}: build a construct",
+      "intro": "The hirelings of {room} build one construct from this list. Each takes its own days and costs its own gold.",
+      "legend": "Construct",
+      "ok": "Choose",
+      "row": "{name}: {days} days, {gold} gp",
+      "needs": {
+        "mm": "Needs the Monster Manual module",
+        "efa": "Needs Forge of the Artificer"
+      },
+      "name": {
+        "animatedArmor": "Animated Armor",
+        "animatedBroom": "Animated Broom",
+        "animatedFlyingSword": "Animated Flying Sword",
+        "animatedRug": "Animated Rug of Smothering",
+        "helmedHorror": "Helmed Horror",
+        "scarecrow": "Scarecrow",
+        "shieldGuardian": "Shield Guardian",
+        "warforgedTitan": "Warforged Titan"
+      },
+      "missing": "{name} can't be read from its compendium. Nothing was issued.",
+      "badChoice": "{facility} finished building, but the chosen construct can't be found or isn't on the Construct Forge's list. Nothing joined.",
+      "refusal": {
+        "listed": "The Construct Forge builds only the constructs on its list."
+      }
+    },
     "books": {
       "hof": "Heroes of Faerûn",
       "efa": "Forge of the Artificer",
@@ -1133,7 +1159,7 @@
         "red-wizard-necropolis": "Recruit raises up to 4 undead defenders, 8 at most; it's refused while full. One destroyed comes back after 14 days, if there's room and the Necropolis isn't shut.",
         "zhentarim-travel-station": "Reconnaissance: after 7 days you have advantage on Survival checks for your next journey. Delete the effect when the journey ends.",
         "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
-        "construct-forge": "Recruit: a Construct. Until the module knows the book's list, the GM issues this order with the construct's days and cost; apply its result by hand.",
+        "construct-forge": "Recruit builds one construct from the book's list, in its own days and for its own cost. It joins as a defender, with a place of its own, unless taken off defence.",
         "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
         "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
         "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",

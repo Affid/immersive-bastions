@@ -21,6 +21,7 @@ import {
   correctRoom,
   loadCraftItem,
   priceByRules,
+  recruitChoices,
   recruitPrice,
   type PriceDeps,
 } from "./record-price.ts";
@@ -88,7 +89,7 @@ export async function priceRoom(
     };
   const choices = {
     buyBaseItem: false,
-    ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
+    ...recruitChoices(recruit),
     ...craftChoices(rules),
   };
   const priced = await priceByRules(room, choices, 0, deps);

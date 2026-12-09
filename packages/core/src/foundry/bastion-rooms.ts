@@ -181,7 +181,9 @@ function bookFields(
   const kind = roomKind(facility);
   const book = bookOf(kind);
   if (!book) return {};
-  const room = creatureRoom(kind);
+  // The Construct Forge has no space limit.
+  const creatures = creatureRoom(kind);
+  const room = creatures?.listed ? undefined : creatures;
   const left = room ? spaceLeft(housedSizes(facility, port), room) : 0;
   return {
     book: `${MODULE_ID}.books.${book}`,

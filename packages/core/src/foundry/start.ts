@@ -220,6 +220,8 @@ function installRequests(
       confirm: ui.confirm,
       browseActor: ui.browseActor,
       ...(ui.ask ? { ask: ui.ask } : {}),
+      // The Construct Forge's list (docs/PLAN-KHORVAIRE-ROOMS.md 4.2).
+      ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
     });
   // After the vetoes too: research at a lore room asks its note first,
   // and a Garden's Change order its new type.

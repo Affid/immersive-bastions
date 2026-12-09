@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkCreature,
   creaturePrice,
+  creatureRoom,
   crLabel,
   creatureSpace,
   defendsInAttack,
@@ -128,5 +129,55 @@ describe("defendsInAttack", () => {
     expect(
       defendsInAttack({ ...resting, ownerUuid: undefined }, owner, "menagerie"),
     ).toBe(true);
+  });
+});
+
+describe("the Construct Forge as a creature room", () => {
+  const forge = creatureRoom("construct-forge");
+  const sword = {
+    cr: 0.25,
+    size: "sm",
+    type: "construct",
+    source: "Compendium.dnd5e.actors24.Actor.mmAnimatedFlying",
+  };
+
+  it("takes its own list's constructs, at any challenge rating or size", () => {
+    expect(forge?.listed).toBe(true);
+    expect(checkCreature(sword, [], forge)).toBeUndefined();
+    expect(
+      checkCreature(
+        {
+          cr: 8,
+          size: "huge",
+          source:
+            "Compendium.dnd-forge-artificer.actors.Actor.efaWarforgedTita",
+        },
+        ["huge", "lg", "lg", "lg", "lg", "lg", "lg"],
+        forge,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("refuses a creature off its list, or one with no rating or size", () => {
+    const bear = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";
+    expect(checkCreature({ ...sword, source: bear }, [], forge)).toBe("listed");
+    expect(checkCreature({ cr: 0.25, size: "sm" }, [], forge)).toBe("listed");
+    expect(checkCreature({ ...sword, cr: undefined }, [], forge)).toBe(
+      "listed",
+    );
+    expect(checkCreature({ ...sword, size: undefined }, [], forge)).toBe(
+      "listed",
+    );
+  });
+
+  it("lets its owner keep a construct off defence", () => {
+    const resting = {
+      role: "creature",
+      ownerUuid: "Actor.character000001",
+      defends: false,
+    };
+    expect(
+      defendsInAttack(resting, "Actor.character000001", "construct-forge"),
+    ).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ import type { TraineeQuestion } from "./trainee-dialog.ts";
 import type { FacilityItem } from "./types.ts";
 import type { GardenChange } from "../domain/modes.ts";
 import type { GardenQuestion } from "./garden-ask.ts";
+import type { ConstructQuestion } from "./construct-pick.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
 /**
@@ -72,6 +73,11 @@ export interface OutcomeAsk {
       readonly drink: string;
       readonly characters: readonly Choosable[];
     },
+    port: FoundryPort,
+  ) => Promise<string | null>;
+  /** The Construct Forge's construct: its id, or null when closed. */
+  readonly askConstruct: (
+    question: ConstructQuestion,
     port: FoundryPort,
   ) => Promise<string | null>;
 }

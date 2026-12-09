@@ -28,6 +28,8 @@ export interface PriceChoices {
   readonly buyBaseItem: boolean;
   /** A Menagerie creature's price, from the GM's own read of it. */
   readonly recruitGp?: number;
+  /** A construct's own days, from the Construct Forge's list. */
+  readonly recruitDays?: number;
   /** The room's own recipe for its craft (M6 part 4). */
   readonly recipe?: Recipe;
   /** The rules' number for its harvest (M6 part 4). */
@@ -106,6 +108,9 @@ export async function gatherFacts(
     ...(choices.recruitGp === undefined
       ? {}
       : { recruitGp: choices.recruitGp }),
+    ...(choices.recruitDays === undefined
+      ? {}
+      : { recruitDays: choices.recruitDays }),
     ...(choices.recipe ? { recipe: choices.recipe } : {}),
     ...(choices.harvestQuantity === undefined
       ? {}

@@ -519,6 +519,58 @@ describe("recording a Menagerie recruit", () => {
   });
 });
 
+describe("recording a Construct Forge recruit", () => {
+  const GUARDIAN = "Compendium.dnd5e.actors24.Actor.mmShieldGuardian";
+
+  async function forge(card: { gold: number; days: number }) {
+    const ctx = await setup({
+      gp: 30000,
+      subtype: "",
+      system: {
+        identifier: "construct-forge",
+        progress: { value: 0, max: card.days, order: "recruit", paid: false },
+      },
+      card: { order: "recruit", costs: card },
+    });
+    ctx.world.documents.set(GUARDIAN, {
+      type: "npc",
+      name: "Shield Guardian",
+      system: { traits: { size: "lg" }, details: { cr: 7 } },
+    });
+    await ctx.facility.setFlag(M, "recruit", {
+      kind: "creature",
+      sourceUuid: GUARDIAN,
+      name: "Shield Guardian",
+      size: "lg",
+      cr: 7,
+    });
+    return ctx;
+  }
+
+  it("prices the construct at the list's gold, in exactly its days", async () => {
+    // Arrange: the card says less, and longer
+    const ctx = await forge({ gold: 1, days: 70 });
+
+    // Act
+    const result = valueOf(await record(ctx));
+
+    // Assert
+    expect(result).toMatchObject({ costGp: 25000, days: 63, corrected: true });
+    expect(ctx.facility.system.progress).toMatchObject({ max: 63 });
+  });
+
+  it("keeps the numbers a GM typed for the GM's own order", async () => {
+    // Arrange
+    const ctx = await forge({ gold: 100, days: 10 });
+
+    // Act
+    const result = valueOf(await record(ctx, GM));
+
+    // Assert
+    expect(result).toMatchObject({ costGp: 100, days: 10, corrected: false });
+  });
+});
+
 describe("recording research at a lore room", () => {
   const research = {
     system: { progress: { value: 0, max: 7, order: "research", paid: false } },

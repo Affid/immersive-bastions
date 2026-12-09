@@ -100,6 +100,25 @@ describe("ruleCost", () => {
     });
   });
 
+  it("prices a construct at its own gold, in exactly its own days", () => {
+    // Arrange: a Shield Guardian, 63 days for 25,000 GP
+    const facts = { ...FACTS, recruitGp: 25000, recruitDays: 63, orderDays: 7 };
+    const forge = room({ order: "recruit", days: 70 });
+
+    // Act
+    const cost = ruleCost(forge, facts);
+
+    // Assert: set exactly, lower as well as higher
+    expect(cost).toEqual({
+      kind: "priced",
+      gold: 25000,
+      days: 63,
+      exact: true,
+    });
+    expect(daysAfter(forge, cost)).toBe(63);
+    expect(correctionsFor(forge, cost, facts)).toEqual({ days: 63 });
+  });
+
   it("uses dnd5e's own duration for other orders", () => {
     const facts = { ...FACTS, orderDays: 21 };
     expect(ruleCost(room({ order: "change" }), facts)).toEqual({

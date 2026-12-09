@@ -5,6 +5,7 @@ import {
   guildRollsDays,
   readGuild,
 } from "../domain/guild.ts";
+import { constructOf } from "../domain/constructs.ts";
 import {
   checkCreature,
   creatureCost,
@@ -118,6 +119,18 @@ export function craftRules(
 export interface RecruitPrice {
   readonly choice: RecruitChoice | null;
   readonly gp?: number;
+  /** Its own days, set exactly: a Construct Forge's construct. */
+  readonly days?: number;
+}
+
+/** What the recruit adds to an order's price: its gold and its own days. */
+export function recruitChoices(
+  recruit: RecruitPrice,
+): Pick<PriceChoices, "recruitGp" | "recruitDays"> {
+  return {
+    ...(recruit.gp === undefined ? {} : { recruitGp: recruit.gp }),
+    ...(recruit.days === undefined ? {} : { recruitDays: recruit.days }),
+  };
 }
 
 interface SourceActor {
@@ -125,7 +138,10 @@ interface SourceActor {
   readonly name?: unknown;
 }
 
-/** A creature room's creature as its source says, priced by the room. */
+/**
+ * A creature room's creature as its source says, priced by the room: a
+ * construct at its list's gold and days.
+ */
 async function creatureFrom(
   choice: Extract<RecruitChoice, { kind: "creature" }>,
   port: FoundryPort,
@@ -133,9 +149,10 @@ async function creatureFrom(
 ): Promise<RecruitPrice | undefined> {
   const source = (await port.fromUuid(choice.sourceUuid)) as
     (SourceActor & Parameters<typeof creatureTraits>[0]) | null;
-  const traits = creatureTraits(source);
+  const traits = { ...creatureTraits(source), source: choice.sourceUuid };
   const refusal = checkCreature(traits, [], room);
-  const gp = creatureCost(traits.cr, room);
+  const construct = room.listed ? constructOf(choice.sourceUuid) : undefined;
+  const gp = construct ? construct.gold : creatureCost(traits.cr, room);
   if (source?.type !== "npc" || (refusal && refusal !== "space"))
     return undefined;
   if (gp === undefined) return undefined;
@@ -148,6 +165,7 @@ async function creatureFrom(
       size: traits.size as string,
     },
     gp,
+    ...(construct ? { days: construct.days } : {}),
   };
 }
 

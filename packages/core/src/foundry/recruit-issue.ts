@@ -4,6 +4,7 @@ import { NOTHING_AHEAD, type RecruitsAhead } from "../domain/recruit-ahead.ts";
 import { FLAG } from "./flags.ts";
 import type { OrderActivity } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
+import type { OutcomeAsk } from "./research-ask.ts";
 import type { FacilityItem } from "./types.ts";
 
 /**
@@ -27,10 +28,15 @@ export interface PickDeps {
     content: string,
     buttons: readonly AskButton[],
   ) => Promise<AskAnswer | null>;
+  /** The `outcome-ask` chunk, whose list the Construct Forge asks. */
+  readonly outcomeAsk?: () => Promise<OutcomeAsk>;
 }
 
 /** The dialogs a recruit is chosen in, to issue it or to queue it. */
-export type RecruitDialogs = Pick<PickDeps, "browseActor" | "confirm" | "ask">;
+export type RecruitDialogs = Pick<
+  PickDeps,
+  "browseActor" | "confirm" | "ask" | "outcomeAsk"
+>;
 
 export type ChooseDeps = RecruitDialogs & { readonly port: FoundryPort };
 

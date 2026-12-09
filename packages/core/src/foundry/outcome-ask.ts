@@ -13,6 +13,8 @@ import { askTrainees, type TraineeQuestion } from "./trainee-dialog.ts";
 import { askGift, askTheater, type GiftQuestion } from "./rest-ask.ts";
 import type { GardenQuestion } from "./garden-ask.ts";
 import { askGarden } from "./garden-dialog.ts";
+import type { ConstructQuestion } from "./construct-pick.ts";
+import { askConstruct } from "./construct-dialog.ts";
 
 /**
  * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
@@ -130,4 +132,6 @@ export const outcomeAsk: OutcomeAsk = Object.freeze({
     },
     port: FoundryPort,
   ) => askDrinker(question, port, liveForm),
+  askConstruct: (question: ConstructQuestion, port: FoundryPort) =>
+    askConstruct(question, port, liveForm),
 });

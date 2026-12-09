@@ -3,8 +3,9 @@
  * when the order is issued. It lives in a flag owners can write, so it is
  * checked on every read.
  */
+import { constructOf } from "./constructs.ts";
 import { readGuild, type Guild } from "./guild.ts";
-import { creatureRoom } from "./menagerie.ts";
+import { creatureCost, creatureRoom } from "./menagerie.ts";
 import { MAX_SOLDIERS, WAR_ROOM } from "./war-room.ts";
 
 export type RecruitChoice =
@@ -29,6 +30,26 @@ export function choosesRecruit(subtype: string, order: string): boolean {
     order === "recruit" &&
     (creatureRoom(subtype) !== undefined || subtype === WAR_ROOM)
   );
+}
+
+/**
+ * The days and gold a recruit is issued or queued with, by its room's
+ * rule: a construct's own, a creature's by challenge rating (none at the
+ * Grove), troops for nothing; the GM's client prices it again.
+ */
+export function recruitCosts(
+  kind: string,
+  recruit: RecruitChoice,
+  turnDays: number,
+): { readonly days: number; readonly gold: number } {
+  if (recruit.kind !== "creature") return { days: turnDays, gold: 0 };
+  const room = creatureRoom(kind);
+  if (!room?.listed)
+    return { days: turnDays, gold: creatureCost(recruit.cr, room) ?? 0 };
+  const construct = constructOf(recruit.sourceUuid);
+  return construct
+    ? { days: construct.days, gold: construct.gold }
+    : { days: turnDays, gold: 0 };
 }
 
 /** Creatures come from a compendium, picked in dnd5e's browser. */

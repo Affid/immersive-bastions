@@ -60,6 +60,7 @@ function setup(
         askGift: vi.fn(),
         askTheater: vi.fn(),
         askGarden,
+        askConstruct: vi.fn(),
       }),
   };
   installGardenAsk(

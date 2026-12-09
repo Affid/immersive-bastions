@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { choosesRecruit, readRecruitChoice } from "../../src/domain/recruit.ts";
+import {
+  choosesRecruit,
+  readRecruitChoice,
+  recruitCosts,
+} from "../../src/domain/recruit.ts";
 
 const bear = {
   kind: "creature",
@@ -93,5 +97,61 @@ describe("choosesRecruit", () => {
     expect(choosesRecruit("barrack", "recruit")).toBe(false);
     expect(choosesRecruit("guildhall", "recruit")).toBe(false);
     expect(choosesRecruit("menagerie", "trade")).toBe(false);
+  });
+
+  it("is true for the Construct Forge's recruit too", () => {
+    expect(choosesRecruit("construct-forge", "recruit")).toBe(true);
+  });
+});
+
+describe("recruitCosts", () => {
+  const sword = {
+    kind: "creature",
+    sourceUuid: "Compendium.dnd5e.actors24.Actor.mmAnimatedFlying",
+    name: "Animated Flying Sword",
+    size: "sm",
+    cr: 0.25,
+  } as const;
+
+  it("prices a Menagerie creature by challenge rating, for a bastion turn", () => {
+    expect(recruitCosts("menagerie", { ...bear, kind: "creature" }, 7)).toEqual(
+      { days: 7, gold: 1000 },
+    );
+  });
+
+  it("makes a Grove creature free", () => {
+    expect(
+      recruitCosts("emerald-enclave-grove", { ...bear, kind: "creature" }, 7),
+    ).toEqual({ days: 7, gold: 0 });
+  });
+
+  it("gives a construct its own days and cost", () => {
+    expect(recruitCosts("construct-forge", sword, 7)).toEqual({
+      days: 7,
+      gold: 250,
+    });
+    expect(
+      recruitCosts(
+        "construct-forge",
+        {
+          ...sword,
+          sourceUuid: "Compendium.dnd5e.actors24.Actor.mmShieldGuardian",
+        },
+        7,
+      ),
+    ).toEqual({ days: 63, gold: 25000 });
+  });
+
+  it("makes a construct off the list free, as the GM's client refuses it", () => {
+    expect(
+      recruitCosts("construct-forge", { ...bear, kind: "creature" }, 7),
+    ).toEqual({ days: 7, gold: 0 });
+  });
+
+  it("makes troops free, for a bastion turn", () => {
+    expect(recruitCosts("warRoom", { kind: "lieutenant" }, 7)).toEqual({
+      days: 7,
+      gold: 0,
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { NECROPOLIS, NOBLE_RESIDENCE } from "../domain/faerun-rooms.ts";
+import { CONSTRUCT_FORGE } from "../domain/khorvaire-rooms.ts";
 import { GUILDHALL } from "../domain/guild.ts";
 import { GROVE, MENAGERIE } from "../domain/menagerie.ts";
 import { TELEPORTATION_CIRCLE } from "../domain/visit-read.ts";
@@ -49,8 +50,8 @@ export async function readyForRecruit(
  * Room's lieutenant or soldiers, a Teleportation Circle's roll for a
  * caster, a Guildhall's assignment (8.6), an Emerald Enclave Grove's d2
  * (8.13) and a Noble Residence's noble (docs/PLAN.md 8.13),
- * the last four in the GM's chunk. dnd5e itself does nothing for any
- * recruit.
+ * the last four in the GM's chunk, and a Construct Forge's construct,
+ * as a Menagerie's creature. dnd5e itself does nothing for any recruit.
  */
 export async function recruitDone(
   facility: FacilityItem,
@@ -61,7 +62,7 @@ export async function recruitDone(
   const subtype = roomKind(facility);
   if ((subtype === "barrack" || subtype === NECROPOLIS) && deps.autoStaff())
     await recruitDefenders(character, facility, deps.port);
-  else if (subtype === MENAGERIE)
+  else if (subtype === MENAGERIE || subtype === CONSTRUCT_FORGE)
     await recruitCreature(character, facility, deps.port);
   else if (subtype === WAR_ROOM)
     await recruitTroops(character, facility, deps.port);

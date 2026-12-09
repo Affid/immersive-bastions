@@ -3,6 +3,8 @@
  * by challenge rating, as the DMG's rules give them.
  */
 
+import { constructOf } from "./constructs.ts";
+import { CONSTRUCT_FORGE } from "./khorvaire-rooms.ts";
 import { GROVE } from "./room-kind.ts";
 
 export const MENAGERIE = "menagerie";
@@ -59,6 +61,11 @@ export interface CreatureRoom {
   readonly maxCr: number;
   /** Creatures come free; else priced by challenge rating. */
   readonly free?: boolean;
+  /**
+   * Creatures come only from the room's own list (`constructs.ts`), at
+   * its gold and days, with no space limit; its places grow with them.
+   */
+  readonly listed?: true;
   /** Where its messages are in the language file. */
   readonly strings: string;
 }
@@ -89,9 +96,20 @@ const GROVE_ROOM: CreatureRoom = Object.freeze({
   strings: "grove",
 });
 
+/** The Construct Forge (Forge of the Artificer): its own list's constructs. */
+const CONSTRUCT_ROOM: CreatureRoom = Object.freeze({
+  space: Number.POSITIVE_INFINITY,
+  units: Object.freeze({}),
+  large: 1,
+  maxCr: 30,
+  listed: true,
+  strings: "constructs",
+});
+
 /** The room's creature rules by kind; none for a room that houses none. */
 export function creatureRoom(kind: string): CreatureRoom | undefined {
   if (kind === MENAGERIE) return MENAGERIE_ROOM;
+  if (kind === CONSTRUCT_FORGE) return CONSTRUCT_ROOM;
   return kind === GROVE ? GROVE_ROOM : undefined;
 }
 
@@ -131,13 +149,23 @@ export function creatureCost(
   return room.free ? 0 : creaturePrice(cr);
 }
 
-export type CreatureRefusal = "cr" | "size" | "space" | "type";
+export type CreatureRefusal = "cr" | "size" | "space" | "type" | "listed";
 
 export interface CreatureTraits {
   readonly cr: unknown;
   readonly size: unknown;
   /** dnd5e's creature type, `system.details.type.value`. */
   readonly type?: unknown;
+  /** Its compendium uuid, which a room with its own list checks. */
+  readonly source?: unknown;
+}
+
+/** A listed room takes what its list names, read whole from its source. */
+function checkListed(creature: CreatureTraits): CreatureRefusal | undefined {
+  const known = constructOf(creature.source) !== undefined;
+  const whole =
+    typeof creature.cr === "number" && typeof creature.size === "string";
+  return known && whole ? undefined : "listed";
 }
 
 /** Why a creature can't join the room, if it can't. */
@@ -146,6 +174,7 @@ export function checkCreature(
   housed: readonly (string | undefined)[],
   room: CreatureRoom = MENAGERIE_ROOM,
 ): CreatureRefusal | undefined {
+  if (room.listed) return checkListed(creature);
   const { cr } = creature;
   if (typeof cr !== "number" || !(cr >= 0 && cr <= room.maxCr)) return "cr";
   if (creatureCost(cr, room) === undefined) return "cr";
@@ -163,8 +192,9 @@ export interface DefenderTraits {
 
 /**
  * Whether a defender counts in an attack: all do, except the character's
- * own creature (Menagerie, Grove) whose owner chose that it doesn't defend. A
- * `defends` flag on anyone else, or in another facility, changes nothing.
+ * own creature (Menagerie, Grove, Construct Forge) whose owner chose that
+ * it doesn't defend. A `defends` flag on anyone else, or in another
+ * facility, changes nothing.
  */
 export function defendsInAttack(
   staff: DefenderTraits,

@@ -36,7 +36,7 @@ async function creatureRefusal(
     return port.localize(`${T}.gone`, { name: recruit.name });
   const room = creatureRoom(roomKind(facility));
   const refusal = checkCreature(
-    creatureTraits(source),
+    { ...creatureTraits(source), source: recruit.sourceUuid },
     housedSizes(facility, port),
     room,
   );

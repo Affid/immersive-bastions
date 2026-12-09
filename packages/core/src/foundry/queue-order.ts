@@ -14,8 +14,7 @@ import {
   type QueuedOrder,
   type QueuedRecruit,
 } from "../domain/week-plan.ts";
-import { creaturePrice } from "../domain/menagerie.ts";
-import { choosesRecruit } from "../domain/recruit.ts";
+import { choosesRecruit, recruitCosts } from "../domain/recruit.ts";
 import { recruitsAhead } from "../domain/recruit-ahead.ts";
 import {
   asksQuestion,
@@ -243,9 +242,9 @@ async function chooseResearch(
 }
 
 /**
- * A Menagerie's creature or the War Room's troops, asked in the pickers'
- * dialogs once the running recruit and those queued have come; a
- * creature at its price by challenge rating.
+ * A creature room's creature or the War Room's troops, asked in the
+ * pickers' dialogs once the running recruit and those queued have come,
+ * at the room's own price: a construct's list, the Grove free.
  */
 async function askQueuedRecruit(
   character: ActorDocument,
@@ -260,8 +259,8 @@ async function askQueuedRecruit(
   ]);
   const recruit = await chooseRecruit(facility, { ...dialogs, port }, ahead);
   if (!recruit) return "cancelled";
-  const gold = recruit.kind === "creature" ? creaturePrice(recruit.cr) : 0;
-  const config = { costs: { days: port.turnDays(), gold: gold ?? 0 } };
+  const costs = recruitCosts(roomKind(facility), recruit, port.turnDays());
+  const config = { costs };
   const label = recruitLabel(recruit, port);
   return { order: "recruit", config, label, recruit };
 }
@@ -285,6 +284,10 @@ async function chooseQueuedRecruit(
   }
 }
 
+/** The pickers' dialogs, with the list the Construct Forge asks. */
+const withList = (dialogs: RecruitDialogs, deps: QueueDeps): RecruitDialogs =>
+  deps.outcomeAsk ? { ...dialogs, outcomeAsk: deps.outcomeAsk } : dialogs;
+
 async function choose(
   character: ActorDocument,
   facility: FacilityItem,
@@ -295,7 +298,12 @@ async function choose(
   const { order } = activity;
   if (choosesRecruit(roomKind(facility), order))
     return deps.recruitDialogs
-      ? chooseQueuedRecruit(character, facility, deps.recruitDialogs, deps.port)
+      ? chooseQueuedRecruit(
+          character,
+          facility,
+          withList(deps.recruitDialogs, deps),
+          deps.port,
+        )
       : "not-an-order";
   if (deps.outcomeAsk && asksQuestion(roomKind(facility), order))
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);

@@ -270,6 +270,30 @@ describe("roomsPart", () => {
     expect(html).not.toContain("immersive-bastions.guide.about.menagerie");
   });
 
+  it("shows no space line for the Construct Forge, which has no limit", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    character.addItem({
+      name: "Construct Forge",
+      type: "facility",
+      system: {
+        identifier: "construct-forge",
+        type: { value: "special", subtype: "" },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        defenders: { value: [], max: null },
+        disabled: false,
+      },
+    });
+
+    // Act
+    const html = roomsPart.html(character, deps, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.books.about.construct-forge");
+    expect(html).not.toContain("immersive-bastions.grove.space");
+  });
+
   it("shows a visiting caster on its room's card", async () => {
     // Arrange
     const { character, bastion, deps } = await setup();

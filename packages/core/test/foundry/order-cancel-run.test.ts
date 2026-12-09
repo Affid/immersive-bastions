@@ -369,6 +369,36 @@ describe("what a cancel puts back, by order", () => {
     expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
   });
 
+  it("refunds a Construct Forge's construct as any order, dropping its choice", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "",
+      system: {
+        identifier: "construct-forge",
+        progress: { value: 0, max: 63, order: "recruit", paid: true },
+      },
+      record: { order: "recruit" },
+    });
+    await ctx.facility.setFlag(M, "recruit", {
+      kind: "creature",
+      sourceUuid: "Compendium.dnd5e.actors24.Actor.mmShieldGuardian",
+      name: "Shield Guardian",
+      size: "lg",
+      cr: 7,
+    });
+
+    // Act
+    const answer = await ctx.cancel();
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: { gold: 15 } });
+    expect(readLedger(ctx.bastion).e1?.status).toBe("refunded");
+    expect(ctx.facility.getFlag(M, "recruit")).toBeUndefined();
+    expect(ctx.facility.system).toMatchObject({
+      progress: { value: 0, max: null, order: "" },
+    });
+  });
+
   it("gives a Garden its types from before the Change", async () => {
     // Arrange
     const ctx = await setup({

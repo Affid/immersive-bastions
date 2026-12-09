@@ -30,6 +30,8 @@ export interface CostFacts {
   readonly livestockGp?: number;
   /** A Menagerie creature's price by challenge rating. */
   readonly recruitGp?: number;
+  /** A recruit's own days, set exactly (a Construct Forge's construct). */
+  readonly recruitDays?: number;
   /** The room's own recipe for the crafted item (M6 part 4). */
   readonly recipe?: Recipe;
   /** The rules' number for the harvested item (M6 part 4). */
@@ -139,7 +141,9 @@ export function ruleCost(room: RoomOrder, facts: CostFacts): RuleCost {
         room.rehearsal ? REHEARSAL_DAYS : (facts.orderDays ?? turn),
       );
     default:
-      return priced(facts.recruitGp ?? 0, facts.orderDays ?? turn);
+      return facts.recruitDays === undefined
+        ? priced(facts.recruitGp ?? 0, facts.orderDays ?? turn)
+        : { ...priced(facts.recruitGp ?? 0, facts.recruitDays), exact: true };
   }
 }
 

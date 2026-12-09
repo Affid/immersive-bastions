@@ -84,6 +84,19 @@ function warn(
 }
 
 /**
+ * A room whose places grow (the Construct Forge, which the book gives no
+ * limit) gets a place for each creature that joins; never fewer.
+ */
+function grownPlaces(
+  facility: FacilityItem,
+  room: CreatureRoom | undefined,
+  count: number,
+): Readonly<Record<string, number>> {
+  const max = facility.system.defenders?.max ?? 0;
+  return room?.listed && count > max ? { "system.defenders.max": count } : {};
+}
+
+/**
  * The finished recruit order of a creature room: the creature chosen when it
  * was issued, checked again against its source (the flag is the owner's
  * to write). Read once; runs on the active GM's client.
@@ -99,7 +112,7 @@ export async function recruitCreature(
   const source = (await port.fromUuid(
     choice.sourceUuid,
   )) as CreatureLike | null;
-  const traits = creatureTraits(source);
+  const traits = { ...creatureTraits(source), source: choice.sourceUuid };
   const room = creatureRoom(roomKind(facility));
   const refusal = checkCreature(traits, housedSizes(facility, port), room);
   if (source?.type !== "npc" || (refusal && refusal !== "space"))
@@ -113,18 +126,22 @@ export async function recruitCreature(
   );
   if (!actor) return warn(port, "badChoice", facility, room);
   if (refusal === "space") return warn(port, "noSpace", facility, room);
-  const value = facility.system.defenders?.value ?? [];
-  await facility.update({ "system.defenders.value": [...value, actor.uuid] });
+  const value = [...(facility.system.defenders?.value ?? []), actor.uuid];
+  await facility.update({
+    "system.defenders.value": value,
+    ...grownPlaces(facility, room, value.length),
+  });
   return "joined";
 }
 
 /**
  * dnd5e draws only `max` defender slots; a Menagerie holds sixteen Small
  * or Medium creatures and a Grove sixteen Tiny, so each gets sixteen. The
- * space check is the module's.
+ * space check is the module's. A Construct Forge's places grow instead.
  */
 export async function widenMenagerie(facility: FacilityItem): Promise<void> {
-  if (!creatureRoom(roomKind(facility))) return;
+  const room = creatureRoom(roomKind(facility));
+  if (!room || room.listed) return;
   if ((facility.system.defenders?.max ?? 0) >= MENAGERIE_SLOTS) return;
   await facility.update({ "system.defenders.max": MENAGERIE_SLOTS });
 }
