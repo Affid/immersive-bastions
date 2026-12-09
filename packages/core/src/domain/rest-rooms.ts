@@ -1,8 +1,11 @@
+import { ZHENTARIM_STATION } from "./faerun-rooms.ts";
+
 /**
  * The rooms M6 part 3 is about (docs/PLAN.md 8.6), kept apart from the
  * rules that use them so the entry reaches only this small file: which
  * rooms give something on a rest at the bastion, and the once-per-long-
- * rest marks the rest dialog reads.
+ * rest marks the rest dialog reads. The Zhentarim Travel Station's
+ * travel pace is a line on the rest card (docs/PLAN-FAERUN-ROOMS.md 3.6).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",
@@ -29,9 +32,10 @@ const REST_ROOMS: ReadonlySet<string> = new Set([
   WORKSHOP,
   SACRISTY,
   DEMIPLANE,
+  ZHENTARIM_STATION,
 ]);
 
-/** Whether rooms of these subtypes give anything on a rest at the bastion. */
+/** Whether rooms of these kinds give anything on a rest at the bastion. */
 export function hasRestBenefit(subtypes: readonly string[]): boolean {
   return subtypes.some((s) => REST_ROOMS.has(s));
 }

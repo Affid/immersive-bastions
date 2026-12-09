@@ -11,6 +11,7 @@ import {
   type OwnerRest,
   type RestRoom,
 } from "../../src/domain/rest-benefits.ts";
+import { ZHENTARIM_STATION } from "../../src/domain/faerun-rooms.ts";
 
 const room = (
   subtype: string,
@@ -71,6 +72,28 @@ describe("ownerGrant, long rests", () => {
   });
 });
 
+describe("ownerGrant, the Zhentarim Travel Station's travel pace", () => {
+  it("says the pace after a long rest at the bastion with a usable station", () => {
+    const grant = ownerGrant(rest({ rooms: [room(ZHENTARIM_STATION)] }));
+    expect(grant.pace).toBe(true);
+  });
+
+  it("says nothing away, after a short rest, from a shut station or without one", () => {
+    const station = [room(ZHENTARIM_STATION)];
+    expect(ownerGrant(rest({ rooms: station, atBastion: false })).pace).toBe(
+      false,
+    );
+    expect(ownerGrant(rest({ rooms: station, kind: "short" })).pace).toBe(
+      false,
+    );
+    expect(
+      ownerGrant(rest({ rooms: [room(ZHENTARIM_STATION, { usable: false })] }))
+        .pace,
+    ).toBe(false);
+    expect(ownerGrant(rest({ rooms: [room("workshop")] })).pace).toBe(false);
+  });
+});
+
 describe("ownerGrant, short rests", () => {
   const rooms = [room("workshop"), room("sacristy"), room("sanctum")];
 
@@ -82,6 +105,7 @@ describe("ownerGrant, short rests", () => {
       charms: [],
       inspiration: true,
       slot: 1,
+      pace: false,
       marks: { workshop: true, sacristy: true },
     });
   });
@@ -112,7 +136,13 @@ describe("ownerGrant, short rests", () => {
   it("gives nothing away from the bastion or from shut rooms", () => {
     expect(
       ownerGrant(rest({ kind: "short", rooms, atBastion: false, spent: [2] })),
-    ).toEqual({ charms: [], inspiration: false, slot: null, marks: NO_MARKS });
+    ).toEqual({
+      charms: [],
+      inspiration: false,
+      slot: null,
+      pace: false,
+      marks: NO_MARKS,
+    });
     const shut = [
       room("workshop", { usable: false }),
       room("sacristy", { usable: false }),
@@ -170,6 +200,7 @@ describe("hasRestBenefit and readRestMarks", () => {
     expect(hasRestBenefit(["demiplane"])).toBe(true);
     expect(hasRestBenefit(["observatory"])).toBe(true);
     expect(hasRestBenefit(["pub", "library"])).toBe(false);
+    expect(hasRestBenefit([ZHENTARIM_STATION])).toBe(true);
   });
 
   it("reads marks as booleans only", () => {

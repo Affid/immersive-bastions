@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  AMETHYST_DEN,
+  ZHENTARIM_STATION,
+} from "../../src/domain/faerun-rooms.ts";
 import { hasOutcome, outcomeOf } from "../../src/domain/outcomes.ts";
 import {
   WINNINGS_TIMES,
@@ -93,5 +97,18 @@ describe("the Training Area's Empower", () => {
   it("has the training outcome", () => {
     expect(outcomeOf("trainingArea", "empower")).toBe("training");
     expect(outcomeOf("meditationChamber", "empower")).toBeUndefined();
+  });
+});
+
+describe("the Heroes of Faerûn rooms' outcomes", () => {
+  it("gives the Amethyst Dragon Den's Empower and the Station's Research theirs", () => {
+    expect(outcomeOf(AMETHYST_DEN, "empower")).toBe("den");
+    expect(outcomeOf(ZHENTARIM_STATION, "research")).toBe("reconnaissance");
+  });
+
+  it("gives their other orders none", () => {
+    expect(outcomeOf(AMETHYST_DEN, "research")).toBeUndefined();
+    expect(outcomeOf(ZHENTARIM_STATION, "empower")).toBeUndefined();
+    expect(outcomeOf(ZHENTARIM_STATION, "trade")).toBeUndefined();
   });
 });

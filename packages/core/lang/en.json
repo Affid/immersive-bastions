@@ -1135,6 +1135,13 @@
         "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
       }
     },
+    "faerun": {
+      "card": {
+        "denDone": "{name} finished the psionic training at {room} and resists psychic damage for 7 days.",
+        "denMissed": "The training at {room} didn't happen: {name} was away from the bastion or out of commission, so there is no psychic resistance.",
+        "recon": "{room}: the reconnaissance is done. {name} has advantage on Survival checks until the journey ends; delete the effect then."
+      }
+    },
     "warRoom": {
       "lieutenantName": "Lieutenant {name}",
       "armyName": "{name}'s army",
@@ -1554,7 +1561,7 @@
       "dialog": {
         "legend": "Bastion",
         "atBastion": "Rested at the bastion",
-        "hint": "Charms, the Workshop's inspiration, the Sacristy's spell slot and the Demiplane's temporary hit points come only from a rest at the bastion.",
+        "hint": "Charms, the Workshop's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points and the Zhentarim Travel Station's travel pace come only from a rest at the bastion.",
         "slot": "Sacristy: spell slot back",
         "level": "Level {level}"
       },
@@ -1563,7 +1570,8 @@
         "charm": "Gained {charm}.",
         "inspiration": "Gained Heroic Inspiration from the Workshop.",
         "slot": "Regained a level {level} spell slot from the Sacristy.",
-        "temp": "Now has {amount} temporary hit points from the bastion's rites."
+        "temp": "Now has {amount} temporary hit points from the bastion's rites.",
+        "pace": "Your group's travel pace can be one step faster on the road (Zhentarim Travel Station)."
       },
       "rite": {
         "rites": {
@@ -1629,7 +1637,8 @@
         "workshop": "After a short rest at the bastion: Heroic Inspiration, once per long rest.",
         "sacristy": "After a short rest at the bastion: one spent spell slot of level 5 or lower, once per long rest.",
         "demiplane": "Empower: Arcane Resilience for 7 days, temporary hit points after each long rest at the bastion.",
-        "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed."
+        "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed.",
+        "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road."
       }
     },
     "adoption": {

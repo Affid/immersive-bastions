@@ -1,4 +1,5 @@
 import { facilityCharmOf } from "./charms.ts";
+import { ZHENTARIM_STATION } from "./faerun-rooms.ts";
 import {
   NO_MARKS,
   SACRISTY,
@@ -15,7 +16,9 @@ import { pickSlot } from "./spell-slots.ts";
  * the Sacristy's spell slot, each once per long rest. Resting at the
  * bastion counts as resting in the Workshop, Observatory or Demiplane
  * (the owner's choice 3). Temp HP from the Sanctum's and Demiplane's
- * Empower come at long rests while their effect lasts.
+ * Empower come at long rests while their effect lasts. A long rest at
+ * the bastion with a usable Zhentarim Travel Station says the group's
+ * travel pace can be one step faster (docs/PLAN-FAERUN-ROOMS.md 3.6).
  */
 export type RestKind = "short" | "long";
 
@@ -50,6 +53,8 @@ export interface OwnerGrant {
   readonly inspiration: boolean;
   /** The spell level whose slot comes back. */
   readonly slot: number | null;
+  /** The Zhentarim Travel Station's travel pace, a card line only. */
+  readonly pace: boolean;
   readonly marks: RestMarks;
 }
 
@@ -78,6 +83,7 @@ function shortGrant(rest: OwnerRest): OwnerGrant {
     charms: [],
     inspiration,
     slot,
+    pace: false,
     marks: {
       workshop: rest.marks.workshop || inspiration,
       sacristy: rest.marks.sacristy || slot !== null,
@@ -91,10 +97,17 @@ export function ownerGrant(rest: OwnerRest): OwnerGrant {
       charms: rest.atBastion ? charmsFor(rest) : [],
       inspiration: false,
       slot: null,
+      pace: rest.atBastion && usableRoom(rest.rooms, ZHENTARIM_STATION),
       marks: NO_MARKS,
     };
   if (!rest.atBastion)
-    return { charms: [], inspiration: false, slot: null, marks: rest.marks };
+    return {
+      charms: [],
+      inspiration: false,
+      slot: null,
+      pace: false,
+      marks: rest.marks,
+    };
   return shortGrant(rest);
 }
 

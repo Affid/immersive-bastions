@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { outcomeDone } from "../../src/foundry/outcome-done.ts";
 import { outcomeHooks } from "../../src/foundry/outcome-wiring.ts";
 import type { FacilityItem } from "../../src/foundry/types.ts";
@@ -8,12 +9,13 @@ describe("outcomeHooks", () => {
   it("loads the GM's chunk, then hands it the outcome with the turn count", async () => {
     // Arrange
     const world = fakeWorld();
+    const gmState = { get: () => ({ turn: 6 }) } as never;
     const run = vi.fn(() => Promise.resolve());
     const services = vi.fn(() => Promise.resolve({ outcomeDone: run }));
     const hooks = outcomeHooks({
       port: world.port,
       services: services as never,
-      gmState: { get: () => ({ turn: 6 }) } as never,
+      gmState,
       recipients: () => ["gm1"],
     });
     const { facility } = characterWithFacility(world, "library");
@@ -30,8 +32,10 @@ describe("outcomeHooks", () => {
     expect(run).toHaveBeenCalledTimes(1);
     const deps = (run.mock.calls[0] as unknown[])[2] as {
       turnOf: (b: unknown) => number;
+      gm: unknown;
     };
     expect(deps.turnOf(bastion)).toBe(6);
+    expect(deps.gm).toBe(gmState);
   });
 });
 
@@ -47,6 +51,7 @@ describe("outcomeDone", () => {
       journals: { get: () => undefined, create: vi.fn() },
       turnOf: () => 1,
       drawImplement: () => Promise.resolve(undefined),
+      gm: memoryGmState(),
     };
 
     // Act
@@ -55,5 +60,39 @@ describe("outcomeDone", () => {
     // Assert
     expect(world.messages).toHaveLength(1);
     expect(JSON.stringify(world.messages[0])).toContain("card.winnings");
+  });
+});
+
+describe("outcomeDone, the Heroes of Faerûn rooms", () => {
+  it("sends the Den's and the Station's kinds to the book rooms' outcomes", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      identifier: "zhentarim-travel-station",
+    });
+    await ensureStorage(world, character);
+    Object.assign(character, {
+      effects: [],
+      createEmbeddedDocuments: vi.fn(() => Promise.resolve([])),
+      deleteEmbeddedDocuments: vi.fn(() => Promise.resolve([])),
+    });
+    const deps = {
+      port: world.port,
+      recipients: () => ["gm1"],
+      journals: { get: () => undefined, create: vi.fn() },
+      turnOf: () => 1,
+      drawImplement: () => Promise.resolve(undefined),
+      gm: memoryGmState(),
+    };
+    const real = facility as unknown as FacilityItem;
+
+    // Act
+    await outcomeDone(real, "reconnaissance", deps);
+    await outcomeDone(real, "den", deps);
+
+    // Assert
+    const cards = JSON.stringify(world.messages);
+    expect(cards).toContain("faerun.card.recon");
+    expect(cards).toContain("faerun.card.denDone");
   });
 });

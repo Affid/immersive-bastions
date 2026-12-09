@@ -33,6 +33,7 @@ export function outcomeHooks(
         port: env.port,
         recipients: env.recipients,
         turnOf: (bastion) => env.gmState.get(bastion.id).turn,
+        gm: env.gmState,
       });
     },
   };

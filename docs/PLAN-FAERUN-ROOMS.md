@@ -372,3 +372,40 @@ with its own plan and mockup once part 2 is in `main`.
 | 7   | The Necropolis (3.5)        | The Barrack's recruit with its own actor, refused when full; the 14-day return                                 |
 | 8   | Reconnaissance (3.6)        | Advantage on Survival with no fixed end, deleted when the journey ends; the pace as a rest card line           |
 | 9   | Size (4.7)                  | The entry to 365 kB when first needed; the window chunk to 165 kB only if needed; no new styles                |
+
+## 9. Notes from building
+
+### Steps 2 and 3
+
+- **Kinds:** `domain/faerun-rooms.ts` holds the six kinds as constants.
+  `book-rooms.ts` and `book-numbers.ts` keep their string keys, so the
+  window chunk doesn't reach the new file and later steps rebase cleanly.
+- **Routes with their outcomes:** step 2 built the kinds and the effects;
+  the Den's and the Station's routes in `outcomeOf` came with step 3, with
+  the work they lead to, so no commit routes an order to nothing. The
+  outcome kinds are `den` and `reconnaissance`; `outcome-done.ts` sends
+  both to `book-outcome-done.ts` (GM chunk). Its deps
+  (`BookOutcomeDeps`) add the GM's state, `gm`, which `outcome-wiring.ts`
+  passes, for whether the owner is out of commission.
+- **Effects:** a book room's benefit is of kind `room`, named by the room's
+  kind: slot `room.<kind>`, keys `benefits.name.room.<kind>` and
+  `benefits.text.room.<kind>`, an icon per room (`roomBenefit(kind)` in
+  `domain/benefits.ts`). A benefit with no fixed end has `duration: null`
+  and its effect is made without one.
+- **Cards:** each result posts its own card from the room, as the Training
+  Area's and the Observatory's do (keys `faerun.card.*`), rather than a
+  line on the turn's card as the mockup showed.
+- **Rests:** `OwnerGrant` has `pace`, true after a long rest at the bastion
+  with a usable Station; the rest card's line is `rests.card.pace`, the
+  room card's note `rests.room.zhentarim-travel-station`. The rest
+  dialog's hint now names the Station's travel pace.
+- **Size:** no budget raised. The entry grew 0.4 kB and fits its 360 kB;
+  the next step that needs more raises it to 365 kB (4.7). The built file
+  list is `main`'s.
+
+| Part                 | Before   | After    | Budget |
+| -------------------- | -------- | -------- | ------ |
+| Entry                | 359.4 kB | 359.7 kB | 360 kB |
+| GM chunk             | 135.7 kB | 138.0 kB | 160 kB |
+| Bastion window chunk | 157.4 kB | 157.4 kB | 160 kB |
+| Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |

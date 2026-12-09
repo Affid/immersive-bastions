@@ -23,7 +23,7 @@ import {
   wireResearchButtons,
 } from "./research-buttons.ts";
 import { liveBrowseActor } from "./live-env.ts";
-import type { OutcomeDeps } from "./research-done.ts";
+import type { BookOutcomeDeps } from "./book-outcome-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { groveDone } from "./grove-done.ts";
@@ -104,11 +104,11 @@ export const gmServices = Object.freeze({
   guildDone,
   /** The Emerald Enclave Grove's recruit: the d2, the creature, a card (8.13). */
   groveDone,
-  /** A lore room's research or the Gaming Hall's winnings (8.6). */
+  /** An order's own outcome: research, winnings, Empower, book rooms. */
   outcomeDone: (
     facility: FacilityItem,
     kind: OutcomeKind,
-    deps: Omit<OutcomeDeps, "journals" | "drawImplement">,
+    deps: Omit<BookOutcomeDeps, "journals" | "drawImplement">,
   ): Promise<void> =>
     outcomeDone(facility, kind, {
       ...deps,

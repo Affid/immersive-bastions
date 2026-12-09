@@ -122,5 +122,8 @@ describe("restNoteKey", () => {
     expect(restNoteKey("arcaneStudy")).toBe(`${M}.rests.room.arcaneStudy`);
     expect(restNoteKey("theater")).toBe(`${M}.rests.room.theater`);
     expect(restNoteKey("pub")).toBeUndefined();
+    expect(restNoteKey("zhentarim-travel-station")).toBe(
+      `${M}.rests.room.zhentarim-travel-station`,
+    );
   });
 });

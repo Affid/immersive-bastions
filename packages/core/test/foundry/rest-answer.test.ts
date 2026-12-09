@@ -255,6 +255,52 @@ describe("answerRest, rites", () => {
   });
 });
 
+describe("answerRest, the Zhentarim Travel Station", () => {
+  async function withStation(disabled = false) {
+    const ctx = await setup();
+    await ctx.facility.update({ system: { disabled: true } });
+    ctx.character.addItem({
+      name: "Station",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "" },
+        identifier: "zhentarim-travel-station",
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
+        disabled,
+      },
+    });
+    return ctx;
+  }
+
+  it("adds the travel pace line to a long rest's card at the bastion", async () => {
+    // Arrange
+    const ctx = await withStation();
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(ctx.world.messages).toHaveLength(1);
+    expect(lastCard(ctx.world)).toContain(`${M}.rests.card.pace`);
+  });
+
+  it("says nothing after a short rest, away, or from a shut station", async () => {
+    // Arrange
+    const ctx = await withStation();
+    const shut = await withStation(true);
+
+    // Act
+    await ctx.rest("short");
+    await ctx.rest("long", false);
+    await shut.rest("long");
+
+    // Assert
+    expect(ctx.world.messages).toEqual([]);
+    expect(shut.world.messages).toEqual([]);
+  });
+});
+
 describe("answerRest, no card when nothing comes", () => {
   it("answers rested and posts nothing", async () => {
     const ctx = await setup();

@@ -1,16 +1,25 @@
+import { AMETHYST_DEN, ZHENTARIM_STATION } from "./faerun-rooms.ts";
 import { GAMING_HALL } from "./gaming-hall.ts";
 import { asksNote } from "./research.ts";
 import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
 
 /**
  * Orders dnd5e finishes with no effect that the module gives one
- * (docs/PLAN.md 8.6), keyed by the facility's subtype and the order: the
- * lore rooms' research, the Gaming Hall's trade, and the Training
- * Area's, Observatory's and Theater's Empower. The work runs on the
- * active GM's client, from the GM's chunk.
+ * (docs/PLAN.md 8.6), keyed by the facility's kind (`room-kind.ts`) and
+ * the order: the lore rooms' research, the Gaming Hall's trade, the
+ * Training Area's, Observatory's and Theater's Empower, and the Heroes of
+ * Faerûn rooms' (docs/PLAN-FAERUN-ROOMS.md): the Amethyst Dragon Den's
+ * Empower and the Zhentarim Travel Station's Research. The work runs on
+ * the active GM's client, from the GM's chunk.
  */
 export type OutcomeKind =
-  "research" | "winnings" | "training" | "gift" | "theater";
+  | "research"
+  | "winnings"
+  | "training"
+  | "gift"
+  | "theater"
+  | "den"
+  | "reconnaissance";
 
 const TRAINING_AREA = "trainingArea";
 
@@ -20,10 +29,13 @@ export function outcomeOf(
 ): OutcomeKind | undefined {
   if (asksNote(subtype, order)) return "research";
   if (subtype === GAMING_HALL && order === "trade") return "winnings";
+  if (subtype === ZHENTARIM_STATION && order === "research")
+    return "reconnaissance";
   if (order === "empower") {
     if (subtype === TRAINING_AREA) return "training";
     if (subtype === OBSERVATORY) return "gift";
     if (subtype === THEATER) return "theater";
+    if (subtype === AMETHYST_DEN) return "den";
   }
   return undefined;
 }

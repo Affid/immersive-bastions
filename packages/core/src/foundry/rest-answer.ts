@@ -30,9 +30,10 @@ import { roomKind } from "../domain/room-kind.ts";
  * A character's finished rest (docs/PLAN.md 8.6, M6 part 3), on the active
  * GM's client, in the GM's chunk, in the character's queue. The caller
  * owns the character or is a GM (checked before). The owner of a bastion
- * gets its charms, the Workshop's inspiration and the Sacristy's slot as
- * the rules allow; any character gets temp HP from the rites on it. What
- * came is told on one card.
+ * gets its charms, the Workshop's inspiration, the Sacristy's slot and
+ * the Zhentarim Travel Station's travel pace line as the rules allow; any
+ * character gets temp HP from the rites on it. What came is told on one
+ * card.
  */
 export interface RestDeps extends CircleDeps {
   readonly gm: GmStateStore;
@@ -112,6 +113,7 @@ async function applyGrant(
     await character.update({ [`system.spells.${key}.value`]: value });
     lines.push(l("slot", { level: String(grant.slot) }));
   }
+  if (grant.pace) lines.push(l("pace"));
   return lines;
 }
 
