@@ -40,6 +40,22 @@ async function setup() {
   return { world, character, barrack: facility, bastion };
 }
 
+/** A War Room with `count` lieutenants. */
+function warRoom(character: FakeActor, count: number) {
+  return character.addItem({
+    name: "War Room",
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "warRoom" },
+      hirelings: {
+        value: Array.from({ length: count }, (_, i) => `Actor.l${String(i)}`),
+        max: 10,
+      },
+      disabled: false,
+    },
+  });
+}
+
 const all = (character: FakeActor): FacilityItem[] =>
   character.items.all.map((i) => i as unknown as FacilityItem);
 
@@ -135,6 +151,37 @@ describe("applyAttack with a Tournament Field's knight", () => {
     // Assert
     expect(lines.join("\n")).toContain('"dice":"6d6"');
     expect(lines.some((l) => l.startsWith(`${T}.knight`))).toBe(false);
+  });
+
+  it("names no knight when the walls and lieutenants left no die", async () => {
+    // Arrange: 6 dice, 2 off for the walls, 4 for the lieutenants
+    const s = await setup();
+    field(s.character, "The Lists", ["Actor.k1"]);
+    warRoom(s.character, 4);
+
+    // Act
+    const lines = await applyAttack(s.character, s.bastion, s.world.port, true);
+
+    // Assert
+    expect(lines.some((l) => l.startsWith(`${T}.knight`))).toBe(false);
+    expect(lines.join("\n")).toContain('"dice":"0d6"');
+  });
+
+  it("names only the knights who took a die off", async () => {
+    // Arrange: one die left after the walls and three lieutenants
+    const s = await setup();
+    field(s.character, "North Lists", ["Actor.k1"]);
+    field(s.character, "South Lists", ["Actor.k2"]);
+    warRoom(s.character, 3);
+
+    // Act
+    const lines = await applyAttack(s.character, s.bastion, s.world.port, true);
+
+    // Assert
+    expect(lines.filter((l) => l.startsWith(`${T}.knight`))).toEqual([
+      `${T}.knight {"facility":"North Lists"}`,
+    ]);
+    expect(lines.join("\n")).toContain('"dice":"0d6"');
   });
 
   it("names the knight when a friendly monster takes the attack", async () => {

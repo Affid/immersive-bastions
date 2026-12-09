@@ -58,6 +58,20 @@ export function knightRooms(
   );
 }
 
+/**
+ * The knights' card lines, one for each die a knight took off: none once
+ * the walls and the lieutenants (`before`) left no die to take.
+ */
+function knightLines(
+  facilities: readonly FacilityItem[],
+  before: AttackDefences,
+  port: FoundryPort,
+): readonly string[] {
+  return knightRooms(facilities)
+    .slice(0, attackDice(before).count)
+    .map((f) => port.localize(`${T}.knight`, { facility: f.name }));
+}
+
 /** Applies an attack's losses: defenders, a damaged room, the Armory. */
 async function applyLosses(
   scene: AttackScene,
@@ -109,14 +123,16 @@ export async function applyAttack(
   const facilities = specialFacilities(character);
   const guests = readGuests(bastion);
   const armory = stockedArmory(facilities);
-  const knights = knightRooms(facilities).map((f) =>
-    port.localize(`${T}.knight`, { facility: f.name }),
-  );
-  const defences: AttackDefences = {
+  const before: AttackDefences = {
     armoryStocked: armory !== undefined,
     wallsComplete: walled,
-    diceReduction: lieutenantCount(facilities) + knights.length,
+    diceReduction: lieutenantCount(facilities),
     guestMonster: guests.monster,
+  };
+  const knights = knightLines(facilities, before, port);
+  const defences: AttackDefences = {
+    ...before,
+    diceReduction: before.diceReduction + knights.length,
   };
   const { rolls, line } = await rollAttack(defences, port);
   const defenders = defenderSlots(facilities, port).length + guests.mercenaries;

@@ -590,3 +590,35 @@ with its own plan and mockup once part 2 is in `main`.
   per full run, since the module doesn't drop one when its bastion goes
   and the other specs don't either. This spec drops its own; the module
   could drop an entry when its bastion actor is deleted (left open).
+
+### Reviews
+
+- **Code review:** no critical or high findings. Fixed, a commit each:
+  - **M1, rising undead lost on a failed write.** `passReturns` wrote
+    the shorter returns before any room rose, so a failed rise lost
+    those due, and one failing room stopped the rest. Now each room
+    rises on its own before the write; a room whose undead fail to
+    take their places is reported (`onError`) and keeps them at 1 day,
+    so the next advance tries again. A failed card is reported; those
+    back stay back.
+  - **M2, burying before recording.** `buryAndRecord` records the
+    undead's return first, then buries; a failed record buries nobody.
+    Should the burying fail after it, those recorded rise only into
+    free places (`rejoining`).
+  - **L3, a mark for an order with no record.** An order without a
+    record (a macro's, one held at adoption) is no longer marked when
+    an attack comes, and `sentAway` never counts a mark for one.
+  - **L4, the knight's line when it changes nothing.** A knight's line
+    shows only for a die it took off, after the walls and the
+    lieutenants; lieutenants are as before.
+- **Code review, accepted:** L5 the noble's page string
+  (`faerun.news.tells`) as rules facts in the module's words; L6 one
+  renown item per tournament (renown is a sum); L7 `start.ts` at 791 of
+  800 lines, to split before the next feature.
+- **Security review:** no critical or high findings. Fixed: L2b, with
+  the code review's M1. Accepted: M1 up to 12 trainees per training, as
+  the rules give no limit (the Training Area the same); L2 the
+  Necropolis's places editable by its owner, as any item; L3 renown
+  items; L4 the residence's order read from the item; L5 control
+  characters in typed text, escaped anyway; L6 benefits on other
+  players' characters, as before.
