@@ -545,3 +545,48 @@ with its own plan and mockup once part 2 is in `main`.
 | GM chunk             | 149.6 kB | 150.6 kB | 165 kB |
 | Bastion window chunk | 157.6 kB | 160.0 kB | 165 kB |
 | Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |
+
+### Step 9
+
+- **The spec:** `tests/foundry/faerun-rooms.spec.ts`, a GM and a player
+  (Player1), one hero with the six rooms made by hand with the book's
+  identifiers (no subtype, as the book's items; the Necropolis without
+  its places), a Training Area set to Skills Expert, and a friend owned
+  by Player2 to tick at the Hideout. The book stays disabled. Settings
+  as `book-rooms.spec.ts` ("Confirm event effects" off, the event table
+  cleared), plus "Roll an event for that Maintain" off, so a quiet
+  turn's end rolls no event and the fixed dice go to the rooms;
+  auto-staffing on; dnd5e's Renown set by the test that needs it. All
+  put back afterwards. A turn has ended when the GM's turn count for the
+  bastion moves. The spec deletes its cards, the hero's lore journal (and
+  the lore folder if left empty), its actors, its character folder and
+  its bastion's entry in the GM's state (`bastionState`).
+- **Eight tests:**
+
+| Test                                                   | Checks                                                                                                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No Harper on an odd d2                                 | The card ("No Harper came ... (d2: 1)"), no training waiting, no benefit                                                                                                        |
+| A Harper's trainees, beside a Training Area's training | The dialog offers `dec`, `inv`, `prf`; the hero (Deception) and the friend (Performance) get 7-day proficiency in the room's slot; the hero's Skills Expert training stays      |
+| The noble's question, no Inspiration while it runs     | The dialog's who and place, recorded with 14 days; the room card's "News asked" line; a long rest at the bastion gives no Inspiration                                           |
+| A noble on an even d2, then Inspiration                | A `news` request, its page in the hero's lore journal hidden from the player, the GM's card with Answered; Inspiration after the next long rest                                 |
+| The Necropolis's recruits and refusal                  | 4, then 8 undead (the book's 8 written on the item), one "Undead Defender" actor; a third recruit refused with "is full: 8 of 8 defenders"                                      |
+| The knight's die and an undead coming back             | An Attack on fixed dice: the knight's line and "Rolled 5d6"; one undead lost, `undeadReturns` at 14, the card's "Coming back" line; 7 after a turn, back in its place after two |
+| The tournament's renown                                | With Renown off, the card alone; on, the renown item (`order-of-the-gauntlet`, 1) and its card                                                                                  |
+| The Den, the Station and the pace line                 | Psychic resistance for 7 days; Reconnaissance with no end and `sur.roll.mode` 1; the long rest card's pace line                                                                 |
+
+- **Runs:** the spec alone five times: 8 of 8; then 7 of 8 twice, after
+  a stricter check on Reconnaissance that wrongly expected an untimed
+  effect's `duration.value` to be null (Foundry prepares it on an actor
+  as `Infinity`; the check now reads `isTemporary` and `remaining`); then
+  8 of 8 twice. Each run's teardown found nothing to delete. The whole
+  suite once: 176 of 176 in 15.5 minutes, the Request for Aid test among
+  them.
+- **Found:** no bug in the module. Seen in the shared world, not made by
+  this spec and left as they are: folders "E2E Revert Hero" (14), "E2E
+  Revert Keep" (14) and "E2E History Kira" (2) and 12 of their cards,
+  all from 2026-12-02, before the suite's teardown existed (it only
+  deletes what a run made); and the GM's state (`bastionState`) keeps an
+  entry for each bastion actor ever deleted, 1,067 now, about 22 more
+  per full run, since the module doesn't drop one when its bastion goes
+  and the other specs don't either. This spec drops its own; the module
+  could drop an entry when its bastion actor is deleted (left open).
