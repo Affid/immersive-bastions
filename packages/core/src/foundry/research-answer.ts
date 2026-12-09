@@ -47,8 +47,16 @@ interface Answering {
   readonly deps: CircleDeps;
 }
 
+/** A noble's news has its own words for the GM's answer and drop. */
+const NEWS_KEYS: Readonly<Record<string, string>> = {
+  answered: "newsAnswered",
+  answeredGone: "newsAnsweredGone",
+  dropped: "newsDropped",
+};
+
 function say(a: Answering, key: string, data = {}): string {
-  return a.deps.port.localize(`${T}.${key}`, {
+  const news = a.request.kind === "news" ? NEWS_KEYS[key] : undefined;
+  return a.deps.port.localize(`${T}.${news ?? key}`, {
     room: a.request.room,
     topic: a.request.topic,
     name: plainName(a.owned.character.name),

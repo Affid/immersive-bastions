@@ -1362,6 +1362,9 @@
         "answered": "The GM answered the research at {room}: {link}",
         "answeredGone": "The GM answered the research at {room}; its page is gone.",
         "dropped": "The GM set aside the research at {room}.",
+        "newsAnswered": "The GM answered the noble's news at {room}: {link}",
+        "newsAnsweredGone": "The GM answered the noble's news at {room}; its page is gone.",
+        "newsDropped": "The GM set aside the noble's news at {room}.",
         "picked": "The GM picked {item} as the trinket from {room}. It is in storage.",
         "noTrinket": "The trinket hunt at {room} found nothing after all.",
         "winningsUnrecorded": "{room}: the GM's client has no record of a week of gambling at no cost, so it rolled no winnings. The GM decides."

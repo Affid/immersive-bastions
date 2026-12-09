@@ -103,6 +103,38 @@ describe("answering a lore question", () => {
   });
 });
 
+describe("answering a noble's news", () => {
+  const news = { kind: "news" as const, room: "Residence", topic: "Zara" };
+
+  it("tells the owners the news was answered, in its own words", async () => {
+    // Arrange
+    const ctx = await setup(news);
+
+    // Act
+    await ctx.answer("answered");
+
+    // Assert
+    expect(lastCard(ctx)).toContain("research.card.newsAnswered");
+    expect(lastCard(ctx)).toContain(`@UUID[${PAGE}]{Zara}`);
+    expect(lastCard(ctx)).not.toContain("research.card.answered");
+  });
+
+  it("says so when its page is gone, or the GM drops it", async () => {
+    // Arrange
+    const gone = await setup(news);
+    gone.world.documents.delete(PAGE);
+    const dropped = await setup(news);
+
+    // Act
+    await gone.answer("answered");
+    await dropped.answer("drop");
+
+    // Assert
+    expect(lastCard(gone)).toContain("research.card.newsAnsweredGone");
+    expect(lastCard(dropped)).toContain("research.card.newsDropped");
+  });
+});
+
 describe("the GM's pick for a trinket", () => {
   const trinket = { kind: "trinket" as const, topic: "" };
 
