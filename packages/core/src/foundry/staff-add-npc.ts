@@ -21,8 +21,8 @@ import {
 
 export interface NpcDeps {
   readonly port: FoundryPort;
-  /** Whether the user sees the world actor (Observer or more). */
-  readonly userSees: (userId: string, actor: ActorDocument) => boolean;
+  /** Whether the user owns the world actor, as Add an NPC lists them. */
+  readonly userOwns: (userId: string, actor: ActorDocument) => boolean;
   /** What the user may do in a compendium pack. */
   readonly packAccess: PackAccess;
 }
@@ -32,6 +32,13 @@ export type NpcRefusal = "gone" | "not-npc" | "unseen" | "taken";
 /** How to get the NPC's uuid into the facility, once it has room. */
 export interface NpcSource {
   readonly make: () => Promise<string | undefined>;
+  /**
+   * A world NPC is checked again in its own turn, so two characters
+   * asking for it at once don't both get it.
+   */
+  readonly recheck?: () => NpcRefusal | undefined;
+  /** An actor made for the place is deleted if the place can't take it. */
+  readonly fresh?: boolean;
 }
 
 /** In a facility's hireling or defender slots, in any bastion. */
@@ -76,11 +83,14 @@ function worldNpc(
   deps: NpcDeps,
 ): NpcSource | NpcRefusal {
   const actor = loadedActor(deps.port.fromUuidSync(uuid));
+  // A player learns nothing of an actor that isn't theirs, not even that it is there.
+  if (!caller.isGM && (!actor || !deps.userOwns(caller.id, actor)))
+    return "unseen";
   if (!actor) return "gone";
   if (actor.type !== "npc") return "not-npc";
-  if (!caller.isGM && !deps.userSees(caller.id, actor)) return "unseen";
-  if (taken(actor, character, deps.port)) return "taken";
-  return { make: () => Promise.resolve(actor.uuid) };
+  const recheck = () =>
+    taken(actor, character, deps.port) ? ("taken" as const) : undefined;
+  return recheck() ?? { make: () => Promise.resolve(actor.uuid), recheck };
 }
 
 interface PackSource {
@@ -95,6 +105,10 @@ async function packNpc(
   caller: Caller,
   deps: NpcDeps,
 ): Promise<NpcSource | NpcRefusal> {
+  // Asked of the pack named in the uuid before anything is read from it.
+  const named = uuid.split(".").slice(1, 3).join(".");
+  if (!caller.isGM && deps.packAccess(named, caller.id) === "none")
+    return "unseen";
   const source = (await deps.port.fromUuid(uuid)) as PackSource | null;
   if (!source) return "gone";
   if (source.type !== "npc") return "not-npc";
@@ -107,6 +121,7 @@ async function packNpc(
       : deps.port.localize(`${MODULE_ID}.roster.unknown`);
   const viewers = caller.isGM ? [] : [caller.id];
   return {
+    fresh: true,
     make: async () =>
       (
         await deps.port.importActor(

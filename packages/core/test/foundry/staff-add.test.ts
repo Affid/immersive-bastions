@@ -36,7 +36,7 @@ async function setUp() {
   const deps: StaffAddDeps = {
     port: world.port,
     gmState: memoryGmState(),
-    userSees: () => false,
+    userOwns: () => false,
     packAccess: () => "none",
   };
   const owned = { character, bastion };
@@ -137,7 +137,7 @@ describe("addStaff: Hire", () => {
   });
 });
 
-/** An NPC in the world that player1 sees, unless told otherwise. */
+/** An NPC in the world; player1 owns those put in `owned`. */
 function npc(
   world: Awaited<ReturnType<typeof setUp>>["world"],
   data: Record<string, unknown> = {},
@@ -153,7 +153,7 @@ async function addSetUp() {
   const seen = new Set<string>();
   const deps: StaffAddDeps = {
     ...s.deps,
-    userSees: (userId, actor) => userId === "gm1" || seen.has(actor.uuid),
+    userOwns: (userId, actor) => userId === "gm1" || seen.has(actor.uuid),
     packAccess: (packId) => (packId === "world.npcs" ? "see" : "none"),
   };
   const add = (
@@ -168,7 +168,7 @@ const said = (answer: { ok: boolean; value?: unknown }) =>
   answer.ok ? answer.value : answer;
 
 describe("addStaff: Add an NPC from the world", () => {
-  it("links an NPC the caller sees, as it is: no flags, ownership left alone", async () => {
+  it("links an NPC the caller owns, as it is: no flags, ownership left alone", async () => {
     // Arrange
     const s = await addSetUp();
     const cook = npc(s.world, { ownership: { default: 0, player2: 3 } });
@@ -185,7 +185,7 @@ describe("addStaff: Add an NPC from the world", () => {
     expect(cook.updates).toEqual([]);
   });
 
-  it("refuses an NPC the caller can't see, but a GM may add any", async () => {
+  it("refuses an NPC the caller doesn't own, even one they observe, but a GM may add any", async () => {
     const s = await addSetUp();
     const hidden = npc(s.world);
 
@@ -200,10 +200,45 @@ describe("addStaff: Add an NPC from the world", () => {
     const hero = npc(s.world, { type: "character" });
     s.seen.add(hero.uuid);
 
-    const answers = [await s.add(hero.uuid), await s.add("Actor.gone")];
+    const answers = [await s.add(hero.uuid), await s.add("Actor.gone", GM)];
 
     expect(answers.map(said)).toEqual(["not-npc", "gone"]);
     expect(hirelings(s.smithy)).toEqual([]);
+  });
+
+  it("gives a player one answer for an actor that's gone or not theirs, whatever its type", async () => {
+    // Arrange: someone else's character, which the player can't own
+    const s = await addSetUp();
+    const theirs = npc(s.world, { type: "character" });
+
+    // Act
+    const answers = [await s.add(theirs.uuid), await s.add("Actor.gone")];
+
+    // Assert: nothing tells the two apart
+    expect(answers.map(said)).toEqual(["unseen", "unseen"]);
+  });
+
+  it("puts one NPC in only one bastion when two characters ask for it at once", async () => {
+    // Arrange: another character with a free place
+    const s = await addSetUp();
+    const cook = npc(s.world);
+    const { character: other, facility: theirs } = characterWithFacility(
+      s.world,
+      "smithy",
+      { hirelings: { value: [], max: 1 } },
+    );
+    const otherBastion = await ensureStorage(s.world, other);
+    const owned = { character: other, bastion: otherBastion };
+
+    // Act
+    const answers = await Promise.all([
+      s.add(cook.uuid, GM),
+      addStaff(owned, { roomId: theirs.id, actorUuid: cook.uuid }, GM, s.deps),
+    ]);
+
+    // Assert
+    expect(answers.map(said).sort()).toEqual(["added", "taken"]);
+    expect([...hirelings(s.smithy), ...hirelings(theirs)]).toEqual([cook.uuid]);
   });
 
   it("refuses an NPC already in a facility of any bastion, or another bastion's staff", async () => {
@@ -308,6 +343,33 @@ describe("addStaff: Add an NPC from a compendium", () => {
     const gm = await s.add(uuid, GM);
 
     expect([said(player), said(gm)]).toEqual(["unseen", "added"]);
+  });
+
+  it("tells a player nothing about what a pack they can't see holds", async () => {
+    const s = await addSetUp();
+    const hero = packNpc(s.world, "world.secret", "character");
+
+    const answers = [
+      await s.add(hero),
+      await s.add("Compendium.world.secret.Actor.gone"),
+    ];
+
+    expect(answers.map(said)).toEqual(["unseen", "unseen"]);
+  });
+
+  it("deletes the copy it made when the facility can't take it", async () => {
+    // Arrange: the facility refuses the update
+    const s = await addSetUp();
+    const uuid = packNpc(s.world);
+    s.smithy.update = () => Promise.reject(new Error("refused"));
+
+    // Act
+    const asked = s.add(uuid);
+
+    // Assert
+    await expect(asked).rejects.toThrow("refused");
+    const copies = s.world.actors.filter((a) => a.name === "Guard");
+    expect(copies.map((a) => a.deleted)).toEqual([true]);
   });
 
   it("refuses a compendium actor that isn't an NPC, or isn't there", async () => {

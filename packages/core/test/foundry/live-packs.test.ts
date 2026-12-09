@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { livePackAccess, liveUserSees } from "../../src/foundry/live-packs.ts";
+import { livePackAccess, liveUserOwns } from "../../src/foundry/live-packs.ts";
 import type { ActorDocument } from "../../src/foundry/types.ts";
 
 afterEach(() => {
@@ -44,7 +44,7 @@ describe("livePackAccess", () => {
   });
 });
 
-describe("liveUserSees", () => {
+describe("liveUserOwns", () => {
   /** An actor that gives each user a level, as Foundry ranks them. */
   const actor = (levels: Readonly<Record<string, string>>) =>
     ({
@@ -52,7 +52,7 @@ describe("liveUserSees", () => {
         LEVELS.indexOf(levels[user.id] ?? "NONE") >= LEVELS.indexOf(level),
     }) as unknown as ActorDocument;
 
-  it("is true from Observer up, for a user it finds", () => {
+  it("is true only for an owner, for a user it finds", () => {
     stubGame({});
     const cook = actor({
       owner: "OWNER",
@@ -60,16 +60,16 @@ describe("liveUserSees", () => {
       limited: "LIMITED",
     });
 
-    expect(liveUserSees("owner", cook)).toBe(true);
-    expect(liveUserSees("viewer", cook)).toBe(true);
-    expect(liveUserSees("limited", cook)).toBe(false);
-    expect(liveUserSees("gone", cook)).toBe(false);
+    expect(liveUserOwns("owner", cook)).toBe(true);
+    expect(liveUserOwns("viewer", cook)).toBe(false);
+    expect(liveUserOwns("limited", cook)).toBe(false);
+    expect(liveUserOwns("gone", cook)).toBe(false);
   });
 
   it("is false before the game, or for an actor that can't say", () => {
-    expect(liveUserSees("viewer", actor({ viewer: "OWNER" }))).toBe(false);
+    expect(liveUserOwns("viewer", actor({ viewer: "OWNER" }))).toBe(false);
 
     stubGame({});
-    expect(liveUserSees("viewer", {} as ActorDocument)).toBe(false);
+    expect(liveUserOwns("viewer", {} as ActorDocument)).toBe(false);
   });
 });

@@ -1034,7 +1034,7 @@
         "fixed": "Lieutenants stay in the War Room, and nobody else moves in.",
         "same": "That person already works at that facility.",
         "taken": "That NPC already works in a bastion.",
-        "unseen": "You can't see that NPC, so you can't add it.",
+        "unseen": "That NPC isn't yours to add.",
         "not-npc": "Only an NPC can be a hireling.",
         "no-gm": "Dismissing needs a GM online.",
         "forbidden": "Only the owner or the GM can change this bastion's hirelings and defenders.",

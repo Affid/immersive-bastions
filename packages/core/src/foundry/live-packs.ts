@@ -37,9 +37,9 @@ type Seen = ActorDocument & {
   testUserPermission?(user: unknown, level: string): boolean;
 };
 
-/** Whether the user sees a world actor: Observer or more (11). */
-export function liveUserSees(userId: string, actor: ActorDocument): boolean {
+/** Whether the user owns a world actor, as Add an NPC lists them (11). */
+export function liveUserOwns(userId: string, actor: ActorDocument): boolean {
   const user = (globalThis as unknown as PackGlobals).game?.users.get(userId);
   if (!user) return false;
-  return (actor as Seen).testUserPermission?.(user, "OBSERVER") === true;
+  return (actor as Seen).testUserPermission?.(user, "OWNER") === true;
 }

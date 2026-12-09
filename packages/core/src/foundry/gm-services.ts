@@ -29,7 +29,7 @@ import type { Owned } from "./gm-owned.ts";
 import { groveDone } from "./grove-done.ts";
 import { guildDone } from "./guild-done.ts";
 import type { CircleDeps } from "./circle.ts";
-import { livePackAccess, liveUserSees } from "./live-packs.ts";
+import { livePackAccess, liveUserOwns } from "./live-packs.ts";
 import { liveWizardList } from "./live-spells.ts";
 import { applySlots } from "./slot-apply.ts";
 import { addStaff, type StaffAddDeps } from "./staff-add.ts";
@@ -202,11 +202,11 @@ export const gmServices = Object.freeze({
     owned: Owned,
     raw: unknown,
     caller: Caller,
-    deps: Omit<StaffAddDeps, "userSees" | "packAccess">,
+    deps: Omit<StaffAddDeps, "userOwns" | "packAccess">,
   ): Promise<GmAnswer> =>
     addStaff(owned, raw, caller, {
       ...deps,
-      userSees: liveUserSees,
+      userOwns: liveUserOwns,
       packAccess: livePackAccess,
     }),
   /** The visiting caster casts a spell for the owner (a request). */

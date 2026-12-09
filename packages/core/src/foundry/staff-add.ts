@@ -14,8 +14,14 @@ import {
   type NpcRefusal,
   type NpcSource,
 } from "./staff-add-npc.ts";
+import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
-import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import {
+  isFacility,
+  loadedActor,
+  type ActorDocument,
+  type FacilityItem,
+} from "./types.ts";
 
 /**
  * A free hireling place filled on request (docs/PLAN-PLAY-FIXES.md 11),
@@ -70,15 +76,36 @@ function fill(
   facility: FacilityItem,
   source: NpcSource,
   done: "hired" | "added",
+  port: FoundryPort,
 ): Promise<StaffAddOutcome> {
   return staffQueue(facility.uuid, async () => {
     if (freePlaces(facility) === 0) return "full";
     const uuid = await source.make();
     if (uuid === undefined) return "gone";
     const value = facility.system.hirelings?.value ?? [];
-    await facility.update({ "system.hirelings.value": [...value, uuid] });
+    try {
+      await facility.update({ "system.hirelings.value": [...value, uuid] });
+    } catch (error) {
+      // Made for this place only, and carrying the module's flags.
+      if (source.fresh) await loadedActor(port.fromUuidSync(uuid))?.delete?.();
+      throw error;
+    }
     return done;
   });
+}
+
+/** A world NPC waits for its own turn too, then is checked again. */
+function fillNpc(
+  facility: FacilityItem,
+  actorUuid: string,
+  source: NpcSource,
+  port: FoundryPort,
+): Promise<StaffAddOutcome> {
+  const { recheck } = source;
+  if (!recheck) return fill(facility, source, "added", port);
+  return staffQueue(`npc:${actorUuid}`, () =>
+    Promise.resolve(recheck() ?? fill(facility, source, "added", port)),
+  );
 }
 
 /** A new hireling, named as auto-staffing names them; or the NPC asked for. */
@@ -92,10 +119,12 @@ async function fillFor(
   if (actorUuid === undefined) {
     const make = async () =>
       (await hireOne(character, facility, deps.port)).uuid;
-    return fill(facility, { make }, "hired");
+    return fill(facility, { make, fresh: true }, "hired", deps.port);
   }
   const source = await npcSource(character, actorUuid, caller, deps);
-  return typeof source === "string" ? source : fill(facility, source, "added");
+  return typeof source === "string"
+    ? source
+    : fillNpc(facility, actorUuid, source, deps.port);
 }
 
 export async function addStaff(
