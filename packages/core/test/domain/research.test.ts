@@ -3,7 +3,6 @@ import {
   MAX_TOPIC,
   asksNote,
   cleanText,
-  noteFits,
   noteFromForm,
   noteKinds,
   readNote,
@@ -104,18 +103,6 @@ describe("noteKinds and asksNote", () => {
   });
 });
 
-describe("noteFits", () => {
-  it("accepts a note of a kind the room asks for", () => {
-    expect(noteFits("trophyRoom", { kind: "trinket" })).toBe(true);
-    expect(noteFits("archive", { kind: "lore", topic: "Vecna" })).toBe(true);
-  });
-
-  it("refuses a note of another room's kind", () => {
-    expect(noteFits("library", { kind: "trinket" })).toBe(false);
-    expect(noteFits("pub", { kind: "lore", topic: "Vecna" })).toBe(false);
-  });
-});
-
 describe("trinketFound", () => {
   it("finds a trinket on an even face only", () => {
     expect(trinketFound(2)).toBe(true);
@@ -145,5 +132,35 @@ describe("noteFromForm", () => {
     expect(noteFromForm({ topic: "  " }, ["lore"])).toBeUndefined();
     expect(noteFromForm({ kind: "trinket" }, ["lore"])).toBeUndefined();
     expect(noteFromForm({ topic: "x" }, [])).toBeUndefined();
+  });
+});
+
+describe("the Noble Residence's news", () => {
+  it("reads whom and from where, cleaned", () => {
+    expect(
+      readNote({ kind: "news", who: " Lady [x] Zara ", place: "Waterdeep" }),
+    ).toEqual({ kind: "news", who: "Lady x Zara", place: "Waterdeep" });
+  });
+
+  it("refuses news without both notes, or with forged lengths", () => {
+    expect(readNote({ kind: "news", who: "Zara", place: " " })).toBeUndefined();
+    expect(readNote({ kind: "news", place: "Waterdeep" })).toBeUndefined();
+    expect(
+      readNote({
+        kind: "news",
+        who: "x".repeat(MAX_TOPIC * 4 + 1),
+        place: "a",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("reads the dialog's two fields", () => {
+    expect(
+      noteFromForm({ who: "Zara", place: "Neverwinter" }, ["news"]),
+    ).toEqual({ kind: "news", who: "Zara", place: "Neverwinter" });
+    expect(noteFromForm({ who: "Zara" }, ["news"])).toBeUndefined();
+    expect(
+      noteFromForm({ who: "Zara", place: "Neverwinter" }, ["lore"]),
+    ).toBeUndefined();
   });
 });

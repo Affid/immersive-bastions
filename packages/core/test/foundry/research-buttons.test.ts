@@ -114,6 +114,27 @@ describe("researchItemsHtml", () => {
   });
 });
 
+describe("a news request", () => {
+  it("gets a question's buttons, and its own words without a name", () => {
+    // Arrange
+    const news: ResearchRequest = {
+      ...lore,
+      id: "r3",
+      kind: "news",
+      topic: "",
+    };
+
+    // Act
+    const html = researchItemsHtml("Actor.a", [news], true, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.research.what.news");
+    expect(html).toContain('data-ib-research="write"');
+    expect(html).toContain('data-ib-research="answered"');
+    expect(html).toContain('data-ib-research="drop"');
+  });
+});
+
 describe("researchPanelHtml", () => {
   it("is titled for the GM or for the owner, and empty with nothing waiting", async () => {
     // Arrange

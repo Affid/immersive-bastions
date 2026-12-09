@@ -22,6 +22,7 @@ const recruitDeps = (world: FakeWorld, autoStaff: boolean): RecruitDeps => ({
   autoStaff: () => autoStaff,
   services: vi.fn<LoadServices>(() => Promise.resolve(gmServices)),
   recipients: () => ["gm1", "player1"],
+  turnOf: () => 0,
 });
 
 const BEAR = "Compendium.dnd5e.actors24.Actor.mmBrownBear00000";

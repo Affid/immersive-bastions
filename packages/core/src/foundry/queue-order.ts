@@ -18,11 +18,12 @@ import { creaturePrice } from "../domain/menagerie.ts";
 import { choosesRecruit } from "../domain/recruit.ts";
 import { recruitsAhead } from "../domain/recruit-ahead.ts";
 import {
-  asksNote,
-  noteFits,
-  noteKinds,
-  type ResearchNote,
-} from "../domain/research.ts";
+  asksQuestion,
+  questionDays,
+  questionFits,
+  questionKinds,
+} from "../domain/order-questions.ts";
+import type { ResearchNote } from "../domain/research.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { capsAllow, type CapsDeps } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
@@ -136,7 +137,7 @@ export function orderLabel(
   return named(order, details(order, config, port), port);
 }
 
-/** What a queued research order shows: its topic, the hunt or the creature. */
+/** What a queued asked order shows: its topic, hunt, creature or whom. */
 function noteLabel(
   order: string,
   note: ResearchNote,
@@ -147,7 +148,9 @@ function noteLabel(
       ? note.topic
       : note.kind === "trinket"
         ? port.localize(`${MODULE_ID}.research.kind.trinket`)
-        : note.creature;
+        : note.kind === "news"
+          ? note.who
+          : note.creature;
   return named(order, more, port);
 }
 
@@ -165,17 +168,19 @@ function recruitLabel(recruit: QueuedRecruit, port: FoundryPort): string {
   return named("recruit", more, port);
 }
 
-/** The note for research queued at a lore room; null when closed. */
+/** The note for an asked order queued at the room; null when closed. */
 async function askQueuedNote(
   facility: FacilityItem,
+  order: string,
   ask: () => Promise<OutcomeAsk>,
   port: FoundryPort,
 ): Promise<ResearchNote | null> {
-  const subtype = roomKind(facility);
+  const kind = roomKind(facility);
+  const kinds = questionKinds(kind, order);
   const note = await (
     await ask()
-  ).askNote({ room: facility.name, kinds: noteKinds(subtype) }, port);
-  return note && noteFits(subtype, note) ? note : null;
+  ).askNote({ room: facility.name, kinds }, port);
+  return note && questionFits(kind, order, note) ? note : null;
 }
 
 /** dnd5e's order dialog, saying it queues; undefined when it's closed. */
@@ -220,16 +225,20 @@ async function chooseGarden(
   return { order, config, label, garden: picked };
 }
 
-/** Research at a lore room asks its note; the room's days, no gold. */
+/**
+ * Research at a lore room, or the Noble Residence's Recruit, asks its
+ * note; the order's days, no gold.
+ */
 async function chooseResearch(
   facility: FacilityItem,
   order: string,
   ask: () => Promise<OutcomeAsk>,
   port: FoundryPort,
 ): Promise<Chosen | QueueOutcome> {
-  const note = await askQueuedNote(facility, ask, port);
+  const note = await askQueuedNote(facility, order, ask, port);
   if (!note) return "cancelled";
-  const config: OrderConfig = { costs: { days: port.turnDays(), gold: 0 } };
+  const days = questionDays(roomKind(facility), order, port.turnDays());
+  const config: OrderConfig = { costs: { days, gold: 0 } };
   return { order, config, label: noteLabel(order, note, port), note };
 }
 
@@ -288,7 +297,7 @@ async function choose(
     return deps.recruitDialogs
       ? chooseQueuedRecruit(character, facility, deps.recruitDialogs, deps.port)
       : "not-an-order";
-  if (deps.outcomeAsk && asksNote(roomKind(facility), order))
+  if (deps.outcomeAsk && asksQuestion(roomKind(facility), order))
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
   if (deps.outcomeAsk && changesGarden(facility, order))
     return chooseGarden(facility, order, deps.outcomeAsk, deps.port);

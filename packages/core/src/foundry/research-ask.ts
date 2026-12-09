@@ -1,10 +1,10 @@
 import {
-  asksNote,
-  noteFits,
-  noteKinds,
-  type NoteKind,
-  type ResearchNote,
-} from "../domain/research.ts";
+  asksQuestion,
+  questionDays,
+  questionFits,
+  questionKinds,
+} from "../domain/order-questions.ts";
+import type { NoteKind, ResearchNote } from "../domain/research.ts";
 import type { HookBus } from "./completions.ts";
 import { FLAG } from "./flags.ts";
 import { facilityOf, isReplaying } from "./orders.ts";
@@ -21,9 +21,11 @@ import { roomKind } from "../domain/room-kind.ts";
 /**
  * Research at a lore room asks its note first (docs/PLAN.md 8.6): the
  * Library's or Archive's topic, the Trophy Room's topic or trinket hunt,
- * the Pub's creature to look for. dnd5e's own use is stopped, the dialog
- * loads from the `outcome-ask` chunk, the note is saved on the facility,
- * and the order is issued as the recruit pickers do (recruit-issue.ts).
+ * the Pub's creature to look for; so does the Noble Residence's Recruit,
+ * its news (docs/PLAN-FAERUN-ROOMS.md 3.3). dnd5e's own use is stopped,
+ * the dialog loads from the `outcome-ask` chunk, the note is saved on the
+ * facility, and the order is issued as the recruit pickers do
+ * (recruit-issue.ts).
  */
 export interface NoteQuestion {
   /** The room's name. */
@@ -39,7 +41,7 @@ export interface Choosable {
 
 /** The player's dialogs of M6's outcomes, in the `outcome-ask` chunk. */
 export interface OutcomeAsk {
-  /** The note for a research order, or null when closed. */
+  /** The note for an asked order, or null when closed. */
   readonly askNote: (
     question: NoteQuestion,
     port: FoundryPort,
@@ -86,27 +88,29 @@ const asking = new Set<string>();
 
 async function askAndIssue(
   activity: RecruitActivity,
+  order: string,
   facility: FacilityItem,
   deps: ResearchAskDeps,
 ): Promise<void> {
-  const subtype = roomKind(facility);
+  const kind = roomKind(facility);
   const ask = await deps.outcomeAsk();
   const note = await ask.askNote(
-    { room: facility.name, kinds: noteKinds(subtype) },
+    { room: facility.name, kinds: questionKinds(kind, order) },
     deps.port,
   );
-  if (!note || !noteFits(subtype, note)) return;
+  if (!note || !questionFits(kind, order, note)) return;
+  const days = questionDays(kind, order, deps.port.turnDays());
   await issueNoted(
     activity,
     facility,
     FLAG.researchNote,
     note,
-    { days: deps.port.turnDays(), gold: 0 },
+    { days, gold: 0 },
     deps.port,
   );
 }
 
-/** Stops research at a lore room to ask its note first. */
+/** Stops research at a lore room, or a noble's Recruit, to ask first. */
 export function installResearchAsk(
   hooks: HookBus,
   deps: ResearchAskDeps,
@@ -120,15 +124,15 @@ export function installResearchAsk(
     ) => {
       const facility = facilityOf(activity);
       if (!facility || !activity.order) return undefined;
-      if (!asksNote(roomKind(facility), activity.order)) return undefined;
+      if (!asksQuestion(roomKind(facility), activity.order)) return undefined;
       // A use without dnd5e's dialog (a macro, another module) isn't asked:
-      // its research waits for the GM with no topic.
+      // its research or news waits for the GM with no topic.
       if (dialog?.configure === false) return undefined;
       // A run replays a queued order with its note already saved.
       if (takePass(facility) || isReplaying(facility.uuid)) return undefined;
       if (asking.has(facility.uuid)) return false;
       asking.add(facility.uuid);
-      askAndIssue(activity, facility, deps)
+      askAndIssue(activity, activity.order, facility, deps)
         .catch(deps.onError)
         .finally(() => asking.delete(facility.uuid));
       return false;

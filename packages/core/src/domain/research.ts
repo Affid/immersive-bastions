@@ -2,15 +2,18 @@
  * Research at the lore rooms (docs/PLAN.md 8.6): the note the owner gives
  * when the order is issued. The Library and the Archive take a topic; the
  * Trophy Room a topic or its trinket hunt; the Pub's spies an optional
- * creature to look for. The note is kept on the facility, which the owner
- * writes, so every read is checked and cleaned.
+ * creature to look for. The Noble Residence's Recruit asks its news the
+ * same way: whom, and from which settlement the noble comes
+ * (docs/PLAN-FAERUN-ROOMS.md 3.3). The note is kept on the facility,
+ * which the owner writes, so every read is checked and cleaned.
  */
 import { CULT_ARCHIVE } from "./room-kind.ts";
 
 export type ResearchNote =
   | { readonly kind: "lore"; readonly topic: string }
   | { readonly kind: "trinket" }
-  | { readonly kind: "spies"; readonly creature: string };
+  | { readonly kind: "spies"; readonly creature: string }
+  | { readonly kind: "news"; readonly who: string; readonly place: string };
 
 export type NoteKind = ResearchNote["kind"];
 
@@ -57,11 +60,6 @@ export function asksNote(subtype: string, order: string): boolean {
   return order === "research" && noteKinds(subtype).length > 0;
 }
 
-/** Whether the note is one this room asks for. */
-export function noteFits(subtype: string, note: ResearchNote): boolean {
-  return noteKinds(subtype).includes(note.kind);
-}
-
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -82,6 +80,11 @@ export function readNote(raw: unknown): ResearchNote | undefined {
   if (raw.kind === "spies") {
     const creature = raw.creature === undefined ? "" : readText(raw.creature);
     return creature === undefined ? undefined : { kind: "spies", creature };
+  }
+  if (raw.kind === "news") {
+    const who = readText(raw.who);
+    const place = readText(raw.place);
+    return who && place ? { kind: "news", who, place } : undefined;
   }
   return undefined;
 }
@@ -104,6 +107,8 @@ export function noteFromForm(
     kind,
     topic: values.topic,
     creature: values.creature,
+    who: values.who,
+    place: values.place,
   });
   return note && kinds.includes(note.kind) ? note : undefined;
 }

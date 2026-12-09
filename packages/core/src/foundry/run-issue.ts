@@ -1,7 +1,7 @@
 import { applyGardenChange, changesGarden } from "./garden-ask.ts";
 import { MODULE_ID } from "../constants.ts";
 import { choosesRecruit } from "../domain/recruit.ts";
-import { asksNote } from "../domain/research.ts";
+import { asksQuestion } from "../domain/order-questions.ts";
 import { noteUpdate } from "./research-note.ts";
 import { decideOnIssue, effectiveTiming } from "../domain/payment.ts";
 import {
@@ -127,8 +127,8 @@ async function replay(
   if (activity?.order !== entry.order) return false;
   // dnd5e changes the usage config it's given: a copy keeps the plan intact.
   const usage = structuredClone({ ...entry.config, consume: false });
-  // Research at a lore room carries the note asked when it was queued.
-  if (asksNote(roomKind(facility), entry.order))
+  // Research at a lore room or a noble's Recruit carries its queued note.
+  if (asksQuestion(roomKind(facility), entry.order))
     await facility.update(noteUpdate(entry.note));
   const use = () => activity.use(usage, { configure: false }, {});
   // A queued creature or troops are checked now and passed the picker.

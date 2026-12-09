@@ -528,6 +528,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
         autoStaff: () => settings().autoStaff,
         services: env.services,
         recipients: env.recipients,
+        turnOf: (bastion) => env.gmState.get(bastion.id).turn,
       }),
     turnLog: turnLogHooks(env, characterQueue),
     onLocked: async (facility, batch, entry) => {

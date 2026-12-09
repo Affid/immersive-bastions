@@ -569,6 +569,29 @@ describe("recording research at a lore room", () => {
   });
 });
 
+describe("recording the Noble Residence's Recruit", () => {
+  it("copies the news into the order record", async () => {
+    // Arrange
+    const ctx = await setup({
+      subtype: "",
+      system: {
+        identifier: "lords-alliance-noble-residence",
+        progress: { value: 0, max: 14, order: "recruit", paid: false },
+      },
+      card: { order: "recruit", costs: { gold: 0, days: 14 } },
+    });
+    const news = { kind: "news", who: "Zara", place: "Waterdeep" };
+    await ctx.facility.setFlag(M, "researchNote", news);
+
+    // Act
+    await record(ctx);
+
+    // Assert
+    expect(orderRecordOf(ctx.bastion, ctx.facility.id)?.note).toEqual(news);
+    expect(ctx.facility.getFlag(M, "researchNote")).toBeUndefined();
+  });
+});
+
 describe("recording a Training Area's Empower", () => {
   it("keeps the trainer as it was when the order was recorded", async () => {
     // Arrange

@@ -459,6 +459,41 @@ describe("replaying research at a lore room", () => {
   });
 });
 
+describe("replaying the Noble Residence's Recruit", () => {
+  it("saves the queued news on the room before issuing it", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "" },
+      "system.identifier": "lords-alliance-noble-residence",
+    });
+    Object.assign(ctx.activity, { order: "recruit" });
+    const seen: unknown[] = [];
+    const use = ctx.activity.use.bind(ctx.activity);
+    ctx.activity.use = (usage) => {
+      seen.push(ctx.facility.getFlag(M, "researchNote"));
+      return use(usage);
+    };
+    const news = { kind: "news", who: "Zara", place: "Waterdeep" } as const;
+    await ctx.queue([
+      {
+        id: "a",
+        activityId: "craftOrder000000",
+        order: "recruit",
+        config: { costs: { days: 14, gold: 0 } },
+        label: "Recruit: Zara",
+        note: news,
+      },
+    ]);
+
+    // Act
+    await issueOwner(ctx.owner, 1, ctx.deps);
+
+    // Assert
+    expect(seen).toEqual([news]);
+  });
+});
+
 describe("replaying a Garden's Change (M6 part 4)", () => {
   it("sets the queued type once the order is issued", async () => {
     const ctx = await setup();

@@ -304,7 +304,7 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
 /** What the room's running research looks into. */
 function researchHtml(room: RoomCard, l: Localize): string {
   const note = room.research;
-  if (!note) return "";
+  if (!note || note.kind === "news") return "";
   const text =
     note.kind === "lore"
       ? l(`${T}.research.lore`, { topic: note.topic })

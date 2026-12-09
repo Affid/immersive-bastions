@@ -174,6 +174,7 @@ describe("the Grove's finished recruit order", () => {
       ...ctx.deps,
       autoStaff: () => true,
       services: () => Promise.resolve(gmServices),
+      turnOf: () => 0,
     });
 
     // Assert

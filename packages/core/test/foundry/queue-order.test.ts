@@ -446,6 +446,55 @@ describe("queueing research at a lore room", () => {
   });
 });
 
+describe("queueing the Noble Residence's Recruit", () => {
+  it("asks the news, keeps it with the order, for the book's 14 days", async () => {
+    // Arrange
+    FakeDialog.opened = 0;
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      identifier: "lords-alliance-noble-residence",
+    });
+    facility.system.activities = new Map([
+      ["recruit000000000", activity("recruit000000000", "recruit")],
+    ]);
+    await ensureStorage(world, character);
+    const news = { kind: "news", who: "Zara", place: "Waterdeep" } as const;
+    const askNote = vi.fn(() => Promise.resolve(news));
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      outcomeAsk: () =>
+        Promise.resolve({
+          askNote,
+          askDrinker: vi.fn(),
+          askTrainees: vi.fn(),
+          askGift: vi.fn(),
+          askTheater: vi.fn(),
+          askGarden: vi.fn(),
+        }),
+    };
+    const room = facility as unknown as FacilityItem;
+
+    // Act
+    const outcome = await queueOrder(character, room, "recruit000000000", deps);
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(FakeDialog.opened).toBe(0);
+    expect(askNote).toHaveBeenCalledWith(
+      { room: facility.name, kinds: ["news"] },
+      world.port,
+    );
+    const [entry] = readPlan(character).plan[room.id]?.queue ?? [];
+    expect(entry?.note).toEqual(news);
+    expect(entry?.config).toEqual({ costs: { days: 14, gold: 0 } });
+    expect(entry?.label).toContain("Zara");
+  });
+});
+
 describe("queueing a Garden's Change (M6 part 4)", () => {
   async function garden(pick: object | null) {
     FakeDialog.next = { costs: { days: 21, gold: 0 } };

@@ -1142,7 +1142,16 @@
         "recon": "{room}: the reconnaissance is done. {name} has advantage on Survival checks until the journey ends; delete the effect then.",
         "harperCame": "A Harper came to {room} (d2: {roll}) and stayed 7 days. Say who trained with them before the end of the next bastion turn; each picks Deception, Investigation or Performance.",
         "harperNone": "No Harper came to {room} (d2: {roll}), so nobody trained there.",
-        "harperLeft": "The Harper left {room} when the bastion was attacked, so nobody gains the training."
+        "harperLeft": "The Harper left {room} when the bastion was attacked, so nobody gains the training.",
+        "nobleCame": "A noble came to {room} (d2: {roll}) and stayed 7 days. The GM answers the news in {name}'s lore journal.",
+        "nobleNone": "No noble accepted the invitation to {room} (d2: {roll}), so there is no news.",
+        "nobleLeft": "The noble left {room} when the bastion was attacked, so there is no news."
+      },
+      "news": {
+        "title": "{room}: a noble's news",
+        "asked": "{name} asked the noble from {place} for news of: {who}.",
+        "unasked": "{name} asked the visiting noble for news, but named nobody and no settlement.",
+        "tells": "The noble can say where each one is, if within 50 miles of the noble's settlement, not hidden by magic and not somewhere the GM rules out, and where they were in the 7 days before the noble left."
       }
     },
     "warRoom": {
@@ -1304,6 +1313,10 @@
       "topicHint": "A legend, a creature, a place, a person or a famous object",
       "creature": "A creature to look for (optional)",
       "creatureHint": "A creature you know of, within 50 miles",
+      "who": "News of",
+      "whoHint": "One or more creatures you know",
+      "place": "The noble's settlement",
+      "placeHint": "A Lords' Alliance settlement, such as Waterdeep",
       "kindLegend": "What to research",
       "kind": {
         "lore": "Look into a topic",
@@ -1344,7 +1357,8 @@
       "what": {
         "lore": "a question with no topic",
         "spies": "the spies' report",
-        "trinket": "a trinket to pick"
+        "trinket": "a trinket to pick",
+        "news": "a noble's news"
       },
       "button": {
         "write": "Write",
@@ -1362,6 +1376,12 @@
         "dropped": "Dropped.",
         "picked": "The trinket is in storage.",
         "cleared": "Done: nothing found."
+      },
+      "news": {
+        "title": "Invite a noble to {room}",
+        "intro": "Whom do you want news of, and from which settlement does the noble come? If a noble comes, the GM answers in your character's lore journal when the 14 days end.",
+        "ok": "Invite",
+        "noTopic": "Give both: whom you want news of, and the noble's settlement."
       }
     },
     "modes": {

@@ -1,8 +1,9 @@
-import { HARPER_HIDEOUT } from "./faerun-rooms.ts";
+import { HARPER_HIDEOUT, NOBLE_RESIDENCE } from "./faerun-rooms.ts";
 
 /**
- * Visitors a room's running order brings (docs/PLAN-FAERUN-ROOMS.md 3.2):
- * the Harper Hideout's Harper while its Empower runs. An attack sends them
+ * Visitors a room's running order brings (docs/PLAN-FAERUN-ROOMS.md 3.2,
+ * 3.3): the Harper Hideout's Harper while its Empower runs, the Noble
+ * Residence's noble in its Recruit's second week. An attack sends them
  * away: the GM's client marks the room on the bastion with its order
  * record's issue time, and the order then gives nothing at its end. A
  * mark left from an older order counts for nothing.
@@ -15,6 +16,8 @@ interface Stay {
 
 const STAYS: Readonly<Record<string, Stay>> = {
   [HARPER_HIDEOUT]: { order: "empower", from: 0 },
+  // The noble arrives within the first 7 days and stays 7.
+  [NOBLE_RESIDENCE]: { order: "recruit", from: 7 },
 };
 
 export interface Progress {

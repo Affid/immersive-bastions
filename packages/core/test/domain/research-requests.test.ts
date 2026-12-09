@@ -162,4 +162,18 @@ describe("answerFits", () => {
     expect(answerFits("lore", "pick")).toBe(false);
     expect(answerFits("trinket", "answered")).toBe(false);
   });
+
+  it("answers or drops the Noble Residence's news", () => {
+    expect(answerFits("news", "answered")).toBe(true);
+    expect(answerFits("news", "drop")).toBe(true);
+    expect(answerFits("news", "pick")).toBe(false);
+  });
+});
+
+describe("a news request", () => {
+  it("reads back with its topic", () => {
+    const raw = { n1: request({ id: "n1", kind: "news", topic: "Zara" }) };
+
+    expect(readRequests(raw).n1?.kind).toBe("news");
+  });
 });

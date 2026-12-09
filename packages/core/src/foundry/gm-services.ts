@@ -25,9 +25,11 @@ import {
 } from "./research-buttons.ts";
 import { liveBrowseActor } from "./live-env.ts";
 import type { BookOutcomeDeps } from "./book-outcome-done.ts";
+import type { QuestionDeps } from "./research-done.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
 import { groveDone } from "./grove-done.ts";
+import { nobleDone } from "./noble-done.ts";
 import { guildDone } from "./guild-done.ts";
 import type { CircleDeps } from "./circle.ts";
 import { livePackAccess, liveUserOwns } from "./live-packs.ts";
@@ -107,6 +109,12 @@ export const gmServices = Object.freeze({
   guildDone,
   /** The Emerald Enclave Grove's recruit: the d2, the creature, a card (8.13). */
   groveDone,
+  /** A Noble Residence's recruit: the d2, the news for the GM, a card. */
+  nobleDone: (
+    facility: FacilityItem,
+    deps: Omit<QuestionDeps, "journals">,
+  ): Promise<void> =>
+    nobleDone(facility, { ...deps, journals: liveLoreJournals }),
   /** An order's own outcome: research, winnings, Empower, book rooms. */
   outcomeDone: (
     facility: FacilityItem,

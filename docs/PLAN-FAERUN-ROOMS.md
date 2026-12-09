@@ -409,3 +409,54 @@ with its own plan and mockup once part 2 is in `main`.
 | GM chunk             | 135.7 kB | 138.0 kB | 160 kB |
 | Bastion window chunk | 157.4 kB | 157.4 kB | 160 kB |
 | Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |
+
+### Steps 4 and 5
+
+- **Harper training:** a Training whose trainer is `harper`
+  (`domain/skills.ts`'s `HARPER`), never one of `TRAINERS`. The skills are
+  one list per trainer (`skillsFor`): the Skills Expert's five, the
+  Harper's `dec`, `inv` and `prf`. The Harper's effect is the room's own
+  (kind `room`, slot `room.harper-hideout`), so it replaces only an older
+  Harper training. `training-done.ts`'s `leaveTraining` is shared by both
+  rooms; the Harper's card is `faerun.card.harperCame`, and it carries the
+  "Who trained?" button as the Training Area's does.
+- **Visitors an attack sends away** (`domain/visitors.ts`,
+  `foundry/visitors.ts`, GM chunk): `event-wiring.ts` composes the
+  attack's handler, so visiting casters leave and then the GM chunk's
+  `visitorsAttacked` marks each room whose visitor is there: the
+  Harper's Empower from day 0, the noble's Recruit from day 7 of 14. The
+  mark is the bastion flag `departed.<facilityId>`, whose value is the
+  order record's `issuedAt`; at the order's end `takeDeparted` removes it
+  and counts it only when it matches the running order, so a mark left
+  from an older order gives nothing. Cancelling the order and removing
+  the room clear it too; the undo preview names it (`departed`).
+- **The noble's question reuses research's note** instead of a
+  `noble-ask.ts` of its own: a note of kind `news` (`who`, `place`) in
+  the same facility flag `researchNote`, asked by the same hook, dialog,
+  week plan and replay. Which orders ask is in
+  `domain/order-questions.ts` (`questionKinds`, `asksQuestion`,
+  `questionFits`, `questionDays`), apart from `research.ts`, which the
+  dialogs' chunk reads, so that chunk reaches none of the entry's rules.
+  The Recruit is issued with the book's 14 days. `asksNote` stays
+  research's alone, so the outcomes don't change.
+- **The news:** `noble-done.ts` (GM chunk), from `recruitDone` through a
+  new `gmServices.nobleDone`; `RecruitDeps` gained `turnOf` for the
+  request. `research-done.ts` exports `askGmQuestion` (page, request,
+  card) and `RoomContext`; research uses it too. The request's kind is
+  `news`, with Write, Answered and Drop; its topic is whom.
+- **Inspiration:** `OwnerGrant.noble`, after a long rest at the bastion
+  with a usable residence whose Recruit isn't running, unless inspired;
+  the rest card's line is `rests.card.noble`, the room card's note
+  `rests.room.lords-alliance-noble-residence`.
+- **Not yet:** the room card's line for the noble's question while the
+  Recruit runs is step 8; `bastion-rooms-view.ts` skips a `news` note
+  until then.
+- **Size:** no budget raised. The built file list is `main`'s.
+
+| Part                 | Before   | After    | Budget |
+| -------------------- | -------- | -------- | ------ |
+| Entry                | 359.7 kB | 361.4 kB | 365 kB |
+| GM chunk             | 138.0 kB | 143.5 kB | 160 kB |
+| Bastion window chunk | 157.4 kB | 157.6 kB | 160 kB |
+| `outcome-ask`        | 13.0 kB  | 13.4 kB  | 160 kB |
+| Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |

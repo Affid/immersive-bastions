@@ -1,10 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import {
-  asksNote,
-  noteFits,
-  readNote,
-  type ResearchNote,
-} from "../domain/research.ts";
+import { questionFits } from "../domain/order-questions.ts";
+import { readNote, type ResearchNote } from "../domain/research.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import { orderRecordOf } from "./room-store.ts";
@@ -12,19 +8,18 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
 /**
- * The owner's note for research at a lore room (docs/PLAN.md 8.6), as the
- * GM's client copies it into the order record: read with limits, and only
- * when the room asks for one of that kind. The recorded copy is what the
- * outcome uses, so editing the flag later changes nothing.
+ * The owner's note for research at a lore room (docs/PLAN.md 8.6) or a
+ * noble's Recruit (docs/PLAN-FAERUN-ROOMS.md 3.3), as the GM's client
+ * copies it into the order record: read with limits, and only when the
+ * order asks for one of that kind. The recorded copy is what the outcome
+ * uses, so editing the flag later changes nothing.
  */
 export function researchNoteOf(
   facility: FacilityItem,
   order: string,
 ): ResearchNote | null {
-  const subtype = roomKind(facility);
-  if (!asksNote(subtype, order)) return null;
   const note = readNote(flag(facility, FLAG.researchNote));
-  return note && noteFits(subtype, note) ? note : null;
+  return note && questionFits(roomKind(facility), order, note) ? note : null;
 }
 
 /** Keys that set (or clear) a facility's note, for a run's replay. */

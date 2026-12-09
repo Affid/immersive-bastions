@@ -16,8 +16,9 @@ import { askGarden } from "./garden-dialog.ts";
 
 /**
  * The player's dialogs of M6's outcomes (docs/PLAN.md 8.6), in a chunk
- * loaded on the first use: for now, the note asked before research at a
- * lore room. The GM's client reads the note again with limits.
+ * loaded on the first use: the note asked before research at a lore room
+ * or a noble's Recruit, and the outcomes' questions. The GM's client
+ * reads every answer again with limits.
  */
 export type FormDialog = (
   title: string,
@@ -44,9 +45,15 @@ function kindChoice(port: FoundryPort): string {
   return `<fieldset><legend>${legend}</legend>${radio("lore", true)}${radio("trinket", false)}</fieldset>`;
 }
 
-/** The form for this room: a topic, a topic or the hunt, or a creature. */
+/** The words of the question: research's, or the noble's news. */
+const wordsOf = (question: NoteQuestion): string =>
+  question.kinds.includes("news") ? `${T}.news` : T;
+
+/** The form: a topic, a topic or the hunt, a creature, or whom and where. */
 export function noteContent(question: NoteQuestion, port: FoundryPort): string {
-  const intro = `<p>${escapeHtml(port.localize(`${T}.intro`, { room: question.room }))}</p>`;
+  const intro = `<p>${escapeHtml(port.localize(`${wordsOf(question)}.intro`, { room: question.room }))}</p>`;
+  if (question.kinds.includes("news"))
+    return `${intro}${textField("who", port.localize(`${T}.who`), true, port)}${textField("place", port.localize(`${T}.place`), true, port)}`;
   if (question.kinds.includes("spies"))
     return `${intro}${textField("creature", port.localize(`${T}.creature`), false, port)}`;
   const both = question.kinds.includes("trinket");
@@ -54,20 +61,21 @@ export function noteContent(question: NoteQuestion, port: FoundryPort): string {
   return both ? `${intro}${kindChoice(port)}${topic}` : `${intro}${topic}`;
 }
 
-/** Asks the note for a research order; null when closed or left empty. */
+/** Asks the note for an asked order; null when closed or left empty. */
 export async function askNote(
   question: NoteQuestion,
   port: FoundryPort,
   form: FormDialog,
 ): Promise<ResearchNote | null> {
+  const words = wordsOf(question);
   const values = await form(
-    port.localize(`${T}.title`, { room: question.room }),
+    port.localize(`${words}.title`, { room: question.room }),
     noteContent(question, port),
-    port.localize(`${T}.ok`),
+    port.localize(`${words}.ok`),
   );
   if (!values) return null;
   const note = noteFromForm(values, question.kinds);
-  if (!note) port.notify("warn", port.localize(`${T}.noTopic`));
+  if (!note) port.notify("warn", port.localize(`${words}.noTopic`));
   return note ?? null;
 }
 

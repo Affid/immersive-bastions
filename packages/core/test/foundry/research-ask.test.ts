@@ -235,3 +235,54 @@ describe("asking before research at a lore room", () => {
     expect(ctx.use).not.toHaveBeenCalled();
   });
 });
+
+describe("asking before the Noble Residence's Recruit", () => {
+  async function residence(note: ResearchNote | null) {
+    const ctx = setup({ subtype: "", order: "recruit", note });
+    await ctx.facility.update({
+      "system.identifier": "lords-alliance-noble-residence",
+    });
+    return ctx;
+  }
+
+  it("asks whom and from where, then issues 14 days with the news", async () => {
+    // Arrange
+    const news = { kind: "news", who: "Zara", place: "Waterdeep" } as const;
+    const ctx = await residence(news);
+
+    // Act
+    const result = ctx.fire();
+    await flush();
+
+    // Assert
+    expect(result).toBe(false);
+    expect(ctx.askNote).toHaveBeenCalledWith(
+      { room: ctx.facility.name, kinds: ["news"] },
+      ctx.deps.port,
+    );
+    expect(noteOf(ctx.facility)).toEqual(news);
+    expect(ctx.use).toHaveBeenCalledWith(
+      { costs: { days: 14, gold: 0 } },
+      { configure: false },
+      {},
+    );
+  });
+
+  it("refuses a research note for the noble", async () => {
+    // Arrange
+    const ctx = await residence({ kind: "lore", topic: "Vecna" });
+
+    // Act
+    ctx.fire();
+    await flush();
+
+    // Assert
+    expect(ctx.use).not.toHaveBeenCalled();
+  });
+
+  it("leaves other rooms' recruits to their pickers", () => {
+    expect(
+      setup({ subtype: "barrack", order: "recruit" }).fire(),
+    ).toBeUndefined();
+  });
+});

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { HARPER_HIDEOUT } from "../../src/domain/faerun-rooms.ts";
+import {
+  HARPER_HIDEOUT,
+  NOBLE_RESIDENCE,
+} from "../../src/domain/faerun-rooms.ts";
 import {
   readDeparted,
   sentAway,
@@ -23,6 +26,23 @@ describe("visitorLeaves", () => {
     expect(visitorLeaves(HARPER_HIDEOUT, running("maintain"))).toBe(false);
     expect(visitorLeaves("trainingArea", running("empower"))).toBe(false);
     expect(visitorLeaves("constructor", running("empower"))).toBe(false);
+  });
+});
+
+describe("visitorLeaves, the Noble Residence", () => {
+  it("sends the noble away in the Recruit's second week only", () => {
+    expect(visitorLeaves(NOBLE_RESIDENCE, running("recruit", 7, 14))).toBe(
+      true,
+    );
+    expect(visitorLeaves(NOBLE_RESIDENCE, running("recruit", 13, 14))).toBe(
+      true,
+    );
+    expect(visitorLeaves(NOBLE_RESIDENCE, running("recruit", 6, 14))).toBe(
+      false,
+    );
+    expect(visitorLeaves(NOBLE_RESIDENCE, running("empower", 7, 14))).toBe(
+      false,
+    );
   });
 });
 

@@ -650,6 +650,7 @@ describe("startModule and a recruit that needs the GM's chunk", () => {
       "port",
       "recipients",
       "services",
+      "turnOf",
     ]);
   });
 });

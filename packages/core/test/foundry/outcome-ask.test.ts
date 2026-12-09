@@ -68,6 +68,43 @@ describe("askNote", () => {
     expect(form.mock.calls[0]?.[1]).toContain('name="creature"');
   });
 
+  it("asks the Noble Residence whom and from where, both needed", async () => {
+    // Arrange
+    const { world, form } = setup({ who: " Zara ", place: "Waterdeep" });
+
+    // Act
+    const note = await askNote(
+      { room: "Residence", kinds: ["news"] },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(note).toEqual({ kind: "news", who: "Zara", place: "Waterdeep" });
+    const [title, content = "", ok] = form.mock.calls[0] ?? [];
+    expect(title).toContain("immersive-bastions.research.news.title");
+    expect(ok).toContain("immersive-bastions.research.news.ok");
+    expect(content).toContain('name="who"');
+    expect(content).toContain('name="place"');
+    expect(content.match(/required/g)).toHaveLength(2);
+  });
+
+  it("warns and gives nothing for news without a settlement", async () => {
+    // Arrange
+    const { world, form } = setup({ who: "Zara", place: " " });
+
+    // Act
+    const note = await askNote(
+      { room: "Residence", kinds: ["news"] },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(note).toBeNull();
+    expect(world.notices.at(-1)?.message).toContain("research.news.noTopic");
+  });
+
   it("warns and gives nothing for an empty topic", async () => {
     // Arrange
     const { world, form } = setup({ topic: " [] " });

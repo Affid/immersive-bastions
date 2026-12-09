@@ -34,10 +34,13 @@ import { roomKind } from "../domain/room-kind.ts";
  * table into the room's storage, or leaves the pick to the GM. Each ends
  * with a card to the owners and the GMs. The caller holds the queue.
  */
-export interface OutcomeDeps extends CircleDeps {
+export interface QuestionDeps extends CircleDeps {
   readonly journals: LoreJournals;
   /** The GM's turn count of the bastion. */
   readonly turnOf: (bastion: ActorDocument) => number;
+}
+
+export interface OutcomeDeps extends QuestionDeps {
   /** A Common implement's item uuid from the DMG's table; none without it. */
   readonly drawImplement: () => Promise<string | undefined>;
 }
@@ -45,16 +48,19 @@ export interface OutcomeDeps extends CircleDeps {
 const T = `${MODULE_ID}.research`;
 const TRINKET_DIE = "1d2";
 
-interface Context {
+/** The finished order's room, its owner and their bastion. */
+export interface RoomContext<D extends QuestionDeps = QuestionDeps> {
   readonly character: ActorDocument;
   readonly facility: FacilityItem;
   readonly bastion: ActorDocument;
   readonly room: string;
-  readonly deps: OutcomeDeps;
+  readonly deps: D;
 }
 
+type Context = RoomContext<OutcomeDeps>;
+
 const say = (
-  ctx: Context,
+  ctx: RoomContext,
   key: string,
   data: Readonly<Record<string, string>> = {},
 ): string =>
@@ -64,7 +70,7 @@ const say = (
     ...data,
   });
 
-async function tell(ctx: Context, line: string, requestId?: string) {
+async function tell(ctx: RoomContext, line: string, requestId?: string) {
   await ctx.deps.port.createChatMessage(
     cardData(
       ctx.character,
@@ -77,25 +83,25 @@ async function tell(ctx: Context, line: string, requestId?: string) {
   );
 }
 
-/** The page's text: the question in our own words, then room for the answer. */
-function pageHtml(ctx: Context, kind: RequestKind, topic: string): string {
-  const subtype = roomKind(ctx.facility);
-  const lines =
-    kind === "spies"
-      ? [
-          say(ctx, "page.spies"),
-          ...(topic ? [say(ctx, "page.creature", { creature: topic })] : []),
-        ]
-      : [
-          topic ? say(ctx, "page.topic", { topic }) : say(ctx, "page.noTopic"),
-          say(ctx, legendLore(subtype) ? "page.legend" : "page.facts"),
-        ];
-  const body = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-  return `${body}<h3>${escapeHtml(say(ctx, "page.answer"))}</h3><p></p>`;
+/** The page's question, in our own words. */
+function pageLines(
+  ctx: Context,
+  kind: "lore" | "spies",
+  topic: string,
+): readonly string[] {
+  if (kind === "spies")
+    return [
+      say(ctx, "page.spies"),
+      ...(topic ? [say(ctx, "page.creature", { creature: topic })] : []),
+    ];
+  return [
+    topic ? say(ctx, "page.topic", { topic }) : say(ctx, "page.noTopic"),
+    say(ctx, legendLore(roomKind(ctx.facility)) ? "page.legend" : "page.facts"),
+  ];
 }
 
 async function saveRequest(
-  ctx: Context,
+  ctx: RoomContext,
   request: Omit<ResearchRequest, "id" | "turn" | "at">,
 ): Promise<string> {
   const id = ctx.deps.port.randomId();
@@ -114,26 +120,60 @@ async function saveRequest(
 const isFull = (bastion: ActorDocument): boolean =>
   !hasRoomFor(readRequests(flag(bastion, FLAG.researchRequests)));
 
-/** A lore question or a spies' report: a hidden page and a request. */
-async function askGm(ctx: Context, kind: RequestKind, topic: string) {
+/** A question for the GM, in the module's own words. */
+export interface GmQuestion {
+  readonly kind: Exclude<RequestKind, "trinket">;
+  /** What the GM's list shows; empty when nothing was given. */
+  readonly topic: string;
+  readonly title: string;
+  /** The page's paragraphs; room for the answer follows. */
+  readonly lines: readonly string[];
+  /** The card's line, which names the request. */
+  readonly card: string;
+}
+
+/**
+ * A question for the GM (research's, a noble's news): a hidden page in
+ * the owner's lore journal, a request the GM answers with Write,
+ * Answered or Drop, and a card. None when too many wait.
+ */
+export async function askGmQuestion(
+  ctx: RoomContext,
+  question: GmQuestion,
+): Promise<void> {
   if (isFull(ctx.bastion)) {
     await tell(ctx, say(ctx, "card.full"));
     return;
   }
   const entry = await loreJournalOf(ctx.character, ctx.bastion, ctx.deps);
-  const title = topic ? `${ctx.room}: ${topic}` : say(ctx, "page.title");
-  const page = await addQuestionPage(entry, title, pageHtml(ctx, kind, topic));
-  const facilityId = ctx.facility.id;
+  const body = question.lines.map((line) => `<p>${escapeHtml(line)}</p>`);
+  const answer = `<h3>${escapeHtml(say(ctx, "page.answer"))}</h3><p></p>`;
+  const page = await addQuestionPage(
+    entry,
+    question.title,
+    `${body.join("")}${answer}`,
+  );
   const id = await saveRequest(ctx, {
-    kind,
-    facilityId,
+    kind: question.kind,
+    facilityId: ctx.facility.id,
     room: ctx.room,
-    topic,
+    topic: question.topic,
     ...(page ? { pageUuid: page.uuid } : {}),
   });
+  await tell(ctx, question.card, id);
+}
+
+/** A lore question or a spies' report: a hidden page and a request. */
+async function askGm(ctx: Context, kind: "lore" | "spies", topic: string) {
   const key =
     kind === "spies" ? "card.spies" : topic ? "card.lore" : "card.noTopic";
-  await tell(ctx, say(ctx, key, { topic }), id);
+  await askGmQuestion(ctx, {
+    kind,
+    topic,
+    title: topic ? `${ctx.room}: ${topic}` : say(ctx, "page.title"),
+    lines: pageLines(ctx, kind, topic),
+    card: say(ctx, key, { topic }),
+  });
 }
 
 /** The implement drawn, if its item can still be loaded. */
@@ -209,5 +249,5 @@ export async function researchDone(
   const note = noteFor(facility, recordedNote(facility, bastion));
   if (note.kind === "trinket") await huntTrinket(ctx);
   else if (note.kind === "spies") await askGm(ctx, "spies", note.creature);
-  else await askGm(ctx, "lore", note.topic);
+  else if (note.kind === "lore") await askGm(ctx, "lore", note.topic);
 }

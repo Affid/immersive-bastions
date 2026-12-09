@@ -268,6 +268,19 @@ describe("a research note in the record", () => {
     expect(read?.note).toBeNull();
   });
 
+  it("keeps the Noble Residence's news, and refuses news missing a part", () => {
+    // Arrange
+    const recruit = room({ order: "recruit", craftItem: null });
+    const news = { kind: "news", who: "Zara", place: "Waterdeep" } as const;
+    const kept = recordFor(recruit, { ...extra, note: news });
+
+    // Act / Assert
+    expect(readOrderRecord(kept)?.note).toEqual(news);
+    expect(
+      readOrderRecord({ ...kept, note: { kind: "news", who: "Zara" } }),
+    ).toBeUndefined();
+  });
+
   it("refuses a record with a broken note", () => {
     const broken = { ...recordFor(research, extra), note: { kind: "lore" } };
     expect(readOrderRecord(broken)).toBeUndefined();
