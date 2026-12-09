@@ -67,6 +67,23 @@ describe("onFacilityDeleted", () => {
     expect(bastion.items.find((i) => i.id === room.id)).toBeUndefined();
   });
 
+  it("forgets the room's mark of a visitor sent away by an attack", async () => {
+    // Arrange
+    const { world, character, facility, bastion } = await setup();
+    await bastion.setFlag(M, `departed.${facility.id}`, 1);
+    await bastion.setFlag(M, "departed.other", 2);
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(bastion.getFlag(M, "departed")).toEqual({ other: 2 });
+  });
+
   it("forgets the room's week plan", async () => {
     // Arrange
     const { world, character, facility } = await setup();

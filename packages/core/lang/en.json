@@ -1139,7 +1139,10 @@
       "card": {
         "denDone": "{name} finished the psionic training at {room} and resists psychic damage for 7 days.",
         "denMissed": "The training at {room} didn't happen: {name} was away from the bastion or out of commission, so there is no psychic resistance.",
-        "recon": "{room}: the reconnaissance is done. {name} has advantage on Survival checks until the journey ends; delete the effect then."
+        "recon": "{room}: the reconnaissance is done. {name} has advantage on Survival checks until the journey ends; delete the effect then.",
+        "harperCame": "A Harper came to {room} (d2: {roll}) and stayed 7 days. Say who trained with them before the end of the next bastion turn; each picks Deception, Investigation or Performance.",
+        "harperNone": "No Harper came to {room} (d2: {roll}), so nobody trained there.",
+        "harperLeft": "The Harper left {room} when the bastion was attacked, so nobody gains the training."
       }
     },
     "warRoom": {
@@ -1366,7 +1369,8 @@
         "battle": "Battle Expert",
         "skills": "Skills Expert",
         "unarmed": "Unarmed Combat Expert",
-        "weapon": "Weapon Expert"
+        "weapon": "Weapon Expert",
+        "harper": "Harper"
       },
       "drink": {
         "burden": "Bigby's Burden",
@@ -1433,6 +1437,7 @@
         },
         "room": {
           "amethyst-dragon-den": "Amethyst Dragon Den: Psychic Resistance",
+          "harper-hideout": "Harper Training ({detail})",
           "zhentarim-travel-station": "Zhentarim Reconnaissance"
         }
       },
@@ -1455,12 +1460,15 @@
         },
         "room": {
           "amethyst-dragon-den": "Seven days of psionic training at the bastion's Amethyst Dragon Den: you resist psychic damage. Lasts 7 days.",
+          "harper-hideout": "Seven days of training with a visiting Harper at the bastion's Harper Hideout: proficiency in {detail}. Lasts 7 days.",
           "zhentarim-travel-station": "Scouting from the bastion's Zhentarim Travel Station: advantage on Wisdom (Survival) checks for your next journey. Heroes of Faerûn limits it to foraging and navigating, but here it applies to every Survival check, so roll the others normally. It has no fixed end: the owner deletes this effect when the journey ends."
         }
       },
       "skill": {
         "acr": "Acrobatics",
         "ath": "Athletics",
+        "dec": "Deception",
+        "inv": "Investigation",
         "prf": "Performance",
         "slt": "Sleight of Hand",
         "ste": "Stealth"
@@ -1923,6 +1931,7 @@
         "lockedChanged": "Locked results of {count} facility(s) back as they were",
         "guests": "Guests back as they were",
         "visits": "Visiting casters back as they were",
+        "departed": "Visitors an attack sent away: back as they were",
         "meditation": "Fortify Self back as it was",
         "event": "Bastion Event ({event}) undone",
         "card": "dnd5e's card can't be claimed from any more",

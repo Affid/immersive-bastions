@@ -1,6 +1,11 @@
-import { AMETHYST_DEN, ZHENTARIM_STATION } from "./faerun-rooms.ts";
-import type { Drink, Trainer } from "./modes.ts";
-import type { Ability, TrainingSkill } from "./skills.ts";
+import {
+  AMETHYST_DEN,
+  HARPER_HIDEOUT,
+  ZHENTARIM_STATION,
+} from "./faerun-rooms.ts";
+import type { Drink } from "./modes.ts";
+import { HARPER, type Ability, type TrainingSkill } from "./skills.ts";
+import type { Coach } from "./trainings.ts";
 
 /**
  * The benefits as Active Effect data, mechanics only (docs/PLAN.md 8.6,
@@ -107,11 +112,11 @@ export interface TrainingPick {
 }
 
 function trainingChanges(
-  trainer: Trainer,
+  trainer: Coach,
   pick: TrainingPick,
   proficient: boolean,
 ): readonly EffectChange[] {
-  if (trainer === "skills" && pick.skill)
+  if ((trainer === "skills" || trainer === HARPER) && pick.skill)
     return [change(`system.skills.${pick.skill}.value`, "upgrade", 1)];
   if (trainer === "weapon" && pick.weapon)
     return [
@@ -128,19 +133,22 @@ function trainingChanges(
 
 /**
  * The trainer's benefit, for 7 days. Weapon Expert gives the weapon's
- * mastery to a trainee already proficient with it, else proficiency.
+ * mastery to a trainee already proficient with it, else proficiency. The
+ * Harper's is the Harper Hideout's own, in a slot apart from a Training
+ * Area's, so both can last together.
  */
 export function trainingBenefit(
-  trainer: Trainer,
+  trainer: Coach,
   pick: TrainingPick,
   proficient: boolean,
 ): Benefit {
-  const detail = trainer === "skills" ? pick.skill : pick.weapon;
+  const detail = trainer === "weapon" ? pick.weapon : pick.skill;
+  const harper = trainer === HARPER;
   return {
-    slot: "training",
-    kind: "training",
-    name: trainer,
-    ...(detail && (trainer === "skills" || trainer === "weapon")
+    slot: harper ? `room.${HARPER_HIDEOUT}` : "training",
+    kind: harper ? "room" : "training",
+    name: harper ? HARPER_HIDEOUT : trainer,
+    ...(detail && (harper || trainer === "skills" || trainer === "weapon")
       ? { detail }
       : {}),
     duration: A_WEEK,

@@ -1,6 +1,7 @@
 import { fileAll, fileCharacter, renameFolder } from "./actor-folders.ts";
 import { rollBastionEvent } from "./bastion-events.ts";
 import { circleDone, endVisits, passVisits } from "./circle.ts";
+import { visitorsAttacked } from "./visitors.ts";
 import { castCircleSpell, type CastDeps } from "./circle-cast.ts";
 import { closeDueChoices } from "./event-close.ts";
 import { answerChoice, type AnswerDeps } from "./event-answer.ts";
@@ -100,6 +101,8 @@ export const gmServices = Object.freeze({
   passVisits,
   /** An attack ends every visit. */
   endVisits,
+  /** An attack sends the rooms' visitors away (docs/PLAN-FAERUN-ROOMS.md). */
+  visitorsAttacked,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
   /** The Emerald Enclave Grove's recruit: the d2, the creature, a card (8.13). */

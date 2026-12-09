@@ -1,20 +1,23 @@
-import { isTrainingSkill, type TrainingSkill } from "./skills.ts";
+import { HARPER, isTrainingSkill, type TrainingSkill } from "./skills.ts";
 import { readTrainer, type Trainer } from "./modes.ts";
 import { cleanText } from "./research.ts";
 
 /**
- * A Training Area's finished Empower (docs/PLAN.md 8.6, M6 part 2): a
- * choice on the bastion actor, which only the GM's client writes, for the
- * owner to say who trained, and each trainee's skill or weapon. It lapses
- * at the end of the next bastion turn, as event choices do.
+ * A Training Area's finished Empower (docs/PLAN.md 8.6, M6 part 2), or a
+ * Harper Hideout's Harper (docs/PLAN-FAERUN-ROOMS.md 3.2): a choice on
+ * the bastion actor, which only the GM's client writes, for the owner to
+ * say who trained, and each trainee's skill or weapon. It lapses at the
+ * end of the next bastion turn, as event choices do.
  */
+export type Coach = Trainer | typeof HARPER;
+
 export interface Training {
   readonly id: string;
   readonly facilityId: string;
   /** The room's name when it was made. */
   readonly room: string;
-  /** The trainer recorded with the order. */
-  readonly trainer: Trainer;
+  /** The trainer recorded with the order, or the Harper. */
+  readonly trainer: Coach;
   /** The GM's turn count when it was made. */
   readonly turn: number;
 }
@@ -53,7 +56,7 @@ const isId = (value: unknown): value is string =>
 function readTraining(raw: unknown): Training | undefined {
   if (!isRecord(raw) || !isId(raw.id) || !isId(raw.facilityId))
     return undefined;
-  const trainer = readTrainer(raw.trainer);
+  const trainer = raw.trainer === HARPER ? HARPER : readTrainer(raw.trainer);
   const { turn, room } = raw;
   if (!trainer || typeof room !== "string" || room.length > MAX_ROOM * 4)
     return undefined;

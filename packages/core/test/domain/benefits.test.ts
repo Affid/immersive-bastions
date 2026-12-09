@@ -7,8 +7,10 @@ import {
 } from "../../src/domain/benefits.ts";
 import {
   AMETHYST_DEN,
+  HARPER_HIDEOUT,
   ZHENTARIM_STATION,
 } from "../../src/domain/faerun-rooms.ts";
+import { HARPER } from "../../src/domain/skills.ts";
 
 describe("drinkBenefit", () => {
   it("makes Bigby's Burden grow the drinker as Enlarge does, for 24 hours", () => {
@@ -153,5 +155,25 @@ describe("fortifyBenefit", () => {
       { key: "system.abilities.con.save.roll.mode", type: "add", value: 1 },
       { key: "system.abilities.wis.save.roll.mode", type: "add", value: 1 },
     ]);
+  });
+});
+
+describe("the Harper's training", () => {
+  it("gives the skill picked for 7 days, in the Harper Hideout's own slot", () => {
+    // Act
+    const benefit = trainingBenefit(HARPER, { skill: "dec" }, false);
+
+    // Assert
+    expect(benefit).toEqual({
+      slot: `room.${HARPER_HIDEOUT}`,
+      kind: "room",
+      name: HARPER_HIDEOUT,
+      detail: "dec",
+      duration: { value: 7, units: "days" },
+      changes: [{ key: "system.skills.dec.value", type: "upgrade", value: 1 }],
+    });
+    expect(benefit.slot).not.toBe(
+      trainingBenefit("skills", { skill: "prf" }, false).slot,
+    );
   });
 });

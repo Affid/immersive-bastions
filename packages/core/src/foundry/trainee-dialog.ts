@@ -1,7 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
-import { TRAINING_SKILLS, isTrainingSkill } from "../domain/skills.ts";
-import type { Trainer } from "../domain/modes.ts";
-import type { Trainee } from "../domain/trainings.ts";
+import { skillsFor } from "../domain/skills.ts";
+import type { Coach, Trainee } from "../domain/trainings.ts";
 import { isWeapon } from "../domain/weapons.ts";
 import { escapeHtml } from "./html.ts";
 import { liveWeaponChoices } from "./live-weapons.ts";
@@ -10,14 +9,15 @@ import type { FoundryPort } from "./port.ts";
 import type { Choosable } from "./research-ask.ts";
 
 /**
- * Who trained at a Training Area (docs/PLAN.md 8.6, M6 part 2): the
- * dialog, in the `outcome-ask` chunk, which reaches no document: the
- * party to tick, each with a skill or a weapon for Skills or Weapon
- * Expert. The GM's client checks it all again.
+ * Who trained at a Training Area (docs/PLAN.md 8.6, M6 part 2) or with a
+ * Harper Hideout's Harper: the dialog, in the `outcome-ask` chunk, which
+ * reaches no document: the party to tick, each with a skill or a weapon
+ * for Skills or Weapon Expert, a skill for the Harper. The GM's client
+ * checks it all again.
  */
 export interface TraineeQuestion {
   readonly room: string;
-  readonly trainer: Trainer;
+  readonly trainer: Coach;
   readonly candidates: readonly Choosable[];
   /** The character ticked at first: the room's own. */
   readonly ticked: string;
@@ -40,12 +40,13 @@ type Option = readonly [value: string, text: string];
 
 /** What each trainee picks: a skill, a weapon, or nothing. */
 function optionsFor(
-  trainer: Trainer,
+  trainer: Coach,
   port: FoundryPort,
   weapons: WeaponList,
 ): readonly Option[] {
-  if (trainer === "skills")
-    return TRAINING_SKILLS.map((s) => [s, port.localize(`${B}.skill.${s}`)]);
+  const skills = skillsFor(trainer);
+  if (skills.length > 0)
+    return skills.map((s) => [s, port.localize(`${B}.skill.${s}`)]);
   if (trainer === "weapon") return weapons().map((w) => [w.key, w.name]);
   return [];
 }
@@ -97,11 +98,14 @@ export async function askTrainees(
     port.localize(`${B}.train.ok`),
   );
   if (!values) return null;
+  const skills = skillsFor(question.trainer);
   const trainees = question.candidates.flatMap((c, i): Trainee[] => {
     if (values[`trainee-${String(i)}`] !== c.uuid) return [];
     const pick = values[`pick-${String(i)}`];
-    if (question.trainer === "skills")
-      return isTrainingSkill(pick) ? [{ uuid: c.uuid, skill: pick }] : [];
+    if (skills.length > 0) {
+      const skill = skills.find((s) => s === pick);
+      return skill ? [{ uuid: c.uuid, skill }] : [];
+    }
     if (question.trainer === "weapon")
       return isWeapon(pick) ? [{ uuid: c.uuid, weapon: pick }] : [];
     return [{ uuid: c.uuid }];

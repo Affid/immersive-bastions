@@ -85,6 +85,34 @@ describe("askTrainees", () => {
     expect(content).toContain('name="pick-1"');
   });
 
+  it("offers the Harper's three skills, and reads only those", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const form = vi.fn<FormDialog>(() =>
+      Promise.resolve({
+        "trainee-0": "Actor.a",
+        "pick-0": "dec",
+        "trainee-1": "Actor.b",
+        "pick-1": "ste",
+      }),
+    );
+
+    // Act
+    const trainees = await askTrainees(
+      { room: "Hideout", trainer: "harper", candidates, ticked: "Actor.a" },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(trainees).toEqual([{ uuid: "Actor.a", skill: "dec" }]);
+    const content = form.mock.calls[0]?.[1] ?? "";
+    expect(content).toContain('value="dec"');
+    expect(content).toContain('value="inv"');
+    expect(content).toContain('value="prf"');
+    expect(content).not.toContain('value="ste"');
+  });
+
   it("offers weapons to Weapon Expert and nothing to pick for the others", async () => {
     // Arrange
     const world = fakeWorld();

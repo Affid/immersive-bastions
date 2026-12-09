@@ -14,9 +14,10 @@ import {
   pourFits,
   readPoured,
   type Drink,
-  type Trainer,
 } from "../domain/modes.ts";
-import { readTrainings, trainingOf } from "../domain/trainings.ts";
+import { HARPER_HIDEOUT } from "../domain/faerun-rooms.ts";
+import { HARPER, skillsFor } from "../domain/skills.ts";
+import { readTrainings, trainingOf, type Coach } from "../domain/trainings.ts";
 import { isWeapon, weaponCategory } from "../domain/weapons.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
@@ -126,10 +127,26 @@ interface Picked {
 const isAnswer = (value: readonly Picked[] | GmAnswer): value is GmAnswer =>
   "ok" in value;
 
+/** The pick the trainer needs: one of its skills, a weapon, or nothing. */
+function pickFor(
+  trainer: Coach,
+  trainee: Train["trainees"][number],
+): TrainingPick | undefined {
+  const skills = skillsFor(trainer);
+  if (skills.length > 0)
+    return trainee.skill && skills.includes(trainee.skill)
+      ? { skill: trainee.skill }
+      : undefined;
+  if (trainer !== "weapon") return {};
+  return trainee.weapon && isWeapon(trainee.weapon)
+    ? { weapon: trainee.weapon }
+    : undefined;
+}
+
 /** Each trainee checked: a character, with the pick the trainer needs. */
 function traineesOf(
   answer: Train,
-  trainer: Trainer,
+  trainer: Coach,
   caller: Caller,
   deps: BenefitDeps,
 ): readonly Picked[] | GmAnswer {
@@ -137,15 +154,8 @@ function traineesOf(
   for (const trainee of answer.trainees) {
     const actor = drinkerOf(trainee.uuid, caller, deps);
     if (!actor) return refused("missing");
-    if (trainer === "skills" && !trainee.skill) return refused("malformed");
-    if (trainer === "weapon" && !isWeapon(trainee.weapon))
-      return refused("malformed");
-    const pick: TrainingPick =
-      trainer === "skills"
-        ? { ...(trainee.skill ? { skill: trainee.skill } : {}) }
-        : trainer === "weapon" && trainee.weapon
-          ? { weapon: trainee.weapon }
-          : {};
+    const pick = pickFor(trainer, trainee);
+    if (!pick) return refused("malformed");
     picked.push({ actor, pick });
   }
   return picked;
@@ -170,7 +180,7 @@ function proficientWith(
  */
 async function applyTrainings(
   picked: readonly Picked[],
-  trainer: Trainer,
+  trainer: Coach,
   room: FacilityItem,
   owned: Owned,
   caller: Caller,
@@ -211,7 +221,8 @@ async function train(
 ): Promise<GmAnswer> {
   const trainings = readTrainings(flag(owned.bastion, FLAG.trainings));
   const training = trainingOf(trainings, answer.choiceId);
-  const room = training && roomOf(owned, training.facilityId, TRAINING_AREA);
+  const kind = training?.trainer === HARPER ? HARPER_HIDEOUT : TRAINING_AREA;
+  const room = training && roomOf(owned, training.facilityId, kind);
   if (!training || !room) return refused("missing");
   const picked = traineesOf(answer, training.trainer, caller, deps);
   if (isAnswer(picked)) return picked;

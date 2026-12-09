@@ -1,4 +1,8 @@
-import { AMETHYST_DEN, ZHENTARIM_STATION } from "./faerun-rooms.ts";
+import {
+  AMETHYST_DEN,
+  HARPER_HIDEOUT,
+  ZHENTARIM_STATION,
+} from "./faerun-rooms.ts";
 import { GAMING_HALL } from "./gaming-hall.ts";
 import { asksNote } from "./research.ts";
 import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
@@ -9,8 +13,8 @@ import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
  * the order: the lore rooms' research, the Gaming Hall's trade, the
  * Training Area's, Observatory's and Theater's Empower, and the Heroes of
  * Faerûn rooms' (docs/PLAN-FAERUN-ROOMS.md): the Amethyst Dragon Den's
- * Empower and the Zhentarim Travel Station's Research. The work runs on
- * the active GM's client, from the GM's chunk.
+ * and Harper Hideout's Empower and the Zhentarim Travel Station's
+ * Research. The work runs on the active GM's client, from the GM's chunk.
  */
 export type OutcomeKind =
   | "research"
@@ -19,6 +23,7 @@ export type OutcomeKind =
   | "gift"
   | "theater"
   | "den"
+  | "harper"
   | "reconnaissance";
 
 const TRAINING_AREA = "trainingArea";
@@ -36,6 +41,7 @@ export function outcomeOf(
     if (subtype === OBSERVATORY) return "gift";
     if (subtype === THEATER) return "theater";
     if (subtype === AMETHYST_DEN) return "den";
+    if (subtype === HARPER_HIDEOUT) return "harper";
   }
   return undefined;
 }

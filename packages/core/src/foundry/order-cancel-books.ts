@@ -20,10 +20,11 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 /**
  * A cancel's books, on the active GM's client (docs/PLAN-PLAY-FIXES.md
  * 6): the coins back where they came from and, in one update of the
- * bastion, the ledger entry, the order record and hold gone, the turn
- * undecided again when this was its only order, and an Empower's Inner
- * Peace charge taken back. The owner's coins go back first and are taken
- * again if the bastion's update fails, as a payment does.
+ * bastion, the ledger entry, the order record, hold and visitor's mark
+ * gone, the turn undecided again when this was its only order, and an
+ * Empower's Inner Peace charge taken back. The owner's coins go back
+ * first and are taken again if the bastion's update fails, as a payment
+ * does.
  */
 export interface Cancelling {
   readonly facility: FacilityItem;
@@ -99,6 +100,7 @@ export async function cancelBooks(
     ...(next ? { [`${F}.${FLAG.ledger}.${next.id}`]: next } : {}),
     [`${F}.${FLAG.orderRecords}.${id}`]: deletion(),
     [`${F}.${FLAG.orderHolds}.${id}`]: deletion(),
+    [`${F}.${FLAG.departed}.${id}`]: deletion(),
     ...turnBack(owned.bastion, id, c.record, deps.gm),
     ...peaceBack(c),
   });

@@ -1,5 +1,6 @@
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { bookOutcomeDone, type BookOutcomeDeps } from "./book-outcome-done.ts";
+import { harperDone } from "./harper-done.ts";
 import { researchDone } from "./research-done.ts";
 import { trainingDone } from "./training-done.ts";
 import { giftDone } from "./gift-done.ts";
@@ -22,6 +23,7 @@ export async function outcomeDone(
 ): Promise<void> {
   if (kind === "den" || kind === "reconnaissance")
     await bookOutcomeDone(facility, kind, deps);
+  else if (kind === "harper") await harperDone(facility, deps);
   else if (kind === "research") await researchDone(facility, deps);
   else if (kind === "training") await trainingDone(facility, deps);
   else if (kind === "gift") await giftDone(facility, deps);

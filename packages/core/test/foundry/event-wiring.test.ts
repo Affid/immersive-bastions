@@ -28,6 +28,7 @@ async function setup() {
     closeTheater: vi.fn(() => Promise.resolve()),
     answerChoice: vi.fn(() => Promise.resolve({ ok: true, value: "sent" })),
     eventSettled: vi.fn(() => Promise.resolve()),
+    visitorsAttacked: vi.fn(() => Promise.resolve()),
   };
   const env = {
     port: world.port,
@@ -55,6 +56,32 @@ describe("eventDeps", () => {
     // Assert
     expect(deps.turnOf(bastion)).toBe(6);
     expect(deps.walled?.(bastion)).toBe(true);
+  });
+});
+
+describe("an attack", () => {
+  it("sends the bastion's visitors away through the GM's services", async () => {
+    // Arrange
+    const { character, bastion, env, services } = await setup();
+
+    // Act
+    await eventDeps(env, settings).onAttack?.(character, bastion);
+
+    // Assert
+    expect(services.visitorsAttacked).toHaveBeenCalledWith(character, bastion);
+  });
+
+  it("reports a failure without failing the attack", async () => {
+    // Arrange
+    const { character, bastion, env, services } = await setup();
+    const failure = new Error("offline");
+    services.visitorsAttacked.mockImplementation(() => Promise.reject(failure));
+
+    // Act
+    await eventDeps(env, settings).onAttack?.(character, bastion);
+
+    // Assert
+    expect(env.onError).toHaveBeenCalledWith(failure);
   });
 });
 

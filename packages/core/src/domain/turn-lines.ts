@@ -190,6 +190,7 @@ const RECORDS: Readonly<Record<string, string>> = {
   lockedResults: "locked",
   guests: "guests",
   visits: "visits",
+  departed: "departed",
   meditation: "meditation",
 };
 
@@ -212,10 +213,9 @@ function recordLines(record: UndoRecord): UndoLine[] {
         : f.after === undefined
           ? "Back"
           : "Changed";
-    const name =
-      kind === "guests" || kind === "visits" || kind === "meditation"
-        ? kind
-        : `${kind}${way}`;
+    const name = ["guests", "visits", "departed", "meditation"].includes(kind)
+      ? kind
+      : `${kind}${way}`;
     tally.set(name, (tally.get(name) ?? 0) + entries(f, rest.length + 1));
   }
   return [...tally].map(([key, n]) =>

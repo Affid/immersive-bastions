@@ -8,6 +8,7 @@ import {
   trainingOf,
   type Training,
 } from "../../src/domain/trainings.ts";
+import { HARPER, skillsFor } from "../../src/domain/skills.ts";
 
 const training = (overrides: Partial<Training> = {}): Training => ({
   id: "t1",
@@ -104,5 +105,38 @@ describe("readTrainingAnswer", () => {
       uuid: `Actor.a${String(i)}`,
     }));
     expect(readTrainingAnswer({ ...base, trainees: crowd })).toBeUndefined();
+  });
+});
+
+describe("a Harper's training", () => {
+  it("reads a choice left by the Harper Hideout's Harper", () => {
+    const read = readTrainings({ t1: training({ trainer: HARPER }) });
+
+    expect(read.t1?.trainer).toBe("harper");
+  });
+
+  it("reads the Harper's skills in an answer", () => {
+    const answer = readTrainingAnswer({
+      characterUuid: "Actor.hero",
+      choiceId: "t1",
+      trainees: [
+        { uuid: "Actor.a", skill: "dec" },
+        { uuid: "Actor.b", skill: "inv" },
+      ],
+    });
+
+    expect(answer?.trainees).toEqual([
+      { uuid: "Actor.a", skill: "dec" },
+      { uuid: "Actor.b", skill: "inv" },
+    ]);
+  });
+});
+
+describe("skillsFor", () => {
+  it("gives each trainer its own skills, and none to the others", () => {
+    expect(skillsFor("skills")).toEqual(["acr", "ath", "prf", "slt", "ste"]);
+    expect(skillsFor(HARPER)).toEqual(["dec", "inv", "prf"]);
+    expect(skillsFor("battle")).toEqual([]);
+    expect(skillsFor("weapon")).toEqual([]);
   });
 });

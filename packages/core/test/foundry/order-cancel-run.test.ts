@@ -188,6 +188,15 @@ describe("an owner cancels an open order", () => {
     expect(ctx.bastion.system.currency).toMatchObject({ gp: 20 });
   });
 
+  it("deletes the room's mark of a visitor sent away by an attack", async () => {
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, `departed.${ctx.facility.id}`, 1);
+
+    await ctx.cancel();
+
+    expect(ctx.bastion.getFlag(M, "departed")).toEqual({});
+  });
+
   it("deletes a hold the check before an advance left", async () => {
     const ctx = await setup();
     await ctx.bastion.setFlag(M, `orderHolds.${ctx.facility.id}`, {

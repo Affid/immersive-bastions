@@ -127,6 +127,29 @@ describe("undoLines", () => {
     expect(lines[3]?.data).toEqual({ gold: "40", character: "Kira" });
   });
 
+  it("names the marks of visitors an attack sent away", () => {
+    // Arrange: the turn's end used up a Harper Hideout's mark
+    const record: UndoRecord = {
+      turn: 2,
+      fields: [
+        {
+          doc: "bastion",
+          path: "flags.immersive-bastions.departed.room1",
+          before: 5,
+        },
+      ],
+      coins: [],
+      made: [],
+      deleted: [],
+      cards: [],
+    };
+
+    // Act / Assert
+    expect(undoLines(quiet, record, names)).toEqual([
+      { icon: "record", key: "departed", data: { count: "1" } },
+    ]);
+  });
+
   it("falls back to a plain line for other facility changes", () => {
     // Arrange
     const record: UndoRecord = {

@@ -1,6 +1,10 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Benefit } from "../domain/benefits.ts";
-import { AMETHYST_DEN, ZHENTARIM_STATION } from "../domain/faerun-rooms.ts";
+import {
+  AMETHYST_DEN,
+  HARPER_HIDEOUT,
+  ZHENTARIM_STATION,
+} from "../domain/faerun-rooms.ts";
 import { FLAG } from "./flags.ts";
 import { escapeHtml } from "./html.ts";
 
@@ -50,6 +54,7 @@ const ICONS: Readonly<Record<Benefit["kind"], string>> = {
 /** A book room's benefit gets an icon of its own (Foundry core icons). */
 const ROOM_ICONS: ReadonlyMap<string, string> = new Map([
   [AMETHYST_DEN, "icons/magic/defensive/shield-hex-purple.webp"],
+  [HARPER_HIDEOUT, "icons/tools/instruments/harp-white.webp"],
   [ZHENTARIM_STATION, "icons/tools/navigation/compass-worn-copper.webp"],
 ]);
 

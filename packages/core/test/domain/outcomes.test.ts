@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AMETHYST_DEN,
+  HARPER_HIDEOUT,
   ZHENTARIM_STATION,
 } from "../../src/domain/faerun-rooms.ts";
 import { hasOutcome, outcomeOf } from "../../src/domain/outcomes.ts";
@@ -104,6 +105,11 @@ describe("the Heroes of Faerûn rooms' outcomes", () => {
   it("gives the Amethyst Dragon Den's Empower and the Station's Research theirs", () => {
     expect(outcomeOf(AMETHYST_DEN, "empower")).toBe("den");
     expect(outcomeOf(ZHENTARIM_STATION, "research")).toBe("reconnaissance");
+  });
+
+  it("gives the Harper Hideout's Empower the Harper's d2", () => {
+    expect(outcomeOf(HARPER_HIDEOUT, "empower")).toBe("harper");
+    expect(outcomeOf(HARPER_HIDEOUT, "research")).toBeUndefined();
   });
 
   it("gives their other orders none", () => {
