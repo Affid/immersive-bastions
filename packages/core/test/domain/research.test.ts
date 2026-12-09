@@ -3,6 +3,7 @@ import {
   MAX_TOPIC,
   asksNote,
   cleanText,
+  legendLore,
   noteFromForm,
   noteKinds,
   readNote,
@@ -162,5 +163,41 @@ describe("the Noble Residence's news", () => {
     expect(
       noteFromForm({ who: "Zara", place: "Neverwinter" }, ["lore"]),
     ).toBeUndefined();
+  });
+});
+
+describe("the Museum's and the Inquisitive Agency's research", () => {
+  it("asks the Museum a topic, answered as if by Legend Lore", () => {
+    expect(noteKinds("museum")).toEqual(["lore"]);
+    expect(asksNote("museum", "research")).toBe(true);
+    expect(legendLore("museum")).toBe(true);
+    expect(legendLore("library")).toBe(false);
+  });
+
+  it("asks the Agency whom to watch", () => {
+    expect(noteKinds("inquisitive-agency")).toEqual(["watch"]);
+    expect(asksNote("inquisitive-agency", "research")).toBe(true);
+    expect(legendLore("inquisitive-agency")).toBe(false);
+  });
+
+  it("reads the person to watch, cleaned and capped as a topic", () => {
+    expect(readNote({ kind: "watch", person: " Baron {x} Ilyan " })).toEqual({
+      kind: "watch",
+      person: "Baron x Ilyan",
+    });
+    expect(readNote({ kind: "watch", person: " " })).toBeUndefined();
+    expect(readNote({ kind: "watch" })).toBeUndefined();
+    expect(
+      readNote({ kind: "watch", person: "x".repeat(MAX_TOPIC * 4 + 1) }),
+    ).toBeUndefined();
+  });
+
+  it("reads the dialog's field, only where the room asks for it", () => {
+    expect(noteFromForm({ person: "Ilyan" }, ["watch"])).toEqual({
+      kind: "watch",
+      person: "Ilyan",
+    });
+    expect(noteFromForm({ person: "" }, ["watch"])).toBeUndefined();
+    expect(noteFromForm({ person: "Ilyan" }, ["lore"])).toBeUndefined();
   });
 });

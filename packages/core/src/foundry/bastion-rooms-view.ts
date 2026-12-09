@@ -308,7 +308,7 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     : "";
 }
 
-/** What the room's running research looks into; a noble's news, boxed. */
+/** What the room's running research looks into; whom it asks of, boxed. */
 function researchHtml(room: RoomCard, l: Localize): string {
   const note = room.research;
   if (!note) return "";
@@ -316,6 +316,8 @@ function researchHtml(room: RoomCard, l: Localize): string {
     return boxHtml(
       l(`${T}.research.news`, { who: note.who, place: note.place }),
     );
+  if (note.kind === "watch")
+    return boxHtml(l(`${T}.research.watch`, { person: note.person }));
   const text =
     note.kind === "lore"
       ? l(`${T}.research.lore`, { topic: note.topic })

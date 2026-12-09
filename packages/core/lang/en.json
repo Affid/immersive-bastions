@@ -140,7 +140,8 @@
           "trinket": "Hunting for a trinket",
           "spiesFor": "The spies are gathering news and looking for {creature}",
           "spies": "The spies are gathering news",
-          "news": "News asked: {who}. From: {place}."
+          "news": "News asked: {who}. From: {place}.",
+          "watch": "Watching: {person}"
         },
         "returns": {
           "same": "Coming back: {count} undead defender(s), in {days} day(s).",
@@ -1134,11 +1135,11 @@
         "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
         "construct-forge": "Recruit: a Construct. Until the module knows the book's list, the GM issues this order with the construct's days and cost; apply its result by hand.",
         "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
-        "inquisitive-agency": "Research: Information Gathering, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
         "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do. Its limits and profit by level are applied by hand.",
         "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "manifest-zone": "Empower: Manifest Charm, 7 days of rites. The module keeps the order and its days; apply its result by hand.",
-        "museum": "Research: Specialized Lore, 7 days. The module keeps the order and its days; apply its result by hand.",
+        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Apply its treasures' charms by hand.",
         "navigators-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
       }
@@ -1333,6 +1334,8 @@
       "creatureHint": "A creature you know of, within 50 miles",
       "who": "News of",
       "whoHint": "One or more creatures you know",
+      "person": "Whom to watch",
+      "personHint": "One person within 10 miles of the bastion",
       "place": "The noble's settlement",
       "placeHint": "A Lords' Alliance settlement, such as Waterdeep",
       "kindLegend": "What to research",
@@ -1353,12 +1356,17 @@
         "legend": "What a Legend Lore spell would reveal.",
         "spies": "The spies of {room} report important events within 10 miles of the bastion over the past week.",
         "creature": "They also looked for {creature}: where it is, if within 50 miles and not hidden by magic, and where it was that week.",
+        "watch": "The agents of {room} report on {person}, within 10 miles of the bastion, for the 7 days before the order was issued and the 7 days it ran.",
+        "watchNobody": "The agents of {room} finished their week; nobody was named to watch.",
+        "watchWhat": "What they look for: where the person stayed, what they spent money on, whom they met, and where they showed papers. The GM may rule some of it out of the agents' reach.",
         "answer": "The GM's answer"
       },
       "card": {
         "lore": "The research into \"{topic}\" is done. The GM answers in {name}'s lore journal.",
         "noTopic": "The research is done, with no topic given. The GM answers in {name}'s lore journal.",
         "spies": "The spies' week is done. The GM answers in {name}'s lore journal.",
+        "watch": "The agents' report on \"{person}\" is ready. The GM answers in {name}'s lore journal.",
+        "watchNobody": "The agents' week is done, with nobody named. The GM answers in {name}'s lore journal.",
         "full": "Too many questions are waiting for the GM, so this one wasn't kept. Answer or drop some first.",
         "nothing": "The trinket hunt found nothing (rolled {roll}).",
         "found": "The trinket hunt found {item} (rolled {roll}). It is in {room}'s storage.",
@@ -1379,7 +1387,8 @@
         "lore": "a question with no topic",
         "spies": "the spies' report",
         "trinket": "a trinket to pick",
-        "news": "a noble's news"
+        "news": "a noble's news",
+        "watch": "the agents' report"
       },
       "button": {
         "write": "Write",
@@ -1403,6 +1412,12 @@
         "intro": "Whom do you want news of, and from which settlement does the noble come? If a noble comes, the GM answers in your character's lore journal when the 14 days end.",
         "ok": "Invite",
         "noTopic": "Give both: whom you want news of, and the noble's settlement."
+      },
+      "watch": {
+        "title": "Watch someone from {room}",
+        "intro": "Whom should the agents of {room} watch? The person must be within 10 miles of the bastion. When the 7 days end, the GM answers in your character's lore journal.",
+        "ok": "Watch",
+        "noTopic": "Name the person to watch."
       }
     },
     "modes": {

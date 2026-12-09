@@ -2,11 +2,11 @@ import { cleanText, MAX_TOPIC } from "./research.ts";
 
 /**
  * Research waiting for the GM (docs/PLAN.md 8.6): a lore question, a
- * spies' report or a noble's news (docs/PLAN.md 8.13) to
+ * spies' report, an agents' report or a noble's news (docs/PLAN.md 8.13) to
  * answer in the character's lore journal, or a trinket for the GM to pick. Kept on the bastion actor, which only the GM's
  * client writes, by id; read with limits like every flag.
  */
-export type RequestKind = "lore" | "spies" | "trinket" | "news";
+export type RequestKind = "lore" | "spies" | "trinket" | "news" | "watch";
 
 export interface ResearchRequest {
   readonly id: string;
@@ -14,7 +14,7 @@ export interface ResearchRequest {
   readonly facilityId: string;
   /** The room's name when it was made. */
   readonly room: string;
-  /** The lore topic or the creature looked for; empty when none. */
+  /** The lore topic, the creature or the person; empty when none. */
   readonly topic: string;
   /** The journal page holding the question (lore and spies). */
   readonly pageUuid?: string;
@@ -31,7 +31,13 @@ export const MAX_REQUESTS = 50;
 const MAX_ROOM = 100;
 const MAX_TURN = 1_000_000;
 
-const KINDS: readonly RequestKind[] = ["lore", "spies", "trinket", "news"];
+const KINDS: readonly RequestKind[] = [
+  "lore",
+  "spies",
+  "trinket",
+  "news",
+  "watch",
+];
 const ID = /^[A-Za-z0-9]{1,64}$/;
 const PAGE =
   /^JournalEntry\.[A-Za-z0-9]{1,64}\.JournalEntryPage\.[A-Za-z0-9]{1,64}$/;

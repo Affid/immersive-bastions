@@ -25,6 +25,7 @@ const VERBS: Readonly<Record<ResearchRequest["kind"], readonly string[]>> = {
   spies: ["write", "answered", "drop"],
   trinket: ["pick", "nothing"],
   news: ["write", "answered", "drop"],
+  watch: ["write", "answered", "drop"],
 };
 
 /** The GM's main action on a request: the first of its buttons. */

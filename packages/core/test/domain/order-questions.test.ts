@@ -18,6 +18,18 @@ describe("questionKinds", () => {
     expect(questionKinds(NOBLE_RESIDENCE, "recruit")).toEqual(["news"]);
   });
 
+  it("asks the Inquisitive Agency whom to watch, for a bastion turn's days", () => {
+    expect(questionKinds("inquisitive-agency", "research")).toEqual(["watch"]);
+    expect(questionKinds("museum", "research")).toEqual(["lore"]);
+    expect(questionDays("inquisitive-agency", "research", 7)).toBe(7);
+    expect(
+      questionFits("inquisitive-agency", "research", {
+        kind: "watch",
+        person: "Ilyan",
+      }),
+    ).toBe(true);
+  });
+
   it("asks nothing for other orders or rooms", () => {
     expect(questionKinds(NOBLE_RESIDENCE, "research")).toEqual([]);
     expect(questionKinds("library", "recruit")).toEqual([]);

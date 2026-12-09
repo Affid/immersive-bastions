@@ -357,4 +357,20 @@ describe("a room's running research", () => {
     expect(html).toContain(esc(`${T}.research.spiesFor{"creature":"Strahd"}`));
     expect(html).toContain(`${T}.research.spies<`);
   });
+
+  it("names the person the agents watch, boxed, escaped", () => {
+    // Arrange
+    const rooms: RoomCard[] = [
+      { ...forge, id: "w", research: { kind: "watch", person: "Ilyan <b>" } },
+    ];
+
+    // Act
+    const html = roomsHtml(rooms, { canManage: true, isGM: false }, l);
+
+    // Assert
+    expect(html).toContain(
+      esc(`${T}.research.watch{"person":"Ilyan &lt;b&gt;"}`),
+    );
+    expect(html).toContain('class="ib-note"');
+  });
 });

@@ -286,3 +286,46 @@ describe("asking before the Noble Residence's Recruit", () => {
     ).toBeUndefined();
   });
 });
+
+describe("asking before the Inquisitive Agency's Research", () => {
+  async function agency(note: ResearchNote | null) {
+    const ctx = setup({ subtype: "", order: "research", note });
+    await ctx.facility.update({ "system.identifier": "inquisitive-agency" });
+    return ctx;
+  }
+
+  it("asks whom to watch, then issues a bastion turn with the note", async () => {
+    // Arrange
+    const watch = { kind: "watch", person: "Baron Ilyan" } as const;
+    const ctx = await agency(watch);
+
+    // Act
+    const result = ctx.fire();
+    await flush();
+
+    // Assert
+    expect(result).toBe(false);
+    expect(ctx.askNote).toHaveBeenCalledWith(
+      { room: ctx.facility.name, kinds: ["watch"] },
+      ctx.deps.port,
+    );
+    expect(noteOf(ctx.facility)).toEqual(watch);
+    expect(ctx.use).toHaveBeenCalledWith(
+      { costs: { days: 7, gold: 0 } },
+      { configure: false },
+      {},
+    );
+  });
+
+  it("refuses a lore topic for the Agency", async () => {
+    // Arrange
+    const ctx = await agency({ kind: "lore", topic: "Vecna" });
+
+    // Act
+    ctx.fire();
+    await flush();
+
+    // Assert
+    expect(ctx.use).not.toHaveBeenCalled();
+  });
+});

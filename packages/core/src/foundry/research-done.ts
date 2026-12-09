@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { INQUISITIVE_AGENCY } from "../domain/khorvaire-rooms.ts";
 import {
   legendLore,
   PUB,
@@ -28,11 +29,12 @@ import { roomKind } from "../domain/room-kind.ts";
 /**
  * A lore room's finished research (docs/PLAN.md 8.6), on the active GM's
  * client, in the GM's chunk. The note comes from the order record: a
- * topic or a spies' report becomes a hidden page in the owner's lore
- * journal and a request on the GM's to-do; the Trophy Room's hunt rolls
- * its die and, on an even face, draws a Common implement from the DMG's
- * table into the room's storage, or leaves the pick to the GM. Each ends
- * with a card to the owners and the GMs. The caller holds the queue.
+ * topic, a spies' report or the Inquisitive Agency's watch becomes a
+ * hidden page in the owner's lore journal and a request on the GM's
+ * to-do; the Trophy Room's hunt rolls its die and, on an even face, draws
+ * a Common implement from the DMG's table into the room's storage, or
+ * leaves the pick to the GM. Each ends with a card to the owners and the
+ * GMs. The caller holds the queue.
  */
 export interface QuestionDeps extends CircleDeps {
   readonly journals: LoreJournals;
@@ -176,6 +178,21 @@ async function askGm(ctx: Context, kind: "lore" | "spies", topic: string) {
   });
 }
 
+/** The Inquisitive Agency's report on the person named; no die. */
+async function askWatch(ctx: Context, person: string) {
+  const asked = person ? { person } : undefined;
+  await askGmQuestion(ctx, {
+    kind: "watch",
+    topic: person,
+    title: asked ? `${ctx.room}: ${person}` : say(ctx, "page.title"),
+    lines: [
+      asked ? say(ctx, "page.watch", asked) : say(ctx, "page.watchNobody"),
+      say(ctx, "page.watchWhat"),
+    ],
+    card: asked ? say(ctx, "card.watch", asked) : say(ctx, "card.watchNobody"),
+  });
+}
+
 /** The implement drawn, if its item can still be loaded. */
 async function drawnItem(
   ctx: Context,
@@ -223,12 +240,17 @@ async function huntTrinket(ctx: Context): Promise<void> {
   await tell(ctx, say(ctx, "card.pick", { roll }), id);
 }
 
-/** What the room was asked, or a question without a topic. */
-function noteFor(facility: FacilityItem, recorded: ResearchNote | null) {
+/** What the room was asked, or its question with nothing given. */
+function noteFor(
+  facility: FacilityItem,
+  recorded: ResearchNote | null,
+): ResearchNote {
   if (recorded) return recorded;
-  return roomKind(facility) === PUB
-    ? ({ kind: "spies", creature: "" } as const)
-    : ({ kind: "lore", topic: "" } as const);
+  const kind = roomKind(facility);
+  if (kind === PUB) return { kind: "spies", creature: "" };
+  return kind === INQUISITIVE_AGENCY
+    ? { kind: "watch", person: "" }
+    : { kind: "lore", topic: "" };
 }
 
 export async function researchDone(
@@ -250,4 +272,5 @@ export async function researchDone(
   if (note.kind === "trinket") await huntTrinket(ctx);
   else if (note.kind === "spies") await askGm(ctx, "spies", note.creature);
   else if (note.kind === "lore") await askGm(ctx, "lore", note.topic);
+  else if (note.kind === "watch") await askWatch(ctx, note.person);
 }

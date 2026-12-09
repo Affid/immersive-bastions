@@ -135,6 +135,27 @@ describe("a news request", () => {
   });
 });
 
+describe("an agents' report", () => {
+  it("gets a question's buttons, and its own words without a person", () => {
+    // Arrange
+    const watch: ResearchRequest = {
+      ...lore,
+      id: "r4",
+      kind: "watch",
+      topic: "",
+    };
+
+    // Act
+    const html = researchItemsHtml("Actor.a", [watch], true, l);
+
+    // Assert
+    expect(html).toContain("immersive-bastions.research.what.watch");
+    expect(html).toContain('data-ib-research="write"');
+    expect(html).toContain('data-ib-research="answered"');
+    expect(html).toContain('data-ib-research="drop"');
+  });
+});
+
 describe("researchPanelHtml", () => {
   it("is titled for the GM or for the owner, and empty with nothing waiting", async () => {
     // Arrange

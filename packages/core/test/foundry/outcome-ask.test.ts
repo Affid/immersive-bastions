@@ -105,6 +105,44 @@ describe("askNote", () => {
     expect(world.notices.at(-1)?.message).toContain("research.news.noTopic");
   });
 
+  it("asks the Inquisitive Agency whom to watch, in its own words", async () => {
+    // Arrange
+    const { world, form } = setup({ person: " Baron Ilyan " });
+
+    // Act
+    const note = await askNote(
+      { room: "Agency", kinds: ["watch"] },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(note).toEqual({ kind: "watch", person: "Baron Ilyan" });
+    const [title, content = "", ok] = form.mock.calls[0] ?? [];
+    expect(title).toContain("immersive-bastions.research.watch.title");
+    expect(ok).toContain("immersive-bastions.research.watch.ok");
+    expect(content).toContain("immersive-bastions.research.watch.intro");
+    expect(content).toContain('name="person"');
+    expect(content).toContain("immersive-bastions.research.personHint");
+    expect(content.match(/required/g)).toHaveLength(1);
+  });
+
+  it("warns and gives nothing when nobody is named to watch", async () => {
+    // Arrange
+    const { world, form } = setup({ person: " " });
+
+    // Act
+    const note = await askNote(
+      { room: "Agency", kinds: ["watch"] },
+      world.port,
+      form,
+    );
+
+    // Assert
+    expect(note).toBeNull();
+    expect(world.notices.at(-1)?.message).toContain("research.watch.noTopic");
+  });
+
   it("warns and gives nothing for an empty topic", async () => {
     // Arrange
     const { world, form } = setup({ topic: " [] " });

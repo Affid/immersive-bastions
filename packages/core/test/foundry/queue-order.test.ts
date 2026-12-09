@@ -495,6 +495,55 @@ describe("queueing the Noble Residence's Recruit", () => {
   });
 });
 
+describe("queueing the Inquisitive Agency's Research", () => {
+  it("asks whom to watch, keeps it with the order, for a bastion turn", async () => {
+    // Arrange
+    FakeDialog.opened = 0;
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      identifier: "inquisitive-agency",
+    });
+    facility.system.activities = new Map([
+      ["research00000000", activity("research00000000", "research")],
+    ]);
+    await ensureStorage(world, character);
+    const watch = { kind: "watch", person: "Baron Ilyan" } as const;
+    const askNote = vi.fn(() => Promise.resolve(watch));
+    const deps: QueueDeps = {
+      port: world.port,
+      serial: createSerializer(),
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+      categoryOf: () => undefined,
+      outcomeAsk: () =>
+        Promise.resolve({
+          askNote,
+          askDrinker: vi.fn(),
+          askTrainees: vi.fn(),
+          askGift: vi.fn(),
+          askTheater: vi.fn(),
+          askGarden: vi.fn(),
+        }),
+    };
+    const room = facility as unknown as FacilityItem;
+
+    // Act
+    const outcome = await queueOrder(character, room, "research00000000", deps);
+
+    // Assert
+    expect(outcome).toBe("queued");
+    expect(FakeDialog.opened).toBe(0);
+    expect(askNote).toHaveBeenCalledWith(
+      { room: facility.name, kinds: ["watch"] },
+      world.port,
+    );
+    const [entry] = readPlan(character).plan[room.id]?.queue ?? [];
+    expect(entry?.note).toEqual(watch);
+    expect(entry?.config).toEqual({ costs: { days: 7, gold: 0 } });
+    expect(entry?.label).toContain("Baron Ilyan");
+  });
+});
+
 describe("queueing a Garden's Change (M6 part 4)", () => {
   async function garden(pick: object | null) {
     FakeDialog.next = { costs: { days: 21, gold: 0 } };

@@ -1,19 +1,22 @@
 /**
  * Research at the lore rooms (docs/PLAN.md 8.6): the note the owner gives
- * when the order is issued. The Library and the Archive take a topic; the
- * Trophy Room a topic or its trinket hunt; the Pub's spies an optional
- * creature to look for. The Noble Residence's Recruit asks its news the
- * same way: whom, and from which settlement the noble comes
- * (docs/PLAN.md 8.13). The note is kept on the facility,
- * which the owner writes, so every read is checked and cleaned.
+ * when the order is issued. The Library, the Archive and the Museum take
+ * a topic; the Trophy Room a topic or its trinket hunt; the Pub's spies
+ * an optional creature to look for; the Inquisitive Agency the person to
+ * watch. The Noble Residence's Recruit asks its news the same way: whom,
+ * and from which settlement the noble comes (docs/PLAN.md 8.13). The
+ * note is kept on the facility, which the owner writes, so every read is
+ * checked and cleaned.
  */
+import { INQUISITIVE_AGENCY, MUSEUM } from "./khorvaire-rooms.ts";
 import { CULT_ARCHIVE } from "./room-kind.ts";
 
 export type ResearchNote =
   | { readonly kind: "lore"; readonly topic: string }
   | { readonly kind: "trinket" }
   | { readonly kind: "spies"; readonly creature: string }
-  | { readonly kind: "news"; readonly who: string; readonly place: string };
+  | { readonly kind: "news"; readonly who: string; readonly place: string }
+  | { readonly kind: "watch"; readonly person: string };
 
 export type NoteKind = ResearchNote["kind"];
 
@@ -34,11 +37,13 @@ const KINDS: Readonly<Record<string, readonly NoteKind[]>> = Object.freeze({
   [CULT_ARCHIVE]: Object.freeze(["lore"] as const),
   [TROPHY_ROOM]: Object.freeze(["lore", "trinket"] as const),
   [PUB]: Object.freeze(["spies"] as const),
+  [MUSEUM]: Object.freeze(["lore"] as const),
+  [INQUISITIVE_AGENCY]: Object.freeze(["watch"] as const),
 });
 
 /** Whether the room's lore comes as if by the Legend Lore spell. */
 export function legendLore(kind: string): boolean {
-  return kind === ARCHIVE || kind === CULT_ARCHIVE;
+  return kind === ARCHIVE || kind === CULT_ARCHIVE || kind === MUSEUM;
 }
 
 /** Characters that would start an enricher or markup in a card or page. */
@@ -86,6 +91,10 @@ export function readNote(raw: unknown): ResearchNote | undefined {
     const place = readText(raw.place);
     return who && place ? { kind: "news", who, place } : undefined;
   }
+  if (raw.kind === "watch") {
+    const person = readText(raw.person);
+    return person ? { kind: "watch", person } : undefined;
+  }
   return undefined;
 }
 
@@ -109,6 +118,7 @@ export function noteFromForm(
     creature: values.creature,
     who: values.who,
     place: values.place,
+    person: values.person,
   });
   return note && kinds.includes(note.kind) ? note : undefined;
 }

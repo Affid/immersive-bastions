@@ -20,6 +20,12 @@ describe("outcomeOf", () => {
     expect(outcomeOf("pub", "research")).toBe("research");
   });
 
+  it("gives research at the Museum and the Inquisitive Agency its outcome", () => {
+    expect(outcomeOf("museum", "research")).toBe("research");
+    expect(outcomeOf("inquisitive-agency", "research")).toBe("research");
+    expect(outcomeOf("museum", "empower")).toBeUndefined();
+  });
+
   it("gives the Gaming Hall's trade its winnings", () => {
     expect(outcomeOf("gamingHall", "trade")).toBe("winnings");
   });

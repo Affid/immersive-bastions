@@ -143,15 +143,15 @@ function noteLabel(
   note: ResearchNote,
   port: FoundryPort,
 ): string {
-  const more =
-    note.kind === "lore"
-      ? note.topic
-      : note.kind === "trinket"
-        ? port.localize(`${MODULE_ID}.research.kind.trinket`)
-        : note.kind === "news"
-          ? note.who
-          : note.creature;
-  return named(order, more, port);
+  return named(order, noteText(note, port), port);
+}
+
+function noteText(note: ResearchNote, port: FoundryPort): string {
+  if (note.kind === "lore") return note.topic;
+  if (note.kind === "trinket")
+    return port.localize(`${MODULE_ID}.research.kind.trinket`);
+  if (note.kind === "news") return note.who;
+  return note.kind === "watch" ? note.person : note.creature;
 }
 
 /** What a queued recruit shows: the creature, a lieutenant or soldiers. */

@@ -180,6 +180,20 @@ describe("a lore room's research", () => {
     expect(JSON.stringify(page?.data)).toContain(`${M}.research.page.legend`);
   });
 
+  it("asks the GM for lore as if by Legend Lore at a Museum", async () => {
+    // Arrange: the book's room, with no subtype
+    const ctx = await setup("", { kind: "lore", topic: "Dhakaan" });
+    await ctx.facility.update({ system: { identifier: "museum" } });
+
+    // Act
+    await done(ctx);
+
+    // Assert
+    const page = [...ctx.entries.values()][0]?.pages[0];
+    expect(JSON.stringify(page?.data)).toContain("Dhakaan");
+    expect(JSON.stringify(page?.data)).toContain(`${M}.research.page.legend`);
+  });
+
   it("keeps one journal per character, and makes another when it is gone", async () => {
     // Arrange
     const ctx = await setup("archive", { kind: "lore", topic: "The Rod" });
@@ -251,6 +265,64 @@ describe("a lore room's research", () => {
     expect(ctx.entries.size).toBe(0);
     expect(Object.keys(requestsOf(ctx.bastion))).toHaveLength(MAX_REQUESTS);
     expect(JSON.stringify(lastCard(ctx.world))).toContain("research.card.full");
+  });
+});
+
+describe("the Inquisitive Agency's research", () => {
+  const agency = async (note: ResearchNote | null) => {
+    const ctx = await setup("", note);
+    await ctx.facility.update({
+      name: "Agency",
+      system: { identifier: "inquisitive-agency" },
+    });
+    return ctx;
+  };
+
+  it("asks the GM for the agents' report on the person named, with no die", async () => {
+    // Arrange
+    const ctx = await agency({ kind: "watch", person: "Baron Ilyan" });
+    const roll = vi.spyOn(ctx.world.port, "roll");
+
+    // Act
+    await done(ctx);
+
+    // Assert: the page names the person and what the agents look for
+    const page = [...ctx.entries.values()][0]?.pages[0];
+    const text = JSON.stringify(page?.data);
+    expect(text).toContain("Agency: Baron Ilyan");
+    expect(text).toContain(`${M}.research.page.watch`);
+    expect(text).toContain(`${M}.research.page.watchWhat`);
+    // a request the GM answers, and a card naming it
+    const [request] = Object.values(requestsOf(ctx.bastion));
+    expect(request).toMatchObject({
+      kind: "watch",
+      room: "Agency",
+      topic: "Baron Ilyan",
+      pageUuid: page?.uuid,
+    });
+    const card = JSON.stringify(lastCard(ctx.world));
+    expect(card).toContain("research.card.watch ");
+    expect(card).toContain((request as { id: string }).id);
+    expect(roll).not.toHaveBeenCalled();
+  });
+
+  it("asks without a person when none was recorded", async () => {
+    // Arrange
+    const ctx = await agency(null);
+
+    // Act
+    await done(ctx);
+
+    // Assert
+    const [request] = Object.values(requestsOf(ctx.bastion));
+    expect(request).toMatchObject({ kind: "watch", topic: "" });
+    const page = [...ctx.entries.values()][0]?.pages[0];
+    expect(JSON.stringify(page?.data)).toContain(
+      `${M}.research.page.watchNobody`,
+    );
+    expect(JSON.stringify(lastCard(ctx.world))).toContain(
+      "research.card.watchNobody",
+    );
   });
 });
 

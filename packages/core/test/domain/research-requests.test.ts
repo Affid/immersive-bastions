@@ -177,3 +177,17 @@ describe("a news request", () => {
     expect(readRequests(raw).n1?.kind).toBe("news");
   });
 });
+
+describe("the Inquisitive Agency's watch request", () => {
+  it("reads back with the person as its topic, answered or dropped", () => {
+    const raw = { w1: request({ id: "w1", kind: "watch", topic: "Ilyan" }) };
+
+    expect(readRequests(raw).w1).toMatchObject({
+      kind: "watch",
+      topic: "Ilyan",
+    });
+    expect(answerFits("watch", "answered")).toBe(true);
+    expect(answerFits("watch", "drop")).toBe(true);
+    expect(answerFits("watch", "pick")).toBe(false);
+  });
+});
