@@ -90,4 +90,36 @@ describe("readBenefitAnswer", () => {
       }),
     ).toBeUndefined();
   });
+
+  it("reads a Museum's study of a treasure and its end", () => {
+    // Act / Assert
+    expect(
+      readBenefitAnswer({
+        characterUuid: hero,
+        action: "study",
+        facilityId: "f3",
+        origin: "khyber",
+      }),
+    ).toEqual({
+      characterUuid: hero,
+      action: "study",
+      facilityId: "f3",
+      origin: "khyber",
+    });
+    expect(
+      readBenefitAnswer({
+        characterUuid: hero,
+        action: "endStudy",
+        facilityId: "f3",
+      }),
+    ).toEqual({ characterUuid: hero, action: "endStudy", facilityId: "f3" });
+    expect(
+      readBenefitAnswer({
+        characterUuid: hero,
+        action: "study",
+        facilityId: "f3",
+        origin: "fernia",
+      }),
+    ).toBeUndefined();
+  });
 });

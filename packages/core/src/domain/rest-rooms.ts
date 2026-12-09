@@ -8,7 +8,8 @@ import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
  * travel pace is a line on the rest card, the Lords' Alliance Noble
  * Residence gives Heroic Inspiration (docs/PLAN.md 8.13). The
  * Artificer's Forge gives the owner's magic items one more charge
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1).
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1). The Museum gives a studied
+ * treasure's charm after a long rest (4.8).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",
@@ -34,6 +35,8 @@ export const OBSERVATORY = "observatory";
  * bundler split room-kind.ts off the entry. A test keeps them equal.
  */
 const ARTIFICERS_FORGE = "artificers-forge";
+/** `MUSEUM` of khorvaire-rooms.ts, written out too; a test keeps them equal. */
+const MUSEUM = "museum";
 
 const REST_ROOMS: ReadonlySet<string> = new Set([
   ...FACILITY_CHARMS,
@@ -43,6 +46,7 @@ const REST_ROOMS: ReadonlySet<string> = new Set([
   ZHENTARIM_STATION,
   NOBLE_RESIDENCE,
   ARTIFICERS_FORGE,
+  MUSEUM,
 ]);
 
 /** Whether rooms of these kinds give anything on a rest at the bastion. */

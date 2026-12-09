@@ -17,6 +17,7 @@ import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
 import { answerBenefit } from "./benefit-answer.ts";
 import type { BenefitDeps } from "./benefit-common.ts";
 import { passMeditation } from "./meditation.ts";
+import { passStudy } from "./museum-study.ts";
 import { passReturns } from "./undead-return.ts";
 import { closeDueTrainings } from "./training-close.ts";
 import { liveWeaponName } from "./live-weapons.ts";
@@ -241,6 +242,8 @@ export const gmServices = Object.freeze({
       wizardList: liveWizardList,
       packAccess: livePackAccess,
     }),
+  /** Before an advance: a Museum study's days (PLAN-KHORVAIRE-ROOMS.md 4.8). */
+  passStudy,
 });
 
 export type GmServices = typeof gmServices;

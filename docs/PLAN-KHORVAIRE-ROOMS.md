@@ -439,6 +439,15 @@ Section 5.
 - Not chosen: a tick in the long rest dialog ("I studied the treasure
   these 7 days"), cheaper (about 2 kB less) but leaves the counting to
   the table.
+- As built (step 11): Study and Stop go through `benefitAction`
+  (`study`, `endStudy`); the study is the bastion flag `study`, the
+  treasures the facility flag `origins`. A finished study stays while
+  the owner is away; it ends with its Museum, and its origin stays as
+  studied if a GM changes the treasures. While the owner holds a Museum
+  charm, or the Museum is shut, the long rest gives nothing and the
+  study waits (the rest card says so for the charm). It cost the
+  entry 0.5 kB, the GM chunk 5.5 kB and the window chunk 5.8 kB, each
+  with 1.6 kB of shared rules.
 
 ## 5. Bastions that travel
 

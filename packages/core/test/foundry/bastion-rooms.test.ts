@@ -875,3 +875,39 @@ describe("an order's lock on its card (PLAN-PLAY-FIXES.md 6)", () => {
     expect(app.render).toHaveBeenCalled();
   });
 });
+
+describe("the Museum's study on its card", () => {
+  it("draws Study for the picked treasure and asks the GM's client on a click", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "" },
+      "system.identifier": "museum",
+    });
+    await ctx.facility.setFlag(M, "origins", ["khyber"]);
+    const html = roomsPart.html(ctx.character, ctx.deps, l);
+    const box = panel();
+    roomsPart.wire(box as never, { render: vi.fn() }, ctx.character, ctx.deps);
+
+    // Act
+    box.click({ ibRoomStudy: ctx.facility.id, ibOrigin: "khyber" });
+    box.click({ ibRoomStudy: ctx.facility.id });
+    await flush();
+
+    // Assert
+    expect(html).toContain(
+      `data-ib-room-study="${ctx.facility.id}" data-ib-origin="khyber"`,
+    );
+    expect(ctx.deps.askGm).toHaveBeenCalledWith("benefitAction", {
+      characterUuid: ctx.character.uuid,
+      action: "study",
+      facilityId: ctx.facility.id,
+      origin: "khyber",
+    });
+    expect(ctx.deps.askGm).toHaveBeenCalledWith("benefitAction", {
+      characterUuid: ctx.character.uuid,
+      action: "endStudy",
+      facilityId: ctx.facility.id,
+    });
+  });
+});

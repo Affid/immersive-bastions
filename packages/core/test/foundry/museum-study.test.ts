@@ -1,0 +1,316 @@
+import { describe, expect, it } from "vitest";
+import { answerBenefit } from "../../src/foundry/benefit-answer.ts";
+import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { passStudy } from "../../src/foundry/museum-study.ts";
+import { answerRest } from "../../src/foundry/rest-answer.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  fakeWorld,
+  type FakeActor,
+  type FakeWorld,
+} from "../fakes.ts";
+
+const M = "immersive-bastions";
+const PLAYER = { id: "player1", isGM: false };
+const GM = { id: "gm1", isGM: true };
+const DAY = 86_400;
+
+async function setup(size = "roomy") {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world, "", {
+    identifier: "museum",
+    size,
+  });
+  await facility.setFlag(M, "origins", ["khyber"]);
+  const bastion = await ensureStorage(world, character);
+  const deps = {
+    port: world.port,
+    recipients: () => ["player1", "gm1"],
+    gm: memoryGmState(),
+  };
+  const ask = (
+    action: string,
+    origin: string | undefined = "khyber",
+    caller = PLAYER,
+  ) =>
+    answerBenefit(
+      { character, bastion },
+      {
+        characterUuid: character.uuid,
+        action,
+        facilityId: facility.id,
+        ...(origin ? { origin } : {}),
+      },
+      caller,
+      deps,
+    );
+  const rest = (kind: "short" | "long", atBastion: boolean | null = true) =>
+    answerRest(
+      character,
+      {
+        characterUuid: character.uuid,
+        action: "rest",
+        kind,
+        atBastion,
+        slot: null,
+      },
+      PLAYER,
+      { ...deps, picks: {} },
+    );
+  return { world, character, facility, bastion, deps, ask, rest };
+}
+
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
+/** A copy: the fake's flags change in place. */
+const studyOf = (ctx: Ctx): unknown =>
+  structuredClone(ctx.bastion.getFlag(M, "study"));
+
+const lastCard = (world: FakeWorld): string =>
+  JSON.stringify(world.messages.at(-1) ?? null);
+
+const charms = (actor: FakeActor): string[] =>
+  actor.items.all.filter((i) => i.type === "feat").map((i) => i.name);
+
+/** A Museum charm the character holds, made as the module makes them. */
+function holdCharm(actor: FakeActor, key = "museumDhakaan"): void {
+  actor.addItem({
+    name: key,
+    type: "feat",
+    system: { uses: { max: "1", spent: 0 } },
+    flags: {
+      [M]: {
+        restItem: { kind: "charm", key, facilityId: null, expiresAt: null },
+      },
+    },
+  });
+}
+
+async function studied(ctx: Ctx): Promise<void> {
+  await ctx.ask("study");
+  await passStudy(ctx.character, ctx.bastion, 7, ctx.deps);
+}
+
+describe("starting and stopping a study at the Museum", () => {
+  it("starts a study of a picked treasure, once, and stops it", async () => {
+    // Arrange
+    const ctx = await setup();
+
+    // Act
+    const started = await ctx.ask("study");
+    const again = await ctx.ask("study");
+    const during = studyOf(ctx);
+    const startCard = JSON.stringify(ctx.world.messages[0]);
+    const stopped = await ctx.ask("endStudy", undefined);
+
+    // Assert
+    expect(started).toEqual({ ok: true, value: "studying" });
+    expect(again).toEqual({ ok: false, code: "already" });
+    expect(during).toEqual({
+      facilityId: ctx.facility.id,
+      origin: "khyber",
+      days: 0,
+      startedAt: 1000,
+    });
+    expect(startCard).toContain("museum.card.studying");
+    expect(stopped).toEqual({ ok: true, value: "stopped" });
+    expect(studyOf(ctx)).toBeUndefined();
+    expect(lastCard(ctx.world)).toContain("museum.card.stopped");
+  });
+
+  it("refuses a treasure the Museum hasn't got, and a room that isn't a Museum", async () => {
+    // Arrange
+    const ctx = await setup();
+
+    // Act
+    const other = await ctx.ask("study", "dhakaan");
+    await ctx.facility.update({ "system.identifier": "kundarak-vault" });
+    const vault = await ctx.ask("study");
+
+    // Assert
+    expect(other).toEqual({ ok: false, code: "missing" });
+    expect(vault).toEqual({ ok: false, code: "missing" });
+    expect(studyOf(ctx)).toBeUndefined();
+  });
+
+  it("refuses an owner who is away, but not a GM", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, "presence", { away: true });
+
+    // Act
+    const owner = await ctx.ask("study");
+    const gm = await ctx.ask("study", "khyber", GM);
+
+    // Assert
+    expect(owner).toEqual({ ok: false, code: "away" });
+    expect(gm).toEqual({ ok: true, value: "studying" });
+  });
+
+  it("refuses a study while the owner holds a Museum charm, even to a GM", async () => {
+    // Arrange
+    const ctx = await setup();
+    holdCharm(ctx.character);
+
+    // Act
+    const owner = await ctx.ask("study");
+    const gm = await ctx.ask("study", "khyber", GM);
+
+    // Assert
+    expect(owner).toEqual({ ok: true, value: "held" });
+    expect(gm).toEqual({ ok: true, value: "held" });
+    expect(studyOf(ctx)).toBeUndefined();
+  });
+
+  it("refuses to stop what isn't under way here", async () => {
+    const ctx = await setup();
+    expect(await ctx.ask("endStudy", undefined)).toEqual({
+      ok: false,
+      code: "missing",
+    });
+  });
+});
+
+describe("the days of a study", () => {
+  it("counts the days up to 7, then says the charm waits for a long rest", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.ask("study");
+
+    // Act
+    await passStudy(ctx.character, ctx.bastion, 4, ctx.deps);
+    const midway = studyOf(ctx);
+    await passStudy(ctx.character, ctx.bastion, 5, ctx.deps);
+    const done = studyOf(ctx);
+    const cards = ctx.world.messages.length;
+    await passStudy(ctx.character, ctx.bastion, 7, ctx.deps);
+
+    // Assert
+    expect(midway).toMatchObject({ days: 4 });
+    expect(done).toMatchObject({ days: 7 });
+    expect(lastCard(ctx.world)).toContain("museum.card.studied");
+    expect(ctx.world.messages).toHaveLength(cards);
+    expect(studyOf(ctx)).toMatchObject({ days: 7 });
+  });
+
+  it("is voided when an advance finds the owner away before the 7 days", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.ask("study");
+    await ctx.bastion.setFlag(M, "presence", { away: true });
+
+    // Act
+    await passStudy(ctx.character, ctx.bastion, 2, ctx.deps);
+
+    // Assert
+    expect(studyOf(ctx)).toBeUndefined();
+    expect(lastCard(ctx.world)).toContain("museum.card.voided");
+  });
+
+  it("keeps a finished study while the owner is away", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    await ctx.bastion.setFlag(M, "presence", { away: true });
+
+    // Act
+    await passStudy(ctx.character, ctx.bastion, 3, ctx.deps);
+
+    // Assert
+    expect(studyOf(ctx)).toMatchObject({ days: 7 });
+  });
+
+  it("ends a study whose Museum is gone, without a card", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    const cards = ctx.world.messages.length;
+    await ctx.facility.delete();
+
+    // Act
+    await passStudy(ctx.character, ctx.bastion, 1, ctx.deps);
+
+    // Assert
+    expect(studyOf(ctx)).toBeUndefined();
+    expect(ctx.world.messages).toHaveLength(cards);
+  });
+
+  it("does nothing without a study", async () => {
+    const ctx = await setup();
+    await passStudy(ctx.character, ctx.bastion, 7, ctx.deps);
+    expect(ctx.world.messages).toEqual([]);
+  });
+});
+
+describe("the treasure's charm at a long rest", () => {
+  it("comes at the owner's next long rest at the bastion, for 7 days, and ends the study", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+
+    // Act
+    const short = await ctx.rest("short");
+    const away = await ctx.rest("long", false);
+    const before = charms(ctx.character);
+    await ctx.rest("long");
+    const charm = ctx.character.items.all.find((i) => i.type === "feat");
+
+    // Assert
+    expect(short.ok && away.ok).toBe(true);
+    expect(before).toEqual([]);
+    expect(charms(ctx.character)).toEqual([
+      `${M}.rests.charm.museumKhyber.name`,
+    ]);
+    expect(charm?.getFlag(M, "restItem")).toMatchObject({
+      key: "museumKhyber",
+      facilityId: ctx.facility.id,
+      expiresAt: 1000 + 7 * DAY,
+    });
+    expect(studyOf(ctx)).toBeUndefined();
+    expect(lastCard(ctx.world)).toContain(`${M}.rests.card.charm`);
+  });
+
+  it("gives nothing before the 7 days are done", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.ask("study");
+    await passStudy(ctx.character, ctx.bastion, 6, ctx.deps);
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charms(ctx.character)).toEqual([]);
+    expect(studyOf(ctx)).toMatchObject({ days: 6 });
+  });
+
+  it("waits while the owner holds a Museum charm, and says so", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    holdCharm(ctx.character);
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charms(ctx.character)).toEqual(["museumDhakaan"]);
+    expect(studyOf(ctx)).toMatchObject({ days: 7 });
+    expect(lastCard(ctx.world)).toContain("museum.restHeld");
+  });
+
+  it("waits while the Museum is shut", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    await ctx.facility.update({ "system.disabled": true });
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charms(ctx.character)).toEqual([]);
+    expect(studyOf(ctx)).toMatchObject({ days: 7 });
+  });
+});

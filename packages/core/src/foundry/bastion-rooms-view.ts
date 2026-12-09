@@ -4,6 +4,8 @@ import type { ResearchNote } from "../domain/research.ts";
 import type { MeditationCard, ModeCard } from "./room-modes.ts";
 import { makesHtml, type RoomMakes } from "./room-makes.ts";
 import { meditationHtml, modeHtml } from "./room-modes-view.ts";
+import type { StudyCard } from "./museum-card.ts";
+import { studyHtml } from "./museum-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { statusBadgeHtml } from "./facility-status.ts";
 import { escapeHtml, slotsHtml } from "./html.ts";
@@ -100,6 +102,8 @@ export interface RoomCard {
   readonly draw?: boolean;
   /** The order's lock and its Cancel and Change (PLAN-PLAY-FIXES.md 6). */
   readonly orderState?: OrderCardState;
+  /** A Museum's study (docs/PLAN-KHORVAIRE-ROOMS.md 4.8). */
+  readonly study?: StudyCard;
 }
 
 export interface RoomsAccess {
@@ -372,6 +376,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     modeHtml(room, l),
     makesHtml(room.makes, l),
     meditationHtml(room, l),
+    studyHtml(room, l),
     visitHtml(room, l),
     guildHtml(room, l),
     staffText(room, l),

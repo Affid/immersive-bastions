@@ -43,9 +43,11 @@ import { roomKind } from "../domain/room-kind.ts";
 import {
   canPickPlane,
   MANIFEST_PLANES,
+  MUSEUM_ORIGINS,
   readPlane,
 } from "../domain/khorvaire-charms.ts";
-import { MANIFEST_ZONE } from "../domain/khorvaire-rooms.ts";
+import { MANIFEST_ZONE, MUSEUM } from "../domain/khorvaire-rooms.ts";
+import { canSaveOrigins, originSlots, readOrigins } from "../domain/museum.ts";
 
 /**
  * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 to 4):
@@ -54,9 +56,18 @@ import { MANIFEST_ZONE } from "../domain/khorvaire-rooms.ts";
  * facility by its owner (the guild's pattern) or a GM. Drinks change once
  * per bastion turn; books and tools are picked once, more as the room
  * grows; a Garden's type is picked once, then changed by its Change order.
+ * A Museum's treasures are picked once, a second when Vast
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.8).
  */
 export type ModeKind =
-  "trainer" | "drinks" | "books" | "rites" | "tools" | "garden" | "plane";
+  | "trainer"
+  | "drinks"
+  | "books"
+  | "rites"
+  | "tools"
+  | "garden"
+  | "plane"
+  | "origins";
 
 export interface ModeCard {
   readonly kind: ModeKind;
@@ -190,6 +201,11 @@ function pickedCard(
     const tools = readWorkshopTools(flag(facility, FLAG.workshopTools), size);
     return pickedOnce("tools", tools, WORKSHOP_TOOLS, toolSlots(size), viewer);
   }
+  if (subtype === MUSEUM) {
+    const origins = readOrigins(flag(facility, FLAG.origins), size);
+    const slots = originSlots(size);
+    return pickedOnce("origins", origins, MUSEUM_ORIGINS, slots, viewer);
+  }
   if (subtype !== GARDEN) return undefined;
   const types = readGardenTypes(flag(facility, FLAG.gardenTypes), size);
   return pickedOnce("garden", types, GARDEN_TYPES, gardenSlots(size), viewer);
@@ -293,7 +309,7 @@ async function saveBooks(
 
 /** The owner confirms a pick that stays; a GM's saves at once. */
 async function confirmed(
-  kind: "tools" | "garden" | "plane",
+  kind: "tools" | "garden" | "plane" | "origins",
   names: readonly string[],
   deps: ModeDeps,
 ): Promise<boolean> {
@@ -357,6 +373,24 @@ async function savePlane(
   await facility.setFlag(MODULE_ID, FLAG.plane, next);
 }
 
+async function saveOrigins(
+  facility: FacilityItem,
+  picked: readonly string[],
+  deps: ModeDeps,
+): Promise<void> {
+  const size = facility.system.size ?? "";
+  const next = readOrigins(picked, size);
+  const stored = () => readOrigins(flag(facility, FLAG.origins), size);
+  const gm = deps.isGM();
+  if (!canSaveOrigins(stored(), next, size, gm)) return;
+  const names = next.map((o) =>
+    deps.port.localize(`${MODULE_ID}.museum.origin.${o}`),
+  );
+  if (!(await confirmed("origins", names, deps))) return;
+  if (!canSaveOrigins(stored(), next, size, gm)) return;
+  await facility.setFlag(MODULE_ID, FLAG.origins, next);
+}
+
 /** Saves the mode picked on a room's card. */
 export async function saveMode(
   panel: ParentNode,
@@ -382,6 +416,7 @@ export async function saveMode(
   else if (subtype === WORKSHOP) await saveTools(room, picked, deps);
   else if (subtype === GARDEN) await saveGarden(room, picked, deps);
   else if (subtype === MANIFEST_ZONE) await savePlane(room, picked, deps);
+  else if (subtype === MUSEUM) await saveOrigins(room, picked, deps);
   await app.render();
 }
 

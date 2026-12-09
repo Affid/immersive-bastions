@@ -167,7 +167,8 @@
             "rites": "Fortifying Rites of {room} for",
             "tools": "An artisan's tool of {room}",
             "garden": "A garden type of {room}",
-            "plane": "The plane of {room}"
+            "plane": "The plane of {room}",
+            "origins": "A treasure's origin in {room}"
           },
           "pour": "Pour {drink}",
           "meditating": "Meditating: {days} of 7 days",
@@ -189,7 +190,12 @@
           "planeNone": "No plane chosen yet. The Empower order waits until one is.",
           "planeHint": "The Empower order gives this plane's Manifest Charm. Only the GM changes the plane.",
           "planeTitle": "The Manifest Zone's plane",
-          "planeConfirm": "Link the Manifest Zone to {names}? Once chosen, only the GM can change it."
+          "planeConfirm": "Link the Manifest Zone to {names}? Once chosen, only the GM can change it.",
+          "origins": "Treasures: {names}",
+          "originsNone": "No treasure chosen yet. Choose its origin to study it.",
+          "originsHint": "Chosen treasures stay; a Vast Museum adds a second, of another origin.",
+          "originsTitle": "The Museum's treasures",
+          "originsConfirm": "Keep {names}? Once chosen, only the GM can change them."
         },
         "makes": {
           "tools": "Crafts with: {names}",
@@ -1172,7 +1178,7 @@
         "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",
         "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "manifest-zone": "Empower: 7 days of rites, then you gain the Manifest Charm of the Zone's plane, wherever you are. It lasts until used; no second one while you still have it.",
-        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Apply its treasures' charms by hand.",
+        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Study a treasure for 7 days to gain its charm at your next long rest here.",
         "navigators-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
       }
@@ -1806,7 +1812,8 @@
         "theater": "Empower: 14 days of rehearsal, then Theater dice if the performances succeed.",
         "zhentarim-travel-station": "After a long rest at the bastion: your group's travel pace can be one step faster on the road.",
         "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited.",
-        "artificers-forge": "After a short or long rest at the bastion: each of your magic items that regains charges in that rest regains one more."
+        "artificers-forge": "After a short or long rest at the bastion: each of your magic items that regains charges in that rest regains one more.",
+        "museum": "After a long rest at the bastion, once 7 days of study are done: the studied treasure's charm, for 7 days or until used."
       }
     },
     "adoption": {
@@ -2097,7 +2104,8 @@
         "event": "Bastion Event ({event}) undone",
         "card": "dnd5e's card can't be claimed from any more",
         "neglect": "Neglect count back to {count}",
-        "turn": "Bastion turn count back to {turn}"
+        "turn": "Bastion turn count back to {turn}",
+        "study": "The Museum's study back as it was"
       },
       "block": {
         "facilityOrder": "{facility} has a new order, or its progress changed",
@@ -2241,6 +2249,31 @@
         "gained": "The rites at {room} are done: {name} gains {charm}, wherever they are. It lasts until used.",
         "held": "The rites at {room} are done, but {name} still has {charm}: no second one while it lasts.",
         "none": "The rites at {room} are done, but no plane was chosen for it: no charm."
+      }
+    },
+    "museum": {
+      "origin": {
+        "argonnessen": "Argonnessen",
+        "ashtakala": "Ashtakala",
+        "dhakaan": "Dhakaan",
+        "khyber": "Khyber",
+        "xendrik": "Xen'drik"
+      },
+      "study": "Study the {origin} treasure",
+      "stop": "Stop studying",
+      "days": "Studying the {origin} treasure: {days} of 7 days. Leaving the bastion voids it.",
+      "ready": "Studied the {origin} treasure: its charm comes at your next long rest here.",
+      "restHeld": "The Museum's studied treasure gives no charm while you hold one of its charms; it waits for a later long rest.",
+      "card": {
+        "studying": "{name} begins to study the {origin} treasure in {room}: 7 days without leaving the bastion.",
+        "stopped": "{name} stops studying the treasure.",
+        "voided": "{name} was away from the bastion, so the study of the treasure is lost.",
+        "studied": "{name} has studied the {origin} treasure for 7 days: its charm comes at the next long rest at the bastion."
+      },
+      "outcome": {
+        "studying": "The study has begun.",
+        "stopped": "The study has ended.",
+        "held": "You hold a Museum charm: no new study until it is used or ends."
       }
     }
   }

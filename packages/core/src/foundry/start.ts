@@ -19,7 +19,11 @@ import type { PaymentDeps } from "./payments.ts";
 import { turnLogHooks } from "./turn-log-wiring.ts";
 import { installRecruitPicker, type PickDeps } from "./recruit-pick.ts";
 import { outcomeHooks } from "./outcome-wiring.ts";
-import { inTurn, meditationBeforeAdvance } from "./meditation-wiring.ts";
+import {
+  inTurn,
+  meditationBeforeAdvance,
+  studyBeforeAdvance,
+} from "./meditation-wiring.ts";
 import { trainingCard } from "./benefit-wiring.ts";
 import { gmResearchCard } from "./research-wiring.ts";
 import { installResearchAsk } from "./research-ask.ts";
@@ -148,6 +152,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
       visitsBeforeAdvance(env, characterQueue),
       returnsBeforeAdvance(env, characterQueue),
       meditationBeforeAdvance(env, characterQueue),
+      studyBeforeAdvance(env, characterQueue),
     ),
     readyForRecruit: (facility) => readyForRecruit(facility, env.services),
     ...outcomeHooks(env),

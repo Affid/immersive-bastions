@@ -11,6 +11,7 @@ import {
   saveMode,
 } from "./room-modes.ts";
 import { restNoteKey } from "./rest-overview.ts";
+import { askStudy, studyField } from "./museum-card.ts";
 import { askBenefit, pourDrink } from "./room-pour.ts";
 import type { OutcomeAsk } from "./research-ask.ts";
 import type { RecruitDialogs } from "./recruit-issue.ts";
@@ -303,6 +304,7 @@ function readCards(
       ...modeField(facility, character, bastion, deps),
       ...makesField(facility, deps),
       ...(orderState ? { orderState } : {}),
+      ...studyField(facility, character, bastion, deps),
     };
   });
 }
@@ -422,7 +424,7 @@ function wireCards(
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop]",
+      "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop], [data-ib-room-study]",
     );
     const data = button?.dataset ?? {};
     if (data.ibRoomChoose) choose(character, data.ibRoomChoose, event, deps);
@@ -452,6 +454,10 @@ function wireCards(
       ).catch(deps.onError);
     else if (data.ibRoomPour)
       pourDrink(character, data.ibRoomPour, data.ibDrink ?? "", deps).catch(
+        deps.onError,
+      );
+    else if (data.ibRoomStudy)
+      askStudy(character, data.ibRoomStudy, data.ibOrigin, deps).catch(
         deps.onError,
       );
   });

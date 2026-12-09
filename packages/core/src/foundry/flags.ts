@@ -155,6 +155,10 @@ export const FLAG = {
   card: "card",
   /** On a Manifest Zone: its plane; owners write it. */
   plane: "plane",
+  /** On a Museum: its treasures' origins; owners write it. */
+  origins: "origins",
+  /** On a bastion actor: the owner's study of a Museum's treasure. */
+  study: "study",
 } as const;
 
 export function flag(doc: Pick<FlagDocument, "getFlag">, key: string): unknown {

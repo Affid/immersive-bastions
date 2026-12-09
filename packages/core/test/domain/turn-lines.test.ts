@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffSnapshots } from "../../src/domain/turn-diff.ts";
+import { diffSnapshots, type Snapshot } from "../../src/domain/turn-diff.ts";
 import {
   blockerLines,
   ownersLines,
@@ -7,7 +7,7 @@ import {
   type LineNames,
 } from "../../src/domain/turn-lines.ts";
 import type { TurnLogEntry } from "../../src/domain/turn-log.ts";
-import type { UndoRecord } from "../../src/domain/turn-undo.ts";
+import type { Json, UndoRecord } from "../../src/domain/turn-undo.ts";
 import { FAC, after, before } from "./turn-fixtures.ts";
 
 const names: LineNames = {
@@ -148,6 +148,40 @@ describe("undoLines", () => {
     expect(undoLines(quiet, record, names)).toEqual([
       { icon: "record", key: "departed", data: { count: "1" } },
     ]);
+  });
+
+  it("names the Museum's study, whose days the undo puts back", () => {
+    // Arrange: an advance counted two days of study
+    const study = { facilityId: FAC, origin: "khyber", startedAt: 1 };
+    const withStudy = (snap: Snapshot, days: number): Snapshot => ({
+      ...snap,
+      flags: {
+        ...(snap.flags as Readonly<Record<string, Json>>),
+        study: { ...study, days },
+      },
+    });
+    const diff = diffSnapshots(
+      withStudy(before(), 3),
+      withStudy(after(), 5),
+      4,
+    );
+    if (!("record" in diff)) throw new Error("no record");
+
+    // Act
+    const lines = undoLines(quiet, diff.record, names);
+
+    // Assert
+    expect(diff.record.fields).toContainEqual({
+      doc: "bastion",
+      path: "flags.immersive-bastions.study.days",
+      before: 3,
+      after: 5,
+    });
+    expect(lines).toContainEqual({
+      icon: "record",
+      key: "study",
+      data: { count: "1" },
+    });
   });
 
   it("falls back to a plain line for other facility changes", () => {

@@ -32,6 +32,7 @@ import {
   type DrinkerDoc,
 } from "./benefit-common.ts";
 import { startMeditation, stopMeditation } from "./meditation.ts";
+import { startStudy, stopStudy } from "./museum-study.ts";
 import { plainName } from "./circle.ts";
 import type { Caller } from "./gm-handlers.ts";
 import type { Owned } from "./gm-owned.ts";
@@ -271,5 +272,9 @@ export async function answerBenefit(
   if (answer.action === "train") return train(owned, answer, caller, deps);
   if (answer.action === "meditate")
     return startMeditation(owned, answer.facilityId, caller, deps);
+  if (answer.action === "study")
+    return startStudy(owned, answer.facilityId, answer.origin, caller, deps);
+  if (answer.action === "endStudy")
+    return stopStudy(owned, answer.facilityId, deps);
   return stopMeditation(owned, answer.facilityId, deps);
 }

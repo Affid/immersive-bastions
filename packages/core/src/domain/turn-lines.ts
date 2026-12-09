@@ -193,6 +193,7 @@ const RECORDS: Readonly<Record<string, string>> = {
   departed: "departed",
   meditation: "meditation",
   undeadReturns: "returns",
+  study: "study",
 };
 
 /** Records named as a whole, without a count of entries in or out. */
@@ -202,6 +203,7 @@ const WHOLE: ReadonlySet<string> = new Set([
   "departed",
   "meditation",
   "returns",
+  "study",
 ]);
 
 /** How many entries of a record a change adds or removes. */

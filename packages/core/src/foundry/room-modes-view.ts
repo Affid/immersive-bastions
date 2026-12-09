@@ -18,11 +18,18 @@ const NAMES: Readonly<Record<ModeKind, string>> = {
   tools: `${MODULE_ID}.crafts.tools`,
   garden: `${MODULE_ID}.modes.garden`,
   plane: `${MODULE_ID}.zone.plane`,
+  origins: `${MODULE_ID}.museum.origin`,
 };
 
 /** A line under the picks: what stays, and how it changes. */
 function hintHtml(modes: ModeCard, l: Localize): string {
-  const kinds: readonly ModeKind[] = ["books", "tools", "garden", "plane"];
+  const kinds: readonly ModeKind[] = [
+    "books",
+    "tools",
+    "garden",
+    "plane",
+    "origins",
+  ];
   if (!kinds.includes(modes.kind) || modes.chosen.length === 0) return "";
   return `<p class="ib-muted">${escapeHtml(l(`${T}.${modes.kind}Hint`))}</p>`;
 }

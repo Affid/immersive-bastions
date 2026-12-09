@@ -208,6 +208,7 @@ const DONE: ReadonlySet<string> = new Set([
   "stopped",
   "given",
   "performed",
+  "studying",
 ]);
 
 /** The GM's answer as the player reads it; true when it was settled. */

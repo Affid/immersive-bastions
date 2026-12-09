@@ -40,6 +40,29 @@ export function meditationBeforeAdvance(
     });
 }
 
+/**
+ * The study of a Museum's treasure, counted as Fortify Self is
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 4.8): the GM's chunk loaded only for a
+ * bastion with a study.
+ */
+export function studyBeforeAdvance(
+  env: MeditationEnv,
+  serial: Serializer,
+): OnDays {
+  return (actor, days) =>
+    serial(actor.uuid, async () => {
+      const bastion = findBastionActor(actor, env.port);
+      if (bastion?.getFlag(MODULE_ID, FLAG.study) === undefined) return;
+      await (
+        await env.services()
+      ).passStudy(actor, bastion, days, {
+        port: env.port,
+        recipients: env.recipients,
+        gm: env.gmState,
+      });
+    });
+}
+
 /** Several hooks before an advance, one after another. */
 export function inTurn(...hooks: readonly OnDays[]): OnDays {
   return async (actor, days) => {

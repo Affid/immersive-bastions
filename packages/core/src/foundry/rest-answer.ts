@@ -24,6 +24,7 @@ import { plainName } from "./html.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import { giveCharm, heldCharms } from "./rest-items.ts";
+import { museumRest } from "./museum-study.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, itemsOf } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
@@ -35,8 +36,9 @@ import { roomKind } from "../domain/room-kind.ts";
  * gets its charms, the Workshop's and Noble Residence's inspiration, the
  * Sacristy's slot, the Zhentarim Travel Station's travel pace line and
  * the Artificer's Forge's extra charges (given on the resting client)
- * as the rules allow; any character gets temp HP from the rites on it. What
- * came is told on one card.
+ * and a studied Museum treasure's charm as the rules allow; any
+ * character gets temp HP from the rites on it. What came is told on one
+ * card.
  */
 export interface RestDeps extends CircleDeps {
   readonly gm: GmStateStore;
@@ -166,6 +168,12 @@ async function ownerRest(
   return [
     ...(await applyGrant(character, grant, deps)),
     ...forgeLine(character, charged, deps),
+    ...(await museumRest(
+      character,
+      bastion,
+      { kind: request.kind, atBastion },
+      deps,
+    )),
   ];
 }
 
