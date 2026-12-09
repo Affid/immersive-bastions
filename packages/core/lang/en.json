@@ -892,7 +892,8 @@
         "go": "Undo for {count} character(s)",
         "done": "Bastion turn undone for {count} character(s).",
         "changed": "{name}'s bastion turn changed since the preview; nothing was undone."
-      }
+      },
+      "lockOrders": "Lock orders"
     },
     "plan": {
       "title": "Planned orders",
@@ -2019,6 +2020,20 @@
       "maintain": {
         "line": "No orders this bastion turn: your hirelings keep the bastion. Its Bastion Event is rolled when a GM locks orders or the bastion turn ends.",
         "back": "Give orders instead"
+      },
+      "console": {
+        "title": "Orders",
+        "facility": "Facility",
+        "order": "Order",
+        "days": "Days",
+        "state": "State",
+        "open": "{count} open",
+        "lockFor": "Lock orders for {name}",
+        "lockHint": "Locks the open ones; new orders stay open until the next lock.",
+        "unlockFor": "Unlock for {name}",
+        "unlockHint": "Lets {name} change orders again until the next lock.",
+        "locked": "Locked {count} order(s).",
+        "unlocked": "Opened {count} order(s) again."
       }
     }
   }

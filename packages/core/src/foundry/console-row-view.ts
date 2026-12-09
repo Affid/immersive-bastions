@@ -3,6 +3,11 @@ import type { EventKind } from "../domain/events.ts";
 import type { BastionForecast, RoomForecast } from "../domain/forecast.ts";
 import type { ResearchRequest } from "../domain/research-requests.ts";
 import type { Presence } from "../domain/turn-mode.ts";
+import {
+  ordersBadgeHtml,
+  ordersHtml,
+  type RowOrders,
+} from "./console-orders-view.ts";
 import type { ConsoleRow } from "./forecast-read.ts";
 import { escapeHtml } from "./html.ts";
 import { outcomeText } from "./outcome-text.ts";
@@ -43,6 +48,8 @@ export interface ConsoleViewRow extends ConsoleRow {
   readonly restChoices?: number;
   /** Fortify Self under way (M6 part 2). */
   readonly meditation?: { readonly room: string; readonly days: number };
+  /** Running orders, open and locked (PLAN-PLAY-FIXES.md 6). */
+  readonly orders?: RowOrders;
 }
 
 /** Which windows a row's buttons open. */
@@ -308,13 +315,14 @@ export function rowHtml(
   return [
     `<details class="ib-prow" data-ib-row="${escapeHtml(row.uuid)}"${open ? " open" : ""}>`,
     `<summary class="ib-phead">${whoHtml(row, row.bastionName ?? "")}`,
-    `<span class="ib-row">${badges(row, f, l).map(badgeHtml).join("")}</span></span>`,
+    `<span class="ib-row">${badges(row, f, l).map(badgeHtml).join("")}${ordersBadgeHtml(row.orders, l)}</span></span>`,
     `${icon("fa-chevron-down ib-end ib-chev")}</summary>`,
     `<div class="ib-pbody">`,
     rowButtons(row, which, l),
     `${label(l(`${T}.facts`))}<ul class="ib-facts">${lines}</ul>`,
     researchList(row.uuid, row.research ?? [], l),
     heldList(row.held ?? [], l),
+    ordersHtml(row.uuid, row.name, row.orders, l),
     roomsTable(f.rooms, l),
     `</div></details>`,
   ].join("");

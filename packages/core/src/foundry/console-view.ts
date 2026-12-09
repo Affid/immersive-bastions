@@ -56,6 +56,8 @@ export interface ConsoleView {
   readonly startable?: readonly StartableCharacter[];
   /** Undo last turn's button and preview (docs/PLAN-REVERT.md 3.8). */
   readonly undo?: UndoPart;
+  /** Some row has open orders to lock (docs/PLAN-PLAY-FIXES.md 6). */
+  readonly lockAll?: boolean;
 }
 
 const T = `${MODULE_ID}.console`;
@@ -114,6 +116,9 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
     ),
     ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
     ...undoButton(view, l),
+    ...(view.lockAll
+      ? [consoleButton("lock", "fa-lock", "lockOrders", l)]
+      : []),
     ...(held
       ? [consoleButton("apply-all", "fa-check-double", "applyAll", l)]
       : []),

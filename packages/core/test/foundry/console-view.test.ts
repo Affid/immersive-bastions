@@ -579,3 +579,37 @@ describe("the console's guidance", () => {
     expect(consoleHtml(view(), l)).not.toContain(`${T}.start`);
   });
 });
+
+describe("orders on the Turn Console (PLAN-PLAY-FIXES.md 6)", () => {
+  const orders = {
+    lines: [
+      {
+        facilityId: "f1",
+        room: "Smithy",
+        order: "craft",
+        item: "",
+        done: 0,
+        max: 10,
+        open: true,
+      },
+    ],
+    changeOrders: true,
+    open: 1,
+    locked: 0,
+  };
+
+  it("offers Lock orders on the toolbar when something is open", () => {
+    expect(consoleHtml(view({ lockAll: true }), l)).toContain(
+      'data-ib-console="lock"',
+    );
+    expect(consoleHtml(view(), l)).not.toContain('data-ib-console="lock"');
+  });
+
+  it("shows a row's open count and its orders", () => {
+    const html = consoleHtml(view({ rows: [{ ...row(), orders }] }), l);
+
+    expect(html).toContain(`${M}.orderChange.console.open[count=1]`);
+    expect(html).toContain('data-ib-orders-lock="Actor.hero"');
+    expect(html).toContain('data-ib-order-cancel="f1"');
+  });
+});

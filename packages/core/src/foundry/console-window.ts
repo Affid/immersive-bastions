@@ -34,6 +34,7 @@ import {
 } from "./console-undo.ts";
 import type { RevertUi } from "./turn-undo-wiring.ts";
 import type { GmAnswer } from "./gm-request.ts";
+import { rowOrders, wireOrders, type OrdersRoot } from "./console-orders.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -222,6 +223,7 @@ function wire(
     });
   deps.wireResearch?.(content as unknown as ParentNode);
   wireHeld(content, deps);
+  if (deps.choices) wireOrders(content as unknown as OrdersRoot, deps.choices);
   wireConsoleUndo(content, deps, ui);
   wireSetup(content, deps, ui);
   wireGuidance(content, deps, ui);
@@ -284,7 +286,12 @@ function withVisits(row: ConsoleRow, deps: ConsoleDeps): ConsoleViewRow {
     img: character.img ?? null,
     bastionName: bastionNameOf(character),
     visits: roomVisits(character, bastion),
-    ...(bastion ? benefitsOf(character, bastion) : {}),
+    ...(bastion
+      ? {
+          ...benefitsOf(character, bastion),
+          orders: rowOrders(character, bastion, deps),
+        }
+      : {}),
   };
 }
 
@@ -328,12 +335,14 @@ async function viewOf(deps: ConsoleDeps, ui: Remembered): Promise<ConsoleView> {
   const { open } = ui;
   const setup = await setupOf(deps, ui.setupAsked);
   const undo = await undoPart(deps, ui.undoOpen, ui.unticked);
+  const rows = consoleRows(deps).map((row) => withVisits(row, deps));
   return {
     ...(setup ? { setup } : {}),
     ...(undo ? { undo } : {}),
     ...(ui.howOpen === undefined ? {} : { howOpen: ui.howOpen }),
     startable: startable(deps),
-    rows: consoleRows(deps).map((row) => withVisits(row, deps)),
+    rows,
+    lockAll: rows.some((r) => r.orders?.changeOrders && r.orders.open > 0),
     days: deps.port.turnDays(),
     open,
     run: deps.openRun !== undefined,

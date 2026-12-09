@@ -686,3 +686,24 @@ describe("the rows and the guidance in the window", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("orders in the Turn Console (PLAN-PLAY-FIXES.md 6)", () => {
+  it("shows open orders, the row's Lock and the toolbar's Lock orders", async () => {
+    // Arrange
+    const { bastion, console, app } = await setup();
+    await bastion.setFlag("immersive-bastions", "turnRecord", {
+      mode: "maintain",
+      eventRolled: false,
+      idleTurns: 0,
+    });
+
+    // Act
+    console.open();
+    await flush();
+
+    // Assert
+    const html = app().content.innerHTML;
+    expect(html).toContain('data-ib-console="lock"');
+    expect(html).toContain("data-ib-orders-lock=");
+  });
+});
