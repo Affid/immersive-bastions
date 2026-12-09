@@ -71,6 +71,7 @@ export function staffFacility(
       const value = facility.system.hirelings?.value ?? [];
       await facility.update({
         "system.hirelings.value": [...value, actor.uuid],
+        [`flags.${MODULE_ID}.${FLAG.staffed}`]: true,
         ...(book === undefined ? {} : { "system.hirelings.max": book }),
       });
     }

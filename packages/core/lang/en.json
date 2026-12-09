@@ -62,7 +62,7 @@
       },
       "autoStaff": {
         "name": "Hire hirelings and defenders automatically",
-        "hint": "Special facilities get hireling actors up to their slots, named and owned like the character, and a Barrack's recruit order adds up to four defenders."
+        "hint": "Special facilities get hireling actors up to their slots when built or enlarged, named and owned like the character, and a Barrack's recruit order adds up to four defenders. A place freed later stays free: fill it from the Staff tab."
       },
       "slotTableMenu": {
         "name": "Slots when a facility is enlarged",

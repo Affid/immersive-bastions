@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { ADOPT_ACTION, adoptAction } from "./adopt-action.ts";
 import { adoptKit } from "./adopt-kit.ts";
 import { addAdoptButton, meetBastions } from "./adopt-card.ts";
+import { flag, FLAG } from "./flags.ts";
 import type { AdoptionChunk } from "./adoption-chunk.ts";
 import type { RunHold } from "./event-held.ts";
 import type { MagicCategory } from "../domain/caps.ts";
@@ -359,15 +360,22 @@ async function onFacilityCreated(
     await staffFacility(character, item, env.port);
 }
 
-/** Fills every special facility's hireling slots (setting). */
+/**
+ * Staffs, at login, a facility auto-staffing never filled (built while no
+ * GM was on); a place freed later stays free for the owner (setting).
+ */
+const neverStaffed = (item: FacilityItem): boolean =>
+  flag(item, FLAG.staffed) !== true &&
+  (item.system.hirelings?.value.length ?? 0) === 0;
+
 async function staffAll(
   characters: readonly ActorDocument[],
   env: StartEnv,
 ): Promise<void> {
   if (!readSettings(env.settings).autoStaff) return;
   for (const character of characters)
-    for (const item of character.items.filter(isFacility))
-      await staffFacility(character, item as FacilityItem, env.port);
+    for (const item of character.items.filter(isFacility) as FacilityItem[])
+      if (neverStaffed(item)) await staffFacility(character, item, env.port);
 }
 
 /**

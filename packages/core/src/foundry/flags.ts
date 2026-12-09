@@ -57,6 +57,8 @@ export const FLAG = {
   eventChoices: "eventChoices",
   /** On a bastion actor: true while Inner Peace waits for the next event. */
   innerPeace: "innerPeace",
+  /** On a facility: auto-staffing filled it once; logins leave it alone. */
+  staffed: "staffed",
   /** On a staff actor: "hireling", "defender", "lieutenant", "creature" or "army". */
   role: "role",
   /** On a staff actor: "departed" (dismissed) or "dead". */

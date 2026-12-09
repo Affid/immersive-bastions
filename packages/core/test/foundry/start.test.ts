@@ -664,6 +664,41 @@ describe("startModule and the GM's services", () => {
     );
   });
 
+  it("staffs at the active GM's login only a facility never staffed, so freed places stay free", async () => {
+    // Arrange: one facility built while no GM was on, one staffed before
+    // and emptied by dismissals, one with a hireling and a freed place
+    const ctx = env();
+    const { character, facility: fresh } = characterWithFacility(
+      ctx.world,
+      "smithy",
+      { hirelings: { value: [], max: 1 } },
+    );
+    const special = (subtype: string, hirelings: object, flags = {}) =>
+      character.addItem({
+        name: subtype,
+        type: "facility",
+        flags,
+        system: { type: { value: "special", subtype }, hirelings },
+      });
+    const emptied = special(
+      "library",
+      { value: [], max: 1 },
+      { [M]: { staffed: true } },
+    );
+    const freed = special("garden", { value: ["Actor.kept"], max: 2 });
+    const hired = (item: { system: Record<string, unknown> }) =>
+      (item.system.hirelings as { value: string[] }).value.length;
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+    await flush();
+
+    // Assert
+    expect([hired(fresh), hired(emptied), hired(freed)]).toEqual([1, 0, 1]);
+    expect(fresh.getFlag(M, "staffed")).toBe(true);
+  });
+
   it("raises the Storehouses to their owners' levels at the active GM's login", async () => {
     // Arrange
     const ctx = env();

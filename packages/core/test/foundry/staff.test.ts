@@ -31,6 +31,24 @@ describe("staffFacility", () => {
     );
   });
 
+  it("marks the facility it staffs, so the login sweep leaves it alone after", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      hirelings: { value: [], max: 1 },
+    });
+
+    // Act
+    await staffFacility(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(facility.getFlag(M, "staffed")).toBe(true);
+  });
+
   it("gives a book room the hireling its item lacks, and records the slot", async () => {
     // Arrange: the Amethyst Dragon Den's item has no hireling count
     const world = fakeWorld();
