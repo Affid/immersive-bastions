@@ -19,6 +19,7 @@ import {
 } from "./event-wiring.ts";
 import { installFolderWatch } from "./folder-watch.ts";
 import { onFacilityDeleted, syncStaffOwnership } from "./lifecycle.ts";
+import { installReadyMadeClear } from "./ready-made.ts";
 import { repairRooms } from "./repair.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { recordAction, RECORD_ACTION } from "./gm-record.ts";
@@ -162,6 +163,8 @@ export async function setUp(
 /** Facilities made and removed, ownership changes and the watches. */
 export function listenForDocuments(env: StartEnv): void {
   const { port, hooks, onError } = env;
+  // On every client: the creating one clears a book's ready-made order.
+  installReadyMadeClear(hooks);
   hooks.on("createItem", (item: ItemDocument) => {
     if (port.isActiveGM()) onFacilityCreated(item, env).catch(onError);
   });

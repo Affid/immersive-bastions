@@ -19,7 +19,6 @@ import {
   DEFAULT_SETTINGS,
   type ModuleSettings,
 } from "../../src/foundry/settings.ts";
-import type { ChatMessageDocument } from "../../src/foundry/types.ts";
 import { recordOf } from "../../src/foundry/order-records.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import {
@@ -90,7 +89,7 @@ async function setup(options: Options = {}) {
   const deps: RecordDeps = {
     port: world.port,
     settings: () => ({ ...DEFAULT_SETTINGS, ...options.settings }),
-    messages: () => [card as unknown as ChatMessageDocument],
+    messages: () => [card],
     isGM: () => true,
     canManage: () => true,
     onError: vi.fn(),
@@ -99,8 +98,7 @@ async function setup(options: Options = {}) {
     lookups,
     categoryOf: () => "armaments",
     userOwns: (userId, actor) => actor.ownership[userId] === 3,
-    message: (id) =>
-      id === card.id ? (card as unknown as ChatMessageDocument) : undefined,
+    message: (id) => (id === card.id ? card : undefined),
   };
   const payload = {
     characterUuid: character.uuid,

@@ -400,6 +400,97 @@ describe("startModule", () => {
   });
 });
 
+/** A book's Kundarak Vault as it comes: Trade set at 0 of 7, by nobody. */
+const READY_VAULT = {
+  type: { value: "special", subtype: "" },
+  identifier: "kundarak-vault",
+  progress: { value: 0, max: 7, order: "trade", paid: false },
+};
+
+describe("startModule and a facility that comes with its order set", () => {
+  it("creates it idle on the creating client, with no second update", () => {
+    // Arrange: a player's client adds the book's Vault
+    const ctx = env();
+    ctx.world.gm = false;
+    startModule(ctx.start);
+    const { facility } = characterWithFacility(ctx.world, "", READY_VAULT);
+
+    // Act
+    ctx.call("preCreateItem", facility, {}, {}, "player1");
+
+    // Assert
+    expect(facility.system.progress).toEqual({
+      value: 0,
+      max: null,
+      order: "",
+      paid: false,
+    });
+    expect(facility.system).toMatchObject({ identifier: "kundarak-vault" });
+    expect(facility.updates).toEqual([]);
+  });
+
+  it("leaves a facility the character already has as it is (adoption's case)", async () => {
+    // Arrange: dnd5e ran the Vault without the module
+    const ctx = env();
+    const { character, facility } = characterWithFacility(
+      ctx.world,
+      "",
+      READY_VAULT,
+    );
+
+    // Act: the GM's first login, then another facility added
+    startModule(ctx.start);
+    await flush();
+    const added = character.addItem({
+      name: "Smithy",
+      type: "facility",
+      system: { progress: { value: 0, max: null, order: "", paid: false } },
+    });
+    ctx.call("preCreateItem", added, {}, {}, "gm1");
+    await flush();
+
+    // Assert: only a creation is cleared
+    expect(facility.system.progress).toMatchObject({
+      value: 0,
+      max: 7,
+      order: "trade",
+    });
+  });
+
+  it.each([
+    ["an order under way", { value: 3, max: 7, order: "trade", paid: true }],
+    ["an order with no days", { value: 0, max: null, order: "empower" }],
+  ])("keeps a facility added with %s", (_name, progress) => {
+    // Arrange
+    const ctx = env();
+    startModule(ctx.start);
+    const { facility } = characterWithFacility(ctx.world, "", { progress });
+
+    // Act
+    ctx.call("preCreateItem", facility, {}, {}, "gm1");
+
+    // Assert
+    expect(facility.system.progress).toEqual(progress);
+  });
+
+  it("keeps a ready-made order on an item that isn't a character's facility", () => {
+    // Arrange: the Vault made in the Items directory, and loot on a character
+    const ctx = env();
+    startModule(ctx.start);
+    const loose = new FakeItem({ type: "facility", system: READY_VAULT });
+    const { character } = characterWithFacility(ctx.world);
+    const loot = character.addItem({ type: "loot", system: READY_VAULT });
+
+    // Act
+    ctx.call("preCreateItem", loose, {}, {}, "gm1");
+    ctx.call("preCreateItem", loot, {}, {}, "gm1");
+
+    // Assert
+    expect(loose.system.progress).toMatchObject({ max: 7, order: "trade" });
+    expect(loot.system.progress).toMatchObject({ max: 7, order: "trade" });
+  });
+});
+
 /** A character with a Teleportation Circle whose caster has 10 days left. */
 async function visited(world: FakeWorld) {
   const { character } = characterWithFacility(world, "smithy", {

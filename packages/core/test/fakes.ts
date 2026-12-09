@@ -129,6 +129,12 @@ export class FakeItem extends FakeDocument implements ItemDocument {
     return Promise.resolve(this);
   }
 
+  /** As Foundry's: changes the data before it is saved, with no update. */
+  updateSource(changes: Data): Data {
+    applyUpdate(this as unknown as Data, changes);
+    return changes;
+  }
+
   toObject(): Data {
     return structuredClone({
       _id: this.id,
