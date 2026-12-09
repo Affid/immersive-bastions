@@ -122,6 +122,18 @@ describe("ledgerHtml", () => {
     expect(other).not.toContain("data-ib-ledger-how");
   });
 
+  it("shows a cancelled entry as Cancelled, with nothing to settle", () => {
+    const html = ledgerHtml(
+      [row({ status: "cancelled" })],
+      { canManage: true, isGM: true },
+      l,
+    );
+
+    expect(html).toContain(`ib-ledger-cancelled`);
+    expect(html).toContain(`${T}.status.cancelled`);
+    expect(html).not.toContain("data-ib-ledger-how");
+  });
+
   it("labels each button with its room for screen readers", () => {
     const html = ledgerHtml([row({})], { canManage: true, isGM: false }, l);
 

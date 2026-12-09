@@ -1,0 +1,5 @@
+---
+"@immersive-bastions/core": minor
+---
+
+Players change their orders until a GM locks them (a new setting, on by default). An order stays open until a GM's "Lock orders" on the Turn Console (for everyone, or one character from its row) or until it makes progress (a day in calendar mode, or the bastion turn's end); a run's orders lock as they are issued. While it is open, its owner cancels it from the facility's card or the Overview's next steps, with a full refund to the coins and purse it came from, or changes it (cancel, then dnd5e's order choice). Maintain stays open too: "Give orders instead" takes it back, and its Bastion Event is rolled when it locks. A GM cancels any order at any time, with a "Refund the cost" tick that starts off once the order has made progress, and "Unlock" lets an owner change orders again. The order's chat card says who cancelled it and what went back; an order not paid yet shows "Cancelled" on the Ledger. With the setting off, Maintain asks before it is issued, since its event is rolled at once, and only a GM cancels orders.

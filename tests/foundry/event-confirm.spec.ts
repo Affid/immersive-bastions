@@ -25,6 +25,7 @@ interface Ctx {
   barrackId: string;
   table: unknown;
   confirm: unknown;
+  orders: unknown;
 }
 
 let gm: Visitor;
@@ -131,8 +132,11 @@ test.beforeAll(async ({ browser }) => {
     `${CLEAN}
     const table = game.settings.get("${M}", "eventTable");
     const confirm = game.settings.get("${M}", "confirmEvents");
+    const orders = game.settings.get("${M}", "changeOrders");
     await game.settings.set("${M}", "eventTable", "");
     await game.settings.set("${M}", "confirmEvents", true);
+    // Maintain rolls its event at once (order-changes.spec.ts tests it open).
+    await game.settings.set("${M}", "changeOrders", false);
     const config = game.settings.get("dnd5e", "bastionConfiguration");
     const plain = config.toObject?.() ?? config;
     if (!plain.enabled) await game.settings.set("dnd5e", "bastionConfiguration", { ...plain, enabled: true });
@@ -146,7 +150,7 @@ test.beforeAll(async ({ browser }) => {
         type: { value: "special", subtype: "barrack" }, building: { built: true }, size: "roomy",
         defenders: { value: [guard.uuid, guard.uuid, guard.uuid], max: 12 }, hirelings: { value: [], max: 1 } } },
     ]);
-    return { heroId: hero.id, heroUuid: hero.uuid, barrackId: barrack.id, table, confirm };`,
+    return { heroId: hero.id, heroUuid: hero.uuid, barrackId: barrack.id, table, confirm, orders };`,
   );
   // Auto-staffing hires for the Barrack.
   await waitFor(
@@ -161,7 +165,8 @@ test.afterAll(async () => {
     gm.page,
     `${CLEAN}
     await game.settings.set("${M}", "eventTable", arg.table);
-    await game.settings.set("${M}", "confirmEvents", arg.confirm);`,
+    await game.settings.set("${M}", "confirmEvents", arg.confirm);
+    await game.settings.set("${M}", "changeOrders", arg.orders ?? true);`,
     ctx,
   );
   await player.close();

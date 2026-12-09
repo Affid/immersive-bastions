@@ -350,6 +350,49 @@ orders; the GM locks them until they are done.
   end to end, a player cancels a paid craft and gets the coins back,
   takes Maintain back, and can't cancel after the GM's lock.
 
+**Notes from building (2026-12-09).**
+
+- The entry grows by 1,449 bytes over the branch's base (350,759 to
+  352,208), under the 1.5 kB asked. The GM's work is in
+  `order-change-chunk`, which `gm-services` loads on first use; the
+  entry hands it `orderKit` (payments, owner check, presence, the event
+  roll) in `order-change-wiring.ts`, with the request's name. Also in
+  the entry: the setting, the record's card, turn and run lock in
+  `gm-record.ts`, the payment's owner share, the Garden's types before,
+  and the card's "Cancelled" line.
+- The record's `lockedAt`, `messageId` and `turn` are read only by the
+  chunks (`order-records.ts`); the entry's reader leaves them out.
+- Orders lock before each advance as the turn log starts on the active
+  GM's client (`startTurnLog`), before its snapshot, so an undo keeps
+  them locked. Taking Maintain back is the same request, `how: "back"`.
+- `paidFrom` is the copper from the owner's coins only; the rest came
+  from the purse.
+- A Garden's types before a Change are kept on the facility
+  (`gardenBefore`, written by every applied Change), not on the record,
+  which the entry reads. Cancelling a Change not applied yet changes no
+  types.
+- An order with days done counts as locked whatever its record says:
+  records from before this branch have no `lockedAt`.
+- The GM's client writes the card's line in its own words on the card's
+  flag ("Cancelled by Arin Vale. 15 gp refunded."); the entry shows it
+  escaped. The mockup's struck-through order line is left out, for the
+  entry's budget.
+- Maintain's question with the setting off is asked in the Bastion
+  window's and the sheet's chunks (`maintain-ask.ts`).
+- The cancel dialog's first line uses dnd5e's order name and the item
+  ("Crafting: Longsword."), not the mockup's "Crafting a Longsword.".
+  A GM also gets Change order on an open order.
+- Unlock shows on a row with locked records; a Maintain locked by Lock
+  orders stays locked, since its event was rolled.
+- The rules the GM's chunk and both windows use land in a small shared
+  chunk, `order-records` (4.7 kB); the windows share the dialog through
+  `room-visits`. Bastion window chunk 133.3 kB, Turn Console 59.8 kB.
+- `tests/foundry/order-changes.spec.ts` is written but not run (the test
+  Foundry was in use). `turns.spec.ts`, `history.spec.ts` and
+  `event-confirm.spec.ts` now turn the setting off, since they expect
+  Maintain to roll its event at once; the first two press its new
+  question. Those changes are not run either.
+
 ## 7. D: `storage-tab` (item 7)
 
 - A **Storage** tab after Facilities (Overview, Facilities, Storage, Plan,

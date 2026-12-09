@@ -61,12 +61,17 @@ const STATE = `
 /** "Confirm event effects" as it was; this spec tests events' effects. */
 let confirm: unknown;
 
-/** Events apply at once here; event-confirm.spec.ts holds them. */
+/**
+ * Events apply at once here; event-confirm.spec.ts holds them. Maintain
+ * rolls its event at once too, with "Players can change orders" off
+ * (order-changes.spec.ts tests it on).
+ */
 async function confirmOff(page: Page): Promise<void> {
   confirm = await evaluate(
     page,
-    `const was = game.settings.get("${M}", "confirmEvents");
+    `const was = [game.settings.get("${M}", "confirmEvents"), game.settings.get("${M}", "changeOrders")];
     await game.settings.set("${M}", "confirmEvents", false);
+    await game.settings.set("${M}", "changeOrders", false);
     return was;`,
   );
 }
@@ -74,7 +79,9 @@ async function confirmOff(page: Page): Promise<void> {
 const confirmBack = (page: Page): Promise<unknown> =>
   evaluate(
     page,
-    `await game.settings.set("${M}", "confirmEvents", arg);`,
+    `const [events, orders] = arg ?? [true, true];
+    await game.settings.set("${M}", "confirmEvents", events);
+    await game.settings.set("${M}", "changeOrders", orders);`,
     confirm,
   );
 
@@ -196,6 +203,12 @@ test("the Bastion tab's button opens the Bastion window, whose Maintain button w
   await evaluate(gm.page, `document.querySelector("${opener}")?.click();`);
   const bastion = gm.page.locator(`#${M}-bastion-${ctx.heroId}`);
   await bastion.locator("[data-ib-turn='maintain']").click();
+  // It can't be taken back with the setting off, so it asks first.
+  await gm.page
+    .locator("dialog.application")
+    .filter({ hasText: "Maintain this bastion turn?" })
+    .locator("button[data-action='yes']")
+    .click();
 
   // Assert
   await waitFor(gm.page, `${STATE} return record.mode === "maintain";`, ctx);
