@@ -69,6 +69,7 @@ export async function cancelOrder(
     isGM: caller.isGM,
     changeOrders: deps.settings().changeOrders,
     running: isRunning(room),
+    progress: facility.system.progress.value,
     ...(record ? { record } : {}),
     ...absentOf(owned, deps),
   });

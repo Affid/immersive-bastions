@@ -99,6 +99,17 @@ describe("orderLines", () => {
     expect(locked[0]?.open).toBe(false);
   });
 
+  it("reads an order with progress as locked, whatever its record says", async () => {
+    const ctx = await setup({
+      progress: { value: 2, max: 10, order: "craft", paid: true },
+    });
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, record());
+
+    expect(
+      orderLines(ctx.character, ctx.bastion, ctx.world.port)[0],
+    ).toMatchObject({ open: false, done: 2 });
+  });
+
   it("leaves out rooms with no running order", async () => {
     const ctx = await setup({
       progress: { value: 0, max: null, order: "", paid: false },

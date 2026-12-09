@@ -784,6 +784,8 @@ describe("a room's mode on its card", () => {
 describe("an order's lock on its card (PLAN-PLAY-FIXES.md 6)", () => {
   async function recorded(isGM: boolean, lockedAt?: number) {
     const ctx = await setup(isGM);
+    // An open order has made no progress.
+    await ctx.facility.update({ "system.progress.value": 0 });
     await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, {
       order: "craft",
       craftItem: null,

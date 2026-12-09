@@ -60,7 +60,11 @@ export function orderLines(
       item: itemName(craft.item, port),
       done: progress.value,
       max,
-      open: record !== undefined && record.lockedAt === undefined,
+      // An order with progress is locked, whatever an older record says.
+      open:
+        record !== undefined &&
+        record.lockedAt === undefined &&
+        progress.value <= 0,
       ...(entry ? { entry } : {}),
     };
     return [line];

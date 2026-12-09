@@ -127,6 +127,8 @@ export interface CancelAsk {
   readonly record?: OrderRecord;
   /** Why the owner can't reach the hirelings now, if they can't. */
   readonly absent?: "away" | "out-of-commission";
+  /** The order's days done: an open order has none. */
+  readonly progress?: number;
 }
 
 /**
@@ -140,5 +142,7 @@ export function cancelRefusal(ask: CancelAsk): CancelRefusal | undefined {
   if (ask.isGM) return undefined;
   if (!ask.changeOrders) return "gm-only";
   if (ask.record?.lockedAt !== undefined || !ask.record) return "locked";
+  // A record written before locks existed reads as open: progress says not.
+  if ((ask.progress ?? 0) > 0) return "locked";
   return ask.absent;
 }

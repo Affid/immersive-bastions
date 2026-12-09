@@ -204,6 +204,11 @@ describe("cancelRefusal", () => {
     );
   });
 
+  it("refuses the owner an order with progress, as a record from before locks has", () => {
+    expect(cancelRefusal({ ...base, progress: 2 })).toBe("locked");
+    expect(cancelRefusal({ ...base, isGM: true, progress: 2 })).toBeUndefined();
+  });
+
   it("refuses the owner an order the GM never recorded", () => {
     const unrecorded = { isGM: false, changeOrders: true, running: true };
 
