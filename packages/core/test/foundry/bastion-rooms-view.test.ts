@@ -374,3 +374,46 @@ describe("a room's running research", () => {
     expect(html).toContain('class="ib-note"');
   });
 });
+
+describe("the Forge of the Artificer rooms' state lines", () => {
+  it("boxes a line that says why something waits, escaped, under the research and the mode", () => {
+    // Arrange
+    const room: RoomCard = {
+      ...forge,
+      stateLines: [{ text: "Travelling <b>", box: true }, { text: "Plain" }],
+      modeLines: [{ text: "Held <i>", box: true }],
+      modes: {
+        kind: "plane",
+        chosen: ["fernia"],
+        options: ["fernia"],
+        slots: 1,
+        canChange: false,
+        fixed: 0,
+      },
+    };
+
+    // Act
+    const html = roomsHtml([room], { canManage: true, isGM: false }, l);
+
+    // Assert
+    expect(html).toContain('<p class="ib-note">Travelling &lt;b&gt;</p>');
+    expect(html).toContain("<p>Plain</p>");
+    expect(html).toContain('<p class="ib-note">Held &lt;i&gt;</p>');
+    expect(html.indexOf("Plain")).toBeLessThan(html.indexOf(`${T}.mode.plane`));
+    expect(html.indexOf(`${T}.mode.plane`)).toBeLessThan(html.indexOf("Held"));
+  });
+
+  it("counts creatures kept off defence apart from those who defend", () => {
+    // Act
+    const html = roomsHtml(
+      [{ ...forge, defenders: { count: 1, max: 2, off: 1 } }],
+      { canManage: true, isGM: false },
+      l,
+    );
+
+    // Assert
+    expect(html).toContain(
+      esc(`${T}.defendersOff{"count":"1","max":"2","off":"1"}`),
+    );
+  });
+});

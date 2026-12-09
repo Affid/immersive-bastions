@@ -121,6 +121,7 @@
         "progress": "Progress: {days} day(s) left",
         "hirelings": "{count} of {max} hirelings",
         "defenders": "Defenders: {count} of {max}",
+        "defendersOff": "Defenders: {count} of {max} ({off} off defence)",
         "storage": "Storage",
         "presets": "Presets ({scene})",
         "storageOf": "Storage of {room}",
@@ -147,6 +148,17 @@
         "returns": {
           "same": "Coming back: {count} undead defender(s), in {days} day(s).",
           "first": "Coming back: {count} undead defender(s), the first in {days} day(s)."
+        },
+        "state": {
+          "travelling": "The bastion is travelling: {order} waits until it arrives.",
+          "network": "The bastion moved: its next Research builds a new network here (7 days, nothing learned).",
+          "networkBuilding": "Building a new network after the move: no report this time.",
+          "relink": "The bastion moved: its next Empower relinks the Zone to a plane (7 days, no charm). Its plane can be picked again until then.",
+          "relinking": "Relinking to its plane after the move: no charm this time.",
+          "held": "Held: {charm}. Another comes only once it is used.",
+          "building": "Building: {construct}, {done} of {max} days.",
+          "vaultLimits": "Buys goods up to {max} gp; sells at +{profit}% (level {level}).",
+          "vaultHolds": "Holds goods worth {value} gp."
         },
         "mode": {
           "trainer": "Trainer: {names}",
@@ -190,9 +202,9 @@
           "gardenConfirm": "Keep {names}? After this, only the Change order or the GM changes it.",
           "plane": "Plane: {names}",
           "planeNone": "No plane chosen yet. The Empower order waits until one is.",
-          "planeHint": "The Empower order gives this plane's Manifest Charm. Only the GM changes the plane.",
+          "planeHint": "The Empower order gives this plane's Manifest Charm. Only the GM changes the plane, except while the Zone relinks after a move.",
           "planeTitle": "The Manifest Zone's plane",
-          "planeConfirm": "Link the Manifest Zone to {names}? Once chosen, only the GM can change it.",
+          "planeConfirm": "Link the Manifest Zone to {names}? Once chosen, only the GM can change it until the bastion moves.",
           "origins": "Treasures: {names}",
           "originsNone": "No treasure chosen yet. Choose its origin to study it.",
           "originsHint": "Chosen treasures stay; a Vast Museum adds a second, of another origin.",
@@ -451,6 +463,8 @@
       "outOfCommission": "Out of commission (GM): the owner is dead, captured or lost, and the hirelings take no orders",
       "walled": "Completely walled (GM): attacks roll 2 fewer dice",
       "wallsMobile": "Walls: none. A bastion that travels can't have defensive walls, so attacks ignore them.",
+      "travelling": "The bastion is travelling to {destination}.",
+      "travellingSomewhere": "The bastion is travelling.",
       "turnTitle": "This bastion turn",
       "orders": "Orders",
       "ordersHint": "Facilities carry out the orders you give them on the Facilities tab.",
@@ -1180,16 +1194,16 @@
         "order-of-the-gauntlet-tournament-field": "Its knight isn't a defender, but while the knight is here an attack rolls one die fewer for lost defenders. Hold Tournament: 2,000 GP of prizes over 14 days, then +1 renown with the Order of the Gauntlet.",
         "red-wizard-necropolis": "Recruit raises up to 4 undead defenders, 8 at most; it's refused while full. One destroyed comes back after 14 days, if there's room and the Necropolis isn't shut.",
         "zhentarim-travel-station": "Reconnaissance: after 7 days you have advantage on Survival checks for your next journey. Delete the effect when the journey ends.",
-        "artificers-forge": "Two magewrights craft a Common or Uncommon magic item of any kind, in half the usual days. Nothing ordinary.",
-        "construct-forge": "Recruit builds one construct from the book's list, in its own days and for its own cost. It joins as a defender, with a place of its own, unless taken off defence.",
-        "dragonmark-outpost": "Choose your dragonmarked house for +1 renown with it. With a Dragonmark feat, a long rest here gives one more level 2 spell slot until your next long rest. Empower: House Favor, one favor your renown allows; not again until your renown with the house rises.",
-        "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
-        "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",
-        "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
-        "manifest-zone": "Empower: 7 days of rites, then you gain the Manifest Charm of the Zone's plane, wherever you are. It lasts until used; no second one while you still have it.",
-        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Study a treasure for 7 days to gain its charm at your next long rest here.",
-        "navigators-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
-        "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
+        "artificers-forge": "Two magewrights craft a Common or Uncommon magic item in half the usual days, nothing ordinary. When you craft a magic item here yourself, their help divides your time.",
+        "construct-forge": "Recruit builds one construct from the Forge's list, each in its own days and for its own cost. Constructs defend the bastion unless taken off defence on the Staff tab.",
+        "dragonmark-outpost": "Your dragonmarked house's outpost: choosing the house raises your renown with it by 1. Empower: House Favor, one favor your renown allows, not counted against your favors; not again until your renown with the house rises.",
+        "inquisitive-agency": "Research: you name one person, and for 7 days the agents watch them within 10 miles of the bastion; the GM answers in your character's lore journal. Not while the bastion travels; after a move, the next Research builds a new network instead.",
+        "kundarak-vault": "Trade: buys or sells goods over 7 days, its limits rising with your level. You alone reach its goods from any Kundarak bank, so you can take them out even while away.",
+        "lyrandar-helm": "Empower: Travel. The hireling pilots the bastion toward the destination you give, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls.",
+        "manifest-zone": "Empower: 7 days of rites give you the Manifest Charm of the Zone's plane, wherever you are. It lasts until used; no second one while you have it. Not while the bastion travels; after a move, the next Empower relinks the Zone instead.",
+        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Study a treasure for 7 days, and your next long rest here gives its charm, for 7 days or until used.",
+        "navigators-helm": "Empower: Travel. The hireling sails the bastion toward the destination you give, at the ship's speed, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls.",
+        "orien-helm": "Empower: Travel. The hireling drives the bastion along the conductor stones toward the destination you give, at 30 miles an hour, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls."
       }
     },
     "faerun": {
@@ -1750,7 +1764,7 @@
       "dialog": {
         "legend": "Bastion",
         "atBastion": "Rested at the bastion",
-        "hint": "Charms, the Workshop's and the Noble Residence's inspiration, the Sacristy's spell slot, the Demiplane's temporary hit points, the Zhentarim Travel Station's travel pace and the Artificer's Forge's extra charges come only from a rest at the bastion.",
+        "hint": "Charms, the Workshop's and the Noble Residence's inspiration, the Sacristy's and the Dragonmark Outpost's spell slots, the Demiplane's temporary hit points, the Zhentarim Travel Station's travel pace and the Artificer's Forge's extra charges come only from a rest at the bastion.",
         "slot": "Sacristy: spell slot back",
         "level": "Level {level}"
       },
@@ -1817,7 +1831,8 @@
         "gift": "{room}: a charm to give.",
         "theater": "{room}: name who contributed.",
         "held": "Charms and Theater dice",
-        "charmDays": "{name}: {days} day(s) left"
+        "charmDays": "{name}: {days} day(s) left",
+        "charmUntilUsed": "{name}, until used"
       },
       "room": {
         "arcaneStudy": "After a long rest at the bastion: the Arcane Study Charm (Identify), unless still held.",
@@ -1833,7 +1848,7 @@
         "lords-alliance-noble-residence": "After a long rest at the bastion: Heroic Inspiration, unless you have it already or a noble is invited.",
         "artificers-forge": "After a short or long rest at the bastion: each of your magic items that regains charges in that rest regains one more.",
         "museum": "After a long rest at the bastion, once 7 days of study are done: the studied treasure's charm, for 7 days or until used.",
-        "dragonmark-outpost": "After a long rest at the bastion, with a Dragonmark feat: one more level 2 spell slot until your next long rest."
+        "dragonmark-outpost": "After a long rest at the bastion, with a Dragonmark feat: one more level 2 spell slot for its spells, until your next long rest."
       }
     },
     "adoption": {
@@ -2012,7 +2027,7 @@
       "storage": {
         "title": "Storage",
         "body": "What a bastion's facilities make stays at the bastion until someone takes it: items in storage, gold in the purse.",
-        "module": "Each facility's finished work goes into its own storage on the bastion actor, and what belongs to no facility into General storage. The Storage tab lists it all under the purse: Take moves an item or coins to the character, and an item dragged onto the character's sheet is taken too. While the owner is away, only the GM moves them."
+        "module": "Each facility's finished work goes into its own storage on the bastion actor, and what belongs to no facility into General storage. The Storage tab lists it all under the purse: Take moves an item or coins to the character, and an item dragged onto the character's sheet is taken too. While the owner is away, only the GM moves them, except from a Kundarak Vault: its owner reaches its goods from any Kundarak bank."
       },
       "people": {
         "title": "Hirelings and defenders",
@@ -2256,17 +2271,17 @@
     },
     "zone": {
       "plane": {
-        "daanvi": "Daanvi",
-        "dolurrh": "Dolurrh",
-        "fernia": "Fernia",
-        "irian": "Irian",
-        "lamannia": "Lamannia",
-        "mabar": "Mabar",
-        "risia": "Risia",
-        "shavarath": "Shavarath",
-        "syrania": "Syrania",
-        "thelanis": "Thelanis",
-        "xoriat": "Xoriat"
+        "daanvi": "Daanvi, the Perfect Order",
+        "dolurrh": "Dolurrh, the Realm of the Dead",
+        "fernia": "Fernia, the Sea of Fire",
+        "irian": "Irian, the Eternal Day",
+        "lamannia": "Lamannia, the Twilight Forest",
+        "mabar": "Mabar, the Endless Night",
+        "risia": "Risia, the Plain of Ice",
+        "shavarath": "Shavarath, the Battleground",
+        "syrania": "Syrania, the Azure Sky",
+        "thelanis": "Thelanis, the Faerie Court",
+        "xoriat": "Xoriat, the Realm of Madness"
       },
       "card": {
         "gained": "The rites at {room} are done: {name} gains {charm}, wherever they are. It lasts until used.",
@@ -2276,7 +2291,7 @@
     },
     "travel": {
       "card": {
-        "arrived": "The Travel order of {room} is done. Destination: {destination}.",
+        "arrived": "The Travel order of {room} is done: the bastion travelled toward {destination}.",
         "ended": "The Travel order of {room} is done.",
         "unsettled": "After the move, {rooms} must settle: the next order there spends its days on that and gives nothing else.",
         "network": "The agents of {room} have built a new network around the bastion: no report this time. Its next Research watches someone.",
@@ -2294,9 +2309,13 @@
       },
       "study": "Study the {origin} treasure",
       "stop": "Stop studying",
-      "days": "Studying the {origin} treasure: {days} of 7 days. Leaving the bastion voids it.",
+      "days": "Studying the {origin} treasure: {days} of 7 days. Its charm comes with your next long rest here after day 7; leaving the bastion voids the study.",
       "ready": "Studied the {origin} treasure: its charm comes at your next long rest here.",
       "restHeld": "The Museum's studied treasure gives no charm while you hold one of its charms; it waits for a later long rest.",
+      "overview": {
+        "days": "Studying the {origin} treasure in {room}: {days} of 7 days. Leaving the bastion voids it.",
+        "ready": "Studied the {origin} treasure in {room}: its charm comes at your next long rest at the bastion."
+      },
       "card": {
         "studying": "{name} begins to study the {origin} treasure in {room}: 7 days without leaving the bastion.",
         "stopped": "{name} stops studying the treasure.",

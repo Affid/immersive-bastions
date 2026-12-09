@@ -5,7 +5,7 @@ import {
   studyCard,
   studyField,
 } from "../../src/foundry/museum-card.ts";
-import { studyHtml } from "../../src/foundry/museum-view.ts";
+import { studyHtml, studyLineHtml } from "../../src/foundry/museum-view.ts";
 import {
   modeCard,
   saveMode,
@@ -289,15 +289,43 @@ describe("Study and Stop on the Museum's card", () => {
     // Assert
     expect(idle).toContain('data-ib-room-study="m1" data-ib-origin="khyber"');
     expect(idle).toContain('data-ib-room-study="m1" data-ib-origin="dhakaan"');
-    expect(going).toContain(`${M}.museum.days`);
+    expect(going).toContain(`<p class="ib-note">${M}.museum.days`);
     expect(going).toContain("&quot;days&quot;:&quot;3&quot;");
     expect(going).toContain(
       '<button type="button" class="ib-btn" data-ib-room-study="m1">',
     );
-    expect(ready).toContain(`${M}.museum.ready`);
+    expect(ready).toContain(`<p class="ib-note">${M}.museum.ready`);
     expect(held).toContain(`${M}.museum.outcome.held`);
     expect(held).not.toContain("<button");
     expect(studyHtml(room, l)).toBe("");
+  });
+});
+
+describe("studyLineHtml", () => {
+  it("says on the Overview which treasure is studied where, its days, or that its charm waits", async () => {
+    // Arrange
+    const ctx = await setup();
+    const at = (days: number) =>
+      ctx.bastion.setFlag(M, "study", {
+        facilityId: ctx.facility.id,
+        origin: "khyber",
+        days,
+        startedAt: 1,
+      });
+
+    // Act
+    const none = studyLineHtml(ctx.character, ctx.bastion, l);
+    await at(4);
+    const going = studyLineHtml(ctx.character, ctx.bastion, l);
+    await at(7);
+    const ready = studyLineHtml(ctx.character, ctx.bastion, l);
+
+    // Assert
+    expect(none).toBe("");
+    expect(going).toBe(
+      `<section class="ib-section"><p>${M}.museum.overview.days{&quot;origin&quot;:&quot;${M}.museum.origin.khyber&quot;,&quot;room&quot;:&quot;Smithy&quot;,&quot;days&quot;:&quot;4&quot;}</p></section>`,
+    );
+    expect(ready).toContain(`${M}.museum.overview.ready`);
   });
 });
 

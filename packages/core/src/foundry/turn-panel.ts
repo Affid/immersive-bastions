@@ -11,6 +11,7 @@ import { takeBackMaintain } from "./order-actions.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import { isFacility, type ActorDocument } from "./types.ts";
 import { isHelm } from "../domain/khorvaire-rooms.ts";
+import { travelDestination } from "./khorvaire-card.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
 /**
@@ -35,6 +36,8 @@ export interface PanelState {
   readonly maintainOpen?: boolean;
   /** It has a helm, so no walls (PLAN-KHORVAIRE-ROOMS.md 5). */
   readonly mobile?: boolean;
+  /** Where a running Travel takes it, empty when not known. */
+  readonly travel?: string;
 }
 
 type Localize = (
@@ -115,6 +118,15 @@ function gmToggles(state: PanelState, l: Localize): string {
   return `<div class="ib-gm">${box('data-ib-presence="outOfCommission"', state.presence.outOfCommission, "outOfCommission")}${walls}</div>`;
 }
 
+/** A running Travel's destination, in a line. */
+function travelHtml(state: PanelState, l: Localize): string {
+  if (state.travel === undefined) return "";
+  const text = state.travel
+    ? l(`${T}.travelling`, { destination: state.travel })
+    : l(`${T}.travellingSomewhere`);
+  return `<p>${escapeHtml(text)}</p>`;
+}
+
 function placeCard(state: PanelState, l: Localize): string {
   const at = placeOf(state.presence);
   const disabled = state.canManage ? "" : " disabled";
@@ -128,6 +140,7 @@ function placeCard(state: PanelState, l: Localize): string {
     `<h3 class="ib-card-title">${escapeHtml(where)}</h3>`,
     `<div class="ib-seg" role="radiogroup" aria-label="${escapeHtml(where)}">${options}</div>`,
     `<p class="ib-muted">${escapeHtml(l(`${T}.placeHint.${placeHint(at, state)}`))}</p>`,
+    travelHtml(state, l),
     gmToggles(state, l),
     `</section>`,
   ].join("");
@@ -212,6 +225,14 @@ export function wirePanel(
     });
 }
 
+function travelField(
+  character: ActorDocument,
+  bastion: ActorDocument,
+): Pick<PanelState, "travel"> {
+  const travel = travelDestination(character, bastion);
+  return travel === undefined ? {} : { travel };
+}
+
 export function panelState(
   character: ActorDocument,
   bastion: ActorDocument,
@@ -233,5 +254,6 @@ export function panelState(
     mobile:
       character.items.find((i) => isFacility(i) && isHelm(roomKind(i))) !==
       undefined,
+    ...travelField(character, bastion),
   };
 }

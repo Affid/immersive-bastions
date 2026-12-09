@@ -2,7 +2,13 @@ import { MODULE_ID } from "../constants.ts";
 import type { RoomOutcome } from "../domain/forecast.ts";
 import type { MagicCategory } from "../domain/caps.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
-import { researchNoteOf } from "./research-note.ts";
+import {
+  modeLines,
+  offDefence,
+  runningNote,
+  stateLines,
+  vaultTrade,
+} from "./khorvaire-card.ts";
 import { roomMakes } from "./room-makes.ts";
 import {
   markModeSaves,
@@ -37,7 +43,7 @@ import { freeSlots } from "../domain/next-steps.ts";
 import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { orderActivities } from "./facility-orders.ts";
-import { holdOf, orderRecordOf } from "./room-store.ts";
+import { holdOf } from "./room-store.ts";
 import { wireOrderButtons } from "./order-actions.ts";
 import { orderStates } from "./order-open.ts";
 import { facilityRoomState } from "./rooms.ts";
@@ -203,7 +209,7 @@ function tradeField(
   facility: FacilityItem,
   l: Localize,
 ): Pick<RoomCard, "trade"> {
-  const trade = tradeLines(facility.system, l);
+  const trade = vaultTrade(facility, l) ?? tradeLines(facility.system, l);
   return trade.length > 0 ? { trade } : {};
 }
 
@@ -221,13 +227,28 @@ function researchField(
   facility: FacilityItem,
   bastion: ActorDocument | undefined,
 ): Pick<RoomCard, "research"> {
-  const { order } = facility.system.progress;
-  if (!["research", "recruit", "empower"].includes(order)) return {};
-  const record = bastion ? orderRecordOf(bastion, facility.id) : undefined;
-  const note =
-    (record?.order === order ? record.note : null) ??
-    researchNoteOf(facility, order);
+  const note = runningNote(facility, bastion);
   return note ? { research: note } : {};
+}
+
+/**
+ * The Forge of the Artificer rooms' state lines
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 6.3): under the running order, and under
+ * the room's mode.
+ */
+function linesField(
+  facility: FacilityItem,
+  character: ActorDocument,
+  bastion: ActorDocument | undefined,
+  deps: RoomsDeps,
+  l: Localize,
+): Pick<RoomCard, "stateLines" | "modeLines"> {
+  const state = stateLines(facility, character, bastion, l);
+  const mode = modeLines(facility, character, deps, l);
+  return {
+    ...(state.length > 0 ? { stateLines: state } : {}),
+    ...(mode.length > 0 ? { modeLines: mode } : {}),
+  };
 }
 
 /** A Necropolis's undead coming back: how many, and the soonest's days. */
@@ -244,19 +265,25 @@ function returnsField(
   return { returns: { count: days.length, days: soonest, same } };
 }
 
-/** Hirelings and defenders, each taken of its places. */
+/**
+ * Hirelings and defenders, each taken of its places; creatures kept off
+ * defence apart from those who defend.
+ */
 function slotFields(
   facility: FacilityItem,
+  port: FoundryPort,
 ): Pick<RoomCard, "hirelings" | "defenders"> {
   const { hirelings, defenders } = facility.system;
+  const off = offDefence(facility, port);
   return {
     hirelings: {
       count: hirelings?.value.length ?? 0,
       max: hirelings?.max ?? 0,
     },
     defenders: {
-      count: defenders?.value.length ?? 0,
+      count: (defenders?.value.length ?? 0) - off,
       max: defenders?.max ?? 0,
+      ...(off > 0 ? { off } : {}),
     },
   };
 }
@@ -290,13 +317,14 @@ function readCards(
         ? { value: progress.value, max: progress.max ?? 0 }
         : null,
       daysLeft: state.daysLeft,
-      ...slotFields(facility),
+      ...slotFields(facility, deps.port),
       orders: orderActivities(facility),
       ...regionFields(facility, deps, l),
       storage: containerOf(character, facility, deps) !== undefined,
       ...visitFields(facility, visits[facility.id], bastion, character, deps),
       ...guildFields(facility, character, deps),
       ...researchField(facility, bastion),
+      ...linesField(facility, character, bastion, deps, l),
       ...returnsField(facility, bastion),
       ...tradeField(facility, l),
       ...aboutField(facility),

@@ -85,6 +85,33 @@ describe("restPanelHtml", () => {
     expect(restPanelHtml(ctx.character, ctx.bastion, ctx.deps, l)).toBe("");
   });
 
+  it("says a charm with no end lasts until used", async () => {
+    // Arrange
+    const ctx = await setup();
+    ctx.character.addItem({
+      name: "Manifest Charm (Fernia)",
+      type: "feat",
+      flags: {
+        [M]: {
+          restItem: {
+            kind: "charm",
+            key: "manifestFernia",
+            facilityId: null,
+            expiresAt: null,
+          },
+        },
+      },
+    });
+
+    // Act
+    const html = restPanelHtml(ctx.character, ctx.bastion, ctx.deps, l);
+
+    // Assert
+    expect(html.replaceAll("&quot;", '"')).toContain(
+      `${M}.rests.panel.charmUntilUsed{"name":"Manifest Charm (Fernia)"}`,
+    );
+  });
+
   it("counts a charm's days down", async () => {
     const ctx = await setup();
     await giveCharm(ctx.character, "sanctum", "f1", {

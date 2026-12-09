@@ -30,7 +30,9 @@ function heldLines(character: ActorDocument, now: number, l: Localize) {
   return itemsOf(character).flatMap((item) => {
     const flag = readRestItemFlag(item.getFlag(MODULE_ID, FLAG.restItem));
     if (!flag || isExpired(flag, now)) return [];
-    if (flag.kind !== "charm" || flag.expiresAt === null) return [item.name];
+    if (flag.kind !== "charm") return [item.name];
+    if (flag.expiresAt === null)
+      return [l(`${T}.panel.charmUntilUsed`, { name: item.name })];
     const days = Math.max(
       0,
       Math.ceil((flag.expiresAt - now) / SECONDS_PER_DAY),

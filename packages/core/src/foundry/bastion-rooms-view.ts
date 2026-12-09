@@ -5,6 +5,7 @@ import type { MeditationCard, ModeCard } from "./room-modes.ts";
 import { makesHtml, type RoomMakes } from "./room-makes.ts";
 import { meditationHtml, modeHtml } from "./room-modes-view.ts";
 import type { StudyCard } from "./museum-card.ts";
+import type { CardLine } from "./khorvaire-card.ts";
 import { studyHtml } from "./museum-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { statusBadgeHtml } from "./facility-status.ts";
@@ -47,7 +48,12 @@ export interface RoomCard {
   readonly progress: { readonly value: number; readonly max: number } | null;
   readonly daysLeft: number;
   readonly hirelings: { readonly count: number; readonly max: number };
-  readonly defenders: { readonly count: number; readonly max: number };
+  /** Those who defend; creatures kept off defence, when any, apart. */
+  readonly defenders: {
+    readonly count: number;
+    readonly max: number;
+    readonly off?: number;
+  };
   /** The room's orders, each by its activity. */
   readonly orders: readonly {
     readonly activityId: string;
@@ -104,6 +110,10 @@ export interface RoomCard {
   readonly orderState?: OrderCardState;
   /** A Museum's study (docs/PLAN-KHORVAIRE-ROOMS.md 4.8). */
   readonly study?: StudyCard;
+  /** Lines under the running order: travel, settling (PLAN-KHORVAIRE-ROOMS.md 6.3). */
+  readonly stateLines?: readonly CardLine[];
+  /** Lines under the room's mode: a held charm, a used favor. */
+  readonly modeLines?: readonly CardLine[];
 }
 
 export interface RoomsAccess {
@@ -164,20 +174,25 @@ function progressHtml(room: RoomCard, l: Localize): string {
   return `<div><div class="ib-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${String(progress.max)}" aria-valuenow="${String(done)}" aria-label="${label}"><span style="width: ${String(pct)}%"></span></div><span class="ib-muted">${escapeHtml(left)}</span></div>`;
 }
 
-/** Hirelings, then defenders, each as slots of their places and in words. */
+/**
+ * Hirelings, then defenders, each as slots of their places and in words;
+ * creatures kept off defence counted apart.
+ */
 function staffText(room: RoomCard, l: Localize): string {
-  const line = (
-    staff: RoomCard["hirelings"],
-    key: "hirelings" | "defenders",
-  ): string => {
-    const data = { count: String(staff.count), max: String(staff.max) };
+  const line = (staff: RoomCard["defenders"], key: string): string => {
+    const data = {
+      count: String(staff.count),
+      max: String(staff.max),
+      ...(staff.off ? { off: String(staff.off) } : {}),
+    };
     return `<div class="ib-slots">${slotsHtml(staff.count, staff.max)} ${escapeHtml(l(`${T}.${key}`, data))}</div>`;
   };
   const { hirelings, defenders } = room;
+  const off = defenders.off ?? 0;
   return [
     hirelings.max > 0 ? line(hirelings, "hirelings") : "",
-    defenders.max > 0 || defenders.count > 0
-      ? line(defenders, "defenders")
+    defenders.max > 0 || defenders.count + off > 0
+      ? line(defenders, off > 0 ? "defendersOff" : "defenders")
       : "",
   ].join("");
 }
@@ -340,6 +355,14 @@ function researchHtml(room: RoomCard, l: Localize): string {
 const boxHtml = (text: string): string =>
   `<p class="ib-note">${escapeHtml(text)}</p>`;
 
+/** State lines, boxed where they say why something waits. */
+const linesHtml = (lines: readonly CardLine[] | undefined): string =>
+  (lines ?? [])
+    .map((line) =>
+      line.box ? boxHtml(line.text) : `<p>${escapeHtml(line.text)}</p>`,
+    )
+    .join("");
+
 /** A Necropolis's undead coming back, boxed. */
 function returnsHtml(room: RoomCard, l: Localize): string {
   const back = room.returns;
@@ -372,12 +395,14 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     room.outcome ? `<p>${escapeHtml(room.outcome)}</p>` : "",
     (room.trade ?? []).map((line) => `<p>${escapeHtml(line)}</p>`).join(""),
     researchHtml(room, l),
+    linesHtml(room.stateLines),
     room.about ? `<p class="ib-muted">${escapeHtml(l(room.about))}</p>` : "",
     spaceHtml(room, l),
     room.restNote
       ? `<p class="ib-muted">${escapeHtml(l(room.restNote))}</p>`
       : "",
     modeHtml(room, l),
+    linesHtml(room.modeLines),
     makesHtml(room.makes, l),
     meditationHtml(room, l),
     studyHtml(room, l),

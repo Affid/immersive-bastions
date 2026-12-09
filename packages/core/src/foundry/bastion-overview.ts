@@ -18,6 +18,7 @@ import { readForecast } from "./forecast-read.ts";
 import { researchPanelHtml } from "./research-list.ts";
 import { trainingPanelHtml, wireTrainButtons } from "./training-list.ts";
 import { meditationLineHtml } from "./benefit-overview.ts";
+import { studyLineHtml } from "./museum-view.ts";
 import { restPanelHtml, wireRestButtons } from "./rest-overview.ts";
 import { escapeHtml } from "./html.ts";
 import { wireOrderButtons } from "./order-actions.ts";
@@ -64,6 +65,7 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
       researchPanelHtml(character, bastion, deps, l),
       trainingPanelHtml(character, bastion, deps, l),
       meditationLineHtml(character, bastion, l),
+      studyLineHtml(character, bastion, l),
       restPanelHtml(character, bastion, deps, l),
       alertsHtml(
         [

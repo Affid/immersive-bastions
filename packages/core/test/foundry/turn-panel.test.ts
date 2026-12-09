@@ -64,6 +64,20 @@ describe("turnPanelHtml", () => {
   });
 });
 
+describe("a bastion that travels, on the Where card", () => {
+  it("says where it travels, or only that it does, and nothing while still", () => {
+    // Act
+    const known = turnPanelHtml({ ...state, travel: "Sharn <b>" }, l);
+    const unknown = turnPanelHtml({ ...state, travel: "" }, l);
+    const still = turnPanelHtml(state, l);
+
+    // Assert
+    expect(known).toContain("<p>panel.travelling</p>");
+    expect(unknown).toContain("<p>panel.travellingSomewhere</p>");
+    expect(still).not.toContain("panel.travelling");
+  });
+});
+
 describe("placeOf", () => {
   it("reads the owner's place from the presence flags", () => {
     expect(placeOf(PRESENT)).toBe("home");

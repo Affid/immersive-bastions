@@ -279,6 +279,7 @@ describe("walls of a bastion that travels", () => {
       canManage: () => true,
     } as unknown as TurnDeps;
     const l = (key: string) => key;
+    await recordTravel(ctx.bastion, ctx.helm, "Sharn");
 
     // Act
     const state = panelState(ctx.character, ctx.bastion, deps);
@@ -293,6 +294,8 @@ describe("walls of a bastion that travels", () => {
     );
 
     // Assert
+    expect(state.travel).toBe("Sharn");
+    expect(html).toContain(`${M}.panel.travelling`);
     expect(state.mobile).toBe(true);
     expect(html).toContain(`${M}.panel.wallsMobile`);
     expect(html).not.toContain("data-ib-walled");
