@@ -496,6 +496,10 @@ uuid}`); a facility without a free place warns before asking.
   sweep staffs only a facility with no mark and no hirelings, one built
   while no GM was on. A facility staffed before 0.1.2 and since emptied by
   dismissals has no mark and is filled once more at the first login.
+  Filling a place by Hire, Add an NPC or the GM's button marks the
+  facility too (follow-up review), and the GM's client counts at most 12
+  free places, as auto-staffing fills, since the item's slots are the
+  owner's to edit (follow-up security review).
 - **A button for the GM to staff a facility** (owner: "A button for DM to
   staff a facility", on the Staff tab): "Hire for every free place",
   beside a facility with free places, sends a hire per place through the
@@ -513,6 +517,10 @@ uuid}`); a facility without a free place warns before asking.
   "fixed"; no rate limit on the request, which free places bound; the
   label's 120 px minimum is wider than the smallest rooms, so it stays
   readable.
+- **Follow-up reviews** of these fixes and the two changes above (code
+  and security, no critical, high or medium beyond the mark): the cleanup
+  of a made actor no longer hides the facility's error; the GM's button
+  stopping at a refusal is tested.
 - The Storehouse's limits, end to end on 2026-12-09 in the test Foundry:
   a class raised from level 8 to 9 gave 2,000 gp at +20%; a second class
   reaching 13 gave 5,000 gp at +50%; deleting it left them.
