@@ -3,6 +3,7 @@ import type { CompletionDeps } from "./completions.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
+import type { SettingsStore } from "./settings.ts";
 import type { ActorDocument } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
@@ -15,6 +16,8 @@ export interface OutcomeEnv {
   readonly services: LoadServices;
   readonly gmState: GmStateStore;
   readonly recipients: (character: ActorDocument) => readonly string[];
+  /** The GM's charm items, for the Manifest Zone's charm. */
+  readonly settings: SettingsStore;
 }
 
 export function outcomeHooks(
@@ -34,6 +37,7 @@ export function outcomeHooks(
         recipients: env.recipients,
         turnOf: (bastion) => env.gmState.get(bastion.id).turn,
         gm: env.gmState,
+        settings: env.settings,
       });
     },
   };

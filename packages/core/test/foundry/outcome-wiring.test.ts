@@ -17,6 +17,7 @@ describe("outcomeHooks", () => {
       services: services as never,
       gmState,
       recipients: () => ["gm1"],
+      settings: { register: vi.fn(), get: vi.fn() },
     });
     const { facility } = characterWithFacility(world, "library");
     const bastion = { id: "b1" };

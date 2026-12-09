@@ -18,6 +18,20 @@ export const MANIFEST_PLANES = [
 ] as const;
 export type ManifestPlane = (typeof MANIFEST_PLANES)[number];
 
+export const isManifestPlane = (value: unknown): value is ManifestPlane =>
+  typeof value === "string" &&
+  (MANIFEST_PLANES as readonly string[]).includes(value);
+
+/** The Zone's plane, a flag its owner writes (4.7): checked on every read. */
+export const readPlane = (raw: unknown): ManifestPlane | undefined =>
+  isManifestPlane(raw) ? raw : undefined;
+
+/** The owner picks the plane once; a GM changes it at any time. */
+export const canPickPlane = (
+  stored: ManifestPlane | undefined,
+  isGM: boolean,
+): boolean => isGM || stored === undefined;
+
 export const MUSEUM_ORIGINS = [
   "argonnessen",
   "ashtakala",

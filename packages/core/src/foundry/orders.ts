@@ -10,6 +10,7 @@ import { MAKES_ITEMS } from "../domain/room-order.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { bookDefenders } from "../domain/book-numbers.ts";
 import { NECROPOLIS } from "../domain/faerun-rooms.ts";
+import { MANIFEST_ZONE } from "../domain/khorvaire-rooms.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
@@ -241,9 +242,18 @@ function recruitVeto(
   return kind === NECROPOLIS && count >= max ? "necropolis-full" : undefined;
 }
 
+/** A Manifest Zone's Empower waits for its plane; the GM's client checks it. */
+const zoneVeto = (facility: FacilityItem, order?: string) =>
+  order === "empower" &&
+  roomKind(facility) === MANIFEST_ZONE &&
+  !flag(facility, FLAG.plane)
+    ? "no-plane"
+    : undefined;
+
 /**
  * Refuses an order the room can't take (awaiting payment, locked
- * results, a Guildhall without its guild, a full Necropolis).
+ * results, a Guildhall without its guild, a full Necropolis, a Zone
+ * without its plane).
  */
 function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
@@ -254,7 +264,9 @@ function vetoListener(deps: OrderDeps): Listener {
       orderVeto({
         awaitingPayment: hold.awaitingPayment,
         lockedBatch: hold.locked !== undefined,
-      }) ?? recruitVeto(facility, activity.order);
+      }) ??
+      recruitVeto(facility, activity.order) ??
+      zoneVeto(facility, activity.order);
     if (!veto) return undefined;
     const places = defenderPlaces(facility);
     deps.port.notify(

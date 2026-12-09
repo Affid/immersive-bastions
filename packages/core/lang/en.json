@@ -166,7 +166,8 @@
             "books": "A reference book of {room}",
             "rites": "Fortifying Rites of {room} for",
             "tools": "An artisan's tool of {room}",
-            "garden": "A garden type of {room}"
+            "garden": "A garden type of {room}",
+            "plane": "The plane of {room}"
           },
           "pour": "Pour {drink}",
           "meditating": "Meditating: {days} of 7 days",
@@ -183,7 +184,12 @@
           "gardenNone": "No garden type chosen yet. The Garden harvests nothing until it is.",
           "gardenHint": "The Garden's Change order switches a type; the facility is busy for its 21 days.",
           "gardenTitle": "Garden type",
-          "gardenConfirm": "Keep {names}? After this, only the Change order or the GM changes it."
+          "gardenConfirm": "Keep {names}? After this, only the Change order or the GM changes it.",
+          "plane": "Plane: {names}",
+          "planeNone": "No plane chosen yet. The Empower order waits until one is.",
+          "planeHint": "The Empower order gives this plane's Manifest Charm. Only the GM changes the plane.",
+          "planeTitle": "The Manifest Zone's plane",
+          "planeConfirm": "Link the Manifest Zone to {names}? Once chosen, only the GM can change it."
         },
         "makes": {
           "tools": "Crafts with: {names}",
@@ -292,7 +298,8 @@
         "awaiting-payment": "{facility} waits for its last order to be paid.",
         "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first.",
         "no-guild": "Choose the Guildhall's guild on the Bastion window's Facilities tab first.",
-        "necropolis-full": "{facility} is full: {count} of {max} defenders. Recruit again once a place is free."
+        "necropolis-full": "{facility} is full: {count} of {max} defenders. Recruit again once a place is free.",
+        "no-plane": "Choose the plane of {facility} on the Bastion window's Facilities tab first."
       },
       "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
       "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
@@ -1164,7 +1171,7 @@
         "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
         "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",
         "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
-        "manifest-zone": "Empower: Manifest Charm, 7 days of rites. The module keeps the order and its days; apply its result by hand.",
+        "manifest-zone": "Empower: 7 days of rites, then you gain the Manifest Charm of the Zone's plane, wherever you are. It lasts until used; no second one while you still have it.",
         "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Apply its treasures' charms by hand.",
         "navigators-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "orien-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's."
@@ -2214,6 +2221,26 @@
         "unlockHint": "Lets {name} change orders again until the next lock.",
         "locked": "Locked {count} order(s).",
         "unlocked": "Opened {count} order(s) again."
+      }
+    },
+    "zone": {
+      "plane": {
+        "daanvi": "Daanvi",
+        "dolurrh": "Dolurrh",
+        "fernia": "Fernia",
+        "irian": "Irian",
+        "lamannia": "Lamannia",
+        "mabar": "Mabar",
+        "risia": "Risia",
+        "shavarath": "Shavarath",
+        "syrania": "Syrania",
+        "thelanis": "Thelanis",
+        "xoriat": "Xoriat"
+      },
+      "card": {
+        "gained": "The rites at {room} are done: {name} gains {charm}, wherever they are. It lasts until used.",
+        "held": "The rites at {room} are done, but {name} still has {charm}: no second one while it lasts.",
+        "none": "The rites at {room} are done, but no plane was chosen for it: no charm."
       }
     }
   }

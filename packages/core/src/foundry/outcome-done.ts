@@ -1,6 +1,7 @@
 import type { OutcomeKind } from "../domain/outcomes.ts";
 import { bookOutcomeDone, type BookOutcomeDeps } from "./book-outcome-done.ts";
 import { harperDone } from "./harper-done.ts";
+import { manifestDone } from "./manifest-done.ts";
 import { researchDone } from "./research-done.ts";
 import { trainingDone } from "./training-done.ts";
 import { giftDone } from "./gift-done.ts";
@@ -13,7 +14,8 @@ import { winningsDone } from "./winnings-done.ts";
  * An order with an outcome of its own finished (docs/PLAN.md 8.6): the
  * lore rooms' research, the Gaming Hall's trade, the Empower orders, and
  * the Heroes of Faerûn rooms' (`book-outcome-done.ts`, the Tournament
- * Field's in `tournament-done.ts`). On the active GM's
+ * Field's in `tournament-done.ts`), the Manifest Zone's charm
+ * (`manifest-done.ts`). On the active GM's
  * client, from the GM's chunk, in the character's queue. The entry names
  * the kind from its recipe table; importing that table here would make
  * the bundler split shared code out of the entry.
@@ -31,5 +33,6 @@ export async function outcomeDone(
   else if (kind === "gift") await giftDone(facility, deps);
   else if (kind === "theater") await theaterDone(facility, deps);
   else if (kind === "tournament") await tournamentDone(facility, deps);
+  else if (kind === "manifest") await manifestDone(facility, deps);
   else await winningsDone(facility, deps);
 }

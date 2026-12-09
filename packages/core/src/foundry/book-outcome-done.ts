@@ -7,6 +7,7 @@ import { applyBenefit, type EffectTarget } from "./benefit-effects.ts";
 import { plainName } from "./circle.ts";
 import type { GmStateStore } from "./gm-state.ts";
 import type { OutcomeDeps } from "./research-done.ts";
+import type { SettingsStore } from "./settings.ts";
 import { presenceOf } from "./turn-engine.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 
@@ -21,6 +22,8 @@ import type { ActorDocument, FacilityItem } from "./types.ts";
 export interface BookOutcomeDeps extends OutcomeDeps {
   /** The GM's state, for whether the owner is out of commission. */
   readonly gm: GmStateStore;
+  /** The GM's charm items (`manifest-done.ts`); the module's own without. */
+  readonly settings?: SettingsStore;
 }
 
 export type BookOutcomeKind = "den" | "reconnaissance";

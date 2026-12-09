@@ -40,6 +40,12 @@ import type { FoundryPort } from "./port.ts";
 import { presenceOf } from "./turn-engine.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import {
+  canPickPlane,
+  MANIFEST_PLANES,
+  readPlane,
+} from "../domain/khorvaire-charms.ts";
+import { MANIFEST_ZONE } from "../domain/khorvaire-rooms.ts";
 
 /**
  * The room modes on the Rooms tab (docs/PLAN.md 8.6, M6 parts 2 to 4):
@@ -50,7 +56,7 @@ import { roomKind } from "../domain/room-kind.ts";
  * grows; a Garden's type is picked once, then changed by its Change order.
  */
 export type ModeKind =
-  "trainer" | "drinks" | "books" | "rites" | "tools" | "garden";
+  "trainer" | "drinks" | "books" | "rites" | "tools" | "garden" | "plane";
 
 export interface ModeCard {
   readonly kind: ModeKind;
@@ -189,6 +195,12 @@ function pickedCard(
   return pickedOnce("garden", types, GARDEN_TYPES, gardenSlots(size), viewer);
 }
 
+/** The Manifest Zone's plane (4.7): picked once, as the books. */
+function planeCard(facility: FacilityItem, viewer: Viewer): ModeCard {
+  const plane = readPlane(flag(facility, FLAG.plane));
+  return pickedOnce("plane", plane ? [plane] : [], MANIFEST_PLANES, 1, viewer);
+}
+
 /** The room's mode and whether this user may change it now. */
 export function modeCard(
   facility: FacilityItem,
@@ -203,6 +215,7 @@ export function modeCard(
   if (subtype === SANCTUM)
     return ritesCard(facility, character, deps, viewer.manages);
   if (subtype === PUB) return drinksCard(facility, bastion, viewer, deps);
+  if (subtype === MANIFEST_ZONE) return planeCard(facility, viewer);
   return pickedCard(facility, viewer);
 }
 
@@ -280,7 +293,7 @@ async function saveBooks(
 
 /** The owner confirms a pick that stays; a GM's saves at once. */
 async function confirmed(
-  kind: "tools" | "garden",
+  kind: "tools" | "garden" | "plane",
   names: readonly string[],
   deps: ModeDeps,
 ): Promise<boolean> {
@@ -329,6 +342,21 @@ async function saveGarden(
   await facility.setFlag(MODULE_ID, FLAG.gardenTypes, next);
 }
 
+/** The owner confirms the plane, which then stays; a GM changes it. */
+async function savePlane(
+  facility: FacilityItem,
+  picked: readonly string[],
+  deps: ModeDeps,
+): Promise<void> {
+  const next = readPlane(picked[0]);
+  const allowed = () =>
+    canPickPlane(readPlane(flag(facility, FLAG.plane)), deps.isGM());
+  if (!next || !allowed()) return;
+  const name = deps.port.localize(`${MODULE_ID}.zone.plane.${next}`);
+  if (!(await confirmed("plane", [name], deps)) || !allowed()) return;
+  await facility.setFlag(MODULE_ID, FLAG.plane, next);
+}
+
 /** Saves the mode picked on a room's card. */
 export async function saveMode(
   panel: ParentNode,
@@ -353,6 +381,7 @@ export async function saveMode(
   else if (subtype === ARCHIVE) await saveBooks(room, picked, deps);
   else if (subtype === WORKSHOP) await saveTools(room, picked, deps);
   else if (subtype === GARDEN) await saveGarden(room, picked, deps);
+  else if (subtype === MANIFEST_ZONE) await savePlane(room, picked, deps);
   await app.render();
 }
 

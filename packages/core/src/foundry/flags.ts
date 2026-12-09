@@ -153,6 +153,8 @@ export const FLAG = {
   recorded: "recorded",
   /** On the module's own chat messages: what kind they are. */
   card: "card",
+  /** On a Manifest Zone: its plane; owners write it. */
+  plane: "plane",
 } as const;
 
 export function flag(doc: Pick<FlagDocument, "getFlag">, key: string): unknown {

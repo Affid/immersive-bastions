@@ -412,6 +412,14 @@ Section 5.
 - **After a move** (section 5): the first Empower relinks (7 days, no
   charm); the plane can be changed before it is issued. Refused while the
   bastion travels.
+- As built (step 10): the plane is the facility flag `plane`, read with
+  `readPlane` (`khorvaire-charms.ts`). The entry's veto (`zoneVeto`,
+  `orders.ts`) only checks that a plane is set, to stay small; the GM's
+  client reads the plane at the Empower's end (`manifest-done.ts`), so a
+  GM's change during the rites counts, and an unknown one gives a card
+  and no charm. Step 13 adds the relink there, the re-pick to
+  `planeCard` and `canPickPlane`, and the travel refusal next to
+  `zoneVeto`.
 
 ### 4.8 Museum
 
