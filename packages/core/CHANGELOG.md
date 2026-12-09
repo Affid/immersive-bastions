@@ -1,5 +1,17 @@
 # @immersive-bastions/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 447b617: The GM draws a bastion's rooms on a map without opening each region's settings. On the Bastion window's Facilities tab, "Draw rooms on this scene" in the slot bar says how many facilities aren't drawn on the scene being viewed yet, and each facility's card says where it is on the map and has "Draw on map" (a facility drawn already can get another region, a room on two floors). Either switches the canvas to the Regions layer's rectangle tool and shows a banner over the map, "Draw: Smithy (3 of 4)" with Skip and Stop: the next region the GM draws there, with any region tool, gets the facility's name and becomes its room, and the next facility follows. Stop, Esc or viewing another scene ends it, with a notice of the rooms drawn and the facilities skipped. A region drawn this way is on the level the map shows, as Foundry draws regions; the banner names that level when the scene has several.
+- 7303eb0: Players change their orders until a GM locks them (a new setting, on by default). An order stays open until a GM's "Lock orders" on the Turn Console (for everyone, or one character from its row) or until it makes progress (a day in calendar mode, or the bastion turn's end); a run's orders lock as they are issued. While it is open, its owner cancels it from the facility's card or the Overview's next steps, with a full refund to the coins and purse it came from, or changes it (cancel, then dnd5e's order choice). Maintain stays open too: "Give orders instead" takes it back, and its Bastion Event is rolled when it locks. A GM cancels any order at any time, with a "Refund the cost" tick that starts off once the order has made progress, and "Unlock" lets an owner change orders again. The order's chat card says who cancelled it and what went back; an order not paid yet shows "Cancelled" on the Ledger. With the setting off, Maintain asks before it is issued, since its event is rolled at once, and only a GM cancels orders.
+- e6b22ad: The Bastion window has a Storage tab after Facilities. It starts with the purse, in the character sheet's coin row: a Deposit row moves coins from the character into it and a Take row moves them back, through the GM's client (neither while the owner is away; the GM always can). Below it, a section per facility with something stored, with the item count, Open for the container's sheet and a row per item with Take, which puts it in the character's inventory; an item can also be dragged onto the character's sheet. A Storehouse shows its goods, the general storage comes last, and facilities with nothing stored share a line. The Overview's "General storage" button becomes "Storage" and opens the tab, the guide has a Storage section that a "?" beside the purse opens, and `api.bastion.open(uuid, "storage")` opens the tab.
+
+### Patch Changes
+
+- abab516: Two requests to take the same stored item at once, from a double click or two players, move it once, and the second is told the item is gone.
+
 ## 0.1.2
 
 ### Patch Changes
