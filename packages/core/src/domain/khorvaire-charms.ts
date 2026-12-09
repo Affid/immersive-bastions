@@ -26,11 +26,15 @@ export const isManifestPlane = (value: unknown): value is ManifestPlane =>
 export const readPlane = (raw: unknown): ManifestPlane | undefined =>
   isManifestPlane(raw) ? raw : undefined;
 
-/** The owner picks the plane once; a GM changes it at any time. */
+/**
+ * The owner picks the plane once, and again while the Zone relinks after
+ * a move (docs/PLAN-KHORVAIRE-ROOMS.md 5); a GM changes it at any time.
+ */
 export const canPickPlane = (
   stored: ManifestPlane | undefined,
   isGM: boolean,
-): boolean => isGM || stored === undefined;
+  relinking = false,
+): boolean => isGM || relinking || stored === undefined;
 
 export const MUSEUM_ORIGINS = [
   "argonnessen",

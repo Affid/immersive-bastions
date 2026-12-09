@@ -15,3 +15,17 @@ export const MANIFEST_ZONE = "manifest-zone";
 export const MUSEUM = "museum";
 export const NAVIGATORS_HELM = "navigators-helm";
 export const ORIEN_HELM = "orien-helm";
+
+/** The helms that move a bastion (docs/PLAN-KHORVAIRE-ROOMS.md 5). */
+export const isHelm = (kind: string): boolean =>
+  kind === LYRANDAR_HELM || kind === NAVIGATORS_HELM || kind === ORIEN_HELM;
+
+/** A helm's Empower is its Travel. */
+export const isTravel = (kind: string, order: string): boolean =>
+  order === "empower" && isHelm(kind);
+
+/** The order travel stops and a move makes settle: the Agency's, the Zone's. */
+export function settlingOrder(kind: string): string | undefined {
+  if (kind === INQUISITIVE_AGENCY) return "research";
+  return kind === MANIFEST_ZONE ? "empower" : undefined;
+}

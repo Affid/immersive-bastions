@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { TOURNAMENT_FIELD } from "../domain/faerun-rooms.ts";
+import { isHelm } from "../domain/khorvaire-rooms.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import {
   attackDice,
@@ -110,9 +111,10 @@ async function applyLosses(
 
 /**
  * An Attack event: 6d6 (d8s with a stocked Armory), a die fewer for each
- * War Room lieutenant and Tournament Field knight, a defender lost for
- * each 1, a random special facility shut down when none are left, and
- * the Armory's stock used up. Returns lines for the event card.
+ * War Room lieutenant and Tournament Field knight, two for walls unless
+ * the bastion travels, a defender lost for each 1, a random special
+ * facility shut down when none are left, and the Armory's stock used up.
+ * Returns lines for the event card.
  */
 export async function applyAttack(
   character: ActorDocument,
@@ -123,9 +125,11 @@ export async function applyAttack(
   const facilities = specialFacilities(character);
   const guests = readGuests(bastion);
   const armory = stockedArmory(facilities);
+  // A bastion that travels has no walls (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+  const mobile = facilities.some((f) => isHelm(roomKind(f)));
   const before: AttackDefences = {
     armoryStocked: armory !== undefined,
-    wallsComplete: walled,
+    wallsComplete: walled && !mobile,
     diceReduction: lieutenantCount(facilities),
     guestMonster: guests.monster,
   };

@@ -9,7 +9,9 @@ import { maintainConfirmed, type Confirm } from "./maintain-ask.ts";
 import { escapeHtml } from "./html.ts";
 import { takeBackMaintain } from "./order-actions.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
-import type { ActorDocument } from "./types.ts";
+import { isFacility, type ActorDocument } from "./types.ts";
+import { isHelm } from "../domain/khorvaire-rooms.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * The Overview's "This bastion turn" and "Where is ...?" cards
@@ -31,6 +33,8 @@ export interface PanelState {
   readonly purseOnly: boolean;
   /** Maintain may still be taken back (PLAN-PLAY-FIXES.md 6). */
   readonly maintainOpen?: boolean;
+  /** It has a helm, so no walls (PLAN-KHORVAIRE-ROOMS.md 5). */
+  readonly mobile?: boolean;
 }
 
 type Localize = (
@@ -105,7 +109,10 @@ function gmToggles(state: PanelState, l: Localize): string {
   if (!state.isGM) return "";
   const box = (attr: string, on: boolean, key: string): string =>
     `<label><input type="checkbox" ${attr}${on ? " checked" : ""}> ${escapeHtml(l(`${T}.${key}`))}</label>`;
-  return `<div class="ib-gm">${box('data-ib-presence="outOfCommission"', state.presence.outOfCommission, "outOfCommission")}${box("data-ib-walled", state.walled, "walled")}</div>`;
+  const walls = state.mobile
+    ? `<span class="ib-muted">${escapeHtml(l(`${T}.wallsMobile`))}</span>`
+    : box("data-ib-walled", state.walled, "walled");
+  return `<div class="ib-gm">${box('data-ib-presence="outOfCommission"', state.presence.outOfCommission, "outOfCommission")}${walls}</div>`;
 }
 
 function placeCard(state: PanelState, l: Localize): string {
@@ -223,5 +230,8 @@ export function panelState(
       readTurnRecord(bastion),
       deps.settings().changeOrders,
     ),
+    mobile:
+      character.items.find((i) => isFacility(i) && isHelm(roomKind(i))) !==
+      undefined,
   };
 }

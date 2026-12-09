@@ -324,6 +324,42 @@ describe("the Inquisitive Agency's research", () => {
       "research.card.watchNobody",
     );
   });
+
+  it("builds a new network after a move: settled, a card, no question", async () => {
+    // Arrange: recorded as settling, so its old note doesn't count
+    const ctx = await agency({ kind: "watch", person: "Baron Ilyan" });
+    await ctx.facility.setFlag(M, "unsettled", true);
+    await ctx.bastion.setFlag(
+      M,
+      `orderRecords.${ctx.facility.id}.settling`,
+      true,
+    );
+
+    // Act
+    await done(ctx);
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "unsettled")).toBeUndefined();
+    expect(requestsOf(ctx.bastion)).toEqual({});
+    expect(ctx.entries.size).toBe(0);
+    expect(ctx.world.messages).toHaveLength(1);
+    expect(JSON.stringify(lastCard(ctx.world))).toContain(
+      `${M}.travel.card.network {&quot;room&quot;:&quot;Agency&quot;}`,
+    );
+  });
+
+  it("gives its report when issued before the move, and stays unsettled", async () => {
+    // Arrange
+    const ctx = await agency({ kind: "watch", person: "Baron Ilyan" });
+    await ctx.facility.setFlag(M, "unsettled", true);
+
+    // Act
+    await done(ctx);
+
+    // Assert
+    expect(Object.values(requestsOf(ctx.bastion))).toHaveLength(1);
+    expect(ctx.facility.getFlag(M, "unsettled")).toBe(true);
+  });
 });
 
 describe("the Trophy Room's trinket hunt", () => {

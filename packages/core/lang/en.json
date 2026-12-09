@@ -141,7 +141,8 @@
           "spiesFor": "The spies are gathering news and looking for {creature}",
           "spies": "The spies are gathering news",
           "news": "News asked: {who}. From: {place}.",
-          "watch": "Watching: {person}"
+          "watch": "Watching: {person}",
+          "travel": "Travelling to: {destination}"
         },
         "returns": {
           "same": "Coming back: {count} undead defender(s), in {days} day(s).",
@@ -311,7 +312,8 @@
         "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first.",
         "no-guild": "Choose the Guildhall's guild on the Bastion window's Facilities tab first.",
         "necropolis-full": "{facility} is full: {count} of {max} defenders. Recruit again once a place is free.",
-        "no-plane": "Choose the plane of {facility} on the Bastion window's Facilities tab first."
+        "no-plane": "Choose the plane of {facility} on the Bastion window's Facilities tab first.",
+        "travelling": "{facility} can't take this order while the bastion travels. Issue it once the Travel order ends."
       },
       "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
       "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
@@ -448,6 +450,7 @@
       "maintain": "Maintain this bastion turn",
       "outOfCommission": "Out of commission (GM): the owner is dead, captured or lost, and the hirelings take no orders",
       "walled": "Completely walled (GM): attacks roll 2 fewer dice",
+      "wallsMobile": "Walls: none. A bastion that travels can't have defensive walls, so attacks ignore them.",
       "turnTitle": "This bastion turn",
       "orders": "Orders",
       "ordersHint": "Facilities carry out the orders you give them on the Facilities tab.",
@@ -1381,6 +1384,8 @@
       "whoHint": "One or more creatures you know",
       "person": "Whom to watch",
       "personHint": "One person within 10 miles of the bastion",
+      "destination": "Destination",
+      "destinationHint": "A place you name: a city, a port, a landmark",
       "place": "The noble's settlement",
       "placeHint": "A Lords' Alliance settlement, such as Waterdeep",
       "kindLegend": "What to research",
@@ -1463,6 +1468,12 @@
         "intro": "Whom should the agents of {room} watch? The person must be within 10 miles of the bastion. When the 7 days end, the GM answers in your character's lore journal.",
         "ok": "Watch",
         "noTopic": "Name the person to watch."
+      },
+      "travel": {
+        "title": "Travel with {room}",
+        "intro": "Where is the bastion headed? The hireling of {room} pilots it 8 hours a day for this bastion turn. The GM moves maps and tokens, and decides what happens on the way.",
+        "ok": "Travel",
+        "noTopic": "Name where the bastion is headed."
       }
     },
     "modes": {
@@ -2114,7 +2125,10 @@
         "card": "dnd5e's card can't be claimed from any more",
         "neglect": "Neglect count back to {count}",
         "turn": "Bastion turn count back to {turn}",
-        "study": "The Museum's study back as it was"
+        "study": "The Museum's study back as it was",
+        "travel": "The bastion travels again this bastion turn",
+        "unsettled": "{facility}: must settle again in its next order",
+        "settled": "{facility}: no longer has to settle"
       },
       "block": {
         "facilityOrder": "{facility} has a new order, or its progress changed",
@@ -2258,6 +2272,16 @@
         "gained": "The rites at {room} are done: {name} gains {charm}, wherever they are. It lasts until used.",
         "held": "The rites at {room} are done, but {name} still has {charm}: no second one while it lasts.",
         "none": "The rites at {room} are done, but no plane was chosen for it: no charm."
+      }
+    },
+    "travel": {
+      "card": {
+        "arrived": "The Travel order of {room} is done. Destination: {destination}.",
+        "ended": "The Travel order of {room} is done.",
+        "unsettled": "After the move, {rooms} must settle: the next order there spends its days on that and gives nothing else.",
+        "network": "The agents of {room} have built a new network around the bastion: no report this time. Its next Research watches someone.",
+        "linked": "The rites at {room} have linked it to {plane} again: no charm this time. Its next Empower gives the plane's Manifest Charm.",
+        "unlinked": "The rites at {room} are done, but no plane was chosen. Choose one on the Bastion window's Facilities tab before its next Empower."
       }
     },
     "museum": {

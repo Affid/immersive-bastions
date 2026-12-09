@@ -219,10 +219,21 @@ function pickedCard(
   return pickedOnce("garden", types, GARDEN_TYPES, gardenSlots(size), viewer);
 }
 
+/**
+ * A Zone to relink after a move (docs/PLAN-KHORVAIRE-ROOMS.md 5): its
+ * plane open to the owner again until the relinking Empower is issued.
+ */
+function relinking(facility: FacilityItem): boolean {
+  const { order, max } = facility.system.progress;
+  const running = order !== "" && (max ?? 0) > 0;
+  return flag(facility, FLAG.unsettled) === true && !running;
+}
+
 /** The Manifest Zone's plane (4.7): picked once, as the books. */
 function planeCard(facility: FacilityItem, viewer: Viewer): ModeCard {
   const plane = readPlane(flag(facility, FLAG.plane));
-  return pickedOnce("plane", plane ? [plane] : [], MANIFEST_PLANES, 1, viewer);
+  const open = { ...viewer, gm: viewer.gm || relinking(facility) };
+  return pickedOnce("plane", plane ? [plane] : [], MANIFEST_PLANES, 1, open);
 }
 
 /** The room's mode and whether this user may change it now. */
@@ -376,7 +387,11 @@ async function savePlane(
 ): Promise<void> {
   const next = readPlane(picked[0]);
   const allowed = () =>
-    canPickPlane(readPlane(flag(facility, FLAG.plane)), deps.isGM());
+    canPickPlane(
+      readPlane(flag(facility, FLAG.plane)),
+      deps.isGM(),
+      relinking(facility),
+    );
   if (!next || !allowed()) return;
   const name = deps.port.localize(`${MODULE_ID}.zone.plane.${next}`);
   if (!(await confirmed("plane", [name], deps)) || !allowed()) return;

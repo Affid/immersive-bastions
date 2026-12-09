@@ -747,6 +747,27 @@ describe("research on a room's card", () => {
     });
     expect(roomsPart.html(ctx.character, ctx.deps, l)).not.toContain("Own");
   });
+
+  it("shows a helm's destination while its Travel runs", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "" },
+      "system.identifier": "lyrandar-helm",
+      "system.progress": { value: 1, max: 7, order: "empower", paid: false },
+    });
+    await ctx.facility.setFlag(M, "researchNote", {
+      kind: "travel",
+      destination: "Stormreach",
+    });
+
+    // Act
+    const html = roomsPart.html(ctx.character, ctx.deps, l);
+
+    // Assert
+    expect(html).toContain("research.travel");
+    expect(html).toContain("Stormreach");
+  });
 });
 
 describe("a room's mode on its card", () => {

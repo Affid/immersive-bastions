@@ -39,6 +39,7 @@ import { deletion } from "./deletion.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
 import { recordedBeneficiary, recordedTrainer } from "./mode-read.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import { isTravel } from "../domain/khorvaire-rooms.ts";
 
 /**
  * The check before each advance and at the GM's login (docs/PLAN.md 8.2,
@@ -121,7 +122,7 @@ async function recordFree(
     ...(clearTrade ? { clearTrade } : {}),
     ...(quantity === undefined ? {} : { quantity }),
   });
-  await markOrdersTurn(bastion);
+  await markOrdersTurn(bastion, isTravel(roomKind(facility), room.order));
   await setOrderRecord(
     bastion,
     facility.id,

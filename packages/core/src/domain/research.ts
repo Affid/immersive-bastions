@@ -4,9 +4,9 @@
  * a topic; the Trophy Room a topic or its trinket hunt; the Pub's spies
  * an optional creature to look for; the Inquisitive Agency the person to
  * watch. The Noble Residence's Recruit asks its news the same way: whom,
- * and from which settlement the noble comes (docs/PLAN.md 8.13). The
- * note is kept on the facility, which the owner writes, so every read is
- * checked and cleaned.
+ * and from which settlement the noble comes (docs/PLAN.md 8.13); a helm's
+ * Travel its destination. The note is kept on the facility, which the
+ * owner writes, so every read is checked and cleaned.
  */
 import { INQUISITIVE_AGENCY, MUSEUM } from "./khorvaire-rooms.ts";
 import { CULT_ARCHIVE } from "./room-kind.ts";
@@ -16,7 +16,8 @@ export type ResearchNote =
   | { readonly kind: "trinket" }
   | { readonly kind: "spies"; readonly creature: string }
   | { readonly kind: "news"; readonly who: string; readonly place: string }
-  | { readonly kind: "watch"; readonly person: string };
+  | { readonly kind: "watch"; readonly person: string }
+  | { readonly kind: "travel"; readonly destination: string };
 
 export type NoteKind = ResearchNote["kind"];
 
@@ -95,6 +96,10 @@ export function readNote(raw: unknown): ResearchNote | undefined {
     const person = readText(raw.person);
     return person ? { kind: "watch", person } : undefined;
   }
+  if (raw.kind === "travel") {
+    const destination = readText(raw.destination);
+    return destination ? { kind: "travel", destination } : undefined;
+  }
   return undefined;
 }
 
@@ -119,6 +124,7 @@ export function noteFromForm(
     who: values.who,
     place: values.place,
     person: values.person,
+    destination: values.destination,
   });
   return note && kinds.includes(note.kind) ? note : undefined;
 }

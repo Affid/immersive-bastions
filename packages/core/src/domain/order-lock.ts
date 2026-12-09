@@ -45,6 +45,13 @@ export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
     : undefined;
 }
 
+/** A Travel's event, rolled at the lock as Maintain's (PLAN-KHORVAIRE-ROOMS.md 5). */
+export function lockTravel(record: TurnRecord): TurnRecord | undefined {
+  return record.travel === true && !record.eventRolled
+    ? Object.freeze({ ...record, eventRolled: true })
+    : undefined;
+}
+
 export const isOpenOrder = (record: OrderRecord): boolean =>
   record.lockedAt === undefined;
 

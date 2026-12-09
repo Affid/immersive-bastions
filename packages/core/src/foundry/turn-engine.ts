@@ -231,11 +231,16 @@ export function installTurnEngine(hooks: HookBus, deps: TurnDeps): void {
 }
 
 /**
- * An issued order makes an undecided turn an Orders turn. Called on the
- * GM's client, which records the order (players can't write the record).
+ * An issued order makes an undecided turn an Orders turn; a helm's Travel
+ * marks it. Called on the GM's client, which records the order (players
+ * can't write the record).
  */
-export async function markOrdersTurn(bastion: ActorDocument): Promise<void> {
+export async function markOrdersTurn(
+  bastion: ActorDocument,
+  travel = false,
+): Promise<void> {
   const record = readTurnRecord(bastion);
-  if (record.mode === "undecided")
-    await bastion.setFlag(MODULE_ID, FLAG.turnRecord, afterOrder(record));
+  const next = afterOrder(record, travel);
+  if (next.mode !== record.mode || next.travel !== record.travel)
+    await bastion.setFlag(MODULE_ID, FLAG.turnRecord, next);
 }

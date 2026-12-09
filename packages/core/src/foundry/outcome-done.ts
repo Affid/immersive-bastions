@@ -8,6 +8,7 @@ import { trainingDone } from "./training-done.ts";
 import { giftDone } from "./gift-done.ts";
 import { theaterDone } from "./theater-done.ts";
 import { tournamentDone } from "./tournament-done.ts";
+import { travelDone } from "./travel-done.ts";
 import type { FacilityItem } from "./types.ts";
 import { winningsDone } from "./winnings-done.ts";
 
@@ -17,7 +18,7 @@ import { winningsDone } from "./winnings-done.ts";
  * the Heroes of Faerûn rooms' (`book-outcome-done.ts`, the Tournament
  * Field's in `tournament-done.ts`), the Manifest Zone's charm
  * (`manifest-done.ts`), the Dragonmark Outpost's House Favor
- * (`outpost-done.ts`). On the active GM's
+ * (`outpost-done.ts`), a helm's Travel (`travel-done.ts`). On the active GM's
  * client, from the GM's chunk, in the character's queue. The entry names
  * the kind from its recipe table; importing that table here would make
  * the bundler split shared code out of the entry.
@@ -37,5 +38,6 @@ export async function outcomeDone(
   else if (kind === "tournament") await tournamentDone(facility, deps);
   else if (kind === "manifest") await manifestDone(facility, deps);
   else if (kind === "favor") await favorDone(facility, deps);
+  else if (kind === "travel") await travelDone(facility, deps);
   else await winningsDone(facility, deps);
 }

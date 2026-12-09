@@ -24,6 +24,7 @@ import {
 } from "../domain/order-questions.ts";
 import type { ResearchNote } from "../domain/research.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { flag, FLAG } from "./flags.ts";
 import { capsAllow, type CapsDeps } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { queueDialogOf, type UsageDialogClass } from "./queue-dialog.ts";
@@ -150,6 +151,7 @@ function noteText(note: ResearchNote, port: FoundryPort): string {
   if (note.kind === "trinket")
     return port.localize(`${MODULE_ID}.research.kind.trinket`);
   if (note.kind === "news") return note.who;
+  if (note.kind === "travel") return note.destination;
   return note.kind === "watch" ? note.person : note.creature;
 }
 
@@ -296,6 +298,8 @@ async function choose(
   deps: QueueDeps,
 ): Promise<Chosen | QueueOutcome> {
   const { order } = activity;
+  // A room settling after a move asks nothing (PLAN-KHORVAIRE-ROOMS.md 5).
+  const settles = flag(facility, FLAG.unsettled) === true;
   if (choosesRecruit(roomKind(facility), order))
     return deps.recruitDialogs
       ? chooseQueuedRecruit(
@@ -305,7 +309,7 @@ async function choose(
           deps.port,
         )
       : "not-an-order";
-  if (deps.outcomeAsk && asksQuestion(roomKind(facility), order))
+  if (deps.outcomeAsk && asksQuestion(roomKind(facility), order) && !settles)
     return chooseResearch(facility, order, deps.outcomeAsk, deps.port);
   if (deps.outcomeAsk && changesGarden(facility, order))
     return chooseGarden(facility, order, deps.outcomeAsk, deps.port);

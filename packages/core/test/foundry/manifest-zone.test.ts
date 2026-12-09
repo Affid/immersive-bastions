@@ -419,6 +419,78 @@ describe("the end of the Manifest Zone's Empower", () => {
   });
 });
 
+describe("the Manifest Zone after a move", () => {
+  const settling = async (ctx: Awaited<ReturnType<typeof setup>>) => {
+    await ctx.facility.setFlag(M, "unsettled", true);
+    await ctx.bastion.setFlag(
+      M,
+      `orderRecords.${ctx.facility.id}.settling`,
+      true,
+    );
+  };
+
+  it("relinks at its next Empower's end: settled, a card, no charm", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.setFlag(M, "plane", "lamannia");
+    await settling(ctx);
+
+    // Act
+    await manifestDone(ctx.real, outcomeDeps(ctx.world));
+
+    // Assert
+    expect(charmsOf(ctx.character)).toHaveLength(0);
+    expect(ctx.facility.getFlag(M, "unsettled")).toBeUndefined();
+    expect(ctx.world.messages).toHaveLength(1);
+    expect(lastCard(ctx.world)).toContain(`${M}.travel.card.linked`);
+    expect(lastCard(ctx.world)).toContain(`${M}.zone.plane.lamannia`);
+  });
+
+  it("gives its charm when the Empower was issued before the move", async () => {
+    const ctx = await setup();
+    await ctx.facility.setFlag(M, "plane", "irian");
+    await ctx.facility.setFlag(M, "unsettled", true);
+
+    await manifestDone(ctx.real, outcomeDeps(ctx.world));
+
+    expect(charmsOf(ctx.character)).toHaveLength(1);
+    expect(ctx.facility.getFlag(M, "unsettled")).toBe(true);
+  });
+
+  it("opens the plane to its owner again until the relinking Empower is issued", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.setFlag(M, "plane", "fernia");
+    await ctx.facility.setFlag(M, "unsettled", true);
+
+    // Act
+    const open = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+    await ctx.facility.update({
+      system: { progress: { value: 0, max: 7, order: "empower" } },
+    });
+    const issued = modeCard(ctx.real, ctx.character, ctx.bastion, ctx.deps);
+
+    // Assert
+    expect(open).toMatchObject({ canChange: true, fixed: 0 });
+    expect(issued).toMatchObject({ canChange: false, fixed: 1 });
+  });
+
+  it("saves the owner's new plane while it relinks", async () => {
+    // Arrange
+    const ctx = await setup();
+    await ctx.facility.setFlag(M, "plane", "fernia");
+    await ctx.facility.setFlag(M, "unsettled", true);
+
+    // Act
+    await saveMode(panel("risia"), ctx.character, ctx.facility.id, app(), {
+      ...ctx.deps,
+    });
+
+    // Assert
+    expect(ctx.facility.getFlag(M, "plane")).toBe("risia");
+  });
+});
+
 describe("outcomeHooks, the GM's charm items", () => {
   it("hands the settings to the GM's chunk", async () => {
     // Arrange

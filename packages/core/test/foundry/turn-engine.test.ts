@@ -167,10 +167,12 @@ describe("closeBastionTurn", () => {
     await closeBastionTurn(character, deps);
 
     expect(deps.rollEvent).toHaveBeenCalledOnce();
+    // Travel written false: Foundry merges a flag's object, keeping a true.
     expect(bastion.getFlag(M, "turnRecord")).toEqual({
       mode: "undecided",
       eventRolled: false,
       idleTurns: 0,
+      travel: false,
     });
     expect(deps.gm.get(bastion.id).turn).toBe(1);
   });

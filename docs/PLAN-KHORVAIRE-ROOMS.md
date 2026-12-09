@@ -503,6 +503,14 @@ What the module does, and what stays the table's.
   owner's and the GM's choice, as today.
 - **Losing access to a room on the journey:** the GM shuts it with dnd5e's
   own "disabled", as for any room.
+- As built (step 13): the GM's client keeps `settling: true` in the
+  settling order's record, so an Agency's Research issued before the move
+  ended still gives its report. With "Change orders" off there is no
+  lock, so the event rolls at the turn's end. While a Zone is unsettled
+  and idle, its owner may pick its plane again. The Overview's walls line
+  and the destination on the helm's card came with this step; the
+  "Travelling" and "Settles" lines on the Agency and the Zone are step
+  14's.
 
 ## 6. Shared decisions
 

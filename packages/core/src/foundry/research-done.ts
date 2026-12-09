@@ -23,6 +23,7 @@ import {
   type LoreJournals,
 } from "./lore-journal.ts";
 import { recordedNote } from "./research-note.ts";
+import { settledNow } from "./travel-done.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
 
@@ -34,7 +35,8 @@ import { roomKind } from "../domain/room-kind.ts";
  * to-do; the Trophy Room's hunt rolls its die and, on an even face, draws
  * a Common implement from the DMG's table into the room's storage, or
  * leaves the pick to the GM. Each ends with a card to the owners and the
- * GMs. The caller holds the queue.
+ * GMs. An Agency settling after a move gives nothing else
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 5). The caller holds the queue.
  */
 export interface QuestionDeps extends CircleDeps {
   readonly journals: LoreJournals;
@@ -261,6 +263,8 @@ export async function researchDone(
   if (!character) return;
   const bastion = findBastionActor(character, deps.port);
   if (!bastion) return;
+  // After a move, the Agency's first Research builds its network.
+  if (await settledNow(facility, "network", deps)) return;
   const ctx: Context = {
     character,
     facility,

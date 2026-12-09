@@ -6,6 +6,7 @@ import { readCharmItemsSetting } from "./charm-items-setting.ts";
 import { plainName } from "./html.ts";
 import { flag, FLAG } from "./flags.ts";
 import { giveCharmOnce } from "./rest-items.ts";
+import { settledNow } from "./travel-done.ts";
 import type { FacilityItem } from "./types.ts";
 
 /**
@@ -14,6 +15,8 @@ import type { FacilityItem } from "./types.ts";
  * the charm of the Zone's plane, wherever they are, unless they still
  * have it (one instance of a charm at a time). The plane is read now, so
  * a GM's change during the rites counts. A card says what came of it.
+ * After a move, the first Empower relinks the Zone and gives no charm
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
  */
 const T = `${MODULE_ID}.zone.card`;
 
@@ -32,6 +35,13 @@ export async function manifestDone(
     await tell(character, facility, line, deps);
   };
   const plane = readPlane(flag(facility, FLAG.plane));
+  // After a move, the first Empower relinks: no charm.
+  const relinked = plane
+    ? settledNow(facility, "linked", deps, {
+        plane: deps.port.localize(`${MODULE_ID}.zone.plane.${plane}`),
+      })
+    : settledNow(facility, "unlinked", deps);
+  if (await relinked) return;
   if (!plane) {
     await say("none");
     return;

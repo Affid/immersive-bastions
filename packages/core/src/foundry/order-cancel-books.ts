@@ -15,7 +15,9 @@ import type { GmStateStore } from "./gm-state.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { OrderKit } from "./order-change-wiring.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
-import type { ActorDocument, FacilityItem } from "./types.ts";
+import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
+import { isTravel } from "../domain/khorvaire-rooms.ts";
+import { roomKind } from "../domain/room-kind.ts";
 
 /**
  * A cancel's books, on the active GM's client (docs/PLAN-PLAY-FIXES.md
@@ -58,19 +60,48 @@ function refundPlan(owned: Owned, split: PaidFrom) {
   ];
 }
 
-/** The turn undecided again when the cancelled order was its only one. */
+/** Another helm's Travel still recorded, which keeps the turn's mark. */
+function otherTravel(owned: Owned, facilityId: string): boolean {
+  return Object.entries(recordsOf(owned.bastion)).some(([id, record]) => {
+    const room = owned.character.items.get(id);
+    return (
+      id !== facilityId &&
+      isFacility(room) &&
+      isTravel(roomKind(room), record.order)
+    );
+  });
+}
+
+/**
+ * The turn undecided again when the cancelled order was its only one; a
+ * cancelled Travel's mark gone, unless another helm travels
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+ */
 function turnBack(
-  bastion: ActorDocument,
-  facilityId: string,
-  record: OrderRecord | undefined,
+  owned: Owned,
+  c: Cancelling,
   gm: Pick<GmStateStore, "get">,
 ): Readonly<Record<string, unknown>> {
+  const { bastion } = owned;
+  const id = c.facility.id;
   const turn = readTurnRecord(bastion);
   const now = gm.get(bastion.id).turn;
-  if (turn.mode !== "orders" || record?.turn !== now) return {};
-  const records = recordsOf(bastion);
-  if (ordersThisTurn(records, facilityId, now)) return {};
-  return { [`${F}.${FLAG.turnRecord}`]: { ...turn, mode: "undecided" } };
+  const undecided =
+    turn.mode === "orders" &&
+    c.record?.turn === now &&
+    !ordersThisTurn(recordsOf(bastion), id, now);
+  const calm =
+    turn.travel === true &&
+    isTravel(roomKind(c.facility), c.order) &&
+    !otherTravel(owned, id);
+  if (!undecided && !calm) return {};
+  return {
+    [`${F}.${FLAG.turnRecord}`]: {
+      ...turn,
+      ...(undecided ? { mode: "undecided" } : {}),
+      ...(calm ? { travel: false } : {}),
+    },
+  };
 }
 
 /** An Empower's Inner Peace charge, taken back with its order. */
@@ -101,7 +132,7 @@ export async function cancelBooks(
     [`${F}.${FLAG.orderRecords}.${id}`]: deletion(),
     [`${F}.${FLAG.orderHolds}.${id}`]: deletion(),
     [`${F}.${FLAG.departed}.${id}`]: deletion(),
-    ...turnBack(owned.bastion, id, c.record, deps.gm),
+    ...turnBack(owned, c, deps.gm),
     ...peaceBack(c),
   });
   return (split.character + split.purse) / COPPER_PER_GP;

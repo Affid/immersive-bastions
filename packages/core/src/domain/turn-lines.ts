@@ -89,8 +89,14 @@ function oneFacility(
   const get = (p: string) => changes.find((c) => c.path === p);
   const disabled = get("system.disabled")?.before;
   const built = get("system.building.built")?.before;
+  const unsettled = get(`${FLAGS}unsettled`);
   const lines = [
     orderLine(name, get),
+    unsettled
+      ? line("facility", unsettled.before ? "unsettled" : "settled", {
+          facility: name,
+        })
+      : undefined,
     typeof disabled === "boolean"
       ? line("facility", disabled ? "shut" : "open", { facility: name })
       : undefined,
@@ -238,8 +244,12 @@ function turnLines(entry: TurnLogEntry, record: UndoRecord): UndoLine[] {
     record.fields.find((f) => f.doc === "gm" && f.path === path);
   const turn = gm("turn")?.before;
   const idle = gm("idleTurns")?.before;
+  const travel = record.fields.some(
+    (f) => f.path === `${FLAGS}turnRecord.travel` && f.before === true,
+  );
   return [
     ...(entry.event ? [line("event", "event", { event: entry.event })] : []),
+    ...(travel ? [line("turn", "travel")] : []),
     ...(record.cards.length > 0 ? [line("record", "card")] : []),
     ...(typeof idle === "number"
       ? [line("turn", "neglect", { count: String(idle) })]

@@ -47,19 +47,22 @@ function kindChoice(port: FoundryPort): string {
   return `<fieldset><legend>${legend}</legend>${radio("lore", true)}${radio("trinket", false)}</fieldset>`;
 }
 
-/** The words of the question: research's, the noble's news or the watch. */
+/** The question's words: research's, or the news, watch or travel's. */
 function wordsOf(question: NoteQuestion): string {
   if (question.kinds.includes("news")) return `${T}.news`;
+  if (question.kinds.includes("travel")) return `${T}.travel`;
   return question.kinds.includes("watch") ? `${T}.watch` : T;
 }
 
-/** The form: a topic, the hunt, a creature, whom and where, or a person. */
+/** The form: a topic, the hunt, a creature, whom and where, whom, or where. */
 export function noteContent(question: NoteQuestion, port: FoundryPort): string {
   const intro = `<p>${escapeHtml(port.localize(`${wordsOf(question)}.intro`, { room: question.room }))}</p>`;
   if (question.kinds.includes("news"))
     return `${intro}${textField("who", port.localize(`${T}.who`), true, port)}${textField("place", port.localize(`${T}.place`), true, port)}`;
   if (question.kinds.includes("watch"))
     return `${intro}${textField("person", port.localize(`${T}.person`), true, port)}`;
+  if (question.kinds.includes("travel"))
+    return `${intro}${textField("destination", port.localize(`${T}.destination`), true, port)}`;
   if (question.kinds.includes("spies"))
     return `${intro}${textField("creature", port.localize(`${T}.creature`), false, port)}`;
   const both = question.kinds.includes("trinket");

@@ -8,6 +8,8 @@ import {
 } from "../domain/payment.ts";
 import type { RecruitChoice } from "../domain/recruit.ts";
 import { isRunning, type RoomOrder } from "../domain/room-order.ts";
+import { isTravel, settlingOrder } from "../domain/khorvaire-rooms.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { Caller, GmAction } from "./gm-handlers.ts";
@@ -232,6 +234,11 @@ function decide(
   });
 }
 
+/** The order that settles a room after a move (PLAN-KHORVAIRE-ROOMS.md 5). */
+const settling = (facility: FacilityItem, order: string): boolean =>
+  flag(facility, FLAG.unsettled) === true &&
+  settlingOrder(roomKind(facility)) === order;
+
 /** The entry and the order record, in one update of the bastion. */
 async function writeRecord(
   issued: Issued,
@@ -268,6 +275,7 @@ async function writeRecord(
     // A run's order locks at issue: nobody saw it to change it.
     ...(issued.payload.replay ? { lockedAt: now } : {}),
     turn: deps.gm.get(issued.bastion.id).turn,
+    ...(settling(issued.facility, room.order) ? { settling: true } : {}),
   });
   const flags = `flags.${MODULE_ID}`;
   await issued.bastion.update({
@@ -362,6 +370,10 @@ async function holdUnlisted(
   return refused("unlisted");
 }
 
+/** The turn marked as an Orders turn, and a helm's Travel's turn. */
+const markTurn = (issued: Issued, order: string): Promise<void> =>
+  markOrdersTurn(issued.bastion, isTravel(roomKind(issued.facility), order));
+
 async function recordIssue(
   queued: Issued,
   deps: RecordDeps,
@@ -395,7 +407,7 @@ async function recordIssue(
     deps,
   );
   await forgetNote(facility);
-  await markOrdersTurn(issued.bastion);
+  await markTurn(issued, corrected.order);
   await markCard(issued.message, priced, entryId);
   const status = await settle(issued, decision, entryId, deps);
   // After the books: a rite that fails can't leave the order unpaid.

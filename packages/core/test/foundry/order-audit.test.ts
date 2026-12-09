@@ -177,6 +177,24 @@ describe("auditBastion", () => {
     expect(ctx.bastion.getFlag(M, "innerPeace")).toBe(true);
   });
 
+  it("marks the turn's travel for a helm's Travel recorded late", async () => {
+    // Arrange: issued with no GM online, found before the advance
+    const ctx = await setup({ order: "empower", max: 7 });
+    await ctx.facility.update({
+      "system.type": { value: "special", subtype: "" },
+      "system.identifier": "orien-helm",
+    });
+
+    // Act
+    await auditBastion(ctx.character, ctx.deps);
+
+    // Assert
+    expect(ctx.bastion.getFlag(M, "turnRecord")).toMatchObject({
+      mode: "orders",
+      travel: true,
+    });
+  });
+
   it("caps an unrecorded livestock sale at the creatures' worth", async () => {
     // Arrange: a sale typed far above what the livestock is worth
     const ctx = await setup({ order: "trade", max: 7 });

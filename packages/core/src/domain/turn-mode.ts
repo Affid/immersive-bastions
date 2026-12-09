@@ -26,12 +26,15 @@ export interface TurnRecord {
   readonly eventRolled: boolean;
   /** Consecutive turns without any order, for neglect. */
   readonly idleTurns: number;
+  /** A helm's Travel was recorded: its event rolls as Maintain's. */
+  readonly travel?: boolean;
 }
 
 export const NEW_TURN: TurnRecord = Object.freeze({
   mode: "undecided",
   eventRolled: false,
   idleTurns: 0,
+  travel: false,
 });
 
 export type OrderRefusal = "maintain" | "away" | "out-of-commission";
@@ -57,8 +60,13 @@ export function orderRefusal(
   return undefined;
 }
 
-export function afterOrder(record: TurnRecord): TurnRecord {
-  return Object.freeze({ ...record, mode: "orders" });
+/** An order recorded: an undecided turn is an Orders turn; Travel marks it. */
+export function afterOrder(record: TurnRecord, travel = false): TurnRecord {
+  return Object.freeze({
+    ...record,
+    mode: record.mode === "undecided" ? "orders" : record.mode,
+    travel: travel || record.travel === true,
+  });
 }
 
 /** The owner issues Maintain: its event rolled now, once, or at its lock. */
@@ -120,6 +128,7 @@ export function closeTurn(
   const rollEvent =
     !record.eventRolled &&
     (record.mode === "maintain" ||
+      record.travel === true ||
       (automatic && (absent || options.rollOnAutoMaintain)));
   const idleTurns = presence.outOfCommission ? record.idleTurns + 1 : 0;
   return {

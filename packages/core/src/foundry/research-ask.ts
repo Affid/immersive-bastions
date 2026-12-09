@@ -6,7 +6,7 @@ import {
 } from "../domain/order-questions.ts";
 import type { NoteKind, ResearchNote } from "../domain/research.ts";
 import type { HookBus } from "./completions.ts";
-import { FLAG } from "./flags.ts";
+import { flag, FLAG } from "./flags.ts";
 import { facilityOf, isReplaying } from "./orders.ts";
 import type { FoundryPort } from "./port.ts";
 import { issueNoted, takePass, type RecruitActivity } from "./recruit-issue.ts";
@@ -131,6 +131,8 @@ export function installResearchAsk(
       const facility = facilityOf(activity);
       if (!facility || !activity.order) return undefined;
       if (!asksQuestion(roomKind(facility), activity.order)) return undefined;
+      // A room settling after a move asks nothing (PLAN-KHORVAIRE-ROOMS.md 5).
+      if (flag(facility, FLAG.unsettled) === true) return undefined;
       // A use without dnd5e's dialog (a macro, another module) isn't asked:
       // its research or news waits for the GM with no topic.
       if (dialog?.configure === false) return undefined;

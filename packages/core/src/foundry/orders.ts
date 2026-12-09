@@ -10,7 +10,11 @@ import { MAKES_ITEMS } from "../domain/room-order.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
 import { bookDefenders } from "../domain/book-numbers.ts";
 import { NECROPOLIS } from "../domain/faerun-rooms.ts";
-import { MANIFEST_ZONE } from "../domain/khorvaire-rooms.ts";
+import {
+  isTravel,
+  MANIFEST_ZONE,
+  settlingOrder,
+} from "../domain/khorvaire-rooms.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
@@ -251,10 +255,28 @@ const zoneVeto = (facility: FacilityItem, order?: string) =>
     ? "no-plane"
     : undefined;
 
+/** A helm's running Travel. */
+const travels = (item: ItemDocument): boolean =>
+  isFacility(item) &&
+  isTravel(roomKind(item), item.system.progress.order) &&
+  (item.system.progress.max ?? 0) > 0;
+
+/**
+ * While the bastion travels, the Agency and the Zone wait
+ * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+ */
+function travelVeto(facility: FacilityItem, order?: string) {
+  const stopped = settlingOrder(roomKind(facility));
+  if (!stopped || stopped !== order) return undefined;
+  const moving = facility.parent?.items.find(travels);
+  return moving ? "travelling" : undefined;
+}
+
 /**
  * Refuses an order the room can't take (awaiting payment, locked
  * results, a Guildhall without its guild, a full Necropolis, a Zone
- * without its plane, a House Favor used at the owner's renown).
+ * without its plane or while the bastion travels, a House Favor used
+ * at the owner's renown).
  */
 function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
@@ -267,7 +289,8 @@ function vetoListener(deps: OrderDeps): Listener {
         lockedBatch: hold.locked !== undefined,
       }) ??
       recruitVeto(facility, activity.order) ??
-      zoneVeto(facility, activity.order);
+      zoneVeto(facility, activity.order) ??
+      travelVeto(facility, activity.order);
     if (!veto) return favorVeto(facility, activity.order, deps.port);
     const places = defenderPlaces(facility);
     deps.port.notify(

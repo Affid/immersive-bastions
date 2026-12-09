@@ -155,6 +155,8 @@ export const FLAG = {
   card: "card",
   /** On a Manifest Zone: its plane; owners write it. */
   plane: "plane",
+  /** On an Agency or a Zone after a Travel: its next order settles it. */
+  unsettled: "unsettled",
   /** On a Museum: its treasures' origins; owners write it. */
   origins: "origins",
   /** On a bastion actor: the owner's study of a Museum's treasure. */
@@ -345,6 +347,7 @@ export function readTurnRecord(doc: FlagDocument): TurnRecord {
     idleTurns: Number.isSafeInteger(stored.idleTurns)
       ? Math.max(0, stored.idleTurns as number)
       : 0,
+    travel: stored.travel === true,
   };
 }
 

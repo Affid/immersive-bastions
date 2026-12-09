@@ -213,15 +213,16 @@ function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
 }
 
 /**
- * The note of the running research or noble's Recruit
- * (docs/PLAN.md 8.13): as recorded, else the room's own.
+ * The note of the running research, noble's Recruit (docs/PLAN.md 8.13)
+ * or helm's Travel (docs/PLAN-KHORVAIRE-ROOMS.md 5): as recorded, else
+ * the room's own.
  */
 function researchField(
   facility: FacilityItem,
   bastion: ActorDocument | undefined,
 ): Pick<RoomCard, "research"> {
   const { order } = facility.system.progress;
-  if (order !== "research" && order !== "recruit") return {};
+  if (!["research", "recruit", "empower"].includes(order)) return {};
   const record = bastion ? orderRecordOf(bastion, facility.id) : undefined;
   const note =
     (record?.order === order ? record.note : null) ??

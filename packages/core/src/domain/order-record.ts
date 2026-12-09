@@ -49,12 +49,15 @@ export interface OrderRecord {
   readonly messageId?: string;
   /** The bastion's turn count when it was issued. */
   readonly turn?: number;
+  /** Its room settles after a move; read by the GM's chunk only. */
+  readonly settling?: true;
 }
 
 /** What a record keeps past the room's order; absent when not known. */
 export type Later = Pick<OrderRecord, "lockedAt" | "messageId" | "turn">;
 
 export interface RecordExtra extends Later {
+  readonly settling?: true;
   readonly entryId: string | null;
   readonly costGp: number;
   readonly recruit: RecruitChoice | null;

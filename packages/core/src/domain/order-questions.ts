@@ -1,15 +1,18 @@
 import { bookOrder } from "./book-numbers.ts";
 import { NOBLE_RESIDENCE } from "./faerun-rooms.ts";
+import { isTravel } from "./khorvaire-rooms.ts";
 import { noteKinds, type NoteKind, type ResearchNote } from "./research.ts";
 
 /**
  * Orders that ask a note when issued or queued: research at a lore room
- * (docs/PLAN.md 8.6) and the Noble Residence's Recruit, whose news names
- * whom and from where (docs/PLAN.md 8.13). Apart from
+ * (docs/PLAN.md 8.6), the Noble Residence's Recruit, whose news names
+ * whom and from where (docs/PLAN.md 8.13), and a helm's Travel, its
+ * destination (docs/PLAN-KHORVAIRE-ROOMS.md 5). Apart from
  * `research.ts`, which the dialogs' chunk reads, so that chunk reaches
  * none of the entry's rules.
  */
 const NEWS: readonly NoteKind[] = Object.freeze(["news"] as const);
+const TRAVEL: readonly NoteKind[] = Object.freeze(["travel"] as const);
 
 /** What issuing this order at this room asks first; none for others. */
 export function questionKinds(
@@ -17,6 +20,7 @@ export function questionKinds(
   order: string,
 ): readonly NoteKind[] {
   if (order === "research") return noteKinds(kind);
+  if (isTravel(kind, order)) return TRAVEL;
   return kind === NOBLE_RESIDENCE && order === "recruit" ? NEWS : [];
 }
 
