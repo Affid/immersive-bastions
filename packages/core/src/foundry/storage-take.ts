@@ -175,13 +175,22 @@ async function move(take: Take): Promise<void> {
   }
 }
 
+/** The take with its item read again in the queue; undefined once it's gone. */
+function stillStored(take: Take): Take | undefined {
+  const item = take.bastion.items.get(take.item.id);
+  return item ? { ...take, item } : undefined;
+}
+
 export function takeAction(deps: TakeDeps): GmAction {
   return (raw, caller) => {
-    const take = readTake(raw, deps);
-    if (!("item" in take)) return take;
+    const asked = readTake(raw, deps);
+    if (!("item" in asked)) return asked;
     return {
-      key: take.character.uuid,
+      key: asked.character.uuid,
       run: async () => {
+        // A take ahead of this one in the queue may have moved it already.
+        const take = stillStored(asked);
+        if (!take) return refused("missing");
         const refusal = takeRefusal(take, caller.isGM, caller.id, deps);
         if (refusal === "forbidden" || refusal === "missing")
           return refused(refusal);

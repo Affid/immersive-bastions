@@ -138,6 +138,27 @@ describe("takeAction", () => {
     expect(await take(ctx, PLAYER, extra)).toEqual(refused("malformed"));
   });
 
+  it("takes an item once when two requests for it come in together", async () => {
+    // Arrange: both read before the queue runs either
+    const ctx = await setup();
+    const raw = {
+      itemUuid: ctx.sword.uuid,
+      targetUuid: ctx.character.uuid,
+      containerId: null,
+    };
+    const [first, second] = [1, 2].map(() => takeAction(ctx.deps)(raw, PLAYER));
+    if (!first || !second || !("run" in first) || !("run" in second))
+      throw new Error("not prepared");
+
+    // Act
+    const answers = [await first.run(), await second.run()];
+
+    // Assert
+    expect(answers).toEqual([{ ok: true, value: "taken" }, refused("missing")]);
+    const swords = ctx.character.items.filter((i) => i.name === "Sword");
+    expect(swords).toHaveLength(1);
+  });
+
   it("removes the new copy when storage can't let go of the item", async () => {
     const ctx = await setup();
     ctx.sword.delete = () => Promise.reject(new Error("no"));
