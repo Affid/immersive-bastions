@@ -153,12 +153,17 @@ function storageRoom(
 /**
  * Kundarak Access (docs/PLAN-KHORVAIRE-ROOMS.md 4.5): the owner reaches
  * their Vault's goods from any Kundarak bank, so they can take them while
- * away. Every other room's storage stays closed.
+ * away, unless an event shut the Vault down. Every other room's storage
+ * stays closed.
  */
 function inVault(take: Take): boolean {
   const uuid = storageRoom(take.item, take.bastion);
   const room = take.character.items.find((i) => i.uuid === uuid);
-  return isFacility(room) && roomKind(room) === KUNDARAK_VAULT;
+  return (
+    isFacility(room) &&
+    !room.system.disabled &&
+    roomKind(room) === KUNDARAK_VAULT
+  );
 }
 
 /** Why the caller can't take it, if they can't. */

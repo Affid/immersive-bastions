@@ -161,6 +161,23 @@ describe("takeAction", () => {
       expect(answer).toEqual({ ok: true, value: "taken" });
     });
 
+    it("keeps a shut Vault's goods at the bastion", async () => {
+      // Arrange: a Vault an event shut down gives none of its benefits
+      const ctx = await setup();
+      const store = roomStore(ctx, addVault(ctx, { disabled: true }));
+      const silk = storeIn(ctx, store.id);
+      await away(ctx);
+
+      // Act
+      const answer = await take(ctx, PLAYER, { itemUuid: silk.uuid });
+
+      // Assert
+      expect(answer).toEqual({ ok: true, value: "away" });
+      expect(
+        ctx.character.items.find((i) => i.name === "Silk"),
+      ).toBeUndefined();
+    });
+
     it("keeps other rooms' goods at the bastion", async () => {
       // Arrange: the Smithy's storage, and a DMG room with the Vault's identifier
       const ctx = await setup();
