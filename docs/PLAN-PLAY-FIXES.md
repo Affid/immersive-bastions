@@ -384,6 +384,12 @@ orders; the GM locks them until they are done.
   left; C's GM work goes in `gm-services` and E in its own chunk.
 - 0.1.2 after A, B and F (section 11), so the fixes reach the table
   quickly; 0.2.0 after C, D and E. Pushing and publishing each need the owner's OK.
+- Decided with the owner on 2026-12-09, before eight hours away: 0.1.2 is
+  fast-forwarded, pushed and published once every check passes, without
+  waiting; 0.2.0 is built, reviewed and checked, with screenshots, then
+  waits for the owner's OK. If C, D and E don't fit the entry's 360 kB, its
+  budget goes to 365 kB, noted in PLAN.md; slimming waits for the
+  optimizing step.
 
 ## 10. The owner's answers (2026-12-08)
 
@@ -479,3 +485,34 @@ uuid}`); a facility without a free place warns before asking.
   15.4 kB (unchanged; no new class).
 - **Open:** the screenshots of the Staff tab for the owner, dark and
   light, as the test Foundry was another branch's.
+
+**Decided with the owner on 2026-12-09** (after the reviews):
+
+- **Auto-staffing fills a facility once,** when it is built or enlarged
+  (owner: "once on build and enlarge"). The code review found that every
+  active GM login filled each special facility's free places again, so a
+  place a player freed for their own NPC was refilled. Auto-staffing now
+  marks the facility it fills (the facility flag `staffed`); the login
+  sweep staffs only a facility with no mark and no hirelings, one built
+  while no GM was on. A facility staffed before 0.1.2 and since emptied by
+  dismissals has no mark and is filled once more at the first login.
+- **A button for the GM to staff a facility** (owner: "A button for DM to
+  staff a facility", on the Staff tab): "Hire for every free place",
+  beside a facility with free places, sends a hire per place through the
+  active GM's client and stops at a refusal.
+- **The reviews** (code and security, no critical or high). Fixed: Add an
+  NPC asked Observer on the GM's side but listed only owned NPCs, so a
+  forged request could add an NPC the player merely observes; the GM's
+  side now asks ownership too. A player gets one answer ("That NPC isn't
+  yours to add.") for an actor that is gone or not theirs, and a pack they
+  can't see is refused before anything is read from it. A world NPC is
+  checked again in a turn of its own, so two characters asking for it at
+  once don't both get it. A hireling or compendium copy made for a place
+  is deleted if the facility's update fails. Accepted: a drop on the War
+  Room says "full" in the player's client, where the GM's side says
+  "fixed"; no rate limit on the request, which free places bound; the
+  label's 120 px minimum is wider than the smallest rooms, so it stays
+  readable.
+- The Storehouse's limits, end to end on 2026-12-09 in the test Foundry:
+  a class raised from level 8 to 9 gave 2,000 gp at +20%; a second class
+  reaching 13 gave 5,000 gp at +50%; deleting it left them.
