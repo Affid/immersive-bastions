@@ -460,3 +460,88 @@ with its own plan and mockup once part 2 is in `main`.
 | Bastion window chunk | 157.4 kB | 157.6 kB | 160 kB |
 | `outcome-ask`        | 13.0 kB  | 13.4 kB  | 160 kB |
 | Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |
+
+### Steps 6 and 7
+
+- **Tournament Field:** each field that keeps its hireling and isn't shut
+  takes a die off an attack, one per field, with a card line naming it
+  (`events.attack.knight`, `knightRooms` in `attack.ts`). Hold Tournament
+  has the outcome kind `tournament` (`tournament-done.ts`, GM chunk). With
+  dnd5e's `renownScore` on, the owner gets a renown item: faction
+  `order-of-the-gauntlet`, value 1, dnd5e's renown icon, flag `renown` set
+  to the room's uuid. With it off, the card alone says to note it.
+- **Necropolis:** its recruit adds up to 4 entries of a shared "Undead
+  Defender" actor (role `defender`, kept in the bastion flag
+  `undeadActor`); recruiting needs auto-staffing on, as for the Barrack. A
+  full room refuses the recruit (`orders.veto.necropolis-full`). Undead
+  destroyed in an attack or a Request for Aid (the book says any destroyed
+  undead defender returns; this plan said attacks) are recorded in
+  `undeadReturns` as `{ [facilityId]: daysLeft[] }`, each 1 to 14, at most
+  8 per room and 16 rooms; days come off before each advance
+  (`returnsBeforeAdvance` in `visit-watch.ts`, then `passReturns` in the GM
+  chunk), one card per room. Removing the room drops its returns; Undo's
+  preview names them.
+- **Merge:** the two steps were built in parallel and put in one line; the
+  merge needed only small conflict fixes.
+- **Size, after the merge:** entry 362.7 kB, GM chunk 149.6 kB, window
+  chunk 157.6 kB, stylesheet 15.9 kB; the built file list is `main`'s.
+
+### Step 8
+
+- **Three fixes first,** a commit each:
+  - **A Necropolis made without its places** (no `system.defenders.max`)
+    had none, so its recruit added nobody and its refusal said "0 of 0".
+    `bookDefenders` (`domain/book-numbers.ts`) gives the book's 8; the
+    refusal counts them, and the first recruit writes them on the item,
+    as the first hire writes a book room's hirelings, so dnd5e's attacks
+    count its undead. An item's own number stays.
+  - **The noble's attack timing.** At a turn's end dnd5e's
+    `advanceAllFacilities` moves the rooms first; the module's turn end
+    (`recordActorTurn`, then `onTurn`: choices lapsing, a held event among
+    them, then `closeBastionTurn` rolling an automatic or open Maintain's
+    event) comes after it, so an event there saw the turn's days: a
+    Recruit issued that turn was at day 7, and an attack of its first
+    week counted. A Maintain issued during a turn rolls before the turn's
+    days, as before. An attack now carries the GM's turn count it belongs
+    to (a held one's own when a GM applies it, else the turn now), and
+    `visitorLeaves` compares it with the order record's `turn` (read raw
+    in `foundry/visitors.ts`, since the entry's reader leaves it out): the
+    noble leaves only from the turn after the Recruit's and from its day
+    7 (which still matters when the calendar moves day by day), the
+    Harper from the Empower's own turn, so an attack rolled before it was
+    issued no longer counts. Without either turn, the days alone decide.
+  - **The GM's answer to a noble's news** has its own words
+    (`research.card.newsAnswered`, `newsAnsweredGone`, `newsDropped`).
+- **Cards:** the six about lines say what the module does, in its words.
+  `researchField` also takes a running Recruit's note, as recorded, else
+  the room's own, and a `news` note shows as a boxed line ("News asked:
+  who. From: place."). `returnsField` reads `undead-returns.ts`; the
+  Necropolis's boxed line counts the undead coming back and the soonest's
+  days, "the first in" when they differ (`bastion.rooms.returns.same`,
+  `first`). Boxed lines use the existing `.ib-note`; no new styles. The
+  rest lines already showed (`REST_ROOMS`); the Residence's is shorter.
+- **Size:** the built file list is unchanged: `undead-returns.ts` moved
+  from the GM chunk into the chunk the window and GM chunks share
+  (`live-spells`), which the window chunk now counts. That took the
+  window chunk 25 bytes over 160 kB, so the chunk budget is 165 kB, as
+  4.7 allowed.
+- **Screenshots** (dark and light, GM and player, a window 900 wide with
+  every card and 640 wide scrolled to the Residence and the Necropolis;
+  the Staff tab; the Overview): six rooms made by hand, played through a
+  turn end (the Harper came, the Necropolis made without places rose 4
+  undead and got its 8) and an attack (2 undead destroyed, coming back in
+  14 days; the noble, in the turn after the Recruit's, marked as gone). No
+  overflow or colour faults in the new lines. Seen, not changed: the
+  default actor image is white, so the Staff tab's portraits are blank
+  circles in the light theme (dnd5e's icon, as before).
+- **Not done:** an event rolled at the end of the noble's second turn
+  comes after the Recruit has finished and rolled its d2, so it can't
+  send the noble away; a held event that lapses at a turn's end carries
+  the turn now, not its own (the same result for these rooms).
+
+| Part                 | Before   | After    | Budget |
+| -------------------- | -------- | -------- | ------ |
+| Entry                | 362.7 kB | 363.1 kB | 365 kB |
+| GM chunk             | 149.6 kB | 150.6 kB | 165 kB |
+| Bastion window chunk | 157.6 kB | 160.0 kB | 165 kB |
+| Stylesheet           | 15.9 kB  | 15.9 kB  | 16 kB  |
