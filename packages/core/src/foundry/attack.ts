@@ -1,4 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
+import { TOURNAMENT_FIELD } from "../domain/faerun-rooms.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import {
   attackDice,
   resolveAttack,
@@ -39,6 +41,22 @@ interface AttackScene {
   readonly bastion: ActorDocument;
 }
 
+/**
+ * The Tournament Fields whose knight is there to help, each taking a die
+ * off an attack as a lieutenant does: the room keeps its hireling and
+ * isn't shut (docs/PLAN-FAERUN-ROOMS.md 3.4).
+ */
+export function knightRooms(
+  facilities: readonly FacilityItem[],
+): FacilityItem[] {
+  return facilities.filter(
+    (f) =>
+      roomKind(f) === TOURNAMENT_FIELD &&
+      !f.system.disabled &&
+      (f.system.hirelings?.value.length ?? 0) > 0,
+  );
+}
+
 /** Applies an attack's losses: defenders, a damaged room, the Armory. */
 async function applyLosses(
   scene: AttackScene,
@@ -73,7 +91,8 @@ async function applyLosses(
 }
 
 /**
- * An Attack event: 6d6 (d8s with a stocked Armory), a defender lost for
+ * An Attack event: 6d6 (d8s with a stocked Armory), a die fewer for each
+ * War Room lieutenant and Tournament Field knight, a defender lost for
  * each 1, a random special facility shut down when none are left, and
  * the Armory's stock used up. Returns lines for the event card.
  */
@@ -86,10 +105,13 @@ export async function applyAttack(
   const facilities = specialFacilities(character);
   const guests = readGuests(bastion);
   const armory = stockedArmory(facilities);
+  const knights = knightRooms(facilities).map((f) =>
+    port.localize(`${T}.knight`, { facility: f.name }),
+  );
   const defences: AttackDefences = {
     armoryStocked: armory !== undefined,
     wallsComplete: walled,
-    diceReduction: lieutenantCount(facilities),
+    diceReduction: lieutenantCount(facilities) + knights.length,
     guestMonster: guests.monster,
   };
   const { rolls, line } = await rollAttack(defences, port);
@@ -100,9 +122,10 @@ export async function applyAttack(
       ...guests,
       monster: false,
     });
-    return [line, port.localize(`${T}.monster`)];
+    return [...knights, line, port.localize(`${T}.monster`)];
   }
   return [
+    ...knights,
     line,
     ...(await applyLosses({ facilities, armory, bastion }, outcome, port)),
   ];

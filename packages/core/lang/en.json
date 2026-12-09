@@ -455,6 +455,7 @@
         "treasure": "Treasure"
       },
       "attack": {
+        "knight": "The knight at {facility} rallies the defenders: one die fewer.",
         "rolled": "Rolled {dice}: {rolls}.",
         "deaths": "Defenders lost: {count}.",
         "shutDown": "{facility} was damaged and can't be used next bastion turn.",
@@ -1136,7 +1137,12 @@
       }
     },
     "faerun": {
+      "renown": {
+        "name": "+1 Order of the Gauntlet"
+      },
       "card": {
+        "tournament": "The tournament at {room} is over: {name}'s renown with the Order of the Gauntlet rose by 1. It shows on the character's Renown tab.",
+        "tournamentNote": "The tournament at {room} is over: {name}'s renown with the Order of the Gauntlet rose by 1. Note it on the character.",
         "denDone": "{name} finished the psionic training at {room} and resists psychic damage for 7 days.",
         "denMissed": "The training at {room} didn't happen: {name} was away from the bastion or out of commission, so there is no psychic resistance.",
         "recon": "{room}: the reconnaissance is done. {name} has advantage on Survival checks until the journey ends; delete the effect then.",
