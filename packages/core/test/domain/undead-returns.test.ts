@@ -51,6 +51,14 @@ describe("addReturns", () => {
     expect(addReturns(returns, OTHER, 1)).toEqual([RETURN_DAYS]);
     expect(addReturns(returns, ROOM, 9)).toHaveLength(MAX_RETURNS);
   });
+
+  it("adds them at the days given, for those to try again", () => {
+    // Arrange
+    const returns = { [ROOM]: [7] };
+
+    // Act and assert
+    expect(addReturns(returns, ROOM, 2, 1)).toEqual([7, 1, 1]);
+  });
 });
 
 describe("passReturnDays", () => {

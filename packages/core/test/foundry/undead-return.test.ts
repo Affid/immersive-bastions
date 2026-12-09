@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NECROPOLIS } from "../../src/domain/faerun-rooms.ts";
 import { applyAttack } from "../../src/foundry/attack.ts";
 import { recruitDefenders } from "../../src/foundry/staff.ts";
@@ -13,6 +13,7 @@ import {
 
 const M = "immersive-bastions";
 const ROOM = "necropolis000001";
+const ROOM2 = "necropolis000002";
 const T = `${M}.faerun.undead`;
 
 /**
@@ -49,7 +50,11 @@ async function setup(undead = 4) {
   await necropolis.update({ "system.defenders.value": value });
   const actor = world.actors.find((a) => a.getFlag(M, "role") === "defender");
   if (actor) world.documents.set(actor.uuid, actor);
-  const deps = { port: world.port, recipients: () => ["player1", "gm1"] };
+  const deps = {
+    port: world.port,
+    recipients: () => ["player1", "gm1"],
+    onError: vi.fn(),
+  };
   return { world, character, necropolis, barrack, bastion, actor, deps };
 }
 
@@ -252,6 +257,82 @@ describe("passReturns", () => {
     // Assert
     expect(returns(s.bastion)).toEqual({});
     expect(s.world.messages).toEqual([]);
+  });
+
+  it("keeps the undead at a day when they can't take their places", async () => {
+    // Arrange: the room refuses the write once
+    const s = await setup(2);
+    await s.bastion.setFlag(M, "undeadReturns", { [ROOM]: [7, 3, 14] });
+    const failure = new Error("refused");
+    vi.spyOn(s.necropolis, "update").mockRejectedValueOnce(failure);
+
+    // Act
+    await passReturns(s.character, s.bastion, 7, s.deps);
+
+    // Assert
+    expect(slots(s.necropolis)).toHaveLength(2);
+    expect(returns(s.bastion)).toEqual({ [ROOM]: [7, 1, 1] });
+    expect(s.deps.onError).toHaveBeenCalledWith(failure);
+    expect(s.world.messages).toEqual([]);
+  });
+
+  it("brings them back at the next advance after a failed rise", async () => {
+    // Arrange
+    const s = await setup(2);
+    await s.bastion.setFlag(M, "undeadReturns", { [ROOM]: [7] });
+    vi.spyOn(s.necropolis, "update").mockRejectedValueOnce(new Error("x"));
+    await passReturns(s.character, s.bastion, 7, s.deps);
+
+    // Act
+    await passReturns(s.character, s.bastion, 1, s.deps);
+
+    // Assert
+    expect(slots(s.necropolis)).toHaveLength(3);
+    expect(returns(s.bastion)).toEqual({});
+    expect(cards(s.world)).toContain(`${T}.back`);
+  });
+
+  it("raises the next room's undead when one room fails", async () => {
+    // Arrange: a second Necropolis, empty; the first refuses its write
+    const s = await setup(2);
+    const second = s.character.addItem({
+      _id: ROOM2,
+      name: "Second Necropolis",
+      type: "facility",
+      system: {
+        type: { value: "special", subtype: "" },
+        identifier: NECROPOLIS,
+        defenders: { value: [], max: 8 },
+        disabled: false,
+      },
+    });
+    await s.bastion.setFlag(M, "undeadReturns", { [ROOM]: [1], [ROOM2]: [1] });
+    vi.spyOn(s.necropolis, "update").mockRejectedValueOnce(new Error("x"));
+
+    // Act
+    await passReturns(s.character, s.bastion, 7, s.deps);
+
+    // Assert
+    expect(slots(second)).toEqual([s.actor?.uuid]);
+    expect(returns(s.bastion)).toEqual({ [ROOM]: [1] });
+    expect(s.world.messages).toHaveLength(1);
+    expect(s.deps.onError).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't keep those back in place when their card fails", async () => {
+    // Arrange
+    const s = await setup(2);
+    await s.bastion.setFlag(M, "undeadReturns", { [ROOM]: [1] });
+    const failure = new Error("no card");
+    vi.spyOn(s.world.port, "createChatMessage").mockRejectedValueOnce(failure);
+
+    // Act
+    await passReturns(s.character, s.bastion, 7, s.deps);
+
+    // Assert
+    expect(slots(s.necropolis)).toHaveLength(3);
+    expect(returns(s.bastion)).toEqual({});
+    expect(s.deps.onError).toHaveBeenCalledWith(failure);
   });
 
   it("does nothing for no whole day", async () => {

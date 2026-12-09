@@ -7,6 +7,8 @@ import {
   readReturns,
   rejoining,
   RETURN_DAYS,
+  type PassedReturns,
+  type Returns,
 } from "../domain/undead-returns.ts";
 import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { buryDefenders, type DefenderSlot } from "./defenders.ts";
@@ -120,22 +122,40 @@ export async function buryAndRecord(
   return recordReturns(bastion, losses, port);
 }
 
+export interface ReturnDeps extends CircleDeps {
+  /** Reports a room whose undead failed to rise; the others go on. */
+  readonly onError: (error: unknown) => void;
+}
+
+/** A room whose undead failed to rise tries again at the next advance. */
+const RETRY_DAYS = 1;
+
 /** Those due take their places again, as far as the room allows. */
-async function rise(
+async function placeRisen(
   character: ActorDocument,
   bastion: ActorDocument,
   room: FacilityItem,
   due: number,
-  deps: CircleDeps,
-): Promise<void> {
+  port: FoundryPort,
+): Promise<number> {
   const value = room.system.defenders?.value ?? [];
   const free = (room.system.defenders?.max ?? 0) - value.length;
   const back = rejoining(due, { open: !room.system.disabled, free });
-  if (back > 0) {
-    const actor = await defenderActor(character, bastion, deps.port, true);
-    const added = Array.from({ length: back }, () => actor.uuid);
-    await room.update({ "system.defenders.value": [...value, ...added] });
-  }
+  if (back === 0) return 0;
+  const actor = await defenderActor(character, bastion, port, true);
+  const added = Array.from({ length: back }, () => actor.uuid);
+  await room.update({ "system.defenders.value": [...value, ...added] });
+  return back;
+}
+
+/** The room's card: those back in their places and those gone for good. */
+async function tellRisen(
+  character: ActorDocument,
+  room: FacilityItem,
+  due: number,
+  back: number,
+  deps: CircleDeps,
+): Promise<void> {
   const facility = plainName(room.name);
   const lines = [
     ...(back > 0 ? [["back", back] as const] : []),
@@ -148,6 +168,28 @@ async function rise(
   );
 }
 
+/**
+ * One room's rise, apart from the others: false when its undead failed
+ * to take their places. A failed card is reported; they are back anyway.
+ */
+async function rise(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  room: FacilityItem,
+  due: number,
+  deps: ReturnDeps,
+): Promise<boolean> {
+  const back = await placeRisen(character, bastion, room, due, deps.port).catch(
+    (error: unknown) => {
+      deps.onError(error);
+      return undefined;
+    },
+  );
+  if (back === undefined) return false;
+  await tellRisen(character, room, due, back, deps).catch(deps.onError);
+  return true;
+}
+
 /** A room that is still the character's Necropolis. */
 function necropolisOf(
   character: ActorDocument,
@@ -157,37 +199,56 @@ function necropolisOf(
   return isFacility(item) && roomKind(item) === NECROPOLIS ? item : undefined;
 }
 
-async function takeDays(
+/**
+ * Each room's due rise in turn; a room whose rise failed keeps them,
+ * due at the next advance. Returns what is left to write.
+ */
+function riseAll(
   character: ActorDocument,
   bastion: ActorDocument,
-  days: number,
-): Promise<Readonly<Record<string, number>>> {
-  const raw = flag(bastion, FLAG.undeadReturns);
-  const { kept, due } = passReturnDays(readReturns(raw), days);
-  // Written whole: rooms with none left, gone or malformed drop out.
-  const left = Object.entries(kept).filter(([id]) =>
+  passed: PassedReturns,
+  deps: ReturnDeps,
+): Promise<Returns> {
+  return Object.entries(passed.due).reduce<Promise<Returns>>(
+    async (prior, [id, count]) => {
+      const left = await prior;
+      const room = necropolisOf(character, id);
+      if (!room || (await rise(character, bastion, room, count, deps)))
+        return left;
+      return { ...left, [id]: addReturns(left, id, count, RETRY_DAYS) };
+    },
+    Promise.resolve(passed.kept),
+  );
+}
+
+/** Written whole: rooms with none left, gone or malformed drop out. */
+async function writeLeft(
+  character: ActorDocument,
+  bastion: ActorDocument,
+  left: Returns,
+): Promise<void> {
+  const kept = Object.entries(left).filter(([id]) =>
     necropolisOf(character, id),
   );
-  await bastion.update({ [RETURNS]: replacement(Object.fromEntries(left)) });
-  return due;
+  await bastion.update({ [RETURNS]: replacement(Object.fromEntries(kept)) });
 }
 
 /**
  * Days passed at the start of an advance: each undead coming back loses
- * them; those with none left rise, one card per room.
+ * them; those with none left rise, one card per room. The rises come
+ * before the write, so a failed one loses nobody.
  */
 export async function passReturns(
   character: ActorDocument,
   bastion: ActorDocument,
   days: number,
-  deps: CircleDeps,
+  deps: ReturnDeps,
 ): Promise<void> {
   if (!Number.isFinite(days) || days < 1) return;
   await returnWrites(bastion.uuid, async () => {
-    const due = await takeDays(character, bastion, days);
-    for (const [id, count] of Object.entries(due)) {
-      const room = necropolisOf(character, id);
-      if (room) await rise(character, bastion, room, count, deps);
-    }
+    const raw = flag(bastion, FLAG.undeadReturns);
+    const passed = passReturnDays(readReturns(raw), days);
+    const left = await riseAll(character, bastion, passed, deps);
+    await writeLeft(character, bastion, left);
   });
 }

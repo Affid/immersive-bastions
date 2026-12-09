@@ -42,13 +42,17 @@ export function readReturns(raw: unknown): Returns {
   return Object.fromEntries(rooms);
 }
 
-/** A room's returns once `count` more of its undead were destroyed. */
+/**
+ * A room's returns once `count` more of its undead were destroyed, or,
+ * with `days`, failed to rise and try again then.
+ */
 export function addReturns(
   returns: Returns,
   facilityId: string,
   count: number,
+  days = RETURN_DAYS,
 ): readonly number[] {
-  const added = Array.from({ length: count }, () => RETURN_DAYS);
+  const added = Array.from({ length: count }, () => days);
   return [...(returns[facilityId] ?? []), ...added].slice(0, MAX_RETURNS);
 }
 
