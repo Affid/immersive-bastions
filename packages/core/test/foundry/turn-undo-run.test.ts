@@ -4,6 +4,7 @@ import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import { endTurnLog, startTurnLog } from "../../src/foundry/turn-log-write.ts";
 import {
+  lineText,
   previewUndo,
   revertTurn,
   undoable,
@@ -13,6 +14,7 @@ import {
   characterWithFacility,
   ensureStorage,
   fakeWorld,
+  stubNumberFormat,
   type FakeActor,
 } from "../fakes.ts";
 
@@ -85,6 +87,27 @@ async function loggedTurn(s: Setup): Promise<void> {
 
 const logOf = (bastion: FakeActor) =>
   readTurnLog(bastion.getFlag("immersive-bastions", "turnLog"));
+
+describe("lineText", () => {
+  it("writes the gold moved with thousands separators", () => {
+    // Arrange
+    stubNumberFormat();
+    const line = {
+      icon: "coins" as const,
+      key: "purseOut",
+      data: { gold: "2000" },
+    };
+
+    // Act
+    const text = lineText(line, "line", { port: fakeWorld().port });
+    vi.unstubAllGlobals();
+
+    // Assert
+    expect(text).toBe(
+      'immersive-bastions.revert.line.purseOut {"gold":"2,000"}',
+    );
+  });
+});
 
 describe("undoing the last bastion turn", () => {
   it("puts the bastion back and tells the owners", async () => {

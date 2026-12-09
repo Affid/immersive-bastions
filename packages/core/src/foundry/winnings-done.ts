@@ -5,6 +5,7 @@ import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { addGold } from "./delivery.ts";
 import { orderRecordOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * A Gaming Hall's finished trade (docs/PLAN.md 8.6), on the active GM's
@@ -28,7 +29,7 @@ async function win(
     room,
     roll: String(d100),
     formula,
-    gold: String(gold),
+    gold: goldText(gold),
   });
 }
 

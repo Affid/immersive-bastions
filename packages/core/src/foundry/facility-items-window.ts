@@ -20,7 +20,7 @@ import {
   type MakerRow,
   type MakerView,
 } from "./facility-items-view.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 
 /**
@@ -74,7 +74,7 @@ function noteOf(row: FacilityKitRow, l: Localize): string {
       ? l(`${T}.note.defenders`, { count: String(row.defenders) })
       : "",
     row.trade?.stock
-      ? l(`${T}.note.stock`, { gold: String(row.trade.stock) })
+      ? l(`${T}.note.stock`, { gold: goldText(row.trade.stock) })
       : "",
     row.trade?.creatures
       ? l(`${T}.note.creatures`, { count: String(row.trade.creatures) })

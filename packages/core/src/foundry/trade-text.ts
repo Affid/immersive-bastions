@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { FacilitySystem } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * A facility's trade in words (docs/PLAN-PLAY-FIXES.md 4), for its card on
@@ -29,7 +30,10 @@ export function goodsLine(trade: Trade, l: Localize): string | undefined {
     return trade.stock?.stocked === true
       ? l("DND5E.FACILITY.Trade.Stocked.Supplement")
       : undefined;
-  const data = { value: String(amount(trade.stock?.value)), max: String(max) };
+  const data = {
+    value: goldText(amount(trade.stock?.value)),
+    max: goldText(max),
+  };
   const profit = amount(trade.profit);
   return profit > 0
     ? l(`${T}.goodsProfit`, { ...data, profit: String(profit) })
@@ -51,7 +55,7 @@ function dealLine(system: FacilitySystem, l: Localize): string | undefined {
   const { operation } = pending;
   if (operation !== "buy" && operation !== "sell") return undefined;
   const buying = operation === "buy";
-  const value = String(amount(pending.value));
+  const value = goldText(amount(pending.value));
   const count = pending.creatures?.length ?? 0;
   if (count > 0)
     return l(`${T}.${buying ? "buyingCreatures" : "sellingCreatures"}`, {

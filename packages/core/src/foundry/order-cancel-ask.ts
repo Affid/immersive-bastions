@@ -4,7 +4,7 @@ import {
   refundByDefault,
   refundSplit,
 } from "../domain/order-cancel.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { OrderLine } from "./order-open.ts";
 
 /**
@@ -41,7 +41,7 @@ interface ButtonLike {
 
 const T = `${MODULE_ID}.orderChange`;
 
-const gp = (copper: number): string => String(copper / COPPER_PER_GP);
+const gp = (copper: number): string => goldText(copper / COPPER_PER_GP);
 
 function whatText(line: OrderLine, l: Localize): string {
   const order = l(`DND5E.FACILITY.Orders.${line.order}.present`);
@@ -59,7 +59,7 @@ function whatText(line: OrderLine, l: Localize): string {
 function moneyHtml(q: CancelQuestion, l: Localize): string {
   const { entry } = q.line;
   if (entry?.status !== "paid") return "";
-  const gold = String(entry.amountGp);
+  const gold = goldText(entry.amountGp);
   if (q.isGM) {
     const on = refundByDefault(q.line.done) ? " checked" : "";
     return `<label class="checkbox"><input type="checkbox" name="refund"${on}> ${escapeHtml(l(`${T}.ask.refund`, { gold }))}</label><p class="hint">${escapeHtml(l(`${T}.ask.refundHint`))}</p>`;

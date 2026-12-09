@@ -165,7 +165,7 @@ async function queueBear(): Promise<void> {
   const confirmBear = player.page
     .locator("dialog.application")
     .filter({ hasText: "Plan a creature" });
-  await expect(confirmBear).toContainText("1000 gp", { timeout: 20_000 });
+  await expect(confirmBear).toContainText("1,000 gp", { timeout: 20_000 });
   await confirmBear.locator("button[data-action='yes']").click();
 }
 

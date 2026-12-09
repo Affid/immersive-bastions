@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEntry } from "../../src/domain/ledger.ts";
 import { RECORD_ACTION } from "../../src/foundry/gm-record.ts";
 import type { GmAnswer } from "../../src/foundry/gm-request.ts";
@@ -21,6 +21,7 @@ import {
   ensureStorage,
   FakeItem,
   fakeWorld,
+  stubNumberFormat,
 } from "../fakes.ts";
 
 const M = "immersive-bastions";
@@ -127,6 +128,10 @@ const recorded = (value: object): GmAnswer => ({
 });
 
 describe("asking the GM to record an order", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("sends the ids and the base item choice, never an amount", async () => {
     const ctx = await setup({}, 500);
 
@@ -166,16 +171,21 @@ describe("asking the GM to record an order", () => {
   });
 
   it("tells the player when the rules changed the numbers", async () => {
-    const ctx = await setup({}, 500, {
-      answer: recorded({ corrected: true }),
+    // Arrange
+    stubNumberFormat();
+    const ctx = await setup({}, 5000, {
+      answer: recorded({ corrected: true, costGp: 2000 }),
     });
 
+    // Act
     await issue(ctx, { costs: { gold: 1 } });
 
+    // Assert: the figure has its thousands separator
     expect(ctx.world.notices).toContainEqual({
       level: "info",
       message: expect.stringContaining("orders.corrected") as string,
     });
+    expect(ctx.world.notices[0]?.message).toContain('"gold":"2,000"');
   });
 
   it.each([

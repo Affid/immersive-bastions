@@ -23,7 +23,7 @@ const model: StorageModel = {
       containerId: null,
       name: "Storehouse",
       rows: [],
-      goods: "Goods worth 450 of 2000 gp",
+      goods: "Goods worth 450 of 2,000 gp",
     },
   ],
   empty: ["Bedroom", "Pub"],
@@ -54,7 +54,7 @@ describe("storageHtml", () => {
   it("shows goods without a count or Open when there is no container", () => {
     const html = storageHtml(model, "Arin Vale", true, l);
 
-    expect(html).toContain("<p>Goods worth 450 of 2000 gp</p>");
+    expect(html).toContain("<p>Goods worth 450 of 2,000 gp</p>");
     expect(html.match(/data-ib-store-open/g)).toHaveLength(1);
   });
 

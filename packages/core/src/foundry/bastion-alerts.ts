@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { BastionForecast } from "../domain/forecast.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { RoomVisit } from "./room-visits.ts";
 
 /**
@@ -31,7 +31,7 @@ export function alertsOf(
   if (unpaid.count > 0)
     alerts.push({
       key: "unpaid",
-      data: { count: String(unpaid.count), gold: String(unpaid.totalGp) },
+      data: { count: String(unpaid.count), gold: goldText(unpaid.totalGp) },
     });
   if (locked > 0)
     alerts.push({ key: "locked", data: { count: String(locked) } });

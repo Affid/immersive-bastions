@@ -18,6 +18,18 @@ export function escapeHtml(text: string): string {
 export const plainName = (name: string): string =>
   name.replace(/[[\]{}@]/g, "");
 
+interface NumberGlobals {
+  readonly dnd5e?: {
+    readonly utils?: { readonly formatNumber?: (value: number) => string };
+  };
+}
+
+/** A gold figure in the user's number format ("2,000"), by dnd5e's helper. */
+export function goldText(gold: number): string {
+  const format = (globalThis as NumberGlobals).dnd5e?.utils?.formatNumber;
+  return typeof format === "function" ? format(gold) : String(gold);
+}
+
 /** The most slots drawn: the slot table's most, a Vast Barrack's 25. */
 const MOST_SLOTS = 25;
 

@@ -17,6 +17,7 @@ import type { Owned } from "./gm-owned.ts";
 import type { FoundryPort } from "./port.ts";
 import { loadedActor } from "./types.ts";
 import { buryAndRecord } from "./undead-return.ts";
+import { goldText } from "./html.ts";
 
 /**
  * Request for Aid (docs/PLAN.md 8.7): the defenders the owner ticked roll
@@ -100,7 +101,7 @@ export async function sendAid(
     "system.currency.gp": gp + result.rewardGp,
   });
   const total = rolls.reduce((sum, r) => sum + r, 0);
-  const gold = String(result.rewardGp);
+  const gold = goldText(result.rewardGp);
   const lines = [
     port.localize(`${T}.aid.rolled`, {
       dice,

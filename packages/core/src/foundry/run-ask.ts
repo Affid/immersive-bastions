@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { StopChoice } from "../domain/run.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { StopInfo } from "./run-issue.ts";
 
 /**
@@ -30,7 +30,7 @@ export function stopHtml(stop: StopInfo, l: Localize): string {
       name: stop.character,
       room: stop.room,
       label: stop.label,
-      gold: String(stop.costGp),
+      gold: goldText(stop.costGp),
     }),
   )}</p>`;
 }

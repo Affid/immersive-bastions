@@ -7,6 +7,7 @@ import type { FoundryPort } from "./port.ts";
 import type { Redraws } from "./turn-panel.ts";
 import type { ActorDocument } from "./types.ts";
 import { CIRCLE_CAST_ACTION } from "./visit-watch.ts";
+import { goldText } from "./html.ts";
 
 /**
  * "Ask for a spell" on a Teleportation Circle's card (docs/PLAN.md 8.6),
@@ -74,7 +75,7 @@ function confirmText(
   return gold > 0
     ? port.localize(`${T}.ask.paid`, {
         ...data,
-        gold: String(gold),
+        gold: goldText(gold),
         owner: character.name,
       })
     : port.localize(`${T}.ask.free`, data);

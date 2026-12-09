@@ -13,7 +13,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import { flag } from "./flags.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -46,8 +46,8 @@ const chip = (inner: string): string => `<span class="ib-chip">${inner}</span>`;
 
 function goldChips(gold: TurnDays["gold"], l: Localize): string {
   return [
-    gold.in > 0 ? chip(text(l, "gained", { gold: String(gold.in) })) : "",
-    gold.out > 0 ? chip(text(l, "spent", { gold: String(gold.out) })) : "",
+    gold.in > 0 ? chip(text(l, "gained", { gold: goldText(gold.in) })) : "",
+    gold.out > 0 ? chip(text(l, "spent", { gold: goldText(gold.out) })) : "",
   ].join("");
 }
 

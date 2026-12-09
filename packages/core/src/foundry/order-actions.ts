@@ -8,6 +8,7 @@ import { orderLines } from "./order-open.ts";
 import type { FoundryPort } from "./port.ts";
 import type { Redraws } from "./turn-panel.ts";
 import type { ActorDocument } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * Cancel order, Change order and Give orders instead
@@ -42,7 +43,7 @@ export function tellCancelled(
   const done = port.localize(`${T}.done`, { room });
   const back =
     typeof gold === "number" && gold > 0
-      ? ` ${port.localize(`${T}.doneGold`, { gold: String(gold) })}`
+      ? ` ${port.localize(`${T}.doneGold`, { gold: goldText(gold) })}`
       : "";
   port.notify("info", `${done}${back}`);
   return true;

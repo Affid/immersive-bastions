@@ -48,6 +48,7 @@ import { deletion } from "./deletion.ts";
 import { peaceCharge } from "./inner-peace-charge.ts";
 import { forgetNote, researchNoteOf } from "./research-note.ts";
 import { recordedBeneficiary, recordedTrainer } from "./mode-read.ts";
+import { goldText } from "./html.ts";
 
 /**
  * The GM's client records an order a player issued (docs/PLAN.md 8.2):
@@ -318,7 +319,7 @@ function tellGmUnpriced(
     "warn",
     deps.port.localize(`${MODULE_ID}.orders.unpriced`, {
       facility: issued.facility.name,
-      gold: String(priced.costGp),
+      gold: goldText(priced.costGp),
     }),
   );
 }

@@ -6,6 +6,7 @@ import { cardData, plainName, type CircleDeps } from "./circle.ts";
 import { addGold } from "./delivery.ts";
 import { recruitOf } from "./room-store.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * A Guildhall's finished assignment (docs/PLAN.md 8.6), on the active
@@ -57,13 +58,13 @@ async function deliverResult(
     deps.port.localize(`${T}.${key}`, { room, ...data });
   if (result.kind === "gold") {
     await addGold(bastion, result.gp);
-    return l("gold", { gold: String(result.gp) });
+    return l("gold", { gold: goldText(result.gp) });
   }
   if (result.kind === "goods") {
     await addBarrels(facility, bastion, result, deps);
     return l("goods", {
       count: String(result.quantity),
-      gold: String(result.priceGp),
+      gold: goldText(result.priceGp),
     });
   }
   return l(`gm.${guild}`, {});

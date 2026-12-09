@@ -9,7 +9,7 @@ import type {
   OrderRow,
   StaffRowView,
 } from "./adoption-scan.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 
 /**
  * The adoption wizard's content (docs/PLAN.md 8.10), built in code: a
@@ -60,7 +60,7 @@ function cardHtml(row: OrderRow, l: Localize): string {
   if (!row.card) return text(l(`${T}.noCard`));
   const key = row.card.paid ? "cardPaid" : "cardUnpaid";
   const cls = row.card.paid ? "ib-ledger-paid" : "ib-ledger-awaiting";
-  const label = l(`${T}.${key}`, { gold: String(row.card.gold) });
+  const label = l(`${T}.${key}`, { gold: goldText(row.card.gold) });
   return `<span class="ib-badge ${cls}">${text(label)}</span>`;
 }
 
@@ -76,7 +76,7 @@ function orderRow(c: CharacterRows, row: OrderRow, l: Localize): string {
     cell(row.room),
     cell(what),
     cell(String(row.daysLeft)),
-    cell(l(`${T}.gold`, { gold: String(row.rulesGp) })),
+    cell(l(`${T}.gold`, { gold: goldText(row.rulesGp) })),
     `<td>${cardHtml(row, l)}</td>`,
     cell(l(`${T}.reason.${row.reason}`)),
   ];
@@ -98,7 +98,7 @@ function cardRow(c: CharacterRows, row: CardRow, l: Localize): string {
   const cells = [
     row.room,
     orderName(row.order, l),
-    l(`${T}.gold`, { gold: String(row.gold) }),
+    l(`${T}.gold`, { gold: goldText(row.gold) }),
   ].map((cell) => `<td>${text(cell)}</td>`);
   const choice = select(
     fieldName("c", c.uuid, row.messageId),

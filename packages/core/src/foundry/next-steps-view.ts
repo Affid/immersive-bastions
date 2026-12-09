@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { NextStep } from "../domain/next-steps.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 
 /**
  * Next steps in words, each with its button (docs/PLAN.md 8.9), for
@@ -25,7 +25,7 @@ export function stepText(step: NextStep, l: Localize): string {
       return l(`${T}.${step.kind}`, {
         facility: step.name,
         order: orderName(step.order, l),
-        gold: String(step.gp),
+        gold: goldText(step.gp),
       });
     case "held":
     case "idle":
@@ -53,7 +53,7 @@ export function stepButtonHtml(
   switch (step.kind) {
     case "pay":
     case "locked": {
-      const gold = String(step.gp);
+      const gold = goldText(step.gp);
       return button(
         `data-ib-step-pay="${escapeHtml(step.entryId)}"`,
         l(`${T}.buttons.pay`, { gold }),

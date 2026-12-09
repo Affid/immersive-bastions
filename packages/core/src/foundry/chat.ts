@@ -6,7 +6,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
 import { flag, FLAG, readLedger } from "./flags.ts";
 import { lockedOf } from "./room-store.ts";
-import { buttonsHtml, escapeHtml, type CardButton } from "./html.ts";
+import { buttonsHtml, type CardButton, escapeHtml, goldText } from "./html.ts";
 import { refusalText } from "./gm-refusal.ts";
 import { addHoldButtons, HOLD_CARD } from "./hold-card.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -102,7 +102,7 @@ export function lockedCardData(
 ): object {
   const text = deps.port.localize(`${T}.locked.text`, {
     facility: escapeHtml(facility.name),
-    gold: String(entry.amountGp),
+    gold: goldText(entry.amountGp),
     count: String(batch.items.reduce((n, i) => n + i.quantity, 0)),
   });
   return cardData("locked", facility, entry, text);
@@ -116,7 +116,7 @@ export function awaitingCardData(
 ): object {
   const text = deps.port.localize(`${T}.awaiting.text`, {
     facility: escapeHtml(facility.name),
-    gold: String(entry.amountGp),
+    gold: goldText(entry.amountGp),
   });
   return cardData("awaiting", facility, entry, text);
 }
@@ -156,7 +156,9 @@ export function cardButtons(
 ): CardButton[] {
   if (!deps.canManage(character)) return [];
   const label = (key: string): string =>
-    deps.port.localize(`${T}.buttons.${key}`, { gold: String(entry.amountGp) });
+    deps.port.localize(`${T}.buttons.${key}`, {
+      gold: goldText(entry.amountGp),
+    });
   const buttons: CardButton[] = [
     { action: "pay", label: label("pay"), icon: "fa-coins" },
   ];

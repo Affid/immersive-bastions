@@ -1,11 +1,39 @@
-import { describe, expect, it } from "vitest";
-import { buttonsHtml, escapeHtml, slotsHtml } from "../../src/foundry/html.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buttonsHtml,
+  escapeHtml,
+  goldText,
+  slotsHtml,
+} from "../../src/foundry/html.ts";
+import { stubNumberFormat } from "../fakes.ts";
 
 describe("escapeHtml", () => {
   it("escapes the characters that make HTML", () => {
     expect(escapeHtml(`<img src=x onerror="a('b')">&`)).toBe(
       "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;",
     );
+  });
+});
+
+describe("goldText", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("writes gold in dnd5e's number format, with thousands separators", () => {
+    // Arrange
+    stubNumberFormat();
+
+    // Act and assert
+    expect(goldText(2000)).toBe("2,000");
+    expect(goldText(200000)).toBe("200,000");
+    expect(goldText(50)).toBe("50");
+  });
+
+  it("falls back to the plain number when dnd5e's helper is missing", () => {
+    expect(goldText(2000)).toBe("2000");
+    vi.stubGlobal("dnd5e", { utils: {} });
+    expect(goldText(2000)).toBe("2000");
   });
 });
 

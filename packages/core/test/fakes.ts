@@ -427,3 +427,10 @@ export function coldCompendium(port: FoundryPort, uuid: string): FoundryPort {
         : port.fromUuidSync(asked),
   };
 }
+
+/** dnd5e's number format as in English, so gold reads "2,000". */
+export function stubNumberFormat(): void {
+  vi.stubGlobal("dnd5e", {
+    utils: { formatNumber: (n: number): string => n.toLocaleString("en-US") },
+  });
+}

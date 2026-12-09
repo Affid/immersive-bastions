@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeLines } from "../../src/foundry/trade-text.ts";
 import type { FacilitySystem } from "../../src/foundry/types.ts";
+import { stubNumberFormat } from "../fakes.ts";
 
 const T = "immersive-bastions.trade";
 
@@ -36,6 +37,10 @@ const NO_PENDING = {
 };
 
 describe("tradeLines", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("names a Storehouse's goods of its limit, and the price it sells at", () => {
     // Act
     const lines = tradeLines(
@@ -50,6 +55,31 @@ describe("tradeLines", () => {
     // Assert
     expect(lines).toEqual([
       `${T}.goodsProfit{"value":"120","max":"500","profit":"10"}`,
+    ]);
+  });
+
+  it("writes gold figures with thousands separators", () => {
+    // Arrange
+    stubNumberFormat();
+
+    // Act
+    const lines = tradeLines(
+      facility(
+        {
+          stock: { value: 1500, max: 5000 },
+          profit: 0,
+          pending: { ...NO_PENDING, operation: "buy", value: 2000 },
+        },
+        true,
+      ),
+      l,
+    );
+    vi.unstubAllGlobals();
+
+    // Assert
+    expect(lines).toEqual([
+      `${T}.goods{"value":"1,500","max":"5,000"}`,
+      `${T}.buying{"value":"2,000"}`,
     ]);
   });
 

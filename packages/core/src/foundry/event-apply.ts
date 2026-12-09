@@ -6,6 +6,7 @@ import { specialFacilities } from "./defenders.ts";
 import { FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * The Bastion Events the module applies on its own (docs/PLAN.md 8.7):
@@ -33,7 +34,9 @@ async function goldEvent(
 ): Promise<string[]> {
   const gold = (await deps.port.roll("1d6 * 100")).total;
   await addGold(bastion, gold);
-  return [deps.port.localize(`${T}.${key}`, { gold: String(gold), ...extra })];
+  return [
+    deps.port.localize(`${T}.${key}`, { gold: goldText(gold), ...extra }),
+  ];
 }
 
 async function guestEvent(
@@ -64,7 +67,7 @@ async function treasureEvent(
     ];
   const general = await ensureGeneralContainer(bastion, deps.port);
   const name = deps.port.localize(`${T}.treasure.artName`, {
-    gold: String(treasure.valueGp),
+    gold: goldText(treasure.valueGp),
   });
   await bastion.createEmbeddedDocuments("Item", [
     {
@@ -77,7 +80,9 @@ async function treasureEvent(
     },
   ]);
   return [
-    deps.port.localize(`${T}.treasure.art`, { gold: String(treasure.valueGp) }),
+    deps.port.localize(`${T}.treasure.art`, {
+      gold: goldText(treasure.valueGp),
+    }),
   ];
 }
 

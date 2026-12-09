@@ -11,7 +11,7 @@ import {
   type WeekPlan,
 } from "../domain/week-plan.ts";
 import { guideLinkHtml } from "./guide-link.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import {
   queueableActivities,
   queueOrder,
@@ -67,7 +67,7 @@ const entryText = (entry: QueuedOrder, l: Localize): string =>
   l(`${T}.entry`, {
     label: entry.label,
     days: String(entry.config.costs.days),
-    gold: String(entry.config.costs.gold),
+    gold: goldText(entry.config.costs.gold),
   });
 
 function entryRow(
@@ -167,9 +167,9 @@ export function planPanelHtml(state: PlanPanelState, l: Localize): string {
     `<p>${escapeHtml(
       l(`${T}.totals`, {
         oneOffs: String(costs.oneOffs),
-        oneOffGp: String(costs.oneOffGp),
+        oneOffGp: goldText(costs.oneOffGp),
         repeats: String(costs.repeats),
-        repeatGp: String(costs.repeatGp),
+        repeatGp: goldText(costs.repeatGp),
       }),
     )}</p>`,
     dropped,

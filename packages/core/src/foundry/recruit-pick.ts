@@ -29,6 +29,7 @@ import {
 import { chooseTroops, pickTroops } from "./troop-pick.ts";
 import type { FacilityItem } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import { goldText } from "./html.ts";
 
 export type { PickDeps } from "./recruit-issue.ts";
 
@@ -79,7 +80,7 @@ function confirmText(
     name,
     size: port.localize(`${T}.size.${size}`),
     cr: crLabel(cr),
-    gold: String(creatureCost(cr, room) ?? 0),
+    gold: goldText(creatureCost(cr, room) ?? 0),
     large: String(Math.floor(left / room.large)),
     small: String(Math.floor(left / (room.units.med ?? 1))),
     // The Grove's creatures, as Heroes of Faerûn lists them (8.13).

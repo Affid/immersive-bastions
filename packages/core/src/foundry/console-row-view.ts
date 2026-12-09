@@ -9,7 +9,7 @@ import {
   type RowOrders,
 } from "./console-orders-view.ts";
 import type { ConsoleRow } from "./forecast-read.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import { outcomeText } from "./outcome-text.ts";
 import { researchItemsHtml } from "./research-list.ts";
 import type { RoomVisit } from "./room-visits.ts";
@@ -97,7 +97,7 @@ function facts(f: BastionForecast, l: Localize): readonly string[] {
       ? [
           l(`${T}.unpaid`, {
             count: String(f.unpaid.count),
-            gold: String(f.unpaid.totalGp),
+            gold: goldText(f.unpaid.totalGp),
           }),
         ]
       : []),
@@ -161,7 +161,7 @@ function waitingBadges(
   const held = row.held?.length ?? 0;
   const research = row.research?.length ?? 0;
   const owner = f.choices + (row.trainings ?? 0) + (row.restChoices ?? 0);
-  const gold = { gold: String(f.unpaid.totalGp) };
+  const gold = { gold: goldText(f.unpaid.totalGp) };
   return [
     ...(f.unpaid.count > 0
       ? [

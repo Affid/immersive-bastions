@@ -2,7 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import type { OrderHold } from "../domain/order-hold.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { GmAnswer } from "./gm-request.ts";
-import { buttonsHtml, escapeHtml } from "./html.ts";
+import { buttonsHtml, escapeHtml, goldText } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ChatMessageDocument, FacilityItem } from "./types.ts";
 
@@ -32,7 +32,7 @@ export function holdCardData(
   const text = port.localize(`${T}.${hold.reason}`, {
     facility: escapeHtml(facility.name),
     owner: escapeHtml(character?.name ?? ""),
-    gold: String(hold.costGp),
+    gold: goldText(hold.costGp),
     item: escapeHtml(itemName(hold.craftItem, port)),
   });
   return {

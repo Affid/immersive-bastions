@@ -11,6 +11,7 @@ import { readEventChoices } from "./event-choices-read.ts";
 import { FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ActorDocument } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * Events that wait for the owner's answer (docs/PLAN.md 8.7): each leaves
@@ -112,7 +113,7 @@ async function opportunity(
   );
   if (!choiceId) return full("extraordinary-opportunity", deps.port);
   const line = deps.port.localize(`${T}.opportunity.offer`, {
-    gold: String(OPPORTUNITY_GP),
+    gold: goldText(OPPORTUNITY_GP),
   });
   return { lines: [line], ledgerId: entry.id, choiceId };
 }
@@ -166,7 +167,7 @@ async function criminalHireling(
   );
   const line = deps.port.localize(`${T}.criminal.bribe`, {
     facility: facility.name,
-    gold: String(bribe),
+    gold: goldText(bribe),
   });
   if (!choiceId) return full("criminal-hireling", deps.port);
   return { lines: [line], ledgerId: entry.id, choiceId };

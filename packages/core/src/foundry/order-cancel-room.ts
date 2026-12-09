@@ -7,6 +7,7 @@ import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ChatMessageDocument, FacilityItem } from "./types.ts";
+import { goldText } from "./html.ts";
 
 /**
  * What a cancel gives back to the facility (docs/PLAN-PLAY-FIXES.md 6),
@@ -109,7 +110,7 @@ export async function markCancelled(
     ? port.localize(`${C}.gm`)
     : port.localize(`${C}.by`, { name: by.name });
   const refunded =
-    gold > 0 ? port.localize(`${C}.gold`, { gold: String(gold) }) : "";
+    gold > 0 ? port.localize(`${C}.gold`, { gold: goldText(gold) }) : "";
   await card.update({
     [`${F}.${FLAG.cancelled}`]: refunded ? `${who} ${refunded}` : who,
   });

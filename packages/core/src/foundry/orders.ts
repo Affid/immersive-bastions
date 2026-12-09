@@ -22,6 +22,7 @@ import { refusalNotice, roomVerdict } from "./room-craft-check.ts";
 import { roomHold } from "./room-store.ts";
 import { isFacility, type FacilityItem, type ItemDocument } from "./types.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import { goldText } from "./html.ts";
 
 /** dnd5e's order activity, as the hooks receive it. */
 export interface OrderActivity {
@@ -194,7 +195,7 @@ function tellRecorded(
   }
   if (!isResult(answer.value)) return;
   const { corrected, status, costGp, days, purseOnly } = answer.value;
-  const data = { facility: facility.name, gold: String(costGp) };
+  const data = { facility: facility.name, gold: goldText(costGp) };
   if (corrected)
     port.notify(
       "info",

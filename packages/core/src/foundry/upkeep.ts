@@ -4,7 +4,7 @@ import { COPPER_PER_GOLD } from "../domain/money.ts";
 import { upkeepGp } from "../domain/war-room.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { flag, FLAG } from "./flags.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import {
   availableCopper,
   payUpkeep,
@@ -56,7 +56,7 @@ function unfedCard(
 ): object {
   const text = deps.port.localize(`${T}.text`, {
     facility: escapeHtml(facility.name),
-    gold: String(entry.amountGp),
+    gold: goldText(entry.amountGp),
   });
   return {
     speaker: { actor: character.id, alias: facility.name },

@@ -107,7 +107,7 @@ test("the owner picks a creature in dnd5e's browser, pays, and it joins at compl
 
   // Act: the module's confirmation, with the price by challenge rating
   const confirm = player.page.locator("dialog.application").last();
-  await expect(confirm).toContainText("1000 gp", { timeout: 20_000 });
+  await expect(confirm).toContainText("1,000 gp", { timeout: 20_000 });
   await confirm.locator("button[data-action='yes']").click();
 
   // Assert: issued and paid from the owner's coins

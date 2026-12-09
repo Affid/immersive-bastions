@@ -8,7 +8,7 @@ import {
   type RoomSlots,
 } from "../domain/roster.ts";
 import { guideLinkHtml } from "./guide-link.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import { freeRooms, placeable } from "./roster-place.ts";
 import type {
   RosterArmy,
@@ -266,7 +266,7 @@ function armyRow(army: RosterArmy, view: RosterView, l: Localize): string {
     name: army.name,
     guards: String(army.guards),
     horses: String(army.horses),
-    gold: String(army.upkeepGp),
+    gold: goldText(army.upkeepGp),
   });
   const guards = view.gm
     ? `<input type="number" class="ib-guards" data-ib-guards="${escapeHtml(army.roomId)}" min="1" value="${String(army.guards)}" aria-label="${escapeHtml(l(`${T}.guards`))}">`

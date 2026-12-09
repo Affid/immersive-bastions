@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { RoomOutcome } from "../domain/forecast.ts";
+import { goldText } from "./html.ts";
 
 /**
  * What the next turn does to a room, in words: shared by the Turn Console,
@@ -27,7 +28,7 @@ function completeText(
       l(`${T}.item`, { quantity: String(i.quantity), name: i.name }),
     ),
     ...(outcome.gold > 0
-      ? [`${String(outcome.gold)} ${l(`${MODULE_ID}.coins.gp`)}`]
+      ? [`${goldText(outcome.gold)} ${l(`${MODULE_ID}.coins.gp`)}`]
       : []),
   ];
   const done =
@@ -35,7 +36,7 @@ function completeText(
       ? l(`${T}.outcome.completeWith`, { order, result: results.join(", ") })
       : l(`${T}.outcome.complete`, { order });
   return outcome.owedGp > 0
-    ? `${done} ${l(`${T}.outcome.owed`, { gold: String(outcome.owedGp) })}`
+    ? `${done} ${l(`${T}.outcome.owed`, { gold: goldText(outcome.owedGp) })}`
     : done;
 }
 

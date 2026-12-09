@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMPTY_COINS } from "../../src/domain/money.ts";
 import {
   depositPanelHtml,
   formatCoins,
 } from "../../src/foundry/deposit-panel.ts";
+import { stubNumberFormat } from "../fakes.ts";
 
 const l = (key: string) => key.split(".").pop() ?? key;
 const held = { ...EMPTY_COINS, gp: 25, sp: 3 };
@@ -12,6 +13,14 @@ const purse = { ...EMPTY_COINS, pp: 1, gp: 30 };
 describe("formatCoins", () => {
   it("lists the coins there are, largest first", () => {
     expect(formatCoins(purse, l)).toBe("1 pp, 30 gp");
+  });
+
+  it("writes large amounts with thousands separators", () => {
+    stubNumberFormat();
+    const text = formatCoins({ ...EMPTY_COINS, gp: 12500 }, l);
+    vi.unstubAllGlobals();
+
+    expect(text).toBe("12,500 gp");
   });
 
   it("says 0 gp for an empty purse", () => {

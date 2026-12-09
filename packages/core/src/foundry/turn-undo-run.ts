@@ -17,7 +17,7 @@ import { findBastionActor } from "./bastion-actor.ts";
 import { deletion } from "./deletion.ts";
 import { flag } from "./flags.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
-import { escapeHtml, plainName } from "./html.ts";
+import { escapeHtml, goldText, plainName } from "./html.ts";
 import { recording } from "./turn-log-write.ts";
 import {
   applyUndo,
@@ -93,15 +93,16 @@ function namesFor(
   };
 }
 
-/** A line in the GM's words; dnd5e names the order. */
+/** A line in the GM's words; dnd5e names the order and writes gold. */
 export function lineText(
   line: UndoLine,
   kind: "line" | "block",
   env: Pick<UndoEnv, "port">,
 ): string {
-  const { order, event, ...rest } = line.data;
+  const { order, event, gold, ...rest } = line.data;
   const data = {
     ...rest,
+    ...(gold ? { gold: goldText(Number(gold)) } : {}),
     ...(order
       ? { order: env.port.localize(`DND5E.FACILITY.Orders.${order}.inf`) }
       : {}),

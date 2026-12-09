@@ -6,7 +6,7 @@ import {
   type Availability,
   type OwnerPreview,
 } from "../domain/run.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { RunResult } from "./run-control.ts";
 
 type Localize = (
@@ -66,17 +66,17 @@ function previewHtml(p: OwnerPreview, l: Localize): string {
   const orders = p.orders
     .map(
       (o) =>
-        `<li>${text(l(`${T}.preview.order`, { week: String(o.week), room: o.room, label: o.label, gold: String(o.costGp) }))}</li>`,
+        `<li>${text(l(`${T}.preview.order`, { week: String(o.week), room: o.room, label: o.label, gold: goldText(o.costGp) }))}</li>`,
     )
     .join("");
   const lines = [
     l(`${T}.preview.totals`, {
       count: String(p.orders.length),
-      gold: String(p.totalGp),
-      money: String(p.moneyGp),
+      gold: goldText(p.totalGp),
+      money: goldText(p.moneyGp),
     }),
     ...(p.shortGp > 0
-      ? [l(`${T}.preview.short`, { gold: String(p.shortGp) })]
+      ? [l(`${T}.preview.short`, { gold: goldText(p.shortGp) })]
       : []),
     ...(p.held.length > 0
       ? [l(`${T}.preview.held`, { rooms: p.held.join(", ") })]

@@ -20,6 +20,7 @@ import type { ModuleSettings } from "./settings.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 import { deletion } from "./deletion.ts";
 import { roomKind } from "../domain/room-kind.ts";
+import { goldText } from "./html.ts";
 
 /**
  * The Teleportation Circle's caster casts a spell for the owner
@@ -192,7 +193,7 @@ function castLines(
       level: String(spell.system.level),
       owner: plainName(owned.character.name),
     }),
-    costGp > 0 ? l(`${T}.paid`, { gold: String(costGp) }) : l(`${T}.free`),
+    costGp > 0 ? l(`${T}.paid`, { gold: goldText(costGp) }) : l(`${T}.free`),
     ...(onList === undefined ? [l(`${T}.noList`)] : []),
   ];
 }

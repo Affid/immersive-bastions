@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { FLAG } from "./flags.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { WeekRecord } from "./run-week.ts";
 
 type Localize = (
@@ -17,7 +17,7 @@ function weekParts(record: WeekRecord, l: Localize): string[] {
     ...list("issued", record.issued),
     ...list("completed", record.completed),
     ...(record.paidGp > 0
-      ? [l(`${T}.paid`, { gold: String(record.paidGp) })]
+      ? [l(`${T}.paid`, { gold: goldText(record.paidGp) })]
       : []),
     ...list("events", record.events),
     ...record.notes,
@@ -45,7 +45,7 @@ export function summaryHtml(
     `<div class="immersive-bastions-card">`,
     `<h3>${escapeHtml(l(`${T}.title`, { name, weeks: String(played) }))}</h3>`,
     weeks.map((w) => weekHtml(w, l)).join(""),
-    `<p>${escapeHtml(l(`${T}.total`, { gold: String(paid) }))}</p>`,
+    `<p>${escapeHtml(l(`${T}.total`, { gold: goldText(paid) }))}</p>`,
     `</div>`,
   ].join("");
 }

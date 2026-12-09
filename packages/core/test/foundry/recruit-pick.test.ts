@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   NOTHING_AHEAD,
   recruitsAhead,
@@ -15,6 +15,7 @@ import {
   fakeWorld,
   type FakeItem,
   type FakeWorld,
+  stubNumberFormat,
 } from "../fakes.ts";
 
 const M = "immersive-bastions";
@@ -120,8 +121,13 @@ function setup(
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the Menagerie's recruit picker", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("picks a creature in dnd5e's browser, then issues the order at its price", async () => {
     // Arrange
+    stubNumberFormat();
     const ctx = setup();
 
     // Act
@@ -132,7 +138,7 @@ describe("the Menagerie's recruit picker", () => {
     expect(result).toBe(false);
     expect(ctx.deps.browseActor).toHaveBeenCalledWith(CREATURE_FILTERS);
     expect(vi.mocked(ctx.deps.confirm).mock.calls[0]?.[1]).toContain(
-      '"gold":"1000"',
+      '"gold":"1,000"',
     );
     expect(ctx.facility.getFlag(M, "recruit")).toEqual({
       kind: "creature",

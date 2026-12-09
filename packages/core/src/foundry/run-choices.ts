@@ -12,7 +12,7 @@ import { EVENT_ANSWER_ACTION } from "./event-wiring.ts";
 import { readLedger } from "./flags.ts";
 import { SETTLE_ACTION } from "./gm-settle.ts";
 import type { GmAnswer } from "./gm-request.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { Choose } from "./run-ask.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -66,7 +66,7 @@ function label(action: RunAction, next: Next, deps: RunChoiceDeps): string {
   const { choice } = next;
   if (action === "pay") {
     const entry = readLedger(next.bastion)[choice.ledgerId ?? ""];
-    const gold = String(entry?.amountGp ?? 0);
+    const gold = goldText(entry?.amountGp ?? 0);
     return port.localize(`${M}.cards.buttons.pay`, { gold });
   }
   if (action === "take0" || action === "take1") {

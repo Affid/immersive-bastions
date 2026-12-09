@@ -6,7 +6,7 @@ import { tellOutcome } from "./chat.ts";
 import { readLedger } from "./flags.ts";
 import { SETTLE_ACTION, type SettleHow } from "./gm-settle.ts";
 import { guideLinkHtml } from "./guide-link.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml, goldText } from "./html.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -63,7 +63,7 @@ function rowHtml(row: LedgerRow, access: LedgerAccess, l: Localize): string {
   const buttons = hows(entry, access)
     .map((how) => {
       const text = l(`${MODULE_ID}.cards.buttons.${how}`, {
-        gold: String(entry.amountGp),
+        gold: goldText(entry.amountGp),
       });
       const label = l(`${T}.buttonFor`, {
         action: text,
@@ -73,7 +73,7 @@ function rowHtml(row: LedgerRow, access: LedgerAccess, l: Localize): string {
       return `<button type="button" class="${cls}" data-ib-ledger-how="${how}" data-ib-ledger-entry="${id}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
     })
     .join("");
-  const cells = [row.room, whatText(entry, l), String(entry.amountGp)].map(
+  const cells = [row.room, whatText(entry, l), goldText(entry.amountGp)].map(
     (text) => `<td>${escapeHtml(text)}</td>`,
   );
   const status = `<td><span class="ib-badge ib-ledger-${entry.status}">${escapeHtml(l(`${T}.status.${entry.status}`))}</span></td>`;
