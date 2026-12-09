@@ -63,9 +63,12 @@ export const turnServices = Object.freeze({
     day?: DayCall,
   ): Promise<void> => {
     // Orders lock before they move (PLAN-PLAY-FIXES.md 6), and before
-    // the snapshot, so an undo keeps them locked.
-    await orderChangeServices
-      .lockBefore(character, env.port)
+    // the snapshot, so an undo keeps them locked; in the character's
+    // queue, so a cancel already asked for finishes first.
+    await env
+      .serial(character.uuid, () =>
+        orderChangeServices.lockBefore(character, env.port),
+      )
       .catch(env.onError);
     await (await chunk()).startTurnLog(character, days, logEnv(env), day);
   },

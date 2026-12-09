@@ -484,6 +484,55 @@ describe("the bastion turn after a cancel", () => {
   });
 });
 
+describe("a cancel's writes", () => {
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("clears the room first and writes the books after the bastion's turn work", async () => {
+    // Arrange: the bastion's turn queue busy, as a turn's close keeps it
+    const ctx = await setup();
+    let release = (): void => undefined;
+    const held = ctx.deps.serial(
+      ctx.bastion.id,
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+
+    // Act
+    const answer = ctx.cancel();
+    await tick();
+    const meanwhile = {
+      order: (ctx.facility.system as { progress: { order: string } }).progress
+        .order,
+      status: readLedger(ctx.bastion).e1?.status,
+    };
+    release();
+    await held;
+
+    // Assert
+    expect(meanwhile).toEqual({ order: "", status: "paid" });
+    await expect(answer).resolves.toEqual({ ok: true, value: { gold: 15 } });
+    expect(readLedger(ctx.bastion).e1?.status).toBe("refunded");
+  });
+
+  it("refunds nothing when the room can't be cleared, so the owner can try again", async () => {
+    // Arrange
+    const ctx = await setup();
+    vi.spyOn(ctx.facility, "update").mockRejectedValueOnce(new Error("down"));
+
+    // Act
+    const failed = ctx.cancel();
+
+    // Assert
+    await expect(failed).rejects.toThrow("down");
+    expect(readLedger(ctx.bastion).e1?.status).toBe("paid");
+    expect(ctx.bastion.system.currency).toMatchObject({ gp: 20 });
+    expect(recordOf(ctx.bastion, ctx.facility.id)).toBeDefined();
+    expect(await ctx.cancel()).toEqual({ ok: true, value: { gold: 15 } });
+  });
+});
+
 describe("a request to change orders", () => {
   it.each([
     ["no object", null],

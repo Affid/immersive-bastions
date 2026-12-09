@@ -24,7 +24,7 @@ import {
 /**
  * Cancelling an order (docs/PLAN-PLAY-FIXES.md 6), on the active GM's
  * client, in the character's queue: everything is read again here, who
- * may cancel is checked, then the books, the facility and the card. A
+ * may cancel is checked, then the facility, the books and the card. A
  * second cancel finds the room idle and refuses.
  */
 export interface OrderChangeDeps extends OwnedDeps {
@@ -33,7 +33,7 @@ export interface OrderChangeDeps extends OwnedDeps {
   /** The chat's messages, to find the order's card. */
   readonly messages: () => readonly ChatMessageDocument[];
   readonly kit: OrderKit;
-  /** Maintain's take back and lock run in the bastion's turn queue. */
+  /** The bastion's turn queue: Maintain's take back and lock, a cancel's books. */
   readonly serial: Serializer;
   readonly rollEvent: (character: ActorDocument) => Promise<unknown>;
   readonly onError: (error: unknown) => void;
@@ -53,6 +53,15 @@ function absentOf(owned: Owned, deps: OrderChangeDeps) {
   const presence = deps.kit.presenceOf(owned.bastion, { gm: deps.gm });
   const absent = absentRefusal(presence);
   return absent ? { absent } : {};
+}
+
+/** Why an owner who can't reach the hirelings is refused; a GM never is. */
+export function callerAbsent(
+  owned: Owned,
+  caller: Caller,
+  deps: OrderChangeDeps,
+): string | undefined {
+  return caller.isGM ? undefined : absentOf(owned, deps).absent;
 }
 
 export async function cancelOrder(
@@ -79,12 +88,18 @@ export async function cancelOrder(
   const refund =
     !caller.isGM ||
     (change.refund ?? refundByDefault(facility.system.progress.value));
-  const gold = await cancelBooks(
-    owned,
-    { facility, order: room.order, record, refund },
-    { now: deps.port.worldTime(), gm: deps.gm, kit: deps.kit },
-  );
+  // The room first: if it can't be cleared, nothing is refunded and the
+  // owner can try again; a refunded order never runs on.
   await clearFacility(facility, room.order, record, room);
+  // The books in the bastion's turn queue, where a turn's close writes the
+  // turn record this may set back to undecided.
+  const gold = await deps.serial(owned.bastion.id, () =>
+    cancelBooks(
+      owned,
+      { facility, order: room.order, record, refund },
+      { now: deps.port.worldTime(), gm: deps.gm, kit: deps.kit },
+    ),
+  );
   if (room.order === "empower") await deps.dropRite(facility, deps.port);
   const card = cardOf(deps.messages(), record?.messageId, entry?.id);
   const by = { gm: caller.isGM, name: owned.character.name };

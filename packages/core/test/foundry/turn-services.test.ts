@@ -7,6 +7,7 @@ import { createSerializer } from "../../src/foundry/serial.ts";
 import { turnLogHooks } from "../../src/foundry/turn-log-wiring.ts";
 import { recordFor } from "../../src/domain/order-record.ts";
 import { recordOf } from "../../src/foundry/order-records.ts";
+import { deletion } from "../../src/foundry/deletion.ts";
 import { turnServices } from "../../src/foundry/turn-services.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
@@ -89,45 +90,87 @@ describe("the turn log's wiring", () => {
 
 const M = "immersive-bastions";
 
+/** A hero whose Smithy's open craft is recorded, at world time 7000. */
+async function openCraft() {
+  const world = fakeWorld();
+  const { character, facility } = characterWithFacility(world, "smithy", {
+    progress: { value: 0, max: 10, order: "craft", paid: true },
+  });
+  world.documents.set(character.uuid, character);
+  const bastion = await ensureStorage(world, character);
+  await bastion.setFlag(M, `orderRecords.${facility.id}`, {
+    ...recordFor(
+      {
+        order: "craft",
+        days: 10,
+        craftItem: null,
+        quantity: 1,
+        buildingSize: null,
+        size: "roomy",
+        special: true,
+        trade: null,
+      },
+      { entryId: null, costGp: 0, recruit: null, issuedAt: 1, by: "u1" },
+    ),
+  });
+  world.time = 7000;
+  return { world, character, facility, bastion };
+}
+
+const handover = (
+  world: ReturnType<typeof fakeWorld>,
+  serial = createSerializer(),
+) => ({
+  port: world.port,
+  gm: memoryGmState(),
+  messages: () => [],
+  hooks: { on: () => 1 },
+  serial,
+  onError: vi.fn(),
+});
+
 describe("turnServices.startTurnLog and orders (PLAN-PLAY-FIXES.md 6)", () => {
   it("locks the open orders first, so an undo keeps them locked", async () => {
     // Arrange
-    const world = fakeWorld();
-    const { character, facility } = characterWithFacility(world, "smithy", {
-      progress: { value: 0, max: 10, order: "craft", paid: true },
-    });
-    world.documents.set(character.uuid, character);
-    const bastion = await ensureStorage(world, character);
-    await bastion.setFlag(M, `orderRecords.${facility.id}`, {
-      ...recordFor(
-        {
-          order: "craft",
-          days: 10,
-          craftItem: null,
-          quantity: 1,
-          buildingSize: null,
-          size: "roomy",
-          special: true,
-          trade: null,
-        },
-        { entryId: null, costGp: 0, recruit: null, issuedAt: 1, by: "u1" },
-      ),
-    });
-    world.time = 7000;
-    const onError = vi.fn();
+    const { world, character, facility, bastion } = await openCraft();
+    const env = handover(world);
 
     // Act
-    await turnServices.startTurnLog(character, 7, {
-      port: world.port,
-      gm: memoryGmState(),
-      messages: () => [],
-      hooks: { on: () => 1 },
-      serial: createSerializer(),
-      onError,
-    });
+    await turnServices.startTurnLog(character, 7, env);
 
     // Assert
     expect(recordOf(bastion, facility.id)?.lockedAt).toBe(7000);
-    expect(onError).not.toHaveBeenCalled();
+    expect(env.onError).not.toHaveBeenCalled();
+  });
+
+  it("locks in the character's queue, after a cancel already in it", async () => {
+    // Arrange: a cancel holding the character's place, about to delete
+    // the record
+    const { world, character, facility, bastion } = await openCraft();
+    const env = handover(world);
+    let release = (): void => undefined;
+    const cancel = env.serial(character.uuid, async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await bastion.update({
+        [`flags.${M}.orderRecords.${facility.id}`]: deletion(),
+      });
+    });
+
+    // Act
+    const start = turnServices.startTurnLog(character, 7, env);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const meanwhile = recordOf(bastion, facility.id)?.lockedAt;
+    release();
+    await cancel;
+    await start;
+
+    // Assert: not locked before the cancel, and no record brought back
+    expect(meanwhile).toBeUndefined();
+    const records = bastion.getFlag(M, "orderRecords") as
+      Record<string, unknown> | undefined;
+    expect(records?.[facility.id]).toBeUndefined();
+    expect(env.onError).not.toHaveBeenCalled();
   });
 });
