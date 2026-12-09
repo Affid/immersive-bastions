@@ -9,7 +9,7 @@ import {
 } from "../domain/events.ts";
 import {
   defenderSlots,
-  removeDefenders,
+  pickVictims,
   shutDownOne,
   specialFacilities,
   stockedArmory,
@@ -18,6 +18,7 @@ import { FLAG, readGuests } from "./flags.ts";
 import type { FoundryPort } from "./port.ts";
 import { lieutenantCount } from "./troops.ts";
 import type { ActorDocument, FacilityItem } from "./types.ts";
+import { buryAndRecord } from "./undead-return.ts";
 
 const T = `${MODULE_ID}.events.attack`;
 
@@ -65,19 +66,22 @@ async function applyLosses(
 ): Promise<readonly string[]> {
   const guests = readGuests(scene.bastion);
   const slots = defenderSlots(scene.facilities, port);
-  const mercenaries = await removeDefenders(
+  // Victims at random: from rooms, then mercenaries.
+  const { dead, mercenariesLost } = pickVictims(
     slots,
     guests.mercenaries,
     outcome.deaths,
     port,
   );
-  if (mercenaries !== guests.mercenaries)
+  const back = await buryAndRecord(dead, scene.bastion, port);
+  if (mercenariesLost > 0)
     await scene.bastion.setFlag(MODULE_ID, FLAG.guests, {
       ...guests,
-      mercenaries,
+      mercenaries: guests.mercenaries - mercenariesLost,
     });
   const lines = [
     port.localize(`${T}.deaths`, { count: String(outcome.deaths) }),
+    ...back,
   ];
   if (outcome.facilityShutDown) {
     const name = await shutDownOne(scene.facilities, port);

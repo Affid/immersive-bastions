@@ -51,6 +51,10 @@ export const FLAG = {
   guests: "guests",
   /** On a bastion actor: the shared actor its defenders refer to. */
   defenderActor: "defenderActor",
+  /** On a bastion actor: the shared actor of its Necropolis's undead. */
+  undeadActor: "undeadActor",
+  /** On a bastion actor: undead defenders coming back, by room. */
+  undeadReturns: "undeadReturns",
   /** On a bastion actor: the Teleportation Circle's visiting casters, by room. */
   visits: "visits",
   /** On a bastion actor: rooms whose visitor an attack sent away. */

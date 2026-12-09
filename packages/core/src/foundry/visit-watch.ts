@@ -1,5 +1,5 @@
 import { findBastionActor } from "./bastion-actor.ts";
-import { readBastionVisits } from "./flags.ts";
+import { flag, FLAG, readBastionVisits } from "./flags.ts";
 import type { GmAction } from "./gm-handlers.ts";
 import { ownedBy, type OwnedDeps } from "./gm-owned.ts";
 import type { LoadServices } from "./gm-services-load.ts";
@@ -9,9 +9,10 @@ import type { ModuleSettings } from "./settings.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The Teleportation Circle's visits (docs/PLAN.md 8.6) as the entry sees
- * them: whether a bastion has any. The GM's services chunk does the rest,
- * so a bastion without visits loads nothing.
+ * The Teleportation Circle's visits (docs/PLAN.md 8.6), and a Necropolis's
+ * undead coming back, as the entry sees them: whether a bastion has any.
+ * The GM's services chunk does the rest, so a bastion without loads
+ * nothing.
  */
 
 export interface VisitWatchDeps {
@@ -26,21 +27,42 @@ export interface VisitWatchDeps {
 const hasVisits = (bastion: ActorDocument): boolean =>
   Object.keys(readBastionVisits(bastion)).length > 0;
 
+/** docs/PLAN-FAERUN-ROOMS.md 3.5 */
+function hasReturns(bastion: ActorDocument): boolean {
+  const returns = flag(bastion, FLAG.undeadReturns);
+  return typeof returns === "object" && Object.keys(returns ?? {}).length > 0;
+}
+
+type OnDays = (actor: ActorDocument, days: number) => Promise<void>;
+
 /**
- * At the start of an advance, in the character's queue: the visits lose
- * its days, so a visit that begins during the advance keeps them.
+ * At the start of an advance, in the character's queue: a countdown on
+ * the bastion loses its days, so one that begins during the advance
+ * keeps them.
  */
-export function visitsBeforeAdvance(
+function countdown(
   deps: VisitWatchDeps,
   serial: Serializer,
-): (actor: ActorDocument, days: number) => Promise<void> {
+  has: (bastion: ActorDocument) => boolean,
+  pass: "passVisits" | "passReturns",
+): OnDays {
   return (actor, days) =>
     serial(actor.uuid, async () => {
       const bastion = findBastionActor(actor, deps.port);
-      if (!bastion || !hasVisits(bastion)) return;
-      await (await deps.services()).passVisits(actor, bastion, days, deps);
+      if (!bastion || !has(bastion)) return;
+      await (await deps.services())[pass](actor, bastion, days, deps);
     });
 }
+
+export const visitsBeforeAdvance = (
+  deps: VisitWatchDeps,
+  serial: Serializer,
+): OnDays => countdown(deps, serial, hasVisits, "passVisits");
+
+export const returnsBeforeAdvance = (
+  deps: VisitWatchDeps,
+  serial: Serializer,
+): OnDays => countdown(deps, serial, hasReturns, "passReturns");
 
 /**
  * An attack ends every visit. It never takes the character's queue: an

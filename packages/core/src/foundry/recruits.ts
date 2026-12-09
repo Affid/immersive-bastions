@@ -1,4 +1,4 @@
-import { NOBLE_RESIDENCE } from "../domain/faerun-rooms.ts";
+import { NECROPOLIS, NOBLE_RESIDENCE } from "../domain/faerun-rooms.ts";
 import { GUILDHALL } from "../domain/guild.ts";
 import { GROVE, MENAGERIE } from "../domain/menagerie.ts";
 import { TELEPORTATION_CIRCLE } from "../domain/visit-read.ts";
@@ -13,7 +13,7 @@ import { roomKind } from "../domain/room-kind.ts";
 
 export interface RecruitDeps {
   readonly port: FoundryPort;
-  /** The auto-staffing setting, which covers the Barrack's free defenders. */
+  /** Auto-staffing, which covers the Barrack's and Necropolis's defenders. */
   readonly autoStaff: () => boolean;
   /** GM-only work: the Teleportation Circle's roll, a guild's result. */
   readonly services: LoadServices;
@@ -45,11 +45,12 @@ export async function readyForRecruit(
 
 /**
  * A finished recruit order (docs/PLAN.md, 8.4), on the active GM's client:
- * a Barrack's defenders, a Menagerie's creature, a War Room's lieutenant
- * or soldiers, a Teleportation Circle's roll for a caster, a Guildhall's
- * assignment (8.6), an Emerald Enclave Grove's d2 (8.13) and a Noble
- * Residence's noble (docs/PLAN-FAERUN-ROOMS.md 3.3), the last four in the
- * GM's chunk. dnd5e itself does nothing for any recruit.
+ * a Barrack's or Necropolis's defenders, a Menagerie's creature, a War
+ * Room's lieutenant or soldiers, a Teleportation Circle's roll for a
+ * caster, a Guildhall's assignment (8.6), an Emerald Enclave Grove's d2
+ * (8.13) and a Noble Residence's noble (docs/PLAN-FAERUN-ROOMS.md 3.3),
+ * the last four in the GM's chunk. dnd5e itself does nothing for any
+ * recruit.
  */
 export async function recruitDone(
   facility: FacilityItem,
@@ -58,7 +59,7 @@ export async function recruitDone(
   const character = facility.parent;
   if (!character) return;
   const subtype = roomKind(facility);
-  if (subtype === "barrack" && deps.autoStaff())
+  if ((subtype === "barrack" || subtype === NECROPOLIS) && deps.autoStaff())
     await recruitDefenders(character, facility, deps.port);
   else if (subtype === MENAGERIE)
     await recruitCreature(character, facility, deps.port);

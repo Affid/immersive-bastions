@@ -140,23 +140,6 @@ export async function buryDefenders(
     await creature.setFlag(MODULE_ID, FLAG.status, "dead");
 }
 
-/** Removes `deaths` defenders picked at random: from rooms, then mercenaries. */
-export async function removeDefenders(
-  slots: readonly DefenderSlot[],
-  mercenaries: number,
-  deaths: number,
-  port: FoundryPort,
-): Promise<number> {
-  const { dead, mercenariesLost } = pickVictims(
-    slots,
-    mercenaries,
-    deaths,
-    port,
-  );
-  await buryDefenders(dead, port);
-  return mercenaries - mercenariesLost;
-}
-
 export async function shutDownOne(
   facilities: readonly FacilityItem[],
   port: FoundryPort,

@@ -285,7 +285,8 @@
       "veto": {
         "awaiting-payment": "{facility} waits for its last order to be paid.",
         "locked-results": "{facility} holds finished work that hasn't been paid for. Pay or forfeit it first.",
-        "no-guild": "Choose the Guildhall's guild on the Bastion window's Facilities tab first."
+        "no-guild": "Choose the Guildhall's guild on the Bastion window's Facilities tab first.",
+        "necropolis-full": "{facility} is full: {count} of {max} defenders. Recruit again once a place is free."
       },
       "corrected": "By the rules, {facility}'s order costs {gold} gp and takes {days} days. The order card shows those numbers.",
       "needsGm": "This order costs gold, and recording its cost needs a GM online. Try again when a GM is here.",
@@ -713,7 +714,8 @@
     },
     "staff": {
       "hirelingName": "{name} ({facility})",
-      "defenderName": "Bastion Defender ({name})"
+      "defenderName": "Bastion Defender ({name})",
+      "undeadName": "Undead Defender ({name})"
     },
     "coins": {
       "pp": "pp",
@@ -1137,6 +1139,11 @@
       }
     },
     "faerun": {
+      "undead": {
+        "lost": "{count} undead defender(s) of {facility} will rise again in {days} days.",
+        "back": "{count} undead defender(s) rose again and took their places in {facility}.",
+        "gone": "{count} undead defender(s) couldn't return to {facility}, shut down or full, and are gone for good."
+      },
       "renown": {
         "name": "+1 Order of the Gauntlet"
       },
@@ -1961,6 +1968,7 @@
         "visits": "Visiting casters back as they were",
         "departed": "Visitors an attack sent away: back as they were",
         "meditation": "Fortify Self back as it was",
+        "returns": "Undead defenders coming back as they were",
         "event": "Bastion Event ({event}) undone",
         "card": "dnd5e's card can't be claimed from any more",
         "neglect": "Neglect count back to {count}",

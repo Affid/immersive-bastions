@@ -192,7 +192,17 @@ const RECORDS: Readonly<Record<string, string>> = {
   visits: "visits",
   departed: "departed",
   meditation: "meditation",
+  undeadReturns: "returns",
 };
+
+/** Records named as a whole, without a count of entries in or out. */
+const WHOLE: ReadonlySet<string> = new Set([
+  "guests",
+  "visits",
+  "departed",
+  "meditation",
+  "returns",
+]);
 
 /** How many entries of a record a change adds or removes. */
 function entries(change: FieldChange, depth: number): number {
@@ -213,9 +223,7 @@ function recordLines(record: UndoRecord): UndoLine[] {
         : f.after === undefined
           ? "Back"
           : "Changed";
-    const name = ["guests", "visits", "departed", "meditation"].includes(kind)
-      ? kind
-      : `${kind}${way}`;
+    const name = WHOLE.has(kind) ? kind : `${kind}${way}`;
     tally.set(name, (tally.get(name) ?? 0) + entries(f, rest.length + 1));
   }
   return [...tally].map(([key, n]) =>

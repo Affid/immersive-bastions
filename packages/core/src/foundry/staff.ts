@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { bookHirelings } from "../domain/book-numbers.ts";
+import { NECROPOLIS } from "../domain/faerun-rooms.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import {
   hirelingName,
@@ -79,25 +80,33 @@ export function staffFacility(
   });
 }
 
-/** The one actor a bastion's defenders all refer to, created once. */
-async function defenderActor(
+/**
+ * The one actor a bastion's defenders all refer to, created once; a
+ * Necropolis's undead have their own.
+ */
+export async function defenderActor(
   character: ActorDocument,
   bastion: ActorDocument,
   port: FoundryPort,
+  undead = false,
 ): Promise<ActorDocument> {
-  const id = flag(bastion, FLAG.defenderActor);
+  const key = undead ? FLAG.undeadActor : FLAG.defenderActor;
+  const id = flag(bastion, key);
   const found = typeof id === "string" ? port.getActor(id) : undefined;
   if (found && flag(found, FLAG.owner) === character.uuid) return found;
-  const name = port.localize(`${T}.defenderName`, { name: character.name });
+  const name = port.localize(`${T}.${undead ? "undeadName" : "defenderName"}`, {
+    name: character.name,
+  });
   const actor = await port.createActor(staffData(character, name, "defender"));
-  await bastion.setFlag(MODULE_ID, FLAG.defenderActor, actor.id);
+  await bastion.setFlag(MODULE_ID, key, actor.id);
   return actor;
 }
 
 /**
- * A Barrack's finished recruit order: up to four defenders, within its
- * capacity, each an entry for the bastion's shared defender actor (so 25
- * defenders aren't 25 actors). Returns how many joined.
+ * A Barrack's or Necropolis's finished recruit order: up to four
+ * defenders, within its capacity, each an entry for the bastion's shared
+ * defender actor (so 25 defenders aren't 25 actors). Returns how many
+ * joined.
  */
 export async function recruitDefenders(
   character: ActorDocument,
@@ -111,7 +120,8 @@ export async function recruitDefenders(
     facility.system.defenders?.max ?? null,
   );
   if (!bastion || count === 0) return 0;
-  const defender = await defenderActor(character, bastion, port);
+  const undead = roomKind(facility) === NECROPOLIS;
+  const defender = await defenderActor(character, bastion, port, undead);
   const added = Array.from({ length: count }, () => defender.uuid);
   await facility.update({ "system.defenders.value": [...value, ...added] });
   return count;

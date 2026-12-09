@@ -234,5 +234,6 @@ export function forgetRoomRecords(
     [gone(FLAG.orderHolds)]: deletion(),
     [gone(FLAG.visits)]: deletion(),
     [gone(FLAG.departed)]: deletion(),
+    [gone(FLAG.undeadReturns)]: deletion(),
   });
 }

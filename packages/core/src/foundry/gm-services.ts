@@ -17,6 +17,7 @@ import { answerResearch, TRINKET_FILTERS } from "./research-answer.ts";
 import { answerBenefit } from "./benefit-answer.ts";
 import type { BenefitDeps } from "./benefit-common.ts";
 import { passMeditation } from "./meditation.ts";
+import { passReturns } from "./undead-return.ts";
 import { closeDueTrainings } from "./training-close.ts";
 import { liveWeaponName } from "./live-weapons.ts";
 import {
@@ -105,6 +106,8 @@ export const gmServices = Object.freeze({
   endVisits,
   /** An attack sends the rooms' visitors away (docs/PLAN-FAERUN-ROOMS.md). */
   visitorsAttacked,
+  /** A Necropolis's undead lose an advance's days; those due rise (3.5). */
+  passReturns,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
   /** The Emerald Enclave Grove's recruit: the d2, the creature, a card (8.13). */

@@ -112,6 +112,7 @@ import { chargeUpkeep } from "./upkeep.ts";
 import {
   CIRCLE_CAST_ACTION,
   circleCastAction,
+  returnsBeforeAdvance,
   visitsBeforeAdvance,
 } from "./visit-watch.ts";
 import { installSheetControls } from "./sheet-controls.ts";
@@ -518,6 +519,7 @@ function completionDeps(env: StartEnv, turns: TurnDeps): CompletionDeps {
       ),
     beforeAdvance: inTurn(
       visitsBeforeAdvance(env, characterQueue),
+      returnsBeforeAdvance(env, characterQueue),
       meditationBeforeAdvance(env, characterQueue),
     ),
     readyForRecruit: (facility) => readyForRecruit(facility, env.services),

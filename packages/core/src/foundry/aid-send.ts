@@ -3,7 +3,6 @@ import { sentCount, type ChoiceAnswer } from "../domain/choice-answer.ts";
 import type { EventChoice } from "../domain/event-choices.ts";
 import { aidDice, requestForAid } from "../domain/events.ts";
 import {
-  buryDefenders,
   defenderSlots,
   pickVictims,
   specialFacilities,
@@ -17,6 +16,7 @@ import { FLAG, readGuests } from "./flags.ts";
 import type { Owned } from "./gm-owned.ts";
 import type { FoundryPort } from "./port.ts";
 import { loadedActor } from "./types.ts";
+import { buryAndRecord } from "./undead-return.ts";
 
 /**
  * Request for Aid (docs/PLAN.md 8.7): the defenders the owner ticked roll
@@ -42,21 +42,24 @@ function sentSlots(owned: Owned, answer: Send, port: FoundryPort) {
   return sent.every((s) => s !== undefined) ? sent : undefined;
 }
 
-/** One of those sent dies: a room's defender, or a guest mercenary. */
+/**
+ * One of those sent dies: a room's defender, or a guest mercenary. A
+ * Necropolis's undead defender comes back later (undead-return.ts).
+ */
 async function killOne(
   owned: Owned,
   sent: readonly DefenderSlot[],
   mercenaries: number,
   port: FoundryPort,
-): Promise<string> {
+): Promise<readonly string[]> {
   const { dead, mercenariesLost } = pickVictims(sent, mercenaries, 1, port);
   const [victim] = dead;
   if (victim) {
     const uuid = victim.facility.system.defenders?.value[victim.index] ?? "";
     const actor = loadedActor(port.fromUuidSync(uuid));
-    await buryDefenders(dead, port);
+    const back = await buryAndRecord(dead, owned.bastion, port);
     const name = actor?.name ?? port.localize(`${T}.aid.defender`);
-    return port.localize(`${T}.aid.killed`, { name });
+    return [port.localize(`${T}.aid.killed`, { name }), ...back];
   }
   if (mercenariesLost > 0) {
     const guests = readGuests(owned.bastion);
@@ -66,7 +69,7 @@ async function killOne(
     });
   }
   const name = port.localize(`${T}.aid.mercenary`);
-  return port.localize(`${T}.aid.killed`, { name });
+  return [port.localize(`${T}.aid.killed`, { name })];
 }
 
 export async function sendAid(
@@ -109,7 +112,7 @@ export async function sendAid(
     }),
   ];
   if (result.defenderKilled)
-    lines.push(await killOne(owned, sent, answer.mercenaries, port));
+    lines.push(...(await killOne(owned, sent, answer.mercenaries, port)));
   if (armory) {
     await armory.update({ "system.trade.stock.stocked": false });
     lines.push(port.localize(`${T}.attack.armory`));

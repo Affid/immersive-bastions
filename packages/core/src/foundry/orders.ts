@@ -8,6 +8,7 @@ import {
 import { orderVeto } from "../domain/gate.ts";
 import { MAKES_ITEMS } from "../domain/room-order.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
+import { NECROPOLIS } from "../domain/faerun-rooms.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
 import type { HookBus } from "./completions.ts";
@@ -210,18 +211,27 @@ function awaitingKey(purseOnly: boolean, deps: OrderDeps): string {
 
 type Listener = (...args: never[]) => unknown;
 
-/** A Guildhall's recruit is an assignment of its guild, chosen first. */
-function noGuild(facility: FacilityItem, order?: string): boolean {
-  return (
-    order === "recruit" &&
-    roomKind(facility) === GUILDHALL &&
-    !readGuild(flag(facility, FLAG.guild))
-  );
+/**
+ * A recruit the room can't take: a Guildhall's is an assignment of its
+ * guild, chosen first; a Necropolis's needs a free place.
+ */
+function recruitVeto(
+  facility: FacilityItem,
+  order?: string,
+): string | undefined {
+  if (order !== "recruit") return undefined;
+  const kind = roomKind(facility);
+  if (kind === GUILDHALL && !readGuild(flag(facility, FLAG.guild)))
+    return "no-guild";
+  const { value = [], max = null } = facility.system.defenders ?? {};
+  return kind === NECROPOLIS && value.length >= (max ?? 0)
+    ? "necropolis-full"
+    : undefined;
 }
 
 /**
  * Refuses an order the room can't take (awaiting payment, locked
- * results, a Guildhall without its guild).
+ * results, a Guildhall without its guild, a full Necropolis).
  */
 function vetoListener(deps: OrderDeps): Listener {
   return (activity: OrderActivity) => {
@@ -232,11 +242,16 @@ function vetoListener(deps: OrderDeps): Listener {
       orderVeto({
         awaitingPayment: hold.awaitingPayment,
         lockedBatch: hold.locked !== undefined,
-      }) ?? (noGuild(facility, activity.order) ? "no-guild" : undefined);
+      }) ?? recruitVeto(facility, activity.order);
     if (!veto) return undefined;
+    const places = facility.system.defenders;
     deps.port.notify(
       "warn",
-      deps.port.localize(`${T}.veto.${veto}`, { facility: facility.name }),
+      deps.port.localize(`${T}.veto.${veto}`, {
+        facility: facility.name,
+        count: String(places?.value.length ?? 0),
+        max: String(places?.max ?? 0),
+      }),
     );
     return false;
   };
