@@ -6,10 +6,10 @@ import type { ActorDocument, ItemDocument } from "./types.ts";
 
 /**
  * The Storehouse's limits by level (docs/PLAN-PLAY-FIXES.md 4): on the
- * active GM's client, a character's Storehouses are raised to its level's
- * numbers when a facility is made and when its class levels change (and
- * at login, in `start.ts`). The work is in the GM's chunk
- * (`storehouse-limits.ts`).
+ * active GM's client, a character's Storehouses and Kundarak Vaults are
+ * raised to its level's numbers when a facility is made and when its
+ * class levels change (and at login, in `start.ts`). The work is in the
+ * GM's chunk (`storehouse-limits.ts`).
  */
 export interface StorehouseWatchDeps {
   readonly hooks: HookBus;

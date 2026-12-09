@@ -92,6 +92,143 @@ describe("takeAction", () => {
     expect(ctx.bastion.items.find((i) => i.name === "Sword")).toBeDefined();
   });
 
+  describe("while the owner is away", () => {
+    /** A room's storage, as the bastion actor keeps it, holding `item`. */
+    function roomStore(ctx: Ctx, facility: { uuid: string; name: string }) {
+      return ctx.bastion.addItem({
+        name: facility.name,
+        type: "container",
+        flags: { [M]: { facilityUuid: facility.uuid } },
+      });
+    }
+
+    function storeIn(ctx: Ctx, containerId: string, name = "Silk") {
+      const item = ctx.bastion.addItem({
+        name,
+        type: "loot",
+        system: { container: containerId },
+      });
+      ctx.world.documents.set(item.uuid, item);
+      return item;
+    }
+
+    async function away(ctx: Ctx): Promise<void> {
+      await ctx.bastion.setFlag(M, "presence", {
+        away: true,
+        canCommunicate: true,
+      });
+    }
+
+    function addVault(ctx: Ctx, system: object = {}) {
+      return ctx.character.addItem({
+        name: "Kundarak Vault",
+        type: "facility",
+        system: {
+          identifier: "kundarak-vault",
+          type: { value: "special", subtype: "" },
+          ...system,
+        },
+      });
+    }
+
+    it("lets the owner take a Kundarak Vault's goods, from any Kundarak bank", async () => {
+      // Arrange
+      const ctx = await setup();
+      const store = roomStore(ctx, addVault(ctx));
+      const silk = storeIn(ctx, store.id);
+      await away(ctx);
+
+      // Act
+      const answer = await take(ctx, PLAYER, { itemUuid: silk.uuid });
+
+      // Assert
+      expect(answer).toEqual({ ok: true, value: "taken" });
+      expect(ctx.character.items.find((i) => i.name === "Silk")).toBeDefined();
+    });
+
+    it("lets them take from a container inside the Vault's storage too", async () => {
+      // Arrange
+      const ctx = await setup();
+      const store = roomStore(ctx, addVault(ctx));
+      const pouch = storeIn(ctx, store.id, "Pouch");
+      const gem = storeIn(ctx, pouch.id, "Gem");
+      await away(ctx);
+
+      // Act
+      const answer = await take(ctx, PLAYER, { itemUuid: gem.uuid });
+
+      // Assert
+      expect(answer).toEqual({ ok: true, value: "taken" });
+    });
+
+    it("keeps other rooms' goods at the bastion", async () => {
+      // Arrange: the Smithy's storage, and a DMG room with the Vault's identifier
+      const ctx = await setup();
+      const smithy = ctx.character.items.find((i) => i.type === "facility");
+      if (!smithy) throw new Error("no Smithy");
+      const iron = storeIn(ctx, roomStore(ctx, smithy).id, "Iron");
+      const relabelled = addVault(ctx, {
+        type: { value: "special", subtype: "storehouse" },
+      });
+      const salt = storeIn(ctx, roomStore(ctx, relabelled).id, "Salt");
+      await away(ctx);
+
+      // Act
+      const answers = [
+        await take(ctx, PLAYER, { itemUuid: iron.uuid }),
+        await take(ctx, PLAYER, { itemUuid: salt.uuid }),
+      ];
+
+      // Assert
+      expect(answers).toEqual([
+        { ok: true, value: "away" },
+        { ok: true, value: "away" },
+      ]);
+    });
+
+    it("keeps goods whose storage names another character's Vault", async () => {
+      // Arrange
+      const ctx = await setup();
+      const other = characterWithFacility(ctx.world, "", {
+        identifier: "kundarak-vault",
+      });
+      const silk = storeIn(ctx, roomStore(ctx, other.facility).id);
+      await away(ctx);
+
+      // Act
+      const answer = await take(ctx, PLAYER, { itemUuid: silk.uuid });
+
+      // Assert
+      expect(answer).toEqual({ ok: true, value: "away" });
+    });
+
+    it("keeps an item whose containers never reach a room", async () => {
+      // Arrange: a box that says it lies inside itself
+      const ctx = await setup();
+      addVault(ctx);
+      const box = ctx.bastion.addItem({ name: "Box", type: "container" });
+      (box.system as { container?: string }).container = box.id;
+      const ring = storeIn(ctx, box.id, "Ring");
+      await away(ctx);
+
+      // Act
+      const answer = await take(ctx, PLAYER, { itemUuid: ring.uuid });
+
+      // Assert
+      expect(answer).toEqual({ ok: true, value: "away" });
+    });
+
+    it("still refuses a stranger the Vault's goods", async () => {
+      const ctx = await setup();
+      const silk = storeIn(ctx, roomStore(ctx, addVault(ctx)).id);
+      await away(ctx);
+
+      expect(await take(ctx, STRANGER, { itemUuid: silk.uuid })).toEqual(
+        refused("forbidden"),
+      );
+    });
+  });
+
   it("leaves containers in storage", async () => {
     const ctx = await setup();
     const chest = ctx.bastion.addItem({ name: "Chest", type: "container" });

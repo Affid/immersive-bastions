@@ -1,17 +1,17 @@
 import { roomKind } from "../domain/room-kind.ts";
-import { STOREHOUSE, storehouseRaise } from "../domain/storehouse.ts";
+import { storehouseRaise, tradeLimited } from "../domain/storehouse.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * The Storehouse's limits by level, written (docs/PLAN-PLAY-FIXES.md 4):
  * in the GM's chunk, on the active GM's client (`storehouse-watch.ts`).
- * Only the DMG's Storehouse, by its room kind, so no setting book's room
- * counts; a number is only raised, never lowered.
+ * The DMG's Storehouse and the Kundarak Vault, by room kind, so no other
+ * book room counts; a number is only raised, never lowered.
  */
 
 const storehousesOf = (character: ActorDocument): FacilityItem[] =>
-  (character.items.filter(isFacility) as FacilityItem[]).filter(
-    (facility) => roomKind(facility) === STOREHOUSE,
+  (character.items.filter(isFacility) as FacilityItem[]).filter((facility) =>
+    tradeLimited(roomKind(facility)),
   );
 
 /** dnd5e's paths of the numbers that rise. */
@@ -23,6 +23,7 @@ function updateOf(
   const raise = storehouseRaise(
     { stockMax: trade?.stock?.max ?? null, profit: trade?.profit ?? null },
     level,
+    roomKind(facility),
   );
   return {
     ...(raise.stockMax === undefined
@@ -34,7 +35,7 @@ function updateOf(
   };
 }
 
-/** Raises the character's Storehouses to the limits of its level. */
+/** Raises the character's Storehouses and Vaults to its level's limits. */
 export async function raiseStorehouses(
   character: ActorDocument,
 ): Promise<void> {

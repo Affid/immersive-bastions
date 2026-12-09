@@ -1,4 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
+import { KUNDARAK_VAULT } from "../domain/khorvaire-rooms.ts";
+import { roomKind } from "../domain/room-kind.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import type { HookBus } from "./completions.ts";
 import { depositBlocked } from "./deposit.ts";
@@ -7,7 +9,7 @@ import type { GmAction } from "./gm-handlers.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ModuleSettings } from "./settings.ts";
-import type { ActorDocument, ItemDocument } from "./types.ts";
+import { isFacility, type ActorDocument, type ItemDocument } from "./types.ts";
 
 /**
  * Taking goods out of a bastion's storage (docs/PLAN.md 8.3). Players
@@ -133,6 +135,32 @@ function readTake(raw: unknown, deps: TakeDeps): Take | GmAnswer {
   return { item, character, bastion, target, containerId };
 }
 
+/** How many containers deep an item may lie inside its room's storage. */
+const MAX_DEPTH = 8;
+
+/** The facility uuid of the room storage holding the item, through containers. */
+function storageRoom(
+  item: ItemDocument,
+  bastion: ActorDocument,
+  depth = 0,
+): unknown {
+  const id = (item.system as { container?: unknown } | null)?.container;
+  const holder = typeof id === "string" ? bastion.items.get(id) : undefined;
+  if (!holder || depth >= MAX_DEPTH) return undefined;
+  return flag(holder, FLAG.facility) ?? storageRoom(holder, bastion, depth + 1);
+}
+
+/**
+ * Kundarak Access (docs/PLAN-KHORVAIRE-ROOMS.md 4.5): the owner reaches
+ * their Vault's goods from any Kundarak bank, so they can take them while
+ * away. Every other room's storage stays closed.
+ */
+function inVault(take: Take): boolean {
+  const uuid = storageRoom(take.item, take.bastion);
+  const room = take.character.items.find((i) => i.uuid === uuid);
+  return isFacility(room) && roomKind(room) === KUNDARAK_VAULT;
+}
+
 /** Why the caller can't take it, if they can't. */
 function takeRefusal(
   take: Take,
@@ -149,12 +177,11 @@ function takeRefusal(
     take.target.items.get(take.containerId)?.type !== "container"
   )
     return "missing";
-  return depositBlocked(take.bastion, {
+  const blocked = depositBlocked(take.bastion, {
     settings: deps.settings,
     isGM: () => isGM,
-  })
-    ? "away"
-    : undefined;
+  });
+  return blocked && !inVault(take) ? "away" : undefined;
 }
 
 /** Created on the target first; if the storage copy can't go, so does the new one. */

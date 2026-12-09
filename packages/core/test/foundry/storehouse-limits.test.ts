@@ -101,6 +101,52 @@ describe("raiseStorehouses", () => {
   });
 });
 
+describe("raiseStorehouses, for a Kundarak Vault", () => {
+  /** A character of `level` with a Vault as dnd5e's item makes it. */
+  function vault(level: number) {
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "", {
+      identifier: "kundarak-vault",
+      trade: trade(2000, 20),
+    });
+    (character.system as { details: { level: number } }).details.level = level;
+    return { character, facility };
+  }
+
+  it("raises a Vault to its owner's level, keeping its goods", async () => {
+    // Arrange
+    const at13 = vault(13);
+    const at17 = vault(17);
+
+    // Act
+    await raiseStorehouses(at13.character);
+    await raiseStorehouses(at17.character);
+
+    // Assert
+    expect(numbers(at13.facility)).toEqual({
+      stockMax: 5000,
+      profit: 50,
+      value: 120,
+    });
+    expect(numbers(at17.facility)).toMatchObject({
+      stockMax: 5000,
+      profit: 100,
+    });
+  });
+
+  it("writes nothing at level 9, where dnd5e's numbers are right", async () => {
+    // Arrange
+    const { character, facility } = vault(9);
+    const update = vi.spyOn(facility, "update");
+
+    // Act
+    await raiseStorehouses(character);
+
+    // Assert
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
 describe("raiseAllStorehouses", () => {
   it("raises every character's, one failure stopping none of the others", async () => {
     // Arrange

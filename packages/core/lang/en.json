@@ -1136,7 +1136,7 @@
         "construct-forge": "Recruit: a Construct. Until the module knows the book's list, the GM issues this order with the construct's days and cost; apply its result by hand.",
         "dragonmark-outpost": "Empower: House Favor, 7 days. The module keeps the order and its days; apply its result by hand. Its spell slot after a long rest is applied by hand too.",
         "inquisitive-agency": "Research: you name one person within 10 miles to watch for 7 days, and the GM answers it in your character's lore journal.",
-        "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do. Its limits and profit by level are applied by hand.",
+        "kundarak-vault": "Trade: buys or sells goods over 7 days, as dnd5e's trade orders do; its limits and profit rise with your level. You can take what it stores even while away.",
         "lyrandar-helm": "Empower: Travel. The module keeps the order and its days; the journey and the Bastion Event it brings are the table's.",
         "manifest-zone": "Empower: Manifest Charm, 7 days of rites. The module keeps the order and its days; apply its result by hand.",
         "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Apply its treasures' charms by hand.",
