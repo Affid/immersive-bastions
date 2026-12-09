@@ -7,6 +7,8 @@ import { meditationHtml, modeHtml } from "./room-modes-view.ts";
 import type { RoomStatus } from "../domain/room-state.ts";
 import { statusBadgeHtml } from "./facility-status.ts";
 import { escapeHtml, slotsHtml } from "./html.ts";
+import { orderCardHtml } from "./order-card-view.ts";
+import type { OrderCardState } from "./order-open.ts";
 
 /**
  * The Facilities tab's cards (docs/PLAN.md 8.9), built in code: the
@@ -89,6 +91,8 @@ export interface RoomCard {
   readonly map?: string;
   /** For the GM: whether it can be drawn on the scene being viewed. */
   readonly draw?: boolean;
+  /** The order's lock and its Cancel and Change (PLAN-PLAY-FIXES.md 6). */
+  readonly orderState?: OrderCardState;
 }
 
 export interface RoomsAccess {
@@ -331,6 +335,7 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
       ? `<p class="ib-row"><span class="ib-chip">${escapeHtml(l(room.book))}</span></p>`
       : "",
     stateHtml(room, l),
+    orderCardHtml(room, room.orderState, l),
     progressHtml(room, l),
     room.outcome ? `<p>${escapeHtml(room.outcome)}</p>` : "",
     (room.trade ?? []).map((line) => `<p>${escapeHtml(line)}</p>`).join(""),

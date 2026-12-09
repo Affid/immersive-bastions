@@ -780,3 +780,72 @@ describe("a room's mode on its card", () => {
     expect(marks).toEqual([true, false]);
   });
 });
+
+describe("an order's lock on its card (PLAN-PLAY-FIXES.md 6)", () => {
+  async function recorded(isGM: boolean, lockedAt?: number) {
+    const ctx = await setup(isGM);
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, {
+      order: "craft",
+      craftItem: null,
+      quantity: 1,
+      buildingSize: null,
+      size: "",
+      trade: null,
+      days: 7,
+      entryId: null,
+      costGp: 0,
+      recruit: null,
+      issuedAt: 1,
+      by: "player1",
+      note: null,
+      trainer: null,
+      beneficiary: null,
+      ...(lockedAt === undefined ? {} : { lockedAt }),
+    });
+    return ctx;
+  }
+
+  it("shows the owner an open order with Change and Cancel", async () => {
+    const ctx = await recorded(false);
+
+    const html = roomsPart.html(ctx.character, ctx.deps, l);
+
+    expect(html).toContain("immersive-bastions.orderChange.badge.open");
+    expect(html).toContain("immersive-bastions.orderChange.line.manual");
+    expect(html).toContain(`data-ib-order-change="${ctx.facility.id}"`);
+    expect(html).toContain(`data-ib-order-cancel="${ctx.facility.id}"`);
+  });
+
+  it("shows the owner a locked order without buttons", async () => {
+    const ctx = await recorded(false, 5);
+
+    const html = roomsPart.html(ctx.character, ctx.deps, l);
+
+    expect(html).toContain("immersive-bastions.orderChange.line.locked");
+    expect(html).not.toContain("data-ib-order-cancel");
+  });
+
+  it("gives a GM Cancel on a locked order", async () => {
+    const ctx = await recorded(true, 5);
+
+    expect(roomsPart.html(ctx.character, ctx.deps, l)).toContain(
+      `data-ib-order-cancel="${ctx.facility.id}"`,
+    );
+  });
+
+  it("wires Cancel to the GM's client once agreed", async () => {
+    // Arrange: no Foundry dialog in tests, so nothing is sent
+    const ctx = await recorded(false);
+    const p = panel();
+    const app = { render: vi.fn() };
+
+    // Act
+    roomsPart.wire(p as never, app, ctx.character, ctx.deps);
+    p.click({ ibOrderCancel: ctx.facility.id });
+    await flush();
+
+    // Assert
+    expect(ctx.deps.askGm).not.toHaveBeenCalled();
+    expect(app.render).toHaveBeenCalled();
+  });
+});

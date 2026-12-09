@@ -73,3 +73,32 @@ describe("placeOf", () => {
     expect(placeOf({ ...PRESENT, away: true })).toBe("cut");
   });
 });
+
+describe("an open Maintain (PLAN-PLAY-FIXES.md 6)", () => {
+  it("shows Open, says when it locks and offers Give orders instead", () => {
+    const html = turnPanelHtml(
+      { ...state, mode: "maintain", maintainOpen: true },
+      l,
+    );
+
+    expect(html).toContain("badge.open");
+    expect(html).toContain("maintain.line");
+    expect(html).toContain('data-ib-turn="back"');
+  });
+
+  it("offers no take back to whoever can't manage it", () => {
+    const html = turnPanelHtml(
+      { ...state, mode: "maintain", maintainOpen: true, canManage: false },
+      l,
+    );
+
+    expect(html).toContain("badge.open");
+    expect(html).not.toContain('data-ib-turn="back"');
+  });
+
+  it("shows nothing more once Maintain locked", () => {
+    const html = turnPanelHtml({ ...state, mode: "maintain" }, l);
+
+    expect(html).not.toContain("badge.open");
+  });
+});

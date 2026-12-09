@@ -1988,6 +1988,38 @@
       "drawnMany": "{count} rooms drawn on {scene}: {names}.",
       "skipped": "Skipped: {names}.",
       "notDrawn": "Not drawn: {names}."
+    },
+    "orderChange": {
+      "badge": {
+        "open": "Open",
+        "locked": "Locked"
+      },
+      "line": {
+        "calendar": "Open: you can cancel or change this order until a GM locks orders or a day passes.",
+        "manual": "Open: you can cancel or change this order until a GM locks orders or the bastion turn ends.",
+        "locked": "Locked: it runs until it is done. Ask your GM to change it."
+      },
+      "change": "Change order",
+      "changeIn": "Change the order of {room}",
+      "cancel": "Cancel order",
+      "cancelIn": "Cancel the order of {room}",
+      "ask": {
+        "title": "Cancel the order of {room}?",
+        "keep": "Keep the order",
+        "fresh": "Nothing has been made yet.",
+        "progress": "{done} of {max} days done.",
+        "back": "{gold} gp go back: {mine} gp to the coins of {name}, {purse} gp to the purse.",
+        "backOwner": "{gold} gp go back to the coins of {name}.",
+        "backPurse": "{gold} gp go back to the purse.",
+        "refund": "Refund the cost ({gold} gp)",
+        "refundHint": "Off by default once the order has made progress."
+      },
+      "done": "The order of {room} is cancelled.",
+      "doneGold": "{gold} gp went back.",
+      "maintain": {
+        "line": "No orders this bastion turn: your hirelings keep the bastion. Its Bastion Event is rolled when a GM locks orders or the bastion turn ends.",
+        "back": "Give orders instead"
+      }
     }
   }
 }

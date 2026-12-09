@@ -68,6 +68,17 @@ describe("stepsHtml", () => {
   });
 });
 
+describe("stepsHtml with open orders (PLAN-PLAY-FIXES.md 6)", () => {
+  it("puts an open order's buttons where the chip was", () => {
+    const html = stepsHtml(summary, l, (id) =>
+      id === "f1" ? '<span data-ib-order-cancel="f1"></span>' : "",
+    );
+
+    expect(html).toContain('data-ib-order-cancel="f1"');
+    expect(html).not.toContain("immersive-bastions.steps.nothing");
+  });
+});
+
 describe("wireSteps", () => {
   type Click = (event: { target: unknown }) => void;
 

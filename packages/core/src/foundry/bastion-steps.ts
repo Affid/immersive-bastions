@@ -22,7 +22,15 @@ type Localize = (
 
 const T = `${MODULE_ID}.steps`;
 
-export function stepsHtml(summary: BastionSummary, l: Localize): string {
+/**
+ * The steps; `orderButtons` gives a working facility's Cancel and Change
+ * while its order is open (docs/PLAN-PLAY-FIXES.md 6), else nothing.
+ */
+export function stepsHtml(
+  summary: BastionSummary,
+  l: Localize,
+  orderButtons: (facilityId: string, name: string) => string = () => "",
+): string {
   const steps = summary.steps.map(
     (step) =>
       `<li><span>${escapeHtml(stepText(step, l))}</span>${stepButtonHtml(step, l)}</li>`,
@@ -35,7 +43,8 @@ export function stepsHtml(summary: BastionSummary, l: Localize): string {
         order: l(`DND5E.FACILITY.Orders.${f.order}.inf`),
         days: String(f.daysLeft),
       });
-      return `<li><span>${escapeHtml(text)}</span><span class="ib-chip">${escapeHtml(l(`${T}.nothing`))}</span></li>`;
+      const chip = `<span class="ib-chip">${escapeHtml(l(`${T}.nothing`))}</span>`;
+      return `<li><span>${escapeHtml(text)}</span>${orderButtons(f.id, f.name) || chip}</li>`;
     });
   return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.title`))} ${guideLinkHtml("bastion", l)}</h3><ul class="ib-next">${[...steps, ...working].join("")}</ul></section>`;
 }

@@ -4,9 +4,12 @@ import { recordFor, type OrderRecord } from "../../src/domain/order-record.ts";
 import {
   mayCancel,
   mayChange,
+  orderCardState,
   orderLines,
+  orderStates,
   type OrderLine,
 } from "../../src/foundry/order-open.ts";
+import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
 
 const M = "immersive-bastions";
@@ -137,5 +140,69 @@ describe("mayCancel and mayChange", () => {
     expect(mayCancel(line(false), gm)).toBe(true);
     expect(mayChange(line(false), gm)).toBe(false);
     expect(mayChange(line(true), gm)).toBe(true);
+  });
+});
+
+describe("orderCardState", () => {
+  const line = (open: boolean) => ({ open }) as OrderLine;
+  const owner = { isGM: false, canManage: true, changeOrders: true };
+  const gm = { isGM: true, canManage: true, changeOrders: true };
+
+  it("gives the owner the badge, the line and both buttons while open", () => {
+    expect(orderCardState(line(true), owner, true)).toEqual({
+      badge: "open",
+      note: "calendar",
+      cancel: true,
+      change: true,
+    });
+    expect(orderCardState(line(true), owner, false)?.note).toBe("manual");
+  });
+
+  it("tells the owner a locked order is locked, with no buttons", () => {
+    expect(orderCardState(line(false), owner, true)).toEqual({
+      badge: "locked",
+      note: "locked",
+      cancel: false,
+      change: false,
+    });
+  });
+
+  it("gives a GM Cancel and the badge, without the owner's line", () => {
+    expect(orderCardState(line(false), gm, true)).toEqual({
+      badge: "locked",
+      cancel: true,
+      change: false,
+    });
+  });
+
+  it("shows nothing to the owner with the setting off; Cancel to a GM", () => {
+    const off = { changeOrders: false };
+
+    expect(orderCardState(line(true), { ...owner, ...off }, true)).toBe(
+      undefined,
+    );
+    expect(orderCardState(line(true), { ...gm, ...off }, true)).toEqual({
+      cancel: true,
+      change: true,
+    });
+  });
+});
+
+describe("orderStates", () => {
+  it("maps each running order's state by its facility", async () => {
+    const ctx = await setup();
+    await ctx.bastion.setFlag(M, `orderRecords.${ctx.facility.id}`, record());
+
+    const states = orderStates(ctx.character, ctx.bastion, {
+      port: ctx.world.port,
+      isGM: () => false,
+      canManage: () => true,
+      settings: () => DEFAULT_SETTINGS,
+    });
+
+    expect(states.get(ctx.facility.id)).toMatchObject({
+      badge: "open",
+      cancel: true,
+    });
   });
 });

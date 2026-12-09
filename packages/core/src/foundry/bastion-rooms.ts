@@ -37,6 +37,8 @@ import { flag, FLAG, readBastionVisits, readPresence } from "./flags.ts";
 import { readForecast } from "./forecast-read.ts";
 import { orderActivities } from "./facility-orders.ts";
 import { holdOf } from "./room-store.ts";
+import { wireOrderButtons } from "./order-actions.ts";
+import { orderStates } from "./order-open.ts";
 import { facilityRoomState } from "./rooms.ts";
 import type { TurnDeps } from "./turn-engine.ts";
 import type { Redraws } from "./turn-panel.ts";
@@ -226,7 +228,9 @@ function readCards(
   const forecast = readForecast(character, deps);
   const bastion = findBastionActor(character, deps.port);
   const visits = bastion ? readBastionVisits(bastion) : {};
+  const orders = orderStates(character, bastion, deps);
   return facilitiesOf(character).map((facility) => {
+    const orderState = orders.get(facility.id);
     const state = facilityRoomState(facility, deps.port);
     const { progress, hirelings, defenders } = facility.system;
     const room = forecast?.rooms.find((r) => r.id === facility.id);
@@ -265,6 +269,7 @@ function readCards(
       ...restNoteField(roomKind(facility)),
       ...modeField(facility, character, bastion, deps),
       ...makesField(facility, deps),
+      ...(orderState ? { orderState } : {}),
     };
   });
 }
@@ -446,5 +451,6 @@ export const roomsPart: TabPart<RoomsDeps> = {
       const target = event.target as Element | null;
       if (target?.matches("select[data-ib-mode-of]")) markModeSaves(panel);
     });
+    wireOrderButtons(panel, app, character, deps);
   },
 };

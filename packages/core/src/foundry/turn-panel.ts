@@ -1,11 +1,13 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Presence, TurnMode } from "../domain/turn-mode.ts";
+import { maintainOpen } from "../domain/order-lock.ts";
 import { readTurnRecord } from "./flags.ts";
 import { askPresence, maintainAndTell } from "./gm-turns.ts";
 import { guideLinkHtml } from "./guide-link.ts";
 import { liveConfirm } from "./live-env.ts";
 import { maintainConfirmed, type Confirm } from "./maintain-ask.ts";
 import { escapeHtml } from "./html.ts";
+import { takeBackMaintain } from "./order-actions.ts";
 import { presenceOf, setWalled, type TurnDeps } from "./turn-engine.ts";
 import type { ActorDocument } from "./types.ts";
 
@@ -27,6 +29,8 @@ export interface PanelState {
   readonly isGM: boolean;
   /** While away, costs come from the purse only (setting). */
   readonly purseOnly: boolean;
+  /** Maintain may still be taken back (PLAN-PLAY-FIXES.md 6). */
+  readonly maintainOpen?: boolean;
 }
 
 type Localize = (
@@ -70,11 +74,21 @@ function choiceHtml(
   return `<div class="ib-choice${on ? " ib-on" : ""}" data-ib-choice="${key}"><strong>${on ? check : ""}${escapeHtml(title)}</strong><span class="ib-muted">${escapeHtml(l(`${T}.${key}Hint`))}</span>${extra}</div>`;
 }
 
+/** An open Maintain: Open, when it locks, and Give orders instead. */
+function openMaintainHtml(state: PanelState, l: Localize): string {
+  if (state.mode !== "maintain" || !state.maintainOpen) return "";
+  const O = `${MODULE_ID}.orderChange`;
+  const back = state.canManage
+    ? `<button type="button" class="ib-btn" data-ib-turn="back">${escapeHtml(l(`${O}.maintain.back`))}</button>`
+    : "";
+  return `<span class="ib-row"><span class="ib-badge ib-st-awaiting"><i class="fa-solid fa-lock-open" inert></i> ${escapeHtml(l(`${O}.badge.open`))}</span></span><span class="ib-muted">${escapeHtml(l(`${O}.maintain.line`))}</span>${back}`;
+}
+
 function turnCard(state: PanelState, l: Localize): string {
   const button =
     state.mode === "undecided" && state.canManage
       ? `<button type="button" class="ib-btn" data-ib-turn="maintain"><i class="fa-solid fa-chess-rook" inert></i> ${escapeHtml(l(`${T}.maintain`))}</button>`
-      : "";
+      : openMaintainHtml(state, l);
   return [
     `<section class="ib-card immersive-bastions-turn">`,
     `<h3 class="ib-card-title">${escapeHtml(l(`${T}.turnTitle`))} ${guideLinkHtml("turns", l)}</h3>`,
@@ -143,6 +157,13 @@ function wireMaintain(
       .then(() => app.render())
       .catch(deps.onError);
   });
+  const back = panel.querySelector<HTMLButtonElement>("[data-ib-turn='back']");
+  back?.addEventListener("click", () => {
+    back.disabled = true;
+    takeBackMaintain(character, deps)
+      .then(() => app.render())
+      .catch(deps.onError);
+  });
 }
 
 export function wirePanel(
@@ -198,5 +219,9 @@ export function panelState(
     canManage: deps.canManage(character),
     isGM: deps.isGM(),
     purseOnly: deps.settings().awayPaysFromPurse,
+    maintainOpen: maintainOpen(
+      readTurnRecord(bastion),
+      deps.settings().changeOrders,
+    ),
   };
 }

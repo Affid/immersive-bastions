@@ -74,3 +74,57 @@ export const mayCancel = (line: OrderLine, who: OrderViewer): boolean =>
 /** Change is a cancel, then a new order: only while the order is open. */
 export const mayChange = (line: OrderLine, who: OrderViewer): boolean =>
   line.open && mayCancel(line, who);
+
+/** What a facility's card shows of its order's lock, and its buttons. */
+export interface OrderCardState {
+  /** Open or Locked, while the setting lets owners change orders. */
+  readonly badge?: "open" | "locked";
+  /** The owner's line: until when it can change, or that it is locked. */
+  readonly note?: "calendar" | "manual" | "locked";
+  readonly cancel: boolean;
+  readonly change: boolean;
+}
+
+export function orderCardState(
+  line: OrderLine,
+  who: OrderViewer,
+  calendar: boolean,
+): OrderCardState | undefined {
+  const cancel = mayCancel(line, who);
+  if (!who.changeOrders && !cancel) return undefined;
+  const owner = who.changeOrders && who.canManage && !who.isGM;
+  const note = line.open ? (calendar ? "calendar" : "manual") : "locked";
+  return {
+    ...(who.changeOrders ? { badge: line.open ? "open" : "locked" } : {}),
+    ...(owner ? { note } : {}),
+    cancel,
+    change: mayChange(line, who),
+  };
+}
+
+export interface OrderStateDeps {
+  readonly port: NamePort & Pick<FoundryPort, "calendarOn">;
+  readonly isGM: () => boolean;
+  readonly canManage: (character: ActorDocument) => boolean;
+  readonly settings: () => { readonly changeOrders: boolean };
+}
+
+/** Each running order's card state, by facility id. */
+export function orderStates(
+  character: ActorDocument,
+  bastion: ActorDocument | undefined,
+  deps: OrderStateDeps,
+): ReadonlyMap<string, OrderCardState> {
+  const who: OrderViewer = {
+    isGM: deps.isGM(),
+    canManage: deps.canManage(character),
+    changeOrders: deps.settings().changeOrders,
+  };
+  const calendar = deps.port.calendarOn();
+  return new Map(
+    orderLines(character, bastion, deps.port).flatMap((line) => {
+      const state = orderCardState(line, who, calendar);
+      return state ? [[line.facilityId, state] as const] : [];
+    }),
+  );
+}

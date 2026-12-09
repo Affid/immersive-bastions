@@ -20,6 +20,9 @@ import { trainingPanelHtml, wireTrainButtons } from "./training-list.ts";
 import { meditationLineHtml } from "./benefit-overview.ts";
 import { restPanelHtml, wireRestButtons } from "./rest-overview.ts";
 import { escapeHtml } from "./html.ts";
+import { wireOrderButtons } from "./order-actions.ts";
+import { orderButtonsHtml } from "./order-card-view.ts";
+import { orderStates } from "./order-open.ts";
 import { roomVisits } from "./room-visits.ts";
 import { stepsHtml, wireSteps } from "./bastion-steps.ts";
 import { panelState, turnPanelHtml, wirePanel } from "./turn-panel.ts";
@@ -45,8 +48,15 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
     if (!bastion)
       return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
     const state = deps.bastionState?.(character);
+    const orders = orderStates(character, bastion, deps);
+    const buttons = (id: string, name: string): string => {
+      const order = orders.get(id);
+      return order?.badge === "open"
+        ? orderButtonsHtml({ id, name }, order, l)
+        : "";
+    };
     return [
-      state ? stepsHtml(summarize(state), l) : "",
+      state ? stepsHtml(summarize(state), l, buttons) : "",
       turnPanelHtml(panelState(character, bastion, deps), l),
       lastTurnHtml(historyOf(character, deps) ?? { rows: [] }, l),
       depositPanelHtml(depositState(character, bastion, deps), l),
@@ -66,6 +76,7 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
   },
   wire: (panel, app, character, deps) => {
     wireSteps(panel, app, character, deps);
+    wireOrderButtons(panel, app, character, deps);
     wirePanel(panel, app, character, deps);
     wireDeposit(panel, app, character, deps);
     wireChoicesPanel(panel, character, deps);

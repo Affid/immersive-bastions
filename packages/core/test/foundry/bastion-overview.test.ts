@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { recordFor } from "../../src/domain/order-record.ts";
 import { DEFAULT_SETTINGS } from "../../src/foundry/settings.ts";
 import { overviewPart } from "../../src/foundry/bastion-overview.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
@@ -165,5 +166,79 @@ describe("overviewPart", () => {
     const html = overviewPart.html(character, deps, l);
 
     expect(html).not.toContain('data-ib-show-tab="history"');
+  });
+});
+
+describe("the Overview's open orders and Maintain (PLAN-PLAY-FIXES.md 6)", () => {
+  it("offers Change and Cancel on an open order in the next steps", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      progress: { value: 0, max: 7, order: "craft", paid: true },
+    });
+    const bastion = await ensureStorage(world, character);
+    const record = recordFor(
+      {
+        order: "craft",
+        days: 7,
+        craftItem: null,
+        quantity: 1,
+        buildingSize: null,
+        size: "",
+        special: true,
+        trade: null,
+      },
+      { entryId: null, costGp: 0, recruit: null, issuedAt: 1, by: "player1" },
+    );
+    await bastion.setFlag(
+      "immersive-bastions",
+      `orderRecords.${facility.id}`,
+      record,
+    );
+    const { deps } = await setup(false);
+    const withState = {
+      ...deps,
+      port: world.port,
+      bastionState: () => ({
+        facilities: [
+          {
+            id: facility.id,
+            name: facility.name,
+            special: true,
+            status: "working" as const,
+            order: "craft",
+            daysLeft: 7,
+            orders: 1,
+          },
+        ],
+        mode: "orders" as const,
+        choices: 0,
+        turn: 1,
+        purse: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+      }),
+    };
+
+    // Act
+    const html = overviewPart.html(character, withState, l);
+
+    // Assert
+    expect(html).toContain(`data-ib-order-change="${facility.id}"`);
+    expect(html).toContain(`data-ib-order-cancel="${facility.id}"`);
+  });
+
+  it("shows an open Maintain with Give orders instead", async () => {
+    const { world, character, deps } = await setup();
+    const bastion = world.port
+      .groupActors()
+      .find((a) => a.name.includes(character.name));
+    await bastion?.setFlag("immersive-bastions", "turnRecord", {
+      mode: "maintain",
+      eventRolled: false,
+      idleTurns: 0,
+    });
+
+    const html = overviewPart.html(character, deps, l);
+
+    expect(html).toContain('data-ib-turn="back"');
   });
 });
