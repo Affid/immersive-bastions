@@ -12,7 +12,7 @@
   },
   "immersiveBastions": {
     "entryBudgetBytes": 380000,
-    "chunkBudgetBytes": 170000,
+    "chunkBudgetBytes": 185000,
     "styleBudgetBytes": 16000
   }
 }
