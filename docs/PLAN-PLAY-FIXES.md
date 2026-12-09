@@ -433,6 +433,94 @@ orders; the GM locks them until they are done.
   (rooms on maps are rarely square, and moving and reshaping a region in
   v14 is slower than drawing it).
 
+### Notes from building (2026-12-09)
+
+- **Checked in v14's source** (14.370):
+  - The Regions control is `regions` (`RegionLayer.prepareSceneControls`);
+    its drawing tools are `rectangle`, `circle`, `ellipse`, `cone`,
+    `ring`, `line`, `emanation`, `polygon` and `grid` (each
+    `creation: true` with its `shapeData`), beside `select`,
+    `templateMode`, `hole`, `snap`, `togglePalette` and `clear`.
+    `canvas.regions.activate({ tool })` switches layer and tool.
+  - Drawing makes the region at once: the Regions layer keeps
+    `confirmBeforeCreation: false` (Tiles, Notes and Sounds open their
+    sheet first), so `PlaceablesLayer#_commitDragLeftDrop` calls
+    `RegionDocument.create(preview.document, { parent, controlObject })`
+    and no configuration opens.
+  - `preCreateRegion` runs only on the creating client
+    (`ClientDatabaseBackend#preCreateDocumentArray`), with the pending
+    document; its `updateSource` changes what is sent (the documents are
+    the operation's data), and the hook's options are copied back onto
+    the operation (`Object.assign(operation, options)`).
+  - A drawn region is selected after it is made
+    (`controlObjectAfterCreation`, `CanvasDocument._onCreateOperation`),
+    and while a region is selected or its sheet is open, the next drawing
+    becomes one more shape of it (`ShapeLayer#_onDragLeftStart`,
+    `_commitDragLeftDrop`). So the hook sets `options.controlObject =
+false`, and the mode releases selected regions when it starts. A
+    room of two shapes: select it and draw, which adds to it and leaves
+    the queue where it is.
+  - A region gets the viewed level (`RegionPalette._getDefaultLevelData`),
+    left as Foundry does. The banner names that level ("Level: Upstairs")
+    when the scene has more than one; the region field's line from
+    `map-labels` says the rest.
+  - Template mode (on for players, off for GMs by default:
+    `#templateMode = !game.user.isGM`) gives a region a measured
+    template's look and flags; the mode turns it off.
+  - Esc is Foundry's dismiss key (`ClientKeybindings._onDismiss`): it
+    cancels a drag, closes the main menu, a context menu, a tour or the
+    windows, releases selected objects, else opens the main menu. The
+    mode listens on the window in the capture phase only while drawing,
+    only to Esc without a modifier, outside fields and not during a drag
+    (`canvas.currentMouseManager`: Foundry's Esc then cancels the
+    drawing under way, a polygon say), and stops that one Esc there, so
+    it doesn't also close the Bastion window or open the menu.
+- **Choices the plan didn't settle:**
+  - A region counts when the GM's own client draws it on the canvas, on
+    the drawing's scene, and it isn't a room yet: Foundry's drawing asks
+    to select it (`controlObject`); a paste, an undo or a region made by
+    code without that option doesn't count.
+  - A region tool already in use on the Regions layer is kept;
+    otherwise the rectangle.
+  - The queue moves on in `preCreateRegion`, before the server answers:
+    a creation that fails (rare for a GM) or one undone with Ctrl+Z
+    still counts in the notice. A facility deleted meanwhile is skipped.
+  - The notice also names the facilities left when the drawing is
+    stopped early: "No room drawn on Keep. Not drawn: Smithy, Bedroom."
+  - A Draw button pressed while drawing ends that drawing (with its
+    notice) and starts the new one; one mode serves every Bastion window.
+  - The "On the map" line and the Draw buttons are the GM's only (scene
+    names can give things away). The line sits above the card's small
+    buttons, where Presets and Draw on map are, names each scene once
+    and adds "not on Keep yet" when the facility isn't on the viewed
+    scene. With no scene viewed, the slot bar says "View a scene to draw
+    rooms on it." with no button; with every facility drawn, "Keep:
+    every facility is drawn." with none.
+  - "Draw rooms on this scene" takes the facilities in the cards' order.
+  - The banner goes in Foundry's `#ui-top`, the top centre over the
+    canvas: a group labelled "Drawing rooms", its line a `role="status"`,
+    Skip's label naming the facility. It carries `dnd5e2` and
+    `immersive-bastions-sheet`, so Skip and Stop take the shared `ib-btn`
+    style, and a class of its own for its box.
+  - The Bastion windows redraw on `createRegion`, `updateRegion`,
+    `deleteRegion` and `canvasReady`, registered in the window's chunk.
+- **Loading:** the mode is a chunk, `draw-rooms`, that the Bastion
+  window's chunk loads on the first press (`room-draw-live.ts`, with
+  `lazyUse`); players never fetch it. At first it imported `flags.ts`
+  and `types.ts`, and the bundler split the entry's shared `types` file
+  (a new `room-store` file). Now the window's chunk hands it the
+  binding flag's key and a facility check (`DrawRules`, as `adopt-kit.ts`
+  does), and the tab's words live in `domain/draw-place.ts`, so the
+  chunk imports only `constants` and `html` and shares no module with
+  the window's chunk (the size check would count that chunk in it).
+- **Sizes:** the entry 356,952 to 356,986 bytes (34 more, 3.0 kB left);
+  the Bastion window chunk about 4.5 kB more (106.4 to 110.9 kB as a
+  file, 132,992 counted with its imports); `draw-rooms` 7,803; the
+  stylesheet 15,365 to 15,762 of its 16,000 (not raised); no new split.
+- `tests/foundry/draw-rooms.spec.ts` (four tests, a GM drawing the
+  canvas, rectangles dragged with the mouse) was written but not run:
+  the test Foundry was in use.
+
 ## 9. Budgets and release
 
 - The stylesheet budget goes from 16 kB to 18 kB (approved with the
