@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
-import { bookHirelings } from "../domain/book-numbers.ts";
+import { bookDefenders, bookHirelings } from "../domain/book-numbers.ts";
 import { NECROPOLIS } from "../domain/faerun-rooms.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import {
@@ -105,8 +105,9 @@ export async function defenderActor(
 /**
  * A Barrack's or Necropolis's finished recruit order: up to four
  * defenders, within its capacity, each an entry for the bastion's shared
- * defender actor (so 25 defenders aren't 25 actors). Returns how many
- * joined.
+ * defender actor (so 25 defenders aren't 25 actors). A book room made
+ * without its places gets the book's, written with the first. Returns
+ * how many joined.
  */
 export async function recruitDefenders(
   character: ActorDocument,
@@ -115,14 +116,21 @@ export async function recruitDefenders(
 ): Promise<number> {
   const bastion = findBastionActor(character, port);
   const value = facility.system.defenders?.value ?? [];
-  const count = recruitedDefenders(
-    value.length,
-    facility.system.defenders?.max ?? null,
-  );
+  const kind = roomKind(facility);
+  const own = facility.system.defenders?.max ?? null;
+  const book = own === null ? bookDefenders(kind) : undefined;
+  const count = recruitedDefenders(value.length, own ?? book ?? null);
   if (!bastion || count === 0) return 0;
-  const undead = roomKind(facility) === NECROPOLIS;
-  const defender = await defenderActor(character, bastion, port, undead);
+  const defender = await defenderActor(
+    character,
+    bastion,
+    port,
+    kind === NECROPOLIS,
+  );
   const added = Array.from({ length: count }, () => defender.uuid);
-  await facility.update({ "system.defenders.value": [...value, ...added] });
+  await facility.update({
+    "system.defenders.value": [...value, ...added],
+    ...(book === undefined ? {} : { "system.defenders.max": book }),
+  });
   return count;
 }

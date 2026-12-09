@@ -1,7 +1,7 @@
 /**
  * The setting books' numbers the entry needs (docs/PLAN.md 8.13): orders
- * whose gold or days aren't dnd5e's, and hirelings an item lacks or
- * undercounts. By room kind (`room-kind.ts`).
+ * whose gold or days aren't dnd5e's, and hirelings or defenders' places
+ * an item lacks or undercounts. By room kind (`room-kind.ts`).
  */
 
 interface BookOrder {
@@ -27,6 +27,11 @@ const HIRELINGS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   museum: { vast: 3 },
 };
 
+/** Defenders' places, for a room made without them. */
+const DEFENDERS: Readonly<Record<string, number>> = {
+  "red-wizard-necropolis": 8,
+};
+
 const own = <T>(record: Readonly<Record<string, T>>, key: string) =>
   Object.hasOwn(record, key) ? record[key] : undefined;
 
@@ -45,4 +50,9 @@ export function bookOrder(
 export function bookHirelings(kind: string, size: string): number | undefined {
   const row = own(HIRELINGS, kind);
   return row ? (own(row, size) ?? own(row, "")) : undefined;
+}
+
+/** The book's defenders' places for the room; else none. */
+export function bookDefenders(kind: string): number | undefined {
+  return own(DEFENDERS, kind);
 }

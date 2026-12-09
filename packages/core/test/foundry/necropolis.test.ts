@@ -28,7 +28,10 @@ const M = "immersive-bastions";
 const ROOM = "necropolis000001";
 
 /** A character with a Red Wizard Necropolis made by hand, and its bastion. */
-async function setup(defenders: readonly string[] = [], max = 8) {
+async function setup(
+  defenders: readonly string[] = [],
+  max: number | null = 8,
+) {
   const world = fakeWorld();
   const { character, facility: barrack } = characterWithFacility(
     world,
@@ -102,6 +105,42 @@ describe("a Red Wizard Necropolis's recruit", () => {
     expect(s.bastion.getFlag(M, "defenderActor")).toBe(defender?.id);
   });
 
+  it("counts the book's eight places for a room made without them, and writes them", async () => {
+    // Arrange
+    const s = await setup([], null);
+    const port = s.world.port;
+    const necropolis = asFacility(s.necropolis);
+
+    // Act
+    const first = await recruitDefenders(s.character, necropolis, port);
+    const second = await recruitDefenders(s.character, necropolis, port);
+    const third = await recruitDefenders(s.character, necropolis, port);
+
+    // Assert
+    expect([first, second, third]).toEqual([4, 4, 0]);
+    expect(slots(s.necropolis)).toHaveLength(8);
+    expect((s.necropolis.system.defenders as { max: number | null }).max).toBe(
+      8,
+    );
+  });
+
+  it("keeps the item's own number of places", async () => {
+    // Arrange
+    const s = await setup([], 6);
+    const port = s.world.port;
+    const necropolis = asFacility(s.necropolis);
+
+    // Act
+    const first = await recruitDefenders(s.character, necropolis, port);
+    const second = await recruitDefenders(s.character, necropolis, port);
+
+    // Assert
+    expect([first, second]).toEqual([4, 2]);
+    expect((s.necropolis.system.defenders as { max: number | null }).max).toBe(
+      6,
+    );
+  });
+
   it("comes with auto-staffing, as the Barrack's", async () => {
     // Arrange
     const on = await setup();
@@ -170,6 +209,26 @@ describe("a full Necropolis", () => {
     // Assert
     expect(allowed).toBe(false);
     expect(s.world.notices).toEqual([
+      {
+        level: "warn",
+        message: `${M}.orders.veto.necropolis-full {"facility":"Necropolis","count":"8","max":"8"}`,
+      },
+    ]);
+  });
+
+  it("counts the book's eight places for a room made without them", async () => {
+    // Arrange
+    const empty = await setup([], null);
+    const full = await setup(Array(8).fill("Actor.u"), null);
+
+    // Act
+    const allowed = hooksOn(empty.world, empty.necropolis)("recruit");
+    const refused = hooksOn(full.world, full.necropolis)("recruit");
+
+    // Assert
+    expect(allowed).toBeUndefined();
+    expect(refused).toBe(false);
+    expect(full.world.notices).toEqual([
       {
         level: "warn",
         message: `${M}.orders.veto.necropolis-full {"facility":"Necropolis","count":"8","max":"8"}`,

@@ -8,6 +8,7 @@ import {
 import { orderVeto } from "../domain/gate.ts";
 import { MAKES_ITEMS } from "../domain/room-order.ts";
 import { GUILDHALL, readGuild } from "../domain/guild.ts";
+import { bookDefenders } from "../domain/book-numbers.ts";
 import { NECROPOLIS } from "../domain/faerun-rooms.ts";
 import { candidateFrom } from "./candidate.ts";
 import type { CategoryItem } from "./categories.ts";
@@ -211,6 +212,18 @@ function awaitingKey(purseOnly: boolean, deps: OrderDeps): string {
 
 type Listener = (...args: never[]) => unknown;
 
+/** Defenders and their places; a book room made without them, the book's. */
+function defenderPlaces(facility: FacilityItem): {
+  readonly count: number;
+  readonly max: number;
+} {
+  const { value = [], max = null } = facility.system.defenders ?? {};
+  return {
+    count: value.length,
+    max: max ?? bookDefenders(roomKind(facility)) ?? 0,
+  };
+}
+
 /**
  * A recruit the room can't take: a Guildhall's is an assignment of its
  * guild, chosen first; a Necropolis's needs a free place.
@@ -223,10 +236,8 @@ function recruitVeto(
   const kind = roomKind(facility);
   if (kind === GUILDHALL && !readGuild(flag(facility, FLAG.guild)))
     return "no-guild";
-  const { value = [], max = null } = facility.system.defenders ?? {};
-  return kind === NECROPOLIS && value.length >= (max ?? 0)
-    ? "necropolis-full"
-    : undefined;
+  const { count, max } = defenderPlaces(facility);
+  return kind === NECROPOLIS && count >= max ? "necropolis-full" : undefined;
 }
 
 /**
@@ -244,13 +255,13 @@ function vetoListener(deps: OrderDeps): Listener {
         lockedBatch: hold.locked !== undefined,
       }) ?? recruitVeto(facility, activity.order);
     if (!veto) return undefined;
-    const places = facility.system.defenders;
+    const places = defenderPlaces(facility);
     deps.port.notify(
       "warn",
       deps.port.localize(`${T}.veto.${veto}`, {
         facility: facility.name,
-        count: String(places?.value.length ?? 0),
-        max: String(places?.max ?? 0),
+        count: String(places.count),
+        max: String(places.max),
       }),
     );
     return false;

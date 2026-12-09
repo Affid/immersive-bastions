@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bookHirelings, bookOrder } from "../../src/domain/book-numbers.ts";
+import {
+  bookDefenders,
+  bookHirelings,
+  bookOrder,
+} from "../../src/domain/book-numbers.ts";
 
 describe("bookOrder", () => {
   it("prices the Tournament Field's Empower with its prizes and 14 days", () => {
@@ -43,5 +47,17 @@ describe("bookHirelings", () => {
     expect(bookHirelings("harper-hideout", "roomy")).toBeUndefined();
     expect(bookHirelings("toString", "roomy")).toBeUndefined();
     expect(bookHirelings("museum", "toString")).toBeUndefined();
+  });
+});
+
+describe("bookDefenders", () => {
+  it("gives the Red Wizard Necropolis the book's eight places", () => {
+    expect(bookDefenders("red-wizard-necropolis")).toBe(8);
+  });
+
+  it("has no number for other rooms", () => {
+    expect(bookDefenders("barrack")).toBeUndefined();
+    expect(bookDefenders("amethyst-dragon-den")).toBeUndefined();
+    expect(bookDefenders("toString")).toBeUndefined();
   });
 });
