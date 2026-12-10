@@ -1,5 +1,6 @@
+import { MODULE_ID } from "../constants.ts";
 import { isExpired, isSpent } from "../domain/charms.ts";
-import { useEffectsOf } from "./charm-build.ts";
+import { CHARM_FROM, useEffectsOf } from "./charm-build.ts";
 import type { FoundryPort } from "./port.ts";
 import { restItemOf } from "./rest-items.ts";
 import type { ItemDocument } from "./types.ts";
@@ -8,8 +9,8 @@ import type { ItemDocument } from "./types.ts";
  * Charms and Theater dice that have ended (docs/PLAN.md 8.6, M6 part 3):
  * removed by the active GM's client, in the GM's chunk, once their uses
  * are spent or a facility charm's days are over. A spent timed charm
- * first puts its use's effect on its holder
- * (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
+ * first puts its use's effect on its holder, once, even when its removal
+ * fails and a later sweep tries again (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
  */
 const usesOf = (item: ItemDocument): { max?: unknown; spent?: unknown } =>
   (item.system as { uses?: { max?: unknown; spent?: unknown } } | null)?.uses ??
@@ -21,11 +22,18 @@ function ended(item: ItemDocument, now: number): boolean {
 }
 
 interface EffectHolder {
+  readonly effects?: Iterable<Pick<ItemDocument, "getFlag">>;
   createEmbeddedDocuments(
     type: "ActiveEffect",
     data: readonly object[],
   ): Promise<unknown>;
 }
+
+/** The charm's use is on its holder already: a delete failed before. */
+const usedOn = (holder: EffectHolder, item: ItemDocument): boolean =>
+  [...(holder.effects ?? [])].some(
+    (effect) => effect.getFlag(MODULE_ID, CHARM_FROM) === item.uuid,
+  );
 
 /** Items being ended: the watch and the sweep may both reach one. */
 const ending = new Set<string>();
@@ -36,7 +44,7 @@ async function endItem(item: ItemDocument): Promise<void> {
   try {
     const effects = isSpent(usesOf(item)) ? useEffectsOf(item) : [];
     const holder = item.parent as unknown as EffectHolder | null;
-    if (holder && effects.length > 0)
+    if (holder && effects.length > 0 && !usedOn(holder, item))
       await holder.createEmbeddedDocuments("ActiveEffect", effects);
     await item.delete?.();
   } finally {

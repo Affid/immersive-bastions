@@ -28,6 +28,8 @@ const T = `${MODULE_ID}.rests`;
 
 /** On a timed charm's effect: it goes on the holder when the charm is spent. */
 export const CHARM_USE = "charmUse";
+/** On the holder's copy: the charm's uuid, so a retry never adds another. */
+export const CHARM_FROM = "charmFrom";
 
 const icon = (path: string): string => `icons/${path}.webp`;
 
@@ -219,11 +221,15 @@ export function useEffectsOf(item: ItemDocument): readonly Data[] {
   const effects = item.toObject().effects;
   return (Array.isArray(effects) ? effects : [])
     .filter(isRecord)
-    .filter((e) => {
-      const flags = isRecord(e.flags) ? e.flags[MODULE_ID] : undefined;
-      return isRecord(flags) && flags[CHARM_USE] === true;
-    })
-    .map((e) =>
-      Object.fromEntries(Object.entries(e).filter(([k]) => !NOT_COPIED.has(k))),
-    );
+    .flatMap((e) => {
+      const flags = isRecord(e.flags) ? e.flags : {};
+      const own = isRecord(flags[MODULE_ID]) ? flags[MODULE_ID] : {};
+      if (own[CHARM_USE] !== true) return [];
+      const kept = Object.entries(e).filter(([k]) => !NOT_COPIED.has(k));
+      const from = {
+        ...flags,
+        [MODULE_ID]: { ...own, [CHARM_FROM]: item.uuid },
+      };
+      return [{ ...Object.fromEntries(kept), flags: from }];
+    });
 }

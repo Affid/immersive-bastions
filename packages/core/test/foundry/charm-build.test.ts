@@ -169,7 +169,7 @@ describe("the module's own charms of the new kinds", () => {
 });
 
 describe("useEffectsOf", () => {
-  it("copies only the marked effects, fresh for the holder", () => {
+  it("copies only the marked effects, fresh for the holder, each naming its charm", () => {
     // Arrange
     const item = new FakeItem({
       type: "feat",
@@ -197,7 +197,7 @@ describe("useEffectsOf", () => {
         name: "Use",
         transfer: false,
         duration: { value: 1, units: "hours" },
-        flags: { [M]: { charmUse: true } },
+        flags: { [M]: { charmUse: true, charmFrom: item.uuid } },
       },
     ]);
   });

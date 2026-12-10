@@ -11,6 +11,18 @@ const M = "immersive-bastions";
 
 type Holder = FakeActor & { readonly created: object[] };
 
+type Data = Record<string, Record<string, Record<string, unknown>>>;
+
+/** The holder's effects as Foundry gives them: each with its flags. */
+const effectsOf = (created: object[]) => ({
+  *[Symbol.iterator]() {
+    for (const data of created as { flags?: Data }[])
+      yield {
+        getFlag: (scope: string, key: string) => data.flags?.[scope]?.[key],
+      };
+  },
+});
+
 /** A character whose new Active Effects are kept in `created`. */
 function holder(world: ReturnType<typeof fakeWorld>): Holder {
   const actor = new FakeActor({ name: "Hero" });
@@ -19,6 +31,7 @@ function holder(world: ReturnType<typeof fakeWorld>): Holder {
   world.actors.push(actor);
   return Object.assign(actor, {
     created,
+    effects: effectsOf(created),
     createEmbeddedDocuments: (type: string, data: readonly object[]) => {
       if (type !== "ActiveEffect") return items("Item", data);
       created.push(...data);
@@ -71,6 +84,30 @@ describe("a timed charm's use", () => {
     // Assert
     expect(hero.items.all).toEqual([]);
     expect(hero.created).toHaveLength(1);
+  });
+
+  it("gives its effect once when the charm can't be deleted, however often the sweep runs", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const hero = holder(world);
+    const refused = await spent(world, hero, "museumKhyber");
+    Object.assign(refused, {
+      delete: () => Promise.reject(new Error("refused")),
+    });
+    const sweep = () => sweepRestItems(world.port).catch(() => undefined);
+
+    // Act
+    await sweep();
+    await sweep();
+    Object.assign(refused, { delete: undefined });
+    await sweep();
+
+    // Assert
+    expect(hero.created).toEqual([
+      expect.objectContaining({
+        flags: { [M]: { charmUse: true, charmFrom: refused.uuid } },
+      }),
+    ]);
   });
 
   it("gives nothing for a charm that ran out of days unused", async () => {
