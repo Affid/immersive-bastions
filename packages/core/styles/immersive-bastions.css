@@ -721,8 +721,14 @@
     }
   }
 
-  .ib-small .ib-btn {
+  .ib-small {
     font-size: var(--font-size-12);
+  }
+
+  /* A select beside its button takes the free space, two in a row. */
+  .ib-row > select {
+    flex: 1 1 40%;
+    min-width: 0;
   }
 
   .ib-person {

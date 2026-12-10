@@ -210,16 +210,18 @@ function visitHtml(room: RoomCard, l: Localize): string {
   return `<p>${escapeHtml(text)}</p>${away}`;
 }
 
+/** The card's smaller buttons: Storage and the rest, Delete last. */
+const SMALL = " ib-small";
+
 /** A card's button: its text, and a label naming the room for screen readers. */
 function button(
   attr: string,
   value: string,
   text: string,
   label: string,
-  primary = false,
+  cls = "",
 ): string {
-  const cls = primary ? "ib-btn ib-primary" : "ib-btn";
-  return `<button type="button" class="${cls}" data-ib-room-${attr}="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
+  return `<button type="button" class="ib-btn${cls}" data-ib-room-${attr}="${escapeHtml(value)}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</button>`;
 }
 
 /** A Guildhall's guild, and the six to pick from for whoever may choose. */
@@ -245,19 +247,22 @@ function guildHtml(room: RoomCard, l: Localize): string {
 }
 
 /** The room's orders, as the card's main buttons. */
-function ordersHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
-  if (!access.canManage || room.orders.length === 0) return "";
-  const buttons = room.orders.map((o) => {
+function orderButtons(
+  room: RoomCard,
+  access: RoomsAccess,
+  l: Localize,
+): readonly string[] {
+  if (!access.canManage) return [];
+  return room.orders.map((o) => {
     const order = l(`DND5E.FACILITY.Orders.${o.order}.inf`);
     return button(
       "order",
       `${room.id}:${o.activityId}`,
       order,
       l(`${T}.orderIn`, { order, room: room.name }),
-      true,
+      " ib-primary",
     );
   });
-  return `<div class="ib-row">${buttons.join("")}</div>`;
 }
 
 /** For the GM: the room's presets on each scene, and Draw on map. */
@@ -269,7 +274,7 @@ function gmButtons(
   if (!access.isGM) return [];
   const presets = room.regions.map((r) => {
     const text = l(`${T}.presets`, { scene: r.scene });
-    return button("presets", r.uuid, text, text);
+    return button("presets", r.uuid, text, text, SMALL);
   });
   const draw = room.draw
     ? [
@@ -278,6 +283,7 @@ function gmButtons(
           room.id,
           l(`${D}.drawOne`),
           l(`${D}.drawOneOf`, { room: room.name }),
+          SMALL,
         ),
       ]
     : [];
@@ -285,11 +291,13 @@ function gmButtons(
 }
 
 /**
- * Storage, a visiting caster, the GM's presets and Draw on map, and
- * Delete, in a smaller row.
+ * The card's footer, one row: the room's orders first, then Storage, a
+ * visiting caster, the GM's presets and Draw on map, smaller, and Delete
+ * pushed to the end.
  */
-function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
+function footerHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
   const buttons = [
+    ...orderButtons(room, access, l),
     ...(room.storage
       ? [
           button(
@@ -297,6 +305,7 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
             room.id,
             l(`${T}.storage`),
             l(`${T}.storageOf`, { room: room.name }),
+            SMALL,
           ),
         ]
       : []),
@@ -307,6 +316,7 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
             room.id,
             l(`${T}.askSpell`),
             l(`${T}.askSpellIn`, { room: room.name }),
+            SMALL,
           ),
         ]
       : []),
@@ -318,12 +328,13 @@ function extrasHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
             room.id,
             l(`${T}.delete`),
             l(`${T}.deleteOf`, { room: room.name }),
+            `${SMALL} ib-end`,
           ),
         ]
       : []),
   ];
   return buttons.length > 0
-    ? `<div class="ib-row ib-small">${buttons.join("")}</div>`
+    ? `<footer class="ib-row">${buttons.join("")}</footer>`
     : "";
 }
 
@@ -410,9 +421,8 @@ function cardHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
     guildHtml(room, l),
     staffText(room, l),
     returnsHtml(room, l),
-    ordersHtml(room, access, l),
     room.map ? `<p class="ib-muted">${escapeHtml(room.map)}</p>` : "",
-    extrasHtml(room, access, l),
+    footerHtml(room, access, l),
     `</div></li>`,
   ].join("");
 }

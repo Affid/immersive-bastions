@@ -36,11 +36,49 @@ describe("roomsHtml", () => {
     // Assert
     expect(html).toContain('<p class="ib-muted">On the map: Keep</p>');
     expect(html).toContain(
-      `<button type="button" class="ib-btn" data-ib-room-draw="f1" aria-label="${esc(`immersive-bastions.draw.drawOneOf{"room":"Forge &lt;b&gt;"}`)}">immersive-bastions.draw.drawOne</button>`,
+      `<button type="button" class="ib-btn ib-small" data-ib-room-draw="f1" aria-label="${esc(`immersive-bastions.draw.drawOneOf{"room":"Forge &lt;b&gt;"}`)}">immersive-bastions.draw.drawOne</button>`,
     );
     expect(html.indexOf("On the map")).toBeLessThan(
       html.indexOf("data-ib-room-presets"),
     );
+  });
+
+  it("ends the card with one footer: the orders, then the smaller extras, Delete last", () => {
+    // Act
+    const html = roomsHtml(
+      [
+        {
+          ...forge,
+          map: "On the map: Keep",
+          draw: true,
+          spell: "ask",
+          visitDays: 3,
+        },
+      ],
+      { canManage: true, isGM: true },
+      l,
+    );
+
+    // Assert
+    expect(html.match(/<footer/g)).toHaveLength(1);
+    const footer = /<footer class="ib-row">(.*?)<\/footer>/.exec(html)?.[1];
+    const buttons = [...(footer ?? "").matchAll(/data-ib-room-([a-z]+)=/g)];
+    expect(buttons.map((m) => m[1])).toEqual([
+      "order",
+      "storage",
+      "spell",
+      "presets",
+      "draw",
+      "delete",
+    ]);
+    expect(footer).toContain('class="ib-btn ib-primary" data-ib-room-order');
+    expect(footer?.match(/class="ib-btn ib-small"/g)).toHaveLength(4);
+    expect(footer).toContain(
+      'class="ib-btn ib-small ib-end" data-ib-room-delete',
+    );
+    // The map line sits above the footer, and the footer ends the card.
+    expect(html.indexOf("On the map")).toBeLessThan(html.indexOf("<footer"));
+    expect(html).toMatch(/<\/footer><\/div><\/li>/);
   });
 
   it("offers drawing on the map to the GM only", () => {
