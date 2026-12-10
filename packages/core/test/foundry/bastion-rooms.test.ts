@@ -89,6 +89,23 @@ function panel(guild?: string) {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** A freshly drawn panel holding these buttons, pressed by their place. */
+function drawnPanel(datasets: readonly Record<string, string>[]) {
+  const handlers: ((event: object) => void)[] = [];
+  const buttons = datasets.map((dataset) => ({ dataset, disabled: false }));
+  return {
+    buttons,
+    addEventListener: (event: string, fn: (event: object) => void) => {
+      if (event === "click") handlers.push(fn);
+    },
+    querySelector: () => null,
+    querySelectorAll: () => buttons,
+    press(at: number) {
+      for (const fn of handlers) fn({ target: { closest: () => buttons[at] } });
+    },
+  };
+}
+
 const CIRCLE = "circleRoom000001";
 const R = "immersive-bastions.bastion.rooms";
 
@@ -473,6 +490,42 @@ describe("roomsPart", () => {
     expect(use).toHaveBeenCalledTimes(1);
     expect(deleteDialog).toHaveBeenCalledTimes(1);
     expect(deps.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a card's button off in a redraw while its work runs, then on again", async () => {
+    // Arrange: dnd5e's dialog for the order not yet answered, and the
+    // window drawn again meanwhile, with a new button for the same order
+    const { character, facility, deps, use } = await setup();
+    let answer = (): void => undefined;
+    use.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve({});
+          };
+        }),
+    );
+    const order = { ibRoomOrder: `${facility.id}:act` };
+    const other = { ibRoomOrder: "otherRoom000001:act" };
+    const app = { render: vi.fn() };
+    const wired = (datasets: readonly Record<string, string>[]) => {
+      const p = drawnPanel(datasets);
+      roomsPart.wire(p as unknown as Element, app, character, deps);
+      return p;
+    };
+    wired([order]).press(0);
+    const redrawn = wired([order, other]);
+
+    // Act
+    redrawn.press(0);
+    const whileOpen = redrawn.buttons.map((b) => b.disabled);
+    answer();
+    await flush();
+
+    // Assert
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(whileOpen).toEqual([true, false]);
+    expect(redrawn.buttons[0]?.disabled).toBe(false);
   });
 
   it("opens a room's presets for the GM", async () => {

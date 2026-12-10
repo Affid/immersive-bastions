@@ -778,6 +778,40 @@ describe("the setup checklist in the window", () => {
     expect(deps.fix).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a fix off in a redraw while it runs, then on again", async () => {
+    // Arrange: dnd5e's create dialog not yet answered, and the console
+    // drawn again meanwhile, with a new button for the same fix
+    let answer = (): void => undefined;
+    const deps = withSetup({
+      fix: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    });
+    const { app } = await openWith(deps);
+    const pressed = new FakeElement({ ibSetupFix: "createFacility" });
+    app().content.fixes = [pressed];
+    await app().redraw();
+    pressed.fire("click");
+    const redrawn = new FakeElement({ ibSetupFix: "createFacility" });
+    const other = new FakeElement({ ibSetupFix: "confirmOff" });
+    app().content.fixes = [redrawn, other];
+    await app().redraw();
+
+    // Act
+    redrawn.fire("click");
+    const whileOpen = [redrawn.disabled, other.disabled];
+    answer();
+    await flush();
+
+    // Assert
+    expect(deps.fix).toHaveBeenCalledTimes(1);
+    expect(whileOpen).toEqual([true, false]);
+    expect(redrawn.disabled).toBe(false);
+  });
+
   it("draws the console without the checklist when its facts can't be read", async () => {
     // Arrange
     const failure = new Error("no packs");

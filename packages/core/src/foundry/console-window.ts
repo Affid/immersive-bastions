@@ -37,7 +37,11 @@ import type { GmAnswer } from "./gm-request.ts";
 import { rowOrders, wireOrders, type OrdersRoot } from "./console-orders.ts";
 import { busy, type BusyButton } from "./busy.ts";
 import { consoleShows } from "./console-shows.ts";
-import { createFiller } from "./focus-keep.ts";
+import {
+  createFiller,
+  createPressKeeper,
+  type PressKeeper,
+} from "./focus-keep.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -119,6 +123,8 @@ const windowOptions = {
 /** What the window keeps between draws: open rows, the steps, the checklist. */
 interface ConsoleUiState {
   readonly wireAdvance: (content: ContentLike) => void;
+  /** The checklist's fixes still running: off in every redraw. */
+  readonly fixes: PressKeeper;
   readonly toggled: (uuid: string, isOpen: boolean) => void;
   readonly howToggled: (isOpen: boolean) => void;
   readonly showSetup: (shown: boolean) => void;
@@ -172,11 +178,13 @@ function wireSetup(
     ?.addEventListener("click", () => {
       ui.showSetup(true);
     });
-  for (const button of content.querySelectorAll("[data-ib-setup-fix]"))
+  const fixes = [...content.querySelectorAll("[data-ib-setup-fix]")];
+  ui.fixes.keep(fixes);
+  for (const button of fixes)
     button.addEventListener("click", () => {
       const fix = button.dataset.ibSetupFix;
       if (isSetupFix(fix))
-        busy(button, () => setup.fix(fix)).catch(deps.onError);
+        ui.fixes.press(button, () => setup.fix(fix)).catch(deps.onError);
     });
 }
 
@@ -439,10 +447,10 @@ function uiState(
   memory: ReturnType<typeof windowMemory>,
   redraw: () => void,
   localize: ConsoleUiState["localize"],
-  wireAdvance: ConsoleUiState["wireAdvance"],
+  wired: Pick<ConsoleUiState, "wireAdvance" | "fixes">,
 ): ConsoleUiState {
   return {
-    wireAdvance,
+    ...wired,
     toggled: memory.toggled,
     howToggled: memory.howToggled,
     showSetup: (shown) => {
@@ -471,7 +479,10 @@ function consoleAppClass(
 ): new () => ApplicationLike {
   const Base = base as unknown as new () => ApplicationLike;
   const memory = windowMemory();
-  const wireAdvance = advanceWiring(deps);
+  const wired = {
+    wireAdvance: advanceWiring(deps),
+    fixes: createPressKeeper(),
+  };
   const filler = createFiller();
   return class ImmersiveBastionsConsole extends Base {
     static DEFAULT_OPTIONS = windowOptions;
@@ -486,7 +497,7 @@ function consoleAppClass(
       const redraw = () => {
         this.render().catch(deps.onError);
       };
-      const ui = uiState(memory, redraw, localize, wireAdvance);
+      const ui = uiState(memory, redraw, localize, wired);
       filler.fill(content, typeof result === "string" ? result : "", () => {
         wire(content, deps, ui);
       });

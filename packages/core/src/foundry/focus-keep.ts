@@ -8,7 +8,7 @@
  * a button then acts on); a list that acts as soon as it changes starts
  * afresh. Every window fills its content through `fill`, and skips a
  * redraw that draws the same through `createFiller` (docs/PLAN-LAYOUT.md
- * A2).
+ * A2). A button whose work still runs is drawn off (`createPressKeeper`).
  */
 
 interface Named {
@@ -165,6 +165,60 @@ export function createFiller(): Filler {
     },
     forget: () => {
       drawn = undefined;
+    },
+  };
+}
+
+/** A button a press switches off while its work runs. */
+export interface KeptButton {
+  disabled: boolean;
+  readonly dataset: Readonly<Record<string, string | undefined>>;
+}
+
+/** A button's `data-ib-*` values as one key; none when it has none. */
+function pressKey(button: KeptButton): string | undefined {
+  const parts = Object.entries(button.dataset)
+    .filter(([name]) => name.startsWith("ib"))
+    .map(([name, value]) => `${name}=${value ?? ""}`);
+  return parts.length > 0 ? parts.join(";") : undefined;
+}
+
+/**
+ * Work a window's buttons started, by the buttons' `data-ib-*` values, so
+ * a redraw that draws new HTML draws the button of work still running
+ * off until the work ends, as Advance is (docs/PLAN-LAYOUT.md A1).
+ */
+export interface PressKeeper {
+  /** Runs the work, unless this button's work runs already. */
+  press(button: KeptButton, work: () => Promise<unknown>): Promise<void>;
+  /** Switches off the freshly drawn buttons whose work still runs. */
+  keep(buttons: Iterable<KeptButton>): void;
+}
+
+export function createPressKeeper(): PressKeeper {
+  const running = new Map<unknown, readonly KeptButton[]>();
+  return {
+    press: async (button, work) => {
+      const key = pressKey(button) ?? button;
+      if (button.disabled || running.has(key)) return;
+      running.set(key, [button]);
+      button.disabled = true;
+      try {
+        await work();
+      } finally {
+        for (const drawn of running.get(key) ?? []) drawn.disabled = false;
+        running.delete(key);
+      }
+    },
+    keep: (buttons) => {
+      if (running.size === 0) return;
+      for (const button of buttons) {
+        const key = pressKey(button);
+        const drawn = key === undefined ? undefined : running.get(key);
+        if (!drawn) continue;
+        button.disabled = true;
+        running.set(key, [...drawn, button]);
+      }
     },
   };
 }

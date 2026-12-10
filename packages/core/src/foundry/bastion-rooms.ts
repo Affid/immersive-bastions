@@ -23,7 +23,7 @@ import type { OutcomeAsk } from "./research-ask.ts";
 import type { RecruitDialogs } from "./recruit-issue.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
-import { busy } from "./busy.ts";
+import { createPressKeeper, type PressKeeper } from "./focus-keep.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
 import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
@@ -477,6 +477,15 @@ function cardWork(
 const CARD_BUTTONS =
   "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop], [data-ib-room-study]";
 
+/** Each window's card buttons whose work runs: off in its redraws. */
+const keepers = new WeakMap<Redraws, PressKeeper>();
+
+function keeperOf(app: Redraws): PressKeeper {
+  const kept = keepers.get(app) ?? createPressKeeper();
+  keepers.set(app, kept);
+  return kept;
+}
+
 /** One click handler for the room cards' buttons. */
 function wireCards(
   panel: Element,
@@ -484,6 +493,8 @@ function wireCards(
   character: ActorDocument,
   deps: RoomsDeps,
 ): void {
+  const pressed = keeperOf(app);
+  pressed.keep(panel.querySelectorAll<HTMLButtonElement>(CARD_BUTTONS));
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
       CARD_BUTTONS,
@@ -491,7 +502,7 @@ function wireCards(
     if (!button) return;
     const data = button.dataset;
     const work = cardWork(panel, data, app, character, deps);
-    if (work) busy(button, work).catch(deps.onError);
+    if (work) pressed.press(button, work).catch(deps.onError);
     else if (data.ibRoomChoose)
       choose(character, data.ibRoomChoose, event, deps);
     else if (data.ibRoomSheet) openSheet(character, data.ibRoomSheet);

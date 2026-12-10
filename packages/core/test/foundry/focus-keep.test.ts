@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createFiller,
+  createPressKeeper,
   fill,
   focusedKey,
   refocus,
@@ -335,5 +336,79 @@ describe("createFiller", () => {
     expect(forgotten).toBe(true);
     expect(fresh).toBe(true);
     expect(reopened.draws).toEqual(["a"]);
+  });
+});
+
+describe("createPressKeeper", () => {
+  const button = (dataset: Record<string, string> = {}) => ({
+    dataset,
+    disabled: false,
+  });
+
+  /** Work that runs until the test ends it. */
+  function pending() {
+    let end = (): void => undefined;
+    let fail = (_error: Error): void => undefined;
+    const work = vi.fn(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          end = resolve;
+          fail = reject;
+        }),
+    );
+    return {
+      work,
+      end: () => {
+        end();
+      },
+      fail: (error: Error) => {
+        fail(error);
+      },
+    };
+  }
+
+  it("keeps a redrawn button off while its work runs, by its data-ib values only", async () => {
+    // Arrange
+    const keeper = createPressKeeper();
+    const job = pending();
+    const pressed = keeper.press(
+      button({ ibRoomStudy: "m1", ibOrigin: "khyber" }),
+      job.work,
+    );
+    const same = button({ ibRoomStudy: "m1", ibOrigin: "khyber", tip: "x" });
+    const other = button({ ibRoomStudy: "m1", ibOrigin: "dhakaan" });
+
+    // Act
+    keeper.keep([same, other]);
+    await keeper.press(same, job.work);
+    const whileRunning = [same.disabled, other.disabled];
+    job.end();
+    await pressed;
+
+    // Assert
+    expect(job.work).toHaveBeenCalledTimes(1);
+    expect(whileRunning).toEqual([true, false]);
+    expect(same.disabled).toBe(false);
+  });
+
+  it("keeps a button without data-ib values on its own, and passes a failure on", async () => {
+    // Arrange
+    const keeper = createPressKeeper();
+    const job = pending();
+    const first = button();
+    const second = button();
+    const failure = new Error("refused");
+    const quick = vi.fn(() => Promise.resolve());
+
+    // Act
+    const pressed = keeper.press(first, job.work);
+    keeper.keep([second]);
+    await keeper.press(second, quick);
+    job.fail(failure);
+
+    // Assert
+    await expect(pressed).rejects.toBe(failure);
+    expect(quick).toHaveBeenCalledTimes(1);
+    expect([first.disabled, second.disabled]).toEqual([false, false]);
   });
 });
