@@ -2202,7 +2202,7 @@
     "draw": {
       "drawAll": "Draw rooms on this scene",
       "drawOne": "Draw on map",
-      "drawOneOf": "Draw {room} on the map",
+      "drawOneOf": "Draw on map: {room}",
       "undrawn": "{scene}: {count} of {total} facilities aren't drawn yet.",
       "undrawnOne": "{scene}: 1 of {total} facilities isn't drawn yet.",
       "allDrawn": "{scene}: every facility is drawn.",

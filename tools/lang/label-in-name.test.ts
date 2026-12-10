@@ -37,6 +37,7 @@ const PAIRS: readonly (readonly [string, string])[] = [
   ["immersive-bastions.orderChange.cancel", "cancelIn"],
   ["immersive-bastions.bastion.rooms.chooseGuild", "chooseGuildIn"],
   ["immersive-bastions.bastion.rooms.askSpell", "askSpellIn"],
+  ["immersive-bastions.draw.drawOne", "drawOneOf"],
 ];
 
 describe("buttons named with their room", () => {
