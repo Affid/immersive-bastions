@@ -123,10 +123,10 @@ export function undoHtml(view: UndoView, l: Localize): string {
     `<p>${escapeHtml(l(`${T}.intro`))}</p>`,
     body,
     `<p class="ib-note">${icon("fa-circle-info")}<span>${escapeHtml(l(`${T}.never`))}</span></p>`,
-    `<div class="ib-row"><span class="ib-row ib-end">`,
-    `<button type="button" class="ib-btn" data-ib-undo="cancel">${escapeHtml(l(`${T}.cancel`))}</button>`,
+    `<div class="ib-row ib-foot">`,
     `<button type="button" class="ib-btn ib-primary" data-ib-undo="go"${count === 0 ? " disabled" : ""}>${icon("fa-rotate-left")} <span data-ib-undo-label>${escapeHtml(undoLabel(count, l))}</span></button>`,
-    `</span></div>`,
+    `<button type="button" class="ib-btn" data-ib-undo="cancel">${escapeHtml(l(`${T}.cancel`))}</button>`,
+    `</div>`,
     `</section>`,
   ].join("");
 }

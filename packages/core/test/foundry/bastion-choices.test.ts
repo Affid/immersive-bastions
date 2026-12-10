@@ -39,6 +39,9 @@ describe("the Overview's open choices", () => {
     const html = choicesPanelHtml(character, bastion, deps, l);
 
     // Assert
+    expect(html).toMatch(
+      /^<section class="ib-card" data-ib-choices><h3 class="ib-card-title">/,
+    );
     expect(html).toContain(`${T}.title`);
     expect(html).toContain('data-ib-guide-link="events"');
     expect(html).toContain(`${T}.waiting`);

@@ -26,6 +26,7 @@ describe("meditationLineHtml", () => {
     const html = meditationLineHtml(character, bastion, l);
 
     // Assert
+    expect(html).toMatch(/^<section class="ib-card"><p>/);
     expect(html).toContain("benefits.overview.meditating");
     expect(html).toContain("&quot;days&quot;:&quot;2&quot;");
     expect((facility as unknown as FacilityItem).name).toBe("Smithy");

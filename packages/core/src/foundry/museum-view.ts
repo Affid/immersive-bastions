@@ -68,5 +68,5 @@ export function studyLineHtml(
   };
   const key = study.days >= STUDY_DAYS ? "ready" : "days";
   const text = l(`${T}.overview.${key}`, data);
-  return `<section class="ib-section"><p>${escapeHtml(text)}</p></section>`;
+  return `<section class="ib-card"><p>${escapeHtml(text)}</p></section>`;
 }

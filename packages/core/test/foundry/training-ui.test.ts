@@ -206,6 +206,9 @@ describe("the training's buttons", () => {
       other.deps,
       l,
     );
+    expect(shown).toMatch(
+      /^<section class="ib-card"><h3 class="ib-card-title">[^<]*trainings<\/h3>/,
+    );
     expect(shown).toContain("Yard");
     expect(shown).not.toContain("data-ib-train");
   });

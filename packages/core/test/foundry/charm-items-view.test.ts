@@ -24,7 +24,9 @@ describe("charmItemsHtml", () => {
     expect(html).toContain("Sanctum &lt;Charm&gt;");
     expect(html).toContain("Shiny &lt;b&gt;");
     expect(html).toContain('data-ib-charm="clear" data-key="sanctum"');
-    expect(html).toContain('type="submit"');
+    expect(html).toContain(
+      '<div class="ib-row ib-foot"><button class="ib-btn ib-primary" type="submit">',
+    );
     expect(html).toContain('data-ib-charm="reset"');
     expect(html).toContain('data-ib-charm="cancel"');
     expect(html).not.toContain("<b>");

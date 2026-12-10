@@ -52,7 +52,7 @@ export function trainingPanelHtml(
     const text = escapeHtml(l(`${B}.panel.item`, { room: t.room, trainer }));
     return `<li>${text}${answers ? trainButtonHtml(character.uuid, t, l) : ""}</li>`;
   });
-  return `<section class="ib-section"><h3>${escapeHtml(l(`${B}.panel.trainings`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
+  return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${B}.panel.trainings`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`;
 }
 
 /** Each "Who trained?" button loads the dialogs, then asks. */

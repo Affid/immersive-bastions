@@ -100,9 +100,9 @@ export const makeLabel = (count: number, l: Localize): string =>
 function buttonsHtml(count: number, l: Localize): string {
   const disabled = count === 0 ? " disabled" : "";
   return [
-    `<div class="ib-row ib-slot-buttons">`,
-    `<button type="button" class="ib-btn" data-ib-make="cancel"><i class="fa-solid fa-xmark" inert></i> ${text(l, "cancel")}</button>`,
+    `<div class="ib-row ib-foot">`,
     `<button type="submit" class="ib-btn ib-primary" data-ib-make="go"${disabled}><i class="fa-solid fa-plus" inert></i> <span data-ib-make-label>${escapeHtml(makeLabel(count, l))}</span></button>`,
+    `<button type="button" class="ib-btn" data-ib-make="cancel"><i class="fa-solid fa-xmark" inert></i> ${text(l, "cancel")}</button>`,
     "</div>",
   ].join("");
 }

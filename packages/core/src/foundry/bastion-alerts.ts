@@ -59,5 +59,5 @@ export function alertsHtml(alerts: readonly Alert[], l: Localize): string {
     alerts.length > 0
       ? `<ul class="ib-list ib-alerts">${alerts.map((a) => `<li>${escapeHtml(l(`${T}.${a.key}`, a.data))}</li>`).join("")}</ul>`
       : `<p class="ib-muted">${escapeHtml(l(`${T}.none`))}</p>`;
-  return `<section class="ib-section"><h3>${escapeHtml(l(`${T}.title`))}</h3>${items}</section>`;
+  return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.title`))}</h3>${items}</section>`;
 }

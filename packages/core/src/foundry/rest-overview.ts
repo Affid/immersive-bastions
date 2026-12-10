@@ -65,7 +65,7 @@ export function restPanelHtml(
   );
   const section = (title: string, items: readonly string[]) =>
     items.length > 0
-      ? `<section class="ib-section"><h3>${escapeHtml(l(`${T}.panel.${title}`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`
+      ? `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.panel.${title}`))}</h3><ul class="ib-list">${items.join("")}</ul></section>`
       : "";
   return `${section("waiting", waiting)}${section("held", held)}`;
 }

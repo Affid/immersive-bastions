@@ -101,7 +101,7 @@ function buttonsHtml(l: Localize): string {
   ): string =>
     `<button class="${cls}" ${attributes}><i class="fa-solid ${icon}" inert></i> ${escapeHtml(l(`${T}.${key}`))}</button>`;
   return [
-    `<div class="ib-row ib-slot-buttons">`,
+    `<div class="ib-row ib-foot">`,
     button("ib-btn ib-primary", `type="submit"`, "fa-floppy-disk", "save"),
     button(
       "ib-btn",

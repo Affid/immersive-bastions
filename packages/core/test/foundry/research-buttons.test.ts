@@ -98,7 +98,7 @@ describe("researchPanelHtml", () => {
 
     // Act / Assert
     expect(researchPanelHtml(gm.character, gm.bastion, gm.deps, l)).toContain(
-      "research.panel.gm",
+      '<section class="ib-card"><h3 class="ib-card-title">immersive-bastions.research.panel.gm',
     );
     expect(
       researchPanelHtml(player.character, player.bastion, player.deps, l),

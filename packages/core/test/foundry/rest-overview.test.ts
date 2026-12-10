@@ -63,6 +63,9 @@ describe("restPanelHtml", () => {
     ).replaceAll("&quot;", '"');
 
     // Assert
+    expect(html).toContain(
+      `<section class="ib-card"><h3 class="ib-card-title">${M}.rests.panel.waiting</h3>`,
+    );
     expect(html).toContain(`${M}.rests.panel.gift{"room":"Observatory"}`);
     expect(html).toContain(`${M}.rests.panel.theater{"room":"Theater"}`);
     expect(html).toContain(

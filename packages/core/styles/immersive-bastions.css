@@ -53,7 +53,7 @@
     margin-left: 0.25rem;
   }
 
-  .ib-slot-buttons {
+  .ib-foot {
     justify-content: flex-end;
     margin-top: 0.75rem;
   }
@@ -185,15 +185,7 @@
 }
 
 /* Cards, steps, badges and tables: the sheet, windows and chat cards. */
-:is(
-  .ib-card,
-  .ib-section,
-  .ib-tile,
-  .ib-slotbar,
-  .ib-fcard,
-  .ib-prow,
-  .ib-draw-banner
-) {
+:is(.ib-card, .ib-tile, .ib-slotbar, .ib-fcard, .ib-prow, .ib-draw-banner) {
   border: var(--dnd5e-border-gold);
   border-radius: 6px;
   background: var(--dnd5e-background-card);
@@ -272,10 +264,6 @@
 
   .ib-list {
     gap: 4px;
-  }
-
-  .ib-section {
-    padding: 0.5rem;
   }
 
   .ib-progress {

@@ -68,6 +68,9 @@ describe("undoHtml", () => {
     expect(html).toContain("console.undo.busyNote");
     expect(html).toContain("console.undo.go {&quot;count&quot;:&quot;1&quot;}");
     expect(html).not.toMatch(/data-ib-undo="go" disabled/);
+    expect(html).toMatch(
+      /<div class="ib-row ib-foot"><button[^>]*ib-primary" data-ib-undo="go"/,
+    );
   });
 
   it("says when nothing can be undone, its Undo off", () => {

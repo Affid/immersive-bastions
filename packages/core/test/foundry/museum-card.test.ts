@@ -323,7 +323,7 @@ describe("studyLineHtml", () => {
     // Assert
     expect(none).toBe("");
     expect(going).toBe(
-      `<section class="ib-section"><p>${M}.museum.overview.days{&quot;origin&quot;:&quot;${M}.museum.origin.khyber&quot;,&quot;room&quot;:&quot;Smithy&quot;,&quot;days&quot;:&quot;4&quot;}</p></section>`,
+      `<section class="ib-card"><p>${M}.museum.overview.days{&quot;origin&quot;:&quot;${M}.museum.origin.khyber&quot;,&quot;room&quot;:&quot;Smithy&quot;,&quot;days&quot;:&quot;4&quot;}</p></section>`,
     );
     expect(ready).toContain(`${M}.museum.overview.ready`);
   });

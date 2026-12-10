@@ -80,7 +80,9 @@ describe("alertsHtml", () => {
   it("lists the alerts", () => {
     const html = alertsHtml([{ key: "locked", data: { count: "1" } }], l);
 
-    expect(html).toContain(`${T}.title`);
+    expect(html).toContain(
+      `<section class="ib-card"><h3 class="ib-card-title">${T}.title</h3>`,
+    );
     expect(html).toContain(`<li>${T}.locked:1</li>`);
   });
 

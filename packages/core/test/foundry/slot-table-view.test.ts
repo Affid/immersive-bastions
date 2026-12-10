@@ -136,7 +136,9 @@ describe("slotTableHtml", () => {
   it("has Save, Reset to the rules and Cancel", () => {
     const html = slotTableHtml(view(), l);
 
-    expect(html).toMatch(/<button [^>]*type="submit"/);
+    expect(html).toContain(
+      '<div class="ib-row ib-foot"><button class="ib-btn ib-primary" type="submit">',
+    );
     expect(html).toContain(`${T}.save`);
     expect(html).toContain(`data-ib-slot="reset"`);
     expect(html).toContain(`${T}.reset`);

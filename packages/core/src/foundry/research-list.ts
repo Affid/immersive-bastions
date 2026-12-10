@@ -100,5 +100,5 @@ export function researchPanelHtml(
   const gm = deps.isGM();
   const title = escapeHtml(l(`${T}.panel.${gm ? "gm" : "owner"}`));
   const items = researchItemsHtml(character.uuid, requests, gm, l);
-  return `<section class="ib-section"><h3>${title}</h3><ul class="ib-list">${items}</ul></section>`;
+  return `<section class="ib-card"><h3 class="ib-card-title">${title}</h3><ul class="ib-list">${items}</ul></section>`;
 }

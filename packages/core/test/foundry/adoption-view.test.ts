@@ -114,9 +114,9 @@ describe("adoptionHtml", () => {
     );
   });
 
-  it("makes Apply the primary button", () => {
+  it("makes Apply the primary button, first in the footer", () => {
     expect(adoptionHtml([rows], l)).toContain(
-      '<button type="submit" class="ib-btn ib-primary">',
+      '<div class="ib-row ib-foot"><button type="submit" class="ib-btn ib-primary">',
     );
   });
 

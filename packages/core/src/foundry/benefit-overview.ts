@@ -35,5 +35,5 @@ export function meditationLineHtml(
     room: meditation.room,
     days: String(meditation.days),
   });
-  return `<section class="ib-section"><p>${escapeHtml(text)}</p></section>`;
+  return `<section class="ib-card"><p>${escapeHtml(text)}</p></section>`;
 }

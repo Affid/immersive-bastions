@@ -195,7 +195,7 @@ function buttons(l: Localize, applies: boolean): string {
   const apply = applies
     ? `<button type="submit" class="ib-btn ib-primary"><i class="fa-solid fa-check" inert></i> ${text(l(`${T}.apply`))}</button>`
     : "";
-  return `<div class="ib-row ib-slot-buttons">${apply}<button type="button" class="ib-btn" data-ib-adopt="close"><i class="fa-solid fa-xmark" inert></i> ${text(l(`${T}.close`))}</button></div>`;
+  return `<div class="ib-row ib-foot">${apply}<button type="button" class="ib-btn" data-ib-adopt="close"><i class="fa-solid fa-xmark" inert></i> ${text(l(`${T}.close`))}</button></div>`;
 }
 
 export function adoptionHtml(

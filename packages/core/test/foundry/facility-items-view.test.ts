@@ -92,6 +92,9 @@ describe("facilityItemsHtml", () => {
 
     // Assert
     expect(html).toContain('data-ib-make="go" disabled');
+    expect(html).toMatch(
+      /<div class="ib-row ib-foot"><button[^>]*ib-primary" data-ib-make="go"/,
+    );
     expect(makeLabel(0, l)).toBe(`${T}.make[count=0]`);
   });
 

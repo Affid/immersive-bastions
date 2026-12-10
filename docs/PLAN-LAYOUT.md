@@ -264,6 +264,15 @@ primary button first. The run window's inline styles give way to the
 shared classes, and it gets the `dnd5e2` class the others have. Saves
 about 150 bytes.
 
+As built: the Overview's events, research, trainings, rest choices,
+meditation, study and "Needs attention" are cards with a card title, and
+`.ib-section` is gone. The adoption, charm items, facility items and slot
+table windows and the undo preview end in one footer, `.ib-foot`, primary
+button first (facility items and the undo preview had it last). The setup
+checklist's Done and the presets window's "Show the current state" are
+buttons in a heading row, not footers, and stay where step 7 put them.
+Saved 79 bytes.
+
 **E2. Left alone:** the Actors directory's Bastions button on its own row
 is Foundry's layout for a third header button.
 
