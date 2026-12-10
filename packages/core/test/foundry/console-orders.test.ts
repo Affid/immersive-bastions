@@ -140,6 +140,32 @@ describe("wireOrders", () => {
     ]);
   });
 
+  it("asks once when Lock, Lock orders or Unlock is pressed twice", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const d = deps(world, { ok: true, value: { count: 1, maintain: false } });
+    const c = content({
+      "[data-ib-console='lock']": [{}],
+      "[data-ib-orders-lock]": [{ ibOrdersLock: "Actor.a" }],
+      "[data-ib-orders-unlock]": [{ ibOrdersUnlock: "Actor.b" }],
+    });
+    wireOrders(c.root, d);
+
+    // Act
+    for (const selector of [
+      "[data-ib-console='lock']",
+      "[data-ib-orders-lock]",
+      "[data-ib-orders-unlock]",
+    ]) {
+      c.click(selector);
+      c.click(selector);
+    }
+    await flush();
+
+    // Assert
+    expect(d.askGm).toHaveBeenCalledTimes(3);
+  });
+
   it("locks every row with something open from the toolbar", async () => {
     const world = fakeWorld();
     const d = deps(world, { ok: true, value: { count: 1, maintain: false } });

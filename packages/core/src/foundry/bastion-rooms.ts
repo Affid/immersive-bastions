@@ -23,6 +23,7 @@ import type { OutcomeAsk } from "./research-ask.ts";
 import type { RecruitDialogs } from "./recruit-issue.ts";
 import { TELEPORTATION_CIRCLE, type Visit } from "../domain/visit-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { busy } from "./busy.ts";
 import { roomsHtml, type RoomCard } from "./bastion-rooms-view.ts";
 import type { TabPart } from "./bastion-window.ts";
 import type { CategoryItem } from "./categories.ts";
@@ -338,12 +339,11 @@ function readCards(
   });
 }
 
-function issue(
+async function issue(
   character: ActorDocument,
   key: string,
   app: Redraws,
-  deps: RoomsDeps,
-): void {
+): Promise<void> {
   const [roomId, activityId] = key.split(":");
   const facility = character.items.get(roomId ?? "");
   if (!isFacility(facility) || !activityId) return;
@@ -351,10 +351,9 @@ function issue(
     facility.system as { activities?: { get(id: string): Usable | undefined } }
   ).activities;
   const activity = activities?.get(activityId);
-  activity
-    ?.use?.()
-    .then(() => app.render())
-    .catch(deps.onError);
+  if (!activity?.use) return;
+  await activity.use();
+  await app.render();
 }
 
 interface Deletable {
@@ -372,14 +371,14 @@ function openSheet(character: ActorDocument, roomId: string): void {
  * Deletes a facility after dnd5e's own confirmation, as its item menu on
  * the sheet did; the module's `deleteItem` hook then lets its staff go.
  */
-function deleteFacility(
+async function deleteFacility(
   character: ActorDocument,
   roomId: string,
   deps: RoomsDeps,
-): void {
+): Promise<void> {
   if (!deps.canManage(character)) return;
   const facility = character.items.get(roomId) as Deletable | undefined;
-  facility?.deleteDialog?.().catch(deps.onError);
+  await facility?.deleteDialog?.();
 }
 
 function openStorage(
@@ -444,6 +443,40 @@ function choose(
   chooseFacility(character, kind, event, deps.onError);
 }
 
+type CardData = Readonly<Record<string, string | undefined>>;
+
+/**
+ * The work of a card's button that waits on a dialog or a request, if it
+ * is one: its button stays off until it is done (docs/PLAN-LAYOUT.md A1).
+ */
+function cardWork(
+  panel: Element,
+  data: CardData,
+  app: Redraws,
+  character: ActorDocument,
+  deps: RoomsDeps,
+): (() => Promise<unknown>) | undefined {
+  const { ibRoomDelete: del, ibRoomOrder: order, ibRoomSpell: spell } = data;
+  const { ibRoomGuild: guild, ibRoomMode: mode, ibRoomPour: pour } = data;
+  const { ibRoomMeditate: meditate, ibRoomStop: stop } = data;
+  const { ibRoomStudy: study } = data;
+  if (del) return () => deleteFacility(character, del, deps);
+  if (order) return () => issue(character, order, app);
+  if (spell) return () => askForSpell(character, spell, app, deps);
+  if (guild) return () => chooseGuild(panel, character, guild, app, deps);
+  if (mode) return () => saveMode(panel, character, mode, app, deps);
+  if (meditate || stop) {
+    const how = meditate ? "meditate" : "stop";
+    return () => askBenefit(character, meditate ?? stop ?? "", how, deps);
+  }
+  if (pour) return () => pourDrink(character, pour, data.ibDrink ?? "", deps);
+  if (study) return () => askStudy(character, study, data.ibOrigin, deps);
+  return undefined;
+}
+
+const CARD_BUTTONS =
+  "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop], [data-ib-room-study]";
+
 /** One click handler for the room cards' buttons. */
 function wireCards(
   panel: Element,
@@ -452,43 +485,19 @@ function wireCards(
   deps: RoomsDeps,
 ): void {
   panel.addEventListener("click", (event) => {
-    const button = (event.target as Element | null)?.closest<HTMLElement>(
-      "[data-ib-room-choose], [data-ib-room-sheet], [data-ib-room-delete], [data-ib-room-storage], [data-ib-room-order], [data-ib-room-presets], [data-ib-room-spell], [data-ib-room-guild], [data-ib-room-mode], [data-ib-room-pour], [data-ib-room-meditate], [data-ib-room-stop], [data-ib-room-study]",
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
+      CARD_BUTTONS,
     );
-    const data = button?.dataset ?? {};
-    if (data.ibRoomChoose) choose(character, data.ibRoomChoose, event, deps);
+    if (!button) return;
+    const data = button.dataset;
+    const work = cardWork(panel, data, app, character, deps);
+    if (work) busy(button, work).catch(deps.onError);
+    else if (data.ibRoomChoose)
+      choose(character, data.ibRoomChoose, event, deps);
     else if (data.ibRoomSheet) openSheet(character, data.ibRoomSheet);
-    else if (data.ibRoomDelete)
-      deleteFacility(character, data.ibRoomDelete, deps);
     else if (data.ibRoomStorage)
       openStorage(character, data.ibRoomStorage, deps);
-    else if (data.ibRoomOrder) issue(character, data.ibRoomOrder, app, deps);
     else if (data.ibRoomPresets) deps.openPresets?.(data.ibRoomPresets);
-    else if (data.ibRoomSpell)
-      askForSpell(character, data.ibRoomSpell, app, deps).catch(deps.onError);
-    else if (data.ibRoomGuild)
-      chooseGuild(panel, character, data.ibRoomGuild, app, deps).catch(
-        deps.onError,
-      );
-    else if (data.ibRoomMode)
-      saveMode(panel, character, data.ibRoomMode, app, deps).catch(
-        deps.onError,
-      );
-    else if (data.ibRoomMeditate || data.ibRoomStop)
-      askBenefit(
-        character,
-        data.ibRoomMeditate ?? data.ibRoomStop ?? "",
-        data.ibRoomMeditate ? "meditate" : "stop",
-        deps,
-      ).catch(deps.onError);
-    else if (data.ibRoomPour)
-      pourDrink(character, data.ibRoomPour, data.ibDrink ?? "", deps).catch(
-        deps.onError,
-      );
-    else if (data.ibRoomStudy)
-      askStudy(character, data.ibRoomStudy, data.ibOrigin, deps).catch(
-        deps.onError,
-      );
   });
 }
 

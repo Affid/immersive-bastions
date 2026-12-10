@@ -237,6 +237,7 @@ describe("the training's buttons", () => {
     const ctx = await setup();
     const listeners: (() => void)[] = [];
     const button = {
+      disabled: false,
       dataset: { ibTrain: "t1", ibCharacter: ctx.character.uuid },
       addEventListener: (_e: string, fn: () => void) => listeners.push(fn),
     };
@@ -256,5 +257,47 @@ describe("the training's buttons", () => {
       "benefitAction",
       expect.objectContaining({ choiceId: "t1" }),
     );
+  });
+
+  it("opens one dialog when Who trained? is pressed twice, in the window or on the card", async () => {
+    // Arrange
+    const ctx = await setup();
+    const clicks: (() => void)[] = [];
+    const button = () => ({
+      disabled: false,
+      dataset: { ibTrain: "t1", ibCharacter: ctx.character.uuid },
+      addEventListener: (_e: string, fn: () => void) => clicks.push(fn),
+    });
+    const inWindow = button();
+    const onCard = button();
+    const ask = vi.fn(() => new Promise(() => undefined));
+    const deps = withDialog(ctx.deps, ask);
+    const card = {
+      getFlag: (_s: string, key: string) =>
+        key === "trainingId" ? "t1" : undefined,
+    };
+
+    // Act
+    wireTrainButtons(
+      { querySelectorAll: () => [inWindow] } as unknown as ParentNode,
+      deps,
+    );
+    trainingCardButtons(
+      {
+        insertAdjacentHTML: () => undefined,
+        querySelectorAll: () => [onCard],
+      } as unknown as Element,
+      card,
+      ctx.character,
+      deps,
+    );
+    for (const click of clicks) {
+      click();
+      click();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Assert
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 });

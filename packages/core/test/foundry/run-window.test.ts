@@ -178,6 +178,20 @@ describe("the run window", () => {
     });
   });
 
+  it("plays once when Play is pressed twice", async () => {
+    // Arrange
+    const { el, calls } = await setup();
+    const play = el("[data-ib-run='play']");
+
+    // Act
+    play.fire("click");
+    play.fire("click");
+    await flush();
+
+    // Assert
+    expect(calls).toHaveLength(1);
+  });
+
   it("shows the week being played, stops on request, then how it went", async () => {
     // Arrange
     const { app, el, calls, finish } = await setup();

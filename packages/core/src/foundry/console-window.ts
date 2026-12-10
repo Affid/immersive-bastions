@@ -35,6 +35,7 @@ import {
 import type { RevertUi } from "./turn-undo-wiring.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { rowOrders, wireOrders, type OrdersRoot } from "./console-orders.ts";
+import { busy, type BusyButton } from "./busy.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -52,7 +53,10 @@ interface Listening {
   addEventListener(event: string, fn: () => void): void;
 }
 
-interface RowLike extends Listening {
+/** A button: off while its work runs (docs/PLAN-LAYOUT.md A1). */
+type Pressable = Listening & BusyButton;
+
+interface RowLike extends Pressable {
   readonly open: boolean;
   readonly dataset: Readonly<Record<string, string | undefined>>;
 }
@@ -61,7 +65,7 @@ interface RowLike extends Listening {
 interface ContentLike {
   innerHTML: string;
   readonly style: Record<string, string>;
-  querySelector(selector: string): Listening | null;
+  querySelector(selector: string): Pressable | null;
   querySelectorAll(selector: string): Iterable<RowLike>;
 }
 
@@ -109,6 +113,7 @@ const windowOptions = {
 
 /** What the window keeps between draws: open rows, the steps, the checklist. */
 interface ConsoleUiState {
+  readonly wireAdvance: (content: ContentLike) => void;
   readonly toggled: (uuid: string, isOpen: boolean) => void;
   readonly howToggled: (isOpen: boolean) => void;
   readonly showSetup: (shown: boolean) => void;
@@ -148,17 +153,15 @@ function wireSetup(
 ): void {
   const { setup } = deps;
   if (!setup) return;
-  content
-    .querySelector("[data-ib-setup='finish']")
-    ?.addEventListener("click", () => {
-      // Drawn once Done is saved: before, the checklist would still show.
-      setup
-        .finish()
-        .then(() => {
-          ui.showSetup(false);
-        })
-        .catch(deps.onError);
-    });
+  const finish = content.querySelector("[data-ib-setup='finish']");
+  finish?.addEventListener("click", () => {
+    // Drawn once Done is saved: before, the checklist would still show.
+    busy(finish, () => setup.finish())
+      .then(() => {
+        ui.showSetup(false);
+      })
+      .catch(deps.onError);
+  });
   content
     .querySelector("[data-ib-console='setup']")
     ?.addEventListener("click", () => {
@@ -167,7 +170,8 @@ function wireSetup(
   for (const button of content.querySelectorAll("[data-ib-setup-fix]"))
     button.addEventListener("click", () => {
       const fix = button.dataset.ibSetupFix;
-      if (isSetupFix(fix)) setup.fix(fix).catch(deps.onError);
+      if (isSetupFix(fix))
+        busy(button, () => setup.fix(fix)).catch(deps.onError);
     });
 }
 
@@ -194,17 +198,41 @@ function wireConsoleUndo(
   );
 }
 
+const ADVANCE = "[data-ib-console='advance']";
+
+/**
+ * Advance stays off from the press until dnd5e's confirm is answered and
+ * the turn has run, in the redraws meanwhile too: dnd5e's confirm doesn't
+ * block the window, and two confirms answered Yes would run two bastion
+ * turns (docs/PLAN-LAYOUT.md A1).
+ */
+function advanceWiring(deps: ConsoleDeps): (content: ContentLike) => void {
+  let running = false;
+  return (content) => {
+    const button = content.querySelector(ADVANCE);
+    if (!button) return;
+    if (running) button.disabled = true;
+    button.addEventListener("click", () => {
+      if (running) return;
+      running = true;
+      busy(button, deps.advance)
+        .catch(deps.onError)
+        .finally(() => {
+          running = false;
+          const drawn = content.querySelector(ADVANCE);
+          if (drawn) drawn.disabled = false;
+        });
+    });
+  };
+}
+
 /** The buttons and rows of freshly drawn content. */
 function wire(
   content: ContentLike,
   deps: ConsoleDeps,
   ui: ConsoleUiState,
 ): void {
-  content
-    .querySelector("[data-ib-console='advance']")
-    ?.addEventListener("click", () => {
-      deps.advance().catch(deps.onError);
-    });
+  ui.wireAdvance(content);
   content
     .querySelector("[data-ib-console='run']")
     ?.addEventListener("click", () => deps.openRun?.());
@@ -242,11 +270,10 @@ function wireHeld(content: ContentLike, deps: ConsoleDeps): void {
   const root = content as unknown as Pick<HTMLElement, "querySelectorAll">;
   for (const character of characters)
     wireChoiceButtons(root, character, choices);
-  content
-    .querySelector("[data-ib-console='apply-all']")
-    ?.addEventListener("click", () => {
-      applyAllHeld(characters, choices).catch(deps.onError);
-    });
+  const applyAll = content.querySelector("[data-ib-console='apply-all']");
+  applyAll?.addEventListener("click", () => {
+    busy(applyAll, () => applyAllHeld(characters, choices)).catch(deps.onError);
+  });
 }
 
 /** What waits for the GM and the owner, and Fortify Self under way. */
@@ -407,8 +434,10 @@ function uiState(
   memory: ReturnType<typeof windowMemory>,
   redraw: () => void,
   localize: ConsoleUiState["localize"],
+  wireAdvance: ConsoleUiState["wireAdvance"],
 ): ConsoleUiState {
   return {
+    wireAdvance,
     toggled: memory.toggled,
     howToggled: memory.howToggled,
     showSetup: (shown) => {
@@ -442,6 +471,7 @@ export function createConsoleWindow(
   const localize = (key: string, data?: Readonly<Record<string, string>>) =>
     deps.port.localize(key, data);
   const memory = windowMemory();
+  const wireAdvance = advanceWiring(deps);
 
   class ImmersiveBastionsConsole extends Base {
     static DEFAULT_OPTIONS = windowOptions;
@@ -457,7 +487,7 @@ export function createConsoleWindow(
       const redraw = () => {
         this.render().catch(deps.onError);
       };
-      wire(content, deps, uiState(memory, redraw, localize));
+      wire(content, deps, uiState(memory, redraw, localize, wireAdvance));
     }
   }
 

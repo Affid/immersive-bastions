@@ -79,9 +79,10 @@ function panel(guild?: string) {
       selects.push(selector);
       return { value: guild };
     },
-    click(dataset: Record<string, string>) {
+    click(dataset: Record<string, string>, times = 1) {
       const button = { dataset, disabled: false };
-      for (const fn of handlers) fn({ target: { closest: () => button } });
+      for (let i = 0; i < times; i++)
+        for (const fn of handlers) fn({ target: { closest: () => button } });
     },
   };
 }
@@ -440,6 +441,36 @@ describe("roomsPart", () => {
 
     expect(use).toHaveBeenCalledTimes(1);
     expect(app.render).toHaveBeenCalled();
+  });
+
+  it("starts once when a card's button is pressed twice: an order, Delete, a guild", async () => {
+    // Arrange: dnd5e's dialogs and the owner's confirm, not yet answered
+    const { character, facility, deps, use } = await setup();
+    use.mockImplementation(() => new Promise(() => undefined));
+    const deleteDialog = vi.fn(() => new Promise(() => undefined));
+    Object.assign(facility, { deleteDialog });
+    await guildhall(character);
+    vi.mocked(deps.confirm).mockImplementation(
+      () => new Promise(() => undefined),
+    );
+    const p = panel("bakers");
+    roomsPart.wire(
+      p as unknown as Element,
+      { render: vi.fn() },
+      character,
+      deps,
+    );
+
+    // Act
+    p.click({ ibRoomOrder: `${facility.id}:act` }, 2);
+    p.click({ ibRoomDelete: facility.id }, 2);
+    p.click({ ibRoomGuild: HALL }, 2);
+    await flush();
+
+    // Assert
+    expect(use).toHaveBeenCalledTimes(1);
+    expect(deleteDialog).toHaveBeenCalledTimes(1);
+    expect(deps.confirm).toHaveBeenCalledTimes(1);
   });
 
   it("opens a room's presets for the GM", async () => {

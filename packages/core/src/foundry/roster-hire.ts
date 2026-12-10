@@ -1,3 +1,4 @@
+import { onPress } from "./busy.ts";
 import { refusalText } from "./gm-refusal.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { freeHirelingSlots } from "../domain/roster.ts";
@@ -154,19 +155,17 @@ export function wireHire(
   drawn: Drawn,
   deps: RosterWindowDeps,
 ): void {
-  for (const button of content.querySelectorAll("[data-ib-hire]"))
-    button.addEventListener("click", () => {
-      const roomId = button.dataset.ibHire;
-      if (roomId) askPlace(drawn, roomId, deps).catch(deps.onError);
-    });
-  for (const button of content.querySelectorAll("[data-ib-staff]"))
-    button.addEventListener("click", () => {
-      const roomId = button.dataset.ibStaff;
-      if (roomId) hireAll(drawn, roomId, deps).catch(deps.onError);
-    });
-  for (const button of content.querySelectorAll("[data-ib-add]"))
-    button.addEventListener("click", () => {
-      const roomId = button.dataset.ibAdd;
-      if (roomId) addNpc(drawn, roomId, deps).catch(deps.onError);
-    });
+  const wireEach = (
+    attr: string,
+    key: string,
+    work: (roomId: string) => Promise<void>,
+  ): void => {
+    for (const button of content.querySelectorAll(`[${attr}]`)) {
+      const roomId = button.dataset[key];
+      if (roomId) onPress(button, () => work(roomId), deps.onError);
+    }
+  };
+  wireEach("data-ib-hire", "ibHire", (id) => askPlace(drawn, id, deps));
+  wireEach("data-ib-staff", "ibStaff", (id) => hireAll(drawn, id, deps));
+  wireEach("data-ib-add", "ibAdd", (id) => addNpc(drawn, id, deps));
 }

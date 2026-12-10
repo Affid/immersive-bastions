@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { MoveTarget, SlotEntry } from "../domain/roster.ts";
+import type { BusyButton } from "./busy.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import {
   moveStaff,
@@ -52,7 +53,7 @@ export interface EventLike {
   } | null;
 }
 
-export interface ControlLike {
+export interface ControlLike extends BusyButton {
   readonly dataset: Readonly<Record<string, string | undefined>>;
   readonly value?: string;
   addEventListener(event: string, fn: (event: EventLike) => void): void;

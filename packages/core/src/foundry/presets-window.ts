@@ -5,6 +5,7 @@ import {
   PRESET_STATES,
   type PresetState,
 } from "../domain/preset-state.ts";
+import { busy, type BusyButton } from "./busy.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import { chosenState, showPreset } from "./preset-apply.ts";
 import {
@@ -50,7 +51,7 @@ export interface PresetsWindows {
   closeScene(sceneId: string): void;
 }
 
-interface ControlLike {
+interface ControlLike extends BusyButton {
   readonly dataset: Readonly<Record<string, string | undefined>>;
   addEventListener(event: string, fn: () => void): void;
 }
@@ -183,11 +184,12 @@ class Room {
 
 const ACTIONS: readonly string[] = ["capture", "show", "clear", "forget"];
 
+/** One action at a time, its button off until it is done; redrawn after. */
 function wire(content: ContentLike, room: Room, redraw: () => void): void {
-  const run = (work: () => Promise<void>): void => {
+  const run = (control: ControlLike, work: () => Promise<void>): void => {
     if (room.busy) return;
     room.busy = true;
-    work()
+    busy(control, work)
       .catch((error: unknown) => {
         room.failed(error);
       })
@@ -196,13 +198,16 @@ function wire(content: ContentLike, room: Room, redraw: () => void): void {
         redraw();
       });
   };
-  for (const control of content.querySelectorAll("[data-ib-preset]"))
+  for (const control of content.querySelectorAll("[data-ib-preset]")) {
+    // Drawn while an action runs: off until the redraw after it.
+    if (room.busy) control.disabled = true;
     control.addEventListener("click", () => {
       const { ibPreset: action, ibState: state } = control.dataset;
-      if (action === "current") run(() => room.showCurrent());
+      if (action === "current") run(control, () => room.showCurrent());
       else if (ACTIONS.includes(action ?? "") && isPresetState(state))
-        run(() => room.act(action as Action, state));
+        run(control, () => room.act(action as Action, state));
     });
+  }
 }
 
 const windowOptions = {

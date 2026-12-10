@@ -1,5 +1,6 @@
 import type { MoveTarget } from "../domain/roster.ts";
 import type { TabPart } from "./bastion-window.ts";
+import { onPress } from "./busy.ts";
 import {
   disbandArmy,
   dismissEntry,
@@ -125,17 +126,23 @@ function wireLists(
       if (uuid !== undefined && roomId) place(drawn, uuid, roomId, deps);
     });
   for (const button of content.querySelectorAll("[data-ib-dismiss]"))
-    button.addEventListener("click", () => {
-      dismiss(drawn, button.dataset.ibDismiss, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => dismiss(drawn, button.dataset.ibDismiss, deps),
+      deps.onError,
+    );
   for (const button of content.querySelectorAll("[data-ib-unplaced]"))
-    button.addEventListener("click", () => {
-      letGo(drawn, button.dataset.ibUnplaced, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => letGo(drawn, button.dataset.ibUnplaced, deps),
+      deps.onError,
+    );
   for (const button of content.querySelectorAll("[data-ib-defend]"))
-    button.addEventListener("click", () => {
-      toggleDefend(drawn, button.dataset.ibDefend, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => toggleDefend(drawn, button.dataset.ibDefend, deps),
+      deps.onError,
+    );
   wireArmy(content, drawn, deps);
 }
 
@@ -159,9 +166,11 @@ function wireArmy(
   deps: RosterWindowDeps,
 ): void {
   for (const button of content.querySelectorAll("[data-ib-disband]"))
-    button.addEventListener("click", () => {
-      disband(drawn, button.dataset.ibDisband, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => disband(drawn, button.dataset.ibDisband, deps),
+      deps.onError,
+    );
   for (const field of content.querySelectorAll("[data-ib-guards]"))
     field.addEventListener("change", () => {
       const roomId = field.dataset.ibGuards ?? "";

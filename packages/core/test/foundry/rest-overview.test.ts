@@ -142,6 +142,30 @@ describe("wireRestButtons", () => {
     listeners[0]?.();
     expect(choose).toHaveBeenCalledWith("theater", "Actor.c1", "t1", deps);
   });
+
+  it("asks once when a button is pressed twice", () => {
+    // Arrange
+    const listeners: (() => void)[] = [];
+    const button = {
+      disabled: false,
+      dataset: { ibRest: "gift", ibChoice: "g1", ibCharacter: "Actor.c1" },
+      addEventListener: (_name: string, fn: () => void) => listeners.push(fn),
+    };
+    const choose = vi.fn(() => new Promise<void>(() => undefined));
+    wireRestButtons(
+      { querySelectorAll: () => [button] } as unknown as ParentNode,
+      { onError: vi.fn() } as never,
+      choose,
+    );
+
+    // Act
+    listeners[0]?.();
+    listeners[0]?.();
+
+    // Assert
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBe(true);
+  });
 });
 
 describe("restNoteKey", () => {

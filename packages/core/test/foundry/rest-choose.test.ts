@@ -89,6 +89,7 @@ describe("restChoiceButtons", () => {
           const listeners = new Map<string, () => void>();
           const button = {
             listeners,
+            disabled: false,
             addEventListener: (name: string, fn: () => void) =>
               listeners.set(name, fn),
           };
@@ -121,6 +122,27 @@ describe("restChoiceButtons", () => {
     box.buttons[0]?.listeners.get("click")?.();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ctx.askGift).toHaveBeenCalled();
+  });
+
+  it("opens one dialog when Pick is pressed twice", async () => {
+    // Arrange
+    const ctx = await setup();
+    const box = container();
+    restChoiceButtons(
+      box as unknown as Element,
+      message({ giftId: "g1" }),
+      ctx.character,
+      ctx.deps,
+    );
+    const click = box.buttons[0]?.listeners.get("click");
+
+    // Act
+    click?.();
+    click?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Assert
+    expect(ctx.askGift).toHaveBeenCalledTimes(1);
   });
 
   it("adds nothing once it is answered, or for someone else", async () => {

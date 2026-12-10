@@ -151,7 +151,8 @@ function html(store: Store, deps: RunWindowDeps, l: Localize): string {
 function play(store: Store, deps: RunWindowDeps): void {
   const state = store.get();
   const weeks = readWeeks(state.weeks);
-  if (weeks === undefined) return;
+  // A second press before the window shows the run starts nothing.
+  if (weeks === undefined || state.phase.kind !== "setup") return;
   const request = {
     weeks,
     // After a jump the clock has moved already (docs/PLAN.md 13, item 17).

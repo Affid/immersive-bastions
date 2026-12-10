@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { lockedIds, maintainOpen } from "../domain/order-lock.ts";
+import { onPress, type BusyButton } from "./busy.ts";
 import type { RowOrders } from "./console-orders-view.ts";
 import { readTurnRecord } from "./flags.ts";
 import { refusalText } from "./gm-refusal.ts";
@@ -36,7 +37,7 @@ export function rowOrders(
   };
 }
 
-interface Clickable {
+interface Clickable extends BusyButton {
   readonly dataset: Readonly<Record<string, string | undefined>>;
   addEventListener(type: "click", fn: () => void): void;
 }
@@ -85,36 +86,36 @@ async function lockAll(
   );
 }
 
-function cancelFrom(button: Clickable, deps: OrderUiDeps): void {
+async function cancelFrom(button: Clickable, deps: OrderUiDeps): Promise<void> {
   const { ibOrderCancel: facilityId, ibOrderUuid: uuid } = button.dataset;
   const character = deps.port.characters().find((c) => c.uuid === uuid);
   if (!character || !facilityId) return;
-  cancelOrderAsked(character, facilityId, false, deps).catch(deps.onError);
+  await cancelOrderAsked(character, facilityId, false, deps);
 }
 
 export function wireOrders(root: OrdersRoot, deps: OrderUiDeps): void {
   const locks = [...root.querySelectorAll("[data-ib-orders-lock]")];
   const uuids = (buttons: readonly Clickable[], key: string) =>
     buttons.flatMap((b) => b.dataset[key] ?? []);
-  root
-    .querySelector("[data-ib-console='lock']")
-    ?.addEventListener("click", () => {
-      lockAll(uuids(locks, "ibOrdersLock"), "lock", deps).catch(deps.onError);
-    });
+  const lockAllButton = root.querySelector("[data-ib-console='lock']");
+  if (lockAllButton)
+    onPress(
+      lockAllButton,
+      () => lockAll(uuids(locks, "ibOrdersLock"), "lock", deps),
+      deps.onError,
+    );
   for (const button of locks)
-    button.addEventListener("click", () => {
-      lockAll(uuids([button], "ibOrdersLock"), "lock", deps).catch(
-        deps.onError,
-      );
-    });
+    onPress(
+      button,
+      () => lockAll(uuids([button], "ibOrdersLock"), "lock", deps),
+      deps.onError,
+    );
   for (const button of root.querySelectorAll("[data-ib-orders-unlock]"))
-    button.addEventListener("click", () => {
-      lockAll(uuids([button], "ibOrdersUnlock"), "unlock", deps).catch(
-        deps.onError,
-      );
-    });
+    onPress(
+      button,
+      () => lockAll(uuids([button], "ibOrdersUnlock"), "unlock", deps),
+      deps.onError,
+    );
   for (const button of root.querySelectorAll("[data-ib-order-cancel]"))
-    button.addEventListener("click", () => {
-      cancelFrom(button, deps);
-    });
+    onPress(button, () => cancelFrom(button, deps), deps.onError);
 }

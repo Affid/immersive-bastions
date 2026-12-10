@@ -13,6 +13,7 @@ const FIRE = "FFFFFFFFFFFFFFFF";
 
 class FakeControl {
   readonly dataset: Record<string, string>;
+  disabled = false;
   private click: (() => void) | undefined;
   constructor(dataset: Record<string, string>) {
     this.dataset = dataset;
@@ -308,6 +309,36 @@ describe("createPresetsWindows", () => {
 
     // Assert
     expect(env.modifyBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the buttons off while an action runs, in a redraw too", async () => {
+    // Arrange: a capture that waits
+    const { env } = setup();
+    let finish: () => void = () => undefined;
+    vi.mocked(env.modifyBatch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            resolve([]);
+          };
+        }),
+    );
+    await flush();
+    const pressed = app().content.button("capture", "idle");
+
+    // Act
+    pressed.fire();
+    const whileRunning = pressed.disabled;
+    await app().render();
+    const redrawn = app().content.button("show", "working").disabled;
+    finish();
+    await flush();
+    await flush();
+
+    // Assert
+    expect(whileRunning).toBe(true);
+    expect(redrawn).toBe(true);
+    expect(app().content.button("capture", "idle").disabled).toBe(false);
   });
 
   it("draws open windows again, and closes a room's window", async () => {

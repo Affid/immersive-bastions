@@ -6,6 +6,7 @@ import {
   THEATER,
 } from "../domain/rest-rooms.ts";
 import { SECONDS_PER_DAY } from "../domain/time.ts";
+import { onPress } from "./busy.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
 import { chooseRest, type RestChooseDeps } from "./rest-choose.ts";
@@ -75,7 +76,9 @@ export function wireRestButtons(
   deps: RestChooseDeps,
   choose: typeof chooseRest = chooseRest,
 ): void {
-  for (const button of root.querySelectorAll<HTMLElement>("[data-ib-rest]")) {
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "[data-ib-rest]",
+  )) {
     const { ibRest, ibChoice, ibCharacter } = button.dataset;
     if (
       (ibRest !== "gift" && ibRest !== "theater") ||
@@ -83,9 +86,11 @@ export function wireRestButtons(
       !ibCharacter
     )
       continue;
-    button.addEventListener("click", () => {
-      choose(ibRest, ibCharacter, ibChoice, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => choose(ibRest, ibCharacter, ibChoice, deps),
+      deps.onError,
+    );
   }
 }
 

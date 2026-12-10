@@ -2,6 +2,7 @@ import { MODULE_ID } from "../constants.ts";
 import { readTrainings, trainingOf } from "../domain/trainings.ts";
 import { findBastionActor } from "./bastion-actor.ts";
 import { BENEFIT_ACTION } from "./benefit-wiring.ts";
+import { onPress } from "./busy.ts";
 import { tellOutcome } from "./chat.ts";
 import { flag, FLAG } from "./flags.ts";
 import { partyOf } from "./party.ts";
@@ -82,8 +83,12 @@ export function trainingCardButtons(
     "beforeend",
     trainButtonHtml(character.uuid, training, l),
   );
-  for (const button of container.querySelectorAll("[data-ib-train]"))
-    button.addEventListener("click", () => {
-      chooseTrainees(character.uuid, training.id, deps).catch(deps.onError);
-    });
+  for (const button of container.querySelectorAll<HTMLButtonElement>(
+    "[data-ib-train]",
+  ))
+    onPress(
+      button,
+      () => chooseTrainees(character.uuid, training.id, deps),
+      deps.onError,
+    );
 }

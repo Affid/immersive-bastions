@@ -5,6 +5,7 @@ import {
   MAX_ROOM_CHOICES,
 } from "../domain/room-choices.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { onPress } from "./busy.ts";
 import { tellOutcome } from "./chat.ts";
 import { flag, FLAG } from "./flags.ts";
 import type { GmAnswer } from "./gm-request.ts";
@@ -138,8 +139,12 @@ export function restChoiceButtons(
     "beforeend",
     `<div class="card-buttons immersive-bastions-buttons ib-row"><button type="button" class="ib-btn" data-ib-rest-choice><i class="fa-solid ${icon}" inert></i> <span>${label}</span></button></div>`,
   );
-  for (const button of container.querySelectorAll("[data-ib-rest-choice]"))
-    button.addEventListener("click", () => {
-      chooseRest(kind, character.uuid, choice.id, deps).catch(deps.onError);
-    });
+  for (const button of container.querySelectorAll<HTMLButtonElement>(
+    "[data-ib-rest-choice]",
+  ))
+    onPress(
+      button,
+      () => chooseRest(kind, character.uuid, choice.id, deps),
+      deps.onError,
+    );
 }

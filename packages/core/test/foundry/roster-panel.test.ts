@@ -56,6 +56,7 @@ function foreign(text: string): FakeEvent {
 class FakeControl {
   readonly listeners = new Map<string, (event: FakeEvent) => void>();
   value = "";
+  disabled = false;
   readonly dataset: Record<string, string>;
   constructor(dataset: Record<string, string>) {
     this.dataset = dataset;
@@ -695,6 +696,85 @@ describe("staffPart", () => {
     // Assert
     expect(s.smithy.getFlag(M, "army")).toBeUndefined();
     expect(army.getFlag(M, "status")).toBe("departed");
+  });
+
+  it("asks once when Dismiss, Let go or Disband is pressed twice", async () => {
+    // Arrange: a hireling, a creature lost in an attack, and an army
+    const s = setup(false);
+    const wolf = new FakeActor({
+      name: "Wolf",
+      type: "npc",
+      flags: {
+        [M]: { ownerUuid: s.character.uuid, role: "creature", status: "dead" },
+      },
+    });
+    s.world.actors.push(wolf);
+    s.world.documents.set(wolf.uuid, wolf);
+    const army = new FakeActor({
+      name: "Army",
+      type: "npc",
+      flags: { [M]: { ownerUuid: s.character.uuid, role: "army" } },
+    });
+    s.world.actors.push(army);
+    await s.smithy.setFlag(M, "army", {
+      actorId: army.id,
+      guards: 10,
+      horses: 0,
+    });
+    const app = await opened(s);
+    const buttons = [
+      app.content.control("dismiss", `${s.smithy.id}:hirelings:0`),
+      app.content.control("unplaced", "0"),
+      app.content.control("disband", s.smithy.id),
+    ];
+
+    // Act
+    for (const button of buttons) {
+      button.fire("click");
+      button.fire("click");
+    }
+    await flush();
+
+    // Assert
+    expect(s.deps.confirm).toHaveBeenCalledTimes(3);
+  });
+
+  it("asks the GM's client once when Hire or Hire for every free place is pressed twice", async () => {
+    // Arrange: the Garden has two free places
+    const s = setup();
+    s.garden.system.hirelings = { value: [], max: 2 };
+    const app = await opened({ ...s, deps: { ...s.deps, isGM: () => true } });
+    const hire = app.content.control("hire", s.garden.id);
+    const all = app.content.control("staff", s.garden.id);
+
+    // Act
+    hire.fire("click");
+    hire.fire("click");
+    await flush();
+    all.fire("click");
+    all.fire("click");
+    await flush();
+    await flush();
+
+    // Assert: one for Hire, one per place for Hire for every free place
+    expect(s.deps.askGm).toHaveBeenCalledTimes(3);
+  });
+
+  it("opens one dialog when Add an NPC is pressed twice", async () => {
+    // Arrange
+    const s = setup();
+    const form = vi.fn(() => Promise.resolve(null));
+    const npcs = () => [{ uuid: "Actor.zed", name: "Zed", staff: false }];
+    const app = await opened({ ...s, deps: { ...s.deps, npcs, form } });
+    const add = app.content.control("add", s.garden.id);
+
+    // Act
+    add.fire("click");
+    add.fire("click");
+    await flush();
+
+    // Assert
+    expect(form).toHaveBeenCalledTimes(1);
   });
 
   it("lets the GM record the army's losses", async () => {

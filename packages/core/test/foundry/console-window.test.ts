@@ -22,6 +22,7 @@ type Handler = () => void;
 class FakeElement {
   readonly listeners = new Map<string, Handler[]>();
   open = false;
+  disabled = false;
   readonly dataset: Record<string, string>;
   constructor(dataset: Record<string, string> = {}) {
     this.dataset = dataset;
@@ -228,6 +229,66 @@ describe("the Turn Console window", () => {
     expect(deps.onError).toHaveBeenCalledWith(failure);
   });
 
+  it("keeps Advance off while dnd5e's confirm is open: a second press opens no second confirm", async () => {
+    // Arrange: dnd5e's confirm, not yet answered
+    const { console, app, deps } = await setup();
+    let answer = (): void => undefined;
+    vi.mocked(deps.advance).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve(true);
+          };
+        }),
+    );
+    console.open();
+    await flush();
+    const advance = app().content.advance;
+
+    // Act
+    advance.fire("click");
+    advance.fire("click");
+    const whileOpen = advance.disabled;
+    answer();
+    await flush();
+
+    // Assert
+    expect(deps.advance).toHaveBeenCalledTimes(1);
+    expect(whileOpen).toBe(true);
+    expect(advance.disabled).toBe(false);
+  });
+
+  it("keeps Advance off in a redraw while the confirm is open, then on again", async () => {
+    // Arrange: the confirm open, and a change drawing the window again
+    const { console, app, deps } = await setup();
+    let answer = (): void => undefined;
+    vi.mocked(deps.advance).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve(false);
+          };
+        }),
+    );
+    console.open();
+    await flush();
+    app().content.advance.fire("click");
+    const redrawn = new FakeElement();
+    app().content.advance = redrawn;
+    await app().render();
+
+    // Act
+    redrawn.fire("click");
+    const whileOpen = redrawn.disabled;
+    answer();
+    await flush();
+
+    // Assert
+    expect(deps.advance).toHaveBeenCalledTimes(1);
+    expect(whileOpen).toBe(true);
+    expect(redrawn.disabled).toBe(false);
+  });
+
   it("opens a character's Bastion window from its row", async () => {
     // Arrange
     const { app, deps, character } = await setup();
@@ -421,6 +482,22 @@ describe("events held for the GM in the Turn Console", () => {
     ]);
   });
 
+  it("applies them once when Apply all is pressed twice", async () => {
+    // Arrange
+    const { app, askGm, character } = await held();
+
+    // Act
+    app().content.applyAll.fire("click");
+    app().content.applyAll.fire("click");
+    await flush();
+
+    // Assert
+    expect(askGm.mock.calls).toEqual([
+      applied(character, "h1"),
+      applied(character, "h2"),
+    ]);
+  });
+
   it("stops Apply all at the first refusal and says why", async () => {
     // Arrange
     const { app, askGm, world, choices } = await held(refused("no-gm"));
@@ -547,6 +624,20 @@ describe("the setup checklist in the window", () => {
     expect(app().content.innerHTML).not.toContain("ib-setup");
   });
 
+  it("saves Done once when it is pressed twice", async () => {
+    // Arrange
+    const deps = withSetup();
+    const { app } = await openWith(deps);
+
+    // Act
+    app().content.finish.fire("click");
+    app().content.finish.fire("click");
+    await flush();
+
+    // Assert
+    expect(deps.finish).toHaveBeenCalledTimes(1);
+  });
+
   it("folds the steps after Done when the GM never opened them", async () => {
     // Arrange: the steps drawn open beside the checklist, and the toggle
     // event a browser fires for a details drawn open
@@ -593,6 +684,23 @@ describe("the setup checklist in the window", () => {
     // Assert
     expect(deps.fix).toHaveBeenCalledTimes(1);
     expect(deps.fix).toHaveBeenCalledWith("confirmOff");
+  });
+
+  it("runs a fix once when it is pressed twice", async () => {
+    // Arrange
+    const deps = withSetup();
+    const { app } = await openWith(deps);
+    const fix = new FakeElement({ ibSetupFix: "confirmOff" });
+    app().content.fixes = [fix];
+    await app().render();
+
+    // Act
+    fix.fire("click");
+    fix.fire("click");
+    await flush();
+
+    // Assert
+    expect(deps.fix).toHaveBeenCalledTimes(1);
   });
 
   it("draws the console without the checklist when its facts can't be read", async () => {

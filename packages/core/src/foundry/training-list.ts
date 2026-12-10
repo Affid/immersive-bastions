@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import type { Training } from "../domain/trainings.ts";
+import { onPress } from "./busy.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { escapeHtml } from "./html.ts";
 import type { FoundryPort } from "./port.ts";
@@ -64,8 +65,10 @@ export function wireTrainButtons(
   )) {
     const { ibTrain, ibCharacter } = button.dataset;
     if (!ibTrain || !ibCharacter || !deps.outcomeAsk) continue;
-    button.addEventListener("click", () => {
-      chooseTrainees(ibCharacter, ibTrain, deps).catch(deps.onError);
-    });
+    onPress(
+      button,
+      () => chooseTrainees(ibCharacter, ibTrain, deps),
+      deps.onError,
+    );
   }
 }

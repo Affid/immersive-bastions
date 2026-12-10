@@ -283,6 +283,18 @@ Tests: the `busy` helper, the shared `fill`, the run window's weeks, and
 the moved markup ("?" in the heading, the card footer, the chat card row)
 get unit tests first. Step 11's spec runs the audit's three main checks.
 
+### As built
+
+- **Step 2 (A1).** `busy` and `onPress` in `busy.ts`, in the entry,
+  since three of the buttons are there (the rest and training buttons
+  on chat cards). Advance keeps a flag of its own, so a redraw while
+  dnd5e's confirm is open draws it off too, and it comes back on once
+  the confirm is answered. A facility card's order buttons and Delete
+  are covered with the rest of the card. The console's "Play through
+  weeks" opens no confirm; the run window's Play now starts nothing once
+  a run is under way. The presets already ran one action at a time;
+  their buttons now look off while it runs.
+
 ## 7. Sizes
 
 - Stylesheet: section 4, "Stylesheet room".
