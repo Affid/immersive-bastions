@@ -111,8 +111,8 @@
   }
 }
 
-/* Cards, steps, badges and tables, on the sheet and in every window. */
-:is(.immersive-bastions-sheet, .immersive-bastions-window) {
+/* Cards, steps, badges and tables: the sheet, windows and chat cards. */
+:is(.immersive-bastions-sheet, .immersive-bastions-window, .chat-message) {
   .ib-card {
     display: flex;
     flex-direction: column;
@@ -402,7 +402,7 @@
   }
 
   .ib-btn {
-    --button-background-color: transparent;
+    --button-background-color: var(--dnd5e-background-5);
     --button-border-color: var(--dnd5e-color-gold);
     --button-text-color: var(--color-text-primary);
     flex: 0 0 auto;

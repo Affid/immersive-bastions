@@ -112,6 +112,12 @@ describe("choiceButtonsHtml", () => {
       (m) => m[1],
     );
     expect(found).toEqual(actions);
+    expect(html).toMatch(
+      /^<div class="card-buttons immersive-bastions-choice ib-row" data-ib-choice-box>/,
+    );
+    expect(html.match(/<button type="button" class="ib-btn" /g)).toHaveLength(
+      actions.length,
+    );
   });
 
   it("names Inner Peace's events and calls a bribe's decline a refusal", async () => {

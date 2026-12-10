@@ -69,4 +69,18 @@ describe("buttonsHtml", () => {
     expect(html).toContain("Pay &lt;b&gt;200&lt;/b&gt;");
     expect(html).toContain("fa-coins");
   });
+
+  it("draws the module's buttons in a row that wraps", () => {
+    const html = buttonsHtml([
+      { action: "pay", label: "Pay", icon: "fa-coins" },
+      { action: "forfeit", label: "Forfeit", icon: "fa-xmark" },
+    ]);
+
+    expect(html).toMatch(
+      /^<div class="card-buttons immersive-bastions-buttons ib-row">/,
+    );
+    expect(html.match(/<button type="button" class="ib-btn" /g)).toHaveLength(
+      2,
+    );
+  });
 });

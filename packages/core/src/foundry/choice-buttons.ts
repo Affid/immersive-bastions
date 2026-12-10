@@ -134,10 +134,10 @@ export function choiceButtonsHtml(
   const items = BUTTONS[choice.kind]
     .map(
       (action) =>
-        `<button type="button" data-ib-choice="${action}" data-ib-choice-id="${escapeHtml(choice.id)}"><i class="fa-solid ${ICONS[action]}" inert></i> <span>${escapeHtml(label(choice, action, deps.port))}</span></button>`,
+        `<button type="button" class="ib-btn" data-ib-choice="${action}" data-ib-choice-id="${escapeHtml(choice.id)}"><i class="fa-solid ${ICONS[action]}" inert></i> <span>${escapeHtml(label(choice, action, deps.port))}</span></button>`,
     )
     .join("");
-  return `<div class="card-buttons immersive-bastions-choice" data-ib-choice-box>${items}</div>`;
+  return `<div class="card-buttons immersive-bastions-choice ib-row" data-ib-choice-box>${items}</div>`;
 }
 
 function press(

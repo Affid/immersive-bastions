@@ -8,10 +8,10 @@ import { escapeHtml } from "./html.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * Research waiting for the GM, as HTML (docs/PLAN.md 8.6): the list on
- * the Overview and the Turn Console, and the GM's buttons. Nothing here
- * sends a request, so the Turn Console's chunk can draw it without the
- * request code (research-buttons.ts wires the buttons).
+ * Research waiting for the GM, as HTML (docs/PLAN.md 8.6): a card per
+ * request on the Overview and the Turn Console, and the GM's buttons.
+ * Nothing here sends a request, so the Turn Console's chunk can draw it
+ * without the request code (research-buttons.ts wires the buttons).
  */
 export type Localize = (
   key: string,
@@ -28,14 +28,13 @@ const VERBS: Readonly<Record<ResearchRequest["kind"], readonly string[]>> = {
   watch: ["write", "answered", "drop"],
 };
 
+/** The order a request came from, named by dnd5e: the noble's is Recruit. */
+const orderOf = (kind: ResearchRequest["kind"]): string =>
+  kind === "news" ? "recruit" : "research";
+
 /** The GM's main action on a request: the first of its buttons. */
 const buttonClass = (i: number): string =>
   i === 0 ? "ib-btn ib-primary" : "ib-btn";
-
-function itemText(request: ResearchRequest, l: Localize): string {
-  const what = request.topic ? request.topic : l(`${T}.what.${request.kind}`);
-  return l(`${T}.item`, { room: request.room, what });
-}
 
 /** The GM's buttons for one request, in a container of their own. */
 export function researchButtonsHtml(
@@ -48,10 +47,27 @@ export function researchButtonsHtml(
     (verb, i) =>
       `<button type="button" class="${buttonClass(i)}" data-ib-research="${verb}" data-ib-request="${escapeHtml(request.id)}" data-ib-character="${uuid}">${escapeHtml(l(`${T}.button.${verb}`))}</button>`,
   );
-  return `<div class="ib-research-buttons">${buttons.join("")}</div>`;
+  return `<div class="ib-row ib-research-buttons">${buttons.join("")}</div>`;
 }
 
-/** List items for the waiting requests; buttons for the GM only. */
+/**
+ * A request as a card: the room and its order ("Library Research"), the
+ * player's words or what the request is, and the buttons for the GM.
+ */
+function researchCardHtml(
+  characterUuid: string,
+  request: ResearchRequest,
+  gm: boolean,
+  l: Localize,
+): string {
+  const order = l(`DND5E.FACILITY.Orders.${orderOf(request.kind)}.inf`);
+  const title = l(`${T}.cardTitle`, { room: request.room, order });
+  const text = request.topic || l(`${T}.what.${request.kind}`);
+  const buttons = gm ? researchButtonsHtml(characterUuid, request, l) : "";
+  return `<li class="ib-card"><h4 class="ib-card-title">${escapeHtml(title)}</h4><p>${escapeHtml(text)}</p>${buttons}</li>`;
+}
+
+/** A card per waiting request; buttons for the GM only. */
 export function researchItemsHtml(
   characterUuid: string,
   requests: readonly ResearchRequest[],
@@ -59,10 +75,7 @@ export function researchItemsHtml(
   l: Localize,
 ): string {
   return requests
-    .map(
-      (request) =>
-        `<li>${escapeHtml(itemText(request, l))}${gm ? researchButtonsHtml(characterUuid, request, l) : ""}</li>`,
-    )
+    .map((request) => researchCardHtml(characterUuid, request, gm, l))
     .join("");
 }
 

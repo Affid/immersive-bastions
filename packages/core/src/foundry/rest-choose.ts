@@ -136,7 +136,7 @@ export function restChoiceButtons(
   const label = escapeHtml(deps.port.localize(`${T}.${labelKey}`));
   container.insertAdjacentHTML(
     "beforeend",
-    `<div class="card-buttons immersive-bastions-buttons"><button type="button" data-ib-rest-choice><i class="fa-solid ${icon}" inert></i> <span>${label}</span></button></div>`,
+    `<div class="card-buttons immersive-bastions-buttons ib-row"><button type="button" class="ib-btn" data-ib-rest-choice><i class="fa-solid ${icon}" inert></i> <span>${label}</span></button></div>`,
   );
   for (const button of container.querySelectorAll("[data-ib-rest-choice]"))
     button.addEventListener("click", () => {

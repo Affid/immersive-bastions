@@ -54,8 +54,8 @@ export function buttonsHtml(buttons: readonly CardButton[]): string {
   const items = buttons
     .map(
       (b) =>
-        `<button type="button" data-ib-action="${b.action}"><i class="fa-solid ${b.icon}" inert></i> <span>${escapeHtml(b.label)}</span></button>`,
+        `<button type="button" class="ib-btn" data-ib-action="${b.action}"><i class="fa-solid ${b.icon}" inert></i> <span>${escapeHtml(b.label)}</span></button>`,
     )
     .join("");
-  return `<div class="card-buttons immersive-bastions-buttons">${items}</div>`;
+  return `<div class="card-buttons immersive-bastions-buttons ib-row">${items}</div>`;
 }

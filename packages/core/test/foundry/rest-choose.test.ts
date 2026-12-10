@@ -115,6 +115,9 @@ describe("restChoiceButtons", () => {
       ctx.deps,
     );
     expect(box.html).toContain(`${M}.rests.gift.pick`);
+    expect(box.html).toContain(
+      '<div class="card-buttons immersive-bastions-buttons ib-row"><button type="button" class="ib-btn" data-ib-rest-choice>',
+    );
     box.buttons[0]?.listeners.get("click")?.();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ctx.askGift).toHaveBeenCalled();

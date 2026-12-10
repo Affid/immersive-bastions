@@ -1446,13 +1446,13 @@
         "noTrinket": "The trinket hunt at {room} found nothing after all.",
         "winningsUnrecorded": "{room}: the GM's client has no record of a week of gambling at no cost, so it rolled no winnings. The GM decides."
       },
-      "item": "{room}: {what}",
+      "cardTitle": "{room} {order}",
       "what": {
-        "lore": "a question with no topic",
-        "spies": "the spies' report",
-        "trinket": "a trinket to pick",
-        "news": "a noble's news",
-        "watch": "the agents' report"
+        "lore": "No topic was given.",
+        "spies": "The spies' report. No creature was named.",
+        "trinket": "A trinket for the GM to pick.",
+        "news": "A noble's news. Nobody was named.",
+        "watch": "The agents' report. Nobody was named."
       },
       "button": {
         "write": "Write",
