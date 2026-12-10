@@ -357,5 +357,5 @@ export function rosterHtml(view: RosterView, l: Localize): string {
       ? `<p>${escapeHtml(l(`${T}.noRooms`))}</p>`
       : view.data.rooms.map((r) => roomSection(r, view, l)).join("");
   const help = `<div class="ib-row"><span class="ib-end">${guideLinkHtml("people", l)}</span></div>`;
-  return `<div class="immersive-bastions-roster">${help}${refusal}${rooms}${unplacedSection(view, l)}</div>`;
+  return `<div class="immersive-bastions-roster ib-panel">${help}${refusal}${rooms}${unplacedSection(view, l)}</div>`;
 }

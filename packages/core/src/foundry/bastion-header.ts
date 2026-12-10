@@ -49,7 +49,7 @@ export function headerHtml(
     ? `<img class="ib-avatar" src="${escapeHtml(character.img)}" alt="">`
     : "";
   const purse = summary
-    ? `<div class="ib-purse"><span class="ib-muted">${escapeHtml(l(`${MODULE_ID}.sheet.purse`))}</span><strong>${escapeHtml(formatCoins(summary.purse, l))}</strong></div>`
+    ? `<div class="ib-purse ib-end"><span class="ib-muted">${escapeHtml(l(`${MODULE_ID}.sheet.purse`))}</span><strong>${escapeHtml(formatCoins(summary.purse, l))}</strong></div>`
     : "";
   return [
     `<header class="ib-head">${avatar}`,

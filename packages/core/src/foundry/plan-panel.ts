@@ -162,7 +162,7 @@ export function planPanelHtml(state: PlanPanelState, l: Localize): string {
       ? `<p class="ib-muted">${escapeHtml(l(`${T}.dropped`, { count: String(state.dropped) }))}</p>`
       : "";
   return [
-    `<section class="immersive-bastions-plan">`,
+    `<section class="immersive-bastions-plan ib-panel">`,
     `<p class="ib-muted">${escapeHtml(l(`${T}.intro`))} ${guideLinkHtml("orders", l)}</p>`,
     `<p>${escapeHtml(
       l(`${T}.totals`, {

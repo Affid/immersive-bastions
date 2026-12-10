@@ -53,6 +53,56 @@
     justify-content: flex-end;
     margin-top: 0.75rem;
   }
+
+  .ib-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ib-avatar {
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--dnd5e-color-gold);
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .ib-head-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ib-head-title {
+    margin: 0;
+    border: none;
+    font-family: var(--dnd5e-font-roboto-slab);
+    font-size: var(--font-size-20);
+  }
+
+  .ib-chip {
+    padding: 1px 9px;
+    border: 1px solid color-mix(in srgb, var(--color-text-primary) 30%, #0000);
+    border-radius: 14px;
+    font-size: var(--font-size-12);
+  }
+
+  .ib-btn.ib-icon {
+    padding: 0 6px;
+  }
+
+  .ib-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+  }
+
+  .ib-drop {
+    border-style: dashed;
+  }
 }
 
 .immersive-bastions-bastion .ib-tabs {
@@ -69,9 +119,6 @@
   border-bottom: 3px solid transparent;
   border-radius: 0;
   background: none;
-  --button-background-color: transparent;
-  --button-border-color: transparent;
-  --button-hover-background-color: transparent;
   --button-hover-text-color: var(--color-text-primary);
   box-shadow: none;
   color: var(--color-text-secondary);
@@ -82,13 +129,11 @@
   /* Foundry rings every focused button; only keyboard focus here. */
   &:focus:not(:focus-visible) {
     outline: none;
-    box-shadow: none;
   }
 
   &:focus-visible {
     outline: 2px solid var(--dnd5e-color-gold);
     outline-offset: -2px;
-    box-shadow: none;
   }
 
   &[aria-selected="true"] {
@@ -112,16 +157,27 @@
 }
 
 /* Cards, steps, badges and tables: the sheet, windows and chat cards. */
+:is(
+  .ib-card,
+  .ib-section,
+  .ib-tile,
+  .ib-slotbar,
+  .ib-fcard,
+  .ib-prow,
+  .ib-draw-banner
+) {
+  border: var(--dnd5e-border-gold);
+  border-radius: 6px;
+  background: var(--dnd5e-background-card);
+}
+
 :is(.immersive-bastions-sheet, .immersive-bastions-window, .chat-message) {
   .ib-card {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px;
-    border: var(--dnd5e-border-gold);
     border-left: 4px solid var(--dnd5e-color-gold);
-    border-radius: 6px;
-    background: var(--dnd5e-background-card);
 
     p {
       margin: 0;
@@ -146,7 +202,6 @@
     gap: 8px;
   }
 
-  .ib-purse,
   .ib-end {
     margin-left: auto;
   }
@@ -179,9 +234,6 @@
 
   .ib-section {
     padding: 0.5rem;
-    border: var(--dnd5e-border-gold);
-    border-radius: 6px;
-    background: var(--dnd5e-background-card);
   }
 
   .ib-progress {
@@ -328,9 +380,6 @@
     height: 100%;
     padding: 0;
     overflow: hidden;
-    border: var(--dnd5e-border-gold);
-    border-radius: 6px;
-    background: var(--dnd5e-background-card);
     color: inherit;
     font: inherit;
     line-height: normal;
@@ -413,7 +462,6 @@
 
   .ib-primary {
     --button-background-color: var(--dnd5e-color-gold);
-    --button-text-color: var(--dnd5e-color-black);
     color: var(--dnd5e-color-black);
   }
 
@@ -541,59 +589,6 @@
   }
 }
 
-/* Headers and chips in every window, the rest in the Bastion window. */
-.immersive-bastions-window {
-  .ib-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .ib-avatar {
-    width: 52px;
-    height: 52px;
-    border: 2px solid var(--dnd5e-color-gold);
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  .ib-head-main {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .ib-head-title {
-    margin: 0;
-    border: none;
-    font-family: var(--dnd5e-font-roboto-slab);
-    font-size: var(--font-size-20);
-  }
-
-  .ib-chip {
-    padding: 1px 9px;
-    border: 1px solid color-mix(in srgb, var(--color-text-primary) 30%, #0000);
-    border-radius: 14px;
-    font-size: var(--font-size-12);
-  }
-
-  .ib-icon {
-    padding: 0 6px;
-  }
-
-  .ib-thumb {
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-  }
-
-  .ib-drop {
-    border-style: dashed;
-  }
-}
-
 .immersive-bastions-bastion {
   .ib-purse {
     display: flex;
@@ -697,9 +692,6 @@
 
   .ib-slotbar {
     padding: 8px 10px;
-    border: var(--dnd5e-border-gold);
-    border-radius: 6px;
-    background: var(--dnd5e-background-card);
   }
 
   .ib-wide {
@@ -707,7 +699,6 @@
   }
 
   .ib-rooms {
-    display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
     gap: 12px;
   }
@@ -716,9 +707,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: var(--dnd5e-border-gold);
-    border-radius: 7px;
-    background: var(--dnd5e-background-card);
   }
 
   .ib-fbody {
@@ -734,13 +722,6 @@
 
   .ib-small .ib-btn {
     font-size: var(--font-size-12);
-  }
-
-  .immersive-bastions-roster,
-  .immersive-bastions-plan {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
   }
 
   .ib-person {
@@ -798,9 +779,6 @@
 .immersive-bastions-console {
   .ib-prow {
     overflow: hidden;
-    border: var(--dnd5e-border-gold);
-    border-radius: 6px;
-    background: var(--dnd5e-background-card);
   }
 
   .ib-phead {
@@ -836,9 +814,6 @@
   gap: 10px;
   margin-top: 10px;
   padding: 6px 10px;
-  border: var(--dnd5e-border-gold);
-  border-radius: 6px;
-  background: var(--dnd5e-background-card);
   color: var(--color-text-primary);
   white-space: nowrap;
   pointer-events: auto;
