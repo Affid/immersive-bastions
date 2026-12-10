@@ -1,7 +1,7 @@
 # Plan: layout and responsiveness (`layout`)
 
-Status: draft for the owner's approval (2026-12-10). Branch `layout`, on
-top of `khorvaire-rooms` (`d93766c`). No code until it is approved.
+Status: approved by the owner (2026-12-10), with every recommendation in
+section 5. Branch `layout`, on top of `khorvaire-rooms` (`d93766c`).
 
 ## 1. Goal
 
@@ -253,27 +253,28 @@ changes), then a raise is asked of the owner.
 
 One commit each; `pnpm verify` exits 0 before each.
 
-| Step | What                                                                                                                                                                             | Fixes      |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1    | Stylesheet room, no visible change                                                                                                                                               | savings    |
-| 2    | Buttons that can't be pressed twice                                                                                                                                              | A1         |
-| 3    | Redraws keep focus; Play on the first click                                                                                                                                      | A2, A3     |
-| 4    | Draw banner; a new bastion's lines                                                                                                                                               | A4, A5     |
-| 5    | Inline buttons, "?" in headings, chat card rows, wrapping labels                                                                                                                 | B1, B2, C1 |
-| 6    | The facility card                                                                                                                                                                | B3         |
-| 7    | Text beside its button, console toolbar, tabs, title                                                                                                                             | B4 to B7   |
-| 8    | Long text, the Ledger, grids, dialogs                                                                                                                                            | C2 to C5   |
-| 9    | Contrast and targets                                                                                                                                                             | D1, D2     |
-| 10   | One way to draw each thing (if chosen)                                                                                                                                           | E1         |
-| 11   | A layout spec: at 420 and 640 px, in both themes, no "?" alone on its line, no button alone on a wrapped line, no horizontal overflow in the Bastion window and the Turn Console | guard      |
-| 12   | Before and after screenshots to the owner; the full end-to-end suite                                                                                                             | check      |
+| Step | What                                                                                                                                                                             | Fixes                     |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| 1    | Stylesheet room, no visible change                                                                                                                                               | savings                   |
+| 2    | Buttons that can't be pressed twice                                                                                                                                              | A1                        |
+| 3    | Redraws keep focus; Play on the first click; the run window's markup and labels                                                                                                  | A2, A3, part of E1 and D2 |
+| 4    | A new bastion's lines                                                                                                                                                            | A5                        |
+| 5    | Inline buttons, "?" in headings, chat card rows, wrapping labels                                                                                                                 | B1, B2, C1                |
+| 6    | The facility card                                                                                                                                                                | B3                        |
+| 7    | Text beside its button, console toolbar, tabs, title, draw banner                                                                                                                | B4 to B7, A4              |
+| 8    | Long text, the Ledger, grids, dialogs                                                                                                                                            | C2 to C5                  |
+| 9    | Contrast and targets                                                                                                                                                             | D1, D2                    |
+| 10   | One way to draw each thing (if chosen)                                                                                                                                           | E1                        |
+| 11   | A layout spec: at 420 and 640 px, in both themes, no "?" alone on its line, no button alone on a wrapped line, no horizontal overflow in the Bastion window and the Turn Console | guard                     |
+| 12   | Before and after screenshots to the owner; the full end-to-end suite                                                                                                             | check                     |
 
 How the work is split:
 
 - **Two agents in parallel worktrees.** One builds the behaviour steps (2
-  to 4): code only, unit tests, no test Foundry. The other owns the
-  stylesheet and builds steps 1 and 5 to 11, measuring in the test
-  Foundry. Picked in line on `layout` by the main session.
+  to 4): code only, unit tests, no test Foundry, no stylesheet; it also
+  does the run window's part of E1 and D2, since it changes that window
+  for A3. The other owns the stylesheet and builds steps 1 and 5 to 11,
+  with A4 in step 7, measuring in the test Foundry. Picked in line on `layout` by the main session.
 - **Then** `khorvaire-rooms`'s step 15 (its end-to-end spec) runs once the
   test Foundry is free, and its step 16 (reviews, fresh-clone check) covers
   both branches together.
