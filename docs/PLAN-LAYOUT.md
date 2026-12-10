@@ -233,11 +233,27 @@ at 1280 by 720, lists its defenders two per row. About +30 bytes.
 Darker colours for the light theme and a lighter grey for the dark one,
 picked by measurement. About +200 bytes.
 
+As built: Foundry marks the theme with `theme-light` or `theme-dark` on
+the body (the windows' theme) and on themed parts such as the sidebar, so
+the module's colours are variables set on both classes and the nearest
+one wins. Light: blue #4567a4, orange #8e5c23, green #197721, step numbers
+#6f6652 (4.6 to 5.2:1 on the cards and tinted boxes), button edges
+#877c63 (3.1 to 3.8:1); dark keeps dnd5e's colours, its grey labels and
+muted text #aaa (4.6:1). The savings S10 and S11 made room (about 245
+bytes): the tinted boxes share one rule (Next steps' rows and the figures
+get 6 by 8 px of padding), and the badges share the labels' type rule.
+About +240 bytes in all.
+
 **D2. Targets and names** [L19, L20]. The facility name buttons, the
 console's "How to run a bastion turn" and the character links get at least
 24 px of height. The run window's presence selects get a label naming the
 character. Visible words appear in the accessible names, the console's
 pressed Undo looks pressed, and tabs show hover. About +40 bytes.
+
+As built: the facility names and the console's character links get 5 px
+of padding above and below, the console's summary a 24 px minimum; the
+pressed Undo is drawn like a primary button. The run window's selects are
+left to the behaviour steps, which own that window.
 
 ### E. Consistency (the owner's call)
 

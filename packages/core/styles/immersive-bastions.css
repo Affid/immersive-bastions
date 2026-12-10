@@ -125,7 +125,6 @@
   border-bottom: 3px solid transparent;
   border-radius: 0;
   background: none;
-  --button-hover-text-color: var(--color-text-primary);
   box-shadow: none;
   color: var(--color-text-secondary);
   font-family: var(--dnd5e-font-roboto-condensed);
@@ -142,9 +141,13 @@
     outline-offset: -2px;
   }
 
+  &:hover,
+  &[aria-selected="true"] {
+    color: var(--color-text-primary);
+  }
+
   &[aria-selected="true"] {
     border-bottom-color: var(--dnd5e-color-gold);
-    color: var(--color-text-primary);
   }
 }
 
@@ -160,6 +163,25 @@
     flex-direction: column;
     gap: 6px;
   }
+}
+
+/* States, step numbers and edges that read in each theme. */
+.theme-light {
+  --ib-blue: #4567a4;
+  --ib-warn: #8e5c23;
+  --ib-ok: #197721;
+  --ib-gold: #6f6652;
+  --ib-edge: #877c63;
+  --ib-grey: var(--color-text-secondary);
+}
+
+.theme-dark {
+  --ib-blue: var(--dnd5e-color-blue);
+  --ib-warn: var(--color-level-warning);
+  --ib-ok: var(--color-level-success);
+  --ib-gold: var(--dnd5e-color-gold);
+  --ib-edge: var(--dnd5e-color-gold);
+  --ib-grey: #aaa;
 }
 
 /* Cards, steps, badges and tables: the sheet, windows and chat cards. */
@@ -310,7 +332,7 @@
     }
   }
 
-  :is(.ib-checks li, .ib-note) {
+  :is(.ib-checks li, .ib-note, .ib-next li, .ib-stat) {
     padding: 6px 8px;
     border-radius: 5px;
     background: var(--dnd5e-background-5);
@@ -340,11 +362,11 @@
 
   .ib-count,
   .ib-label,
-  .ib-stat span {
+  .ib-stat span,
+  .ib-badge {
     font-family: var(--dnd5e-font-roboto-condensed);
     font-weight: bold;
     text-transform: uppercase;
-    color: var(--color-text-secondary);
   }
 
   .ib-label {
@@ -365,9 +387,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 6px;
-    border-radius: 6px;
-    background: var(--dnd5e-background-5);
     text-align: center;
 
     strong {
@@ -386,9 +405,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 10px;
-    border-radius: 5px;
-    background: var(--dnd5e-background-5);
 
     &.ib-first {
       box-shadow: inset 3px 0 0 var(--dnd5e-color-gold);
@@ -472,19 +488,22 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    border: 1px solid var(--dnd5e-color-gold);
+    border: 1px solid var(--ib-gold);
     border-radius: 50%;
-    color: var(--dnd5e-color-gold);
+    color: var(--ib-gold);
     font-weight: bold;
   }
 
-  .ib-muted {
-    color: var(--color-text-secondary);
+  .ib-muted,
+  .ib-count,
+  .ib-label,
+  .ib-stat span {
+    color: var(--ib-grey);
   }
 
   .ib-btn {
     --button-background-color: var(--dnd5e-background-5);
-    --button-border-color: var(--dnd5e-color-gold);
+    --button-border-color: var(--ib-edge);
     --button-text-color: var(--color-text-primary);
     display: inline-flex;
     flex: 0 1 auto;
@@ -495,7 +514,8 @@
     padding: 2px 6px;
   }
 
-  .ib-primary {
+  .ib-primary,
+  .ib-btn.ib-on {
     --button-background-color: var(--dnd5e-color-gold);
     color: var(--dnd5e-color-black);
   }
@@ -519,15 +539,12 @@
     padding: 1px 8px;
     border: 1px solid currentColor;
     border-radius: 20px;
-    font-family: var(--dnd5e-font-roboto-condensed);
     font-size: var(--font-size-12);
-    font-weight: bold;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
   .ib-st-working {
-    color: var(--dnd5e-color-blue);
+    color: var(--ib-blue);
   }
 
   :is(
@@ -538,7 +555,7 @@
     .ib-ledger-locked,
     .ib-st-check
   ) {
-    color: var(--color-level-warning);
+    color: var(--ib-warn);
   }
 
   .ib-st-todo {
@@ -546,7 +563,7 @@
   }
 
   .ib-ledger-paid {
-    color: var(--color-level-success);
+    color: var(--ib-ok);
   }
 
   :is(
@@ -596,6 +613,7 @@
 
     .ib-fname {
       all: unset;
+      padding-block: 5px;
       cursor: pointer;
 
       &:hover {
@@ -842,8 +860,13 @@
     rotate: 180deg;
   }
 
+  summary {
+    min-height: 24px;
+  }
+
   .ib-link {
     all: unset;
+    padding-block: 5px;
     cursor: var(--cursor-pointer);
     text-decoration: underline;
   }

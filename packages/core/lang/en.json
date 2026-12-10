@@ -129,12 +129,12 @@
         "orderIn": "{order} in {room}",
         "visit": "{room}: a caster visits, {days} day(s) left",
         "askSpell": "Ask for a spell",
-        "askSpellIn": "Ask the caster in {room} for a spell",
+        "askSpellIn": "Ask for a spell: {room}",
         "askAway": "The owner can ask the caster for a spell once back at the bastion.",
         "guild": "Guild: {guild}",
         "guildOf": "Guild of {room}",
         "chooseGuild": "Choose guild",
-        "chooseGuildIn": "Choose the guild of {room}",
+        "chooseGuildIn": "Choose guild: {room}",
         "guildTitle": "Choose a guild",
         "guildConfirm": "Make the {guild} the guild of {room}? Only a GM can change it later.",
         "research": {
@@ -2238,9 +2238,9 @@
         "locked": "Locked: it runs until it is done. Ask your GM to change it."
       },
       "change": "Change order",
-      "changeIn": "Change the order of {room}",
+      "changeIn": "Change order: {room}",
       "cancel": "Cancel order",
-      "cancelIn": "Cancel the order of {room}",
+      "cancelIn": "Cancel order: {room}",
       "ask": {
         "title": "Cancel the order of {room}?",
         "keep": "Keep the order",
