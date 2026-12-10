@@ -7,6 +7,7 @@ import {
 } from "../domain/preset-state.ts";
 import { busy, type BusyButton } from "./busy.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { createFiller } from "./focus-keep.ts";
 import { chosenState, showPreset } from "./preset-apply.ts";
 import {
   captureState,
@@ -59,6 +60,7 @@ interface ControlLike extends BusyButton {
 interface ContentLike {
   innerHTML: string;
   readonly style: Record<string, string>;
+  querySelector(selector: string): unknown;
   querySelectorAll(selector: string): Iterable<ControlLike>;
 }
 
@@ -231,6 +233,8 @@ function presetsAppClass(
   return class ImmersiveBastionsPresets extends Base {
     static DEFAULT_OPTIONS = windowOptions;
     readonly room: Room;
+    /** A redraw drawing the same changes nothing (PLAN-LAYOUT.md A2). */
+    private readonly filler = createFiller();
 
     constructor(room: Room) {
       super({ id: `${MODULE_ID}-presets-${room.region.id}` });
@@ -251,10 +255,15 @@ function presetsAppClass(
     }
 
     _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, this.room, () => {
+      // After an action, drawn anew: its buttons may have been drawn off.
+      const redraw = () => {
+        this.filler.forget();
         this.render().catch(deps.env.onError);
+      };
+      const html = typeof result === "string" ? result : "";
+      this.filler.fill(content, html, () => {
+        wire(content, this.room, redraw);
       });
     }
   };

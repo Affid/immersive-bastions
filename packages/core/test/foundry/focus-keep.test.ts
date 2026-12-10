@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  createFiller,
+  fill,
   focusedKey,
   refocus,
   restoreValues,
@@ -161,5 +163,177 @@ describe("typedValues and restoreValues", () => {
     }).not.toThrow();
     restoreValues({ querySelector: () => same }, values);
     expect(same.value).toBe("5");
+  });
+});
+
+/** A drawn control: named by its id or its data-ib attributes. */
+class Drawn extends FakeElement {
+  value: string;
+  readonly isField: boolean;
+  constructor(
+    id: string,
+    attributes: Record<string, string>,
+    value = "",
+    isField = false,
+  ) {
+    super(id, attributes);
+    this.value = value;
+    this.isField = isField;
+  }
+  get selector(): string {
+    if (this.id) return `#${this.id}`;
+    return this.attributes
+      .filter((a) => a.name.startsWith("data-ib-"))
+      .map((a) => `[${a.name}="${a.value}"]`)
+      .join("");
+  }
+}
+
+/** A window's content: setting its HTML draws fresh controls. */
+class FakeContent {
+  scrollTop = 0;
+  controls: Drawn[] = [];
+  private html = "";
+  readonly draws: string[] = [];
+  private readonly draw: (html: string) => Drawn[];
+  constructor(draw: (html: string) => Drawn[]) {
+    this.draw = draw;
+  }
+  get innerHTML(): string {
+    return this.html;
+  }
+  set innerHTML(html: string) {
+    this.html = html;
+    this.draws.push(html);
+    this.controls = this.draw(html);
+    this.scrollTop = 0;
+  }
+  contains(node: unknown): boolean {
+    return this.controls.includes(node as Drawn);
+  }
+  querySelector(selector: string): Drawn | null {
+    return this.controls.find((c) => c.selector === selector) ?? null;
+  }
+  querySelectorAll(): Drawn[] {
+    return this.controls.filter((c) => c.isField);
+  }
+}
+
+/** Draws a button and a weeks field; "bare" draws neither. */
+const runContent = () =>
+  new FakeContent((html) =>
+    html === "bare"
+      ? []
+      : [
+          new Drawn("", { "data-ib-run": "play" }),
+          new Drawn("", { "data-ib-run": "weeks" }, "4", true),
+          new Drawn("open-tab", {}),
+        ],
+  );
+
+describe("fill", () => {
+  it("keeps the scroll, what was typed and the focus across a redraw", () => {
+    // Arrange: scrolled, "12" typed, the focus on Play
+    const content = runContent();
+    content.innerHTML = "first";
+    content.scrollTop = 120;
+    const [play, weeks] = content.controls;
+    if (weeks) weeks.value = "12";
+    vi.stubGlobal("document", { activeElement: play });
+    let seen: string | undefined;
+
+    // Act
+    fill(content, "second", () => {
+      seen = content.controls[1]?.value;
+    });
+
+    // Assert: the values back before the wiring, the focus on the new Play
+    expect(content.innerHTML).toBe("second");
+    expect(seen).toBe("12");
+    expect(content.scrollTop).toBe(120);
+    expect(content.controls[0]?.focus).toHaveBeenCalled();
+  });
+
+  it("puts the focus where the window says instead, or where it falls back", () => {
+    // Arrange
+    const content = runContent();
+    content.innerHTML = "first";
+    vi.stubGlobal("document", { activeElement: content.controls[0] });
+
+    // Act: moved on purpose, then a control that is gone
+    fill(content, "second", () => undefined, {
+      instead: () => "#open-tab",
+    });
+    const moved = content.controls[2]?.focus;
+    vi.stubGlobal("document", { activeElement: content.controls[0] });
+    fill(content, "bare", () => undefined, { fallback: "#open-tab" });
+
+    // Assert
+    expect(moved).toHaveBeenCalled();
+    expect(content.controls).toEqual([]);
+  });
+
+  it("falls back when the control with the focus is gone", () => {
+    // Arrange
+    const content = new FakeContent((html) =>
+      html === "first"
+        ? [new Drawn("", { "data-ib-x": "1" })]
+        : [new Drawn("open-tab", {})],
+    );
+    content.innerHTML = "first";
+    vi.stubGlobal("document", { activeElement: content.controls[0] });
+
+    // Act
+    fill(content, "second", () => undefined, { fallback: "#open-tab" });
+
+    // Assert
+    expect(content.controls[0]?.focus).toHaveBeenCalled();
+  });
+
+  it("moves no focus when none was in the window", () => {
+    const content = runContent();
+    content.innerHTML = "first";
+    vi.stubGlobal("document", { activeElement: null });
+
+    fill(content, "second", () => undefined, { fallback: "#open-tab" });
+
+    expect(content.controls[2]?.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe("createFiller", () => {
+  it("leaves the content alone when it would draw the same again", () => {
+    // Arrange
+    const filler = createFiller();
+    const content = runContent();
+    const wire = vi.fn();
+
+    // Act
+    const first = filler.fill(content, "a", wire);
+    const same = filler.fill(content, "a", wire);
+    const changed = filler.fill(content, "b", wire);
+
+    // Assert
+    expect([first, same, changed]).toEqual([true, false, true]);
+    expect(content.draws).toEqual(["a", "b"]);
+    expect(wire).toHaveBeenCalledTimes(2);
+  });
+
+  it("fills again after forget, and into new content, as after a close", () => {
+    // Arrange
+    const filler = createFiller();
+    const content = runContent();
+    filler.fill(content, "a", () => undefined);
+
+    // Act
+    filler.forget();
+    const forgotten = filler.fill(content, "a", () => undefined);
+    const reopened = runContent();
+    const fresh = filler.fill(reopened, "a", () => undefined);
+
+    // Assert
+    expect(forgotten).toBe(true);
+    expect(fresh).toBe(true);
+    expect(reopened.draws).toEqual(["a"]);
   });
 });

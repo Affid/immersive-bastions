@@ -103,6 +103,28 @@ describe("runSetupHtml", () => {
     expect(html).toContain(`${T}.preview.held[rooms=Library]`);
   });
 
+  it("names each owner's list by the character, for screen readers", () => {
+    const html = runSetupHtml(view(), l);
+
+    expect(html).toContain(
+      `<select data-ib-run-owner="Actor.a" aria-label="${T}.where[name=Aria]">`,
+    );
+  });
+
+  it("lays out with the shared classes, no styles of its own, and marks what typing changes", () => {
+    const html = runSetupHtml(view(), l);
+
+    // Only the weeks field's width, which no shared class sets.
+    expect(html.replace('style="width: 5em"', "")).not.toContain("style=");
+    expect(html).toMatch(/^<div class="ib-panel">/);
+    expect(html).toContain('<div class="ib-row">');
+    expect(html).toContain('<ul class="ib-facts">');
+    expect(html).toContain('<div data-ib-run-preview="Actor.a">');
+    expect(html).toContain(`<span data-ib-run-label>${T}.play[weeks=4]</span>`);
+    expect(html).toMatch(/<p class="hint" data-ib-run-bad hidden>/);
+    expect(html).toMatch(/name="weeks" data-ib-run-weeks/);
+  });
+
   it("can't play an impossible number of weeks", () => {
     const html = runSetupHtml(view({ weeks: "99" }), l);
 

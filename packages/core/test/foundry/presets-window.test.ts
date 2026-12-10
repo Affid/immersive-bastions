@@ -30,16 +30,24 @@ class FakeControl {
 class FakeContent {
   innerHTML = "";
   readonly style: Record<string, string> = {};
-  private made: FakeControl[] | undefined;
+  private made: { html: string; controls: FakeControl[] } | undefined;
+  querySelector(): null {
+    return null;
+  }
+  /** The same controls until the HTML changes, as in a page. */
   querySelectorAll(): FakeControl[] {
-    this.made ??= [
-      ...this.innerHTML.matchAll(
-        /data-ib-preset="([^"]*)"(?: data-ib-state="([^"]*)")?/g,
-      ),
-    ].map(
-      (m) => new FakeControl({ ibPreset: m[1] ?? "", ibState: m[2] ?? "" }),
-    );
-    return this.made;
+    if (this.made?.html !== this.innerHTML)
+      this.made = {
+        html: this.innerHTML,
+        controls: [
+          ...this.innerHTML.matchAll(
+            /data-ib-preset="([^"]*)"(?: data-ib-state="([^"]*)")?/g,
+          ),
+        ].map(
+          (m) => new FakeControl({ ibPreset: m[1] ?? "", ibState: m[2] ?? "" }),
+        ),
+      };
+    return this.made.controls;
   }
   button(action: string, state = ""): FakeControl {
     const found = this.querySelectorAll().find(

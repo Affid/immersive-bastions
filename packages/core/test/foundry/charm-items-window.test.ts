@@ -62,8 +62,11 @@ class FakeContent {
   private made:
     | { fields: FakeElement[]; buttons: FakeElement[]; rows: FakeElement[] }
     | undefined;
+  private parsedHtml: string | undefined;
+  /** The same controls until the HTML changes, as in a page. */
   private parsed() {
-    if (this.made) return this.made;
+    if (this.made && this.parsedHtml === this.innerHTML) return this.made;
+    this.parsedHtml = this.innerHTML;
     const fields = [...this.innerHTML.matchAll(/<input[^>]*>/g)].map(
       ([tag]) =>
         new FakeElement({

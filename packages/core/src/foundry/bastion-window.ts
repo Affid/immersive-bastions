@@ -4,12 +4,7 @@ import { panelHtml, tabsHtml, wireTabLinks, wireTabs } from "./bastion-tabs.ts";
 import { wireGuideLinks } from "./guide-link.ts";
 import type { ApplicationBase } from "./console-window.ts";
 import { focused, type Focusable } from "./focused.ts";
-import {
-  focusedKey,
-  refocus,
-  restoreValues,
-  typedValues,
-} from "./focus-keep.ts";
+import { createFiller, type Fillable, type FocusRule } from "./focus-keep.ts";
 import type { FoundryPort } from "./port.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 import type { Redraws } from "./turn-panel.ts";
@@ -65,13 +60,7 @@ export interface BastionWindows {
   refresh(): void;
 }
 
-interface ContentLike {
-  innerHTML: string;
-  scrollTop?: number;
-  contains?(node: unknown): boolean;
-  querySelector(selector: string): unknown;
-  querySelectorAll(selector: string): Iterable<unknown>;
-}
+type ContentLike = Fillable;
 
 interface ApplicationLike {
   readonly element: {
@@ -151,31 +140,16 @@ function wireWindow<D extends BastionWindowBase>(
 }
 
 /**
- * Puts the new HTML in, keeping the scroll, what was typed and the focus;
- * the focus goes to the open tab when its control is gone.
+ * A tab with the focus hands it to the open tab, which may have changed
+ * (opened on another tab); so does a control that is gone.
  */
-function fill<D extends BastionWindowBase>(
-  app: BastionApp,
-  content: ContentLike,
-  html: string,
-  deps: D,
-  parts: readonly TabPart<D>[],
-): void {
-  const scroll = content.scrollTop ?? 0;
-  const focus = focusedKey(content);
-  const values = typedValues(content);
-  content.innerHTML = html;
-  // Put back first, so the panels' wiring sees what was picked.
-  restoreValues(content, values);
-  wireWindow(app, content, deps, parts);
-  content.scrollTop = scroll;
-  if (!focus) return;
-  // A tab with the focus hands it to the open tab, which may have changed
-  // (opened on another tab); so does a control that is gone.
-  const onTab =
-    focus.startsWith(`#${MODULE_ID}-bastion-`) && focus.includes("-tab-");
-  if (onTab || !refocus(content, focus)) refocus(content, OPEN_TAB);
-}
+const FOCUS: FocusRule = {
+  instead: (key) =>
+    key.startsWith(`#${MODULE_ID}-bastion-`) && key.includes("-tab-")
+      ? OPEN_TAB
+      : undefined,
+  fallback: OPEN_TAB,
+};
 
 function bastionAppClass<D extends BastionWindowBase>(
   base: ApplicationBase,
@@ -189,8 +163,8 @@ function bastionAppClass<D extends BastionWindowBase>(
     readonly character: ActorDocument;
     drawn = false;
     opener: Focusable | null = null;
-    /** What was last drawn: a redraw drawing the same changes nothing. */
-    private drawnHtml: string | undefined;
+    /** A redraw drawing the same changes nothing. */
+    private readonly filler = createFiller();
     private shown: BastionTab;
 
     constructor(character: ActorDocument, tab: BastionTab) {
@@ -208,7 +182,7 @@ function bastionAppClass<D extends BastionWindowBase>(
      * what was last drawn no longer matches it: the next draw fills again.
      */
     set tab(tab: BastionTab) {
-      if (tab !== this.shown) this.drawnHtml = undefined;
+      if (tab !== this.shown) this.filler.forget();
       this.shown = tab;
     }
 
@@ -223,9 +197,10 @@ function bastionAppClass<D extends BastionWindowBase>(
     _replaceHTML(result: unknown, content: ContentLike): void {
       const html = typeof result === "string" ? result : "";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      if (html === this.drawnHtml) return;
-      this.drawnHtml = html;
-      fill(this, content, html, deps, parts);
+      const wire = () => {
+        wireWindow(this, content, deps, parts);
+      };
+      if (!this.filler.fill(content, html, wire, FOCUS)) return;
       this.element?.setAttribute?.("aria-label", this.title);
       this.drawn = true;
     }
@@ -235,7 +210,7 @@ function bastionAppClass<D extends BastionWindowBase>(
       this.opener?.focus?.();
       // Opened again, it draws afresh and takes the focus again.
       this.drawn = false;
-      this.drawnHtml = undefined;
+      this.filler.forget();
     }
   };
 }

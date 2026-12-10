@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import { slotTableFromCells } from "../domain/slot-table.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { fill } from "./focus-keep.ts";
 import type { WritableSettings } from "./gm-state.ts";
 import type { FoundryPort } from "./port.ts";
 import {
@@ -214,16 +215,20 @@ function slotTableAppClass(
       return Promise.resolve(slotTableHtml(editor.view(), l));
     }
 
+    // Drawn only when opened and after its own actions: always anew,
+    // keeping the scroll and the focus unless an action moves it
+    // (docs/PLAN-LAYOUT.md A2).
     _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, editor, {
-        redraw: () => {
-          this.render().catch(onError);
-        },
-        close: () => {
-          this.close().catch(onError);
-        },
+      fill(content, typeof result === "string" ? result : "", () => {
+        wire(content, editor, {
+          redraw: () => {
+            this.render().catch(onError);
+          },
+          close: () => {
+            this.close().catch(onError);
+          },
+        });
       });
       focusAfter(content, editor);
     }

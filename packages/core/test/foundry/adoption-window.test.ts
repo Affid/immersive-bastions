@@ -31,11 +31,15 @@ class FakeContent {
   readonly form = new FakeElement();
   readonly closeButton = new FakeElement();
   private selects: FakeElement[] | undefined;
+  private parsedHtml: string | undefined;
   querySelector(selector: string): FakeElement | null {
     if (selector === "form") return this.form;
     return selector.includes("close") ? this.closeButton : null;
   }
+  /** The same selects until the HTML changes, as in a page. */
   querySelectorAll(): FakeElement[] {
+    if (this.parsedHtml !== this.innerHTML) this.selects = undefined;
+    this.parsedHtml = this.innerHTML;
     this.selects ??= [
       ...this.innerHTML.matchAll(
         /<select name="([^"]*)"[^>]*>(.*?)<\/select>/g,

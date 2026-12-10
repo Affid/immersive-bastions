@@ -97,7 +97,7 @@ function listen(
   env: ConsoleEnv,
   on: {
     readonly place: () => void;
-    readonly refresh: () => void;
+    readonly refresh: (changed?: unknown) => void;
     readonly jump: (jump: Jump) => void;
   },
 ): void {
@@ -117,8 +117,8 @@ function listen(
 /** A window made on its first open, once its chunk has loaded. */
 interface WindowOpener<Open> {
   readonly open: Open;
-  /** Draws the window again, if it was made. */
-  readonly refresh: () => void;
+  /** Draws the window again, if it was made; the changed document, if any. */
+  readonly refresh: (changed?: unknown) => void;
 }
 
 /** "Play through weeks": for a GM, with a runner, after its chunk loads. */
@@ -161,7 +161,7 @@ function consoleOpener(
       });
       return true;
     },
-    refresh: () => made?.refresh(),
+    refresh: (changed) => made?.refresh(changed),
   };
 }
 
@@ -205,8 +205,8 @@ export function createConsole(env: ConsoleEnv): TurnConsole {
       });
       listen(env, {
         place,
-        refresh: () => {
-          consoleWindow.refresh();
+        refresh: (changed) => {
+          consoleWindow.refresh(changed);
           runWindow.refresh();
         },
         jump: runWindow.open,

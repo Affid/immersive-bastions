@@ -20,6 +20,10 @@ class FakeElement {
   readonly listeners = new Map<string, Handler>();
   value = "";
   checked = false;
+  disabled = false;
+  hidden = false;
+  textContent = "";
+  innerHTML = "";
   readonly dataset: Record<string, string>;
   constructor(dataset: Record<string, string> = {}) {
     this.dataset = dataset;
@@ -38,13 +42,14 @@ class FakeContent {
   readonly style: Record<string, string> = {};
   readonly elements = new Map<string, FakeElement>();
   owners: FakeElement[] = [];
+  previews: FakeElement[] = [];
   querySelector(selector: string): FakeElement {
     const found = this.elements.get(selector) ?? new FakeElement();
     this.elements.set(selector, found);
     return found;
   }
-  querySelectorAll(): FakeElement[] {
-    return this.owners;
+  querySelectorAll(selector = ""): FakeElement[] {
+    return selector.includes("preview") ? this.previews : this.owners;
   }
 }
 
@@ -52,10 +57,12 @@ class FakeApplication {
   static last: FakeApplication | undefined;
   readonly content = new FakeContent();
   element = null;
+  renders = 0;
   constructor() {
     FakeApplication.last = this;
   }
   async render(): Promise<this> {
+    this.renders += 1;
     this._replaceHTML(await this._renderHTML(), this.content);
     return this;
   }
@@ -120,7 +127,7 @@ async function setup() {
 }
 
 describe("the run window", () => {
-  it("shares the windows' style scope, so its buttons look like the others'", async () => {
+  it("shares the windows' style scope and dnd5e's look, as the other windows do", async () => {
     const { app } = await setup();
 
     const made = app().constructor as unknown as {
@@ -128,7 +135,7 @@ describe("the run window", () => {
     };
 
     expect(made.DEFAULT_OPTIONS.classes).toEqual(
-      expect.arrayContaining(["immersive-bastions-window"]),
+      expect.arrayContaining(["immersive-bastions-window", "dnd5e2"]),
     );
   });
 
@@ -139,18 +146,63 @@ describe("the run window", () => {
     expect(app().content.innerHTML).toContain(`data-ib-run="play"`);
   });
 
-  it("previews again when the weeks change", async () => {
-    // Arrange
-    const { app, el } = await setup();
+  it("keeps the weeks as they are typed, with no redraw, and Play takes them on the first press", async () => {
+    // Arrange: a redraw between the press and the release lost the click
+    const { app, el, calls } = await setup();
     const weeks = el("[name='weeks']");
-    weeks.value = "99";
+    const renders = app().renders;
 
     // Act
+    weeks.value = "6";
+    weeks.fire("input");
     weeks.fire("change");
+    const label = el("[data-ib-run-label]").textContent;
+    el("[data-ib-run='play']").fire("click");
     await flush();
 
     // Assert
-    expect(app().content.innerHTML).toContain(`value="99"`);
+    expect(label).toContain(`run.play {"weeks":"6"}`);
+    expect(calls[0]?.request.weeks).toBe(6);
+    expect(renders).toBe(1);
+  });
+
+  it("previews the typed weeks in place, and turns Play off for an impossible number", async () => {
+    // Arrange
+    const { app, el, character } = await setup();
+    const preview = new FakeElement({ ibRunPreview: character.uuid });
+    app().content.previews = [preview];
+    const weeks = el("[name='weeks']");
+
+    // Act
+    weeks.value = "2";
+    weeks.fire("input");
+    const twoWeeks = preview.innerHTML;
+    const badBefore = el("[data-ib-run-bad]").hidden;
+    weeks.value = "99";
+    weeks.fire("input");
+
+    // Assert
+    expect(twoWeeks).toContain("run.preview");
+    expect(badBefore).toBe(true);
+    expect(el("[data-ib-run-bad]").hidden).toBe(false);
+    expect(el("[data-ib-run='play']").disabled).toBe(true);
+    expect(el("[data-ib-run-label]").textContent).toContain(
+      `run.play {"weeks":"0"}`,
+    );
+  });
+
+  it("draws the typed weeks when something else draws it again", async () => {
+    // Arrange
+    const { app, el } = await setup();
+    const weeks = el("[name='weeks']");
+    weeks.value = "9";
+    weeks.fire("input");
+
+    // Act
+    await app().render();
+
+    // Assert
+    expect(app().content.innerHTML).toContain(`value="9"`);
   });
 
   it("plays with the chosen weeks, clock and availability", async () => {

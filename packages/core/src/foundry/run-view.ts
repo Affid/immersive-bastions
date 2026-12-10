@@ -34,11 +34,6 @@ export interface RunSetupView {
 
 const T = `${MODULE_ID}.run`;
 
-// The window's layout; its buttons take the module's shared style.
-const COLUMN = "display: flex; flex-direction: column; gap: 0.5em";
-const ROW = "display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em";
-const LIST = "margin: 0.25em 0 0.25em 1.25em; padding: 0";
-
 const text = (s: string): string => escapeHtml(s);
 
 function clockField(view: RunSetupView, l: Localize): string {
@@ -57,7 +52,8 @@ function availabilitySelect(owner: RunOwnerView, l: Localize): string {
     (a) =>
       `<option value="${a}"${a === owner.availability ? " selected" : ""}>${text(l(`${T}.availability.${a}`))}</option>`,
   ).join("");
-  return `<select data-ib-run-owner="${text(owner.uuid)}">${options}</select>`;
+  const label = text(l(`${T}.where`, { name: owner.name }));
+  return `<select data-ib-run-owner="${text(owner.uuid)}" aria-label="${label}">${options}</select>`;
 }
 
 function previewHtml(p: OwnerPreview, l: Localize): string {
@@ -82,7 +78,19 @@ function previewHtml(p: OwnerPreview, l: Localize): string {
       ? [l(`${T}.preview.held`, { rooms: p.held.join(", ") })]
       : []),
   ];
-  return `${orders ? `<ul style="${LIST}">${orders}</ul>` : ""}${lines.map((s) => `<p>${text(s)}</p>`).join("")}`;
+  return `${orders ? `<ul class="ib-facts">${orders}</ul>` : ""}${lines.map((s) => `<p>${text(s)}</p>`).join("")}`;
+}
+
+/** An owner's preview, drawn again in place as the weeks are typed. */
+export function ownerPreviewHtml(
+  owner: RunOwnerView,
+  view: RunSetupView,
+  l: Localize,
+): string {
+  // After a jump in calendar mode the rooms moved already: no orders go out.
+  return view.jump && view.calendar
+    ? `<p class="hint">${text(l(`${T}.preview.noOrders`))}</p>`
+    : previewHtml(owner.preview, l);
 }
 
 function ownerHtml(
@@ -90,18 +98,18 @@ function ownerHtml(
   view: RunSetupView,
   l: Localize,
 ): string {
-  // After a jump in calendar mode the rooms moved already: no orders go out.
-  const preview =
-    view.jump && view.calendar
-      ? `<p class="hint">${text(l(`${T}.preview.noOrders`))}</p>`
-      : previewHtml(owner.preview, l);
   return [
     `<fieldset>`,
     `<legend>${text(owner.name)}</legend>`,
-    `<div style="${ROW}">${availabilitySelect(owner, l)}</div>`,
-    preview,
+    `<div class="ib-row">${availabilitySelect(owner, l)}</div>`,
+    `<div data-ib-run-preview="${text(owner.uuid)}">${ownerPreviewHtml(owner, view, l)}</div>`,
     `</fieldset>`,
   ].join("");
+}
+
+/** Play's words for the weeks typed; none counts as 0. */
+export function playLabel(weeks: number | undefined, l: Localize): string {
+  return l(`${T}.play`, { weeks: String(weeks ?? 0) });
 }
 
 /** The run's setup: weeks, the clock, each owner's availability and preview. */
@@ -112,15 +120,14 @@ export function runSetupHtml(view: RunSetupView, l: Localize): string {
     view.owners.length > 0
       ? view.owners.map((o) => ownerHtml(o, view, l)).join("")
       : `<p>${text(l(`${MODULE_ID}.console.empty`))}</p>`;
+  // What typing the weeks changes is marked, to change in place.
   return [
-    `<div class="immersive-bastions-run" style="${COLUMN}">`,
+    `<div class="ib-panel">`,
     `<p class="hint">${text(l(`${T}.intro`))}</p>`,
-    `<div style="${ROW}"><label>${text(l(`${T}.weeks`))} <input type="number" name="weeks" min="1" max="${String(MAX_WEEKS)}" step="1" value="${text(view.weeks)}" style="width: 5em"></label>${clockField(view, l)}</div>`,
-    weeks === undefined
-      ? `<p class="hint">${text(l(`${T}.badWeeks`, { max: String(MAX_WEEKS) }))}</p>`
-      : "",
+    `<div class="ib-row"><label>${text(l(`${T}.weeks`))} <input type="number" name="weeks" data-ib-run-weeks min="1" max="${String(MAX_WEEKS)}" step="1" value="${text(view.weeks)}" style="width: 5em"></label>${clockField(view, l)}</div>`,
+    `<p class="hint" data-ib-run-bad${weeks === undefined ? "" : " hidden"}>${text(l(`${T}.badWeeks`, { max: String(MAX_WEEKS) }))}</p>`,
     owners,
-    `<div><button type="button" class="ib-btn ib-primary" data-ib-run="play"${playable ? "" : " disabled"}><i class="fa-solid fa-forward" inert></i> ${text(l(`${T}.play`, { weeks: String(weeks ?? 0) }))}</button></div>`,
+    `<div><button type="button" class="ib-btn ib-primary" data-ib-run="play"${playable ? "" : " disabled"}><i class="fa-solid fa-forward" inert></i> <span data-ib-run-label>${text(playLabel(weeks, l))}</span></button></div>`,
     `</div>`,
   ].join("");
 }
@@ -133,7 +140,7 @@ export function runningHtml(
   l: Localize,
 ): string {
   return [
-    `<div class="immersive-bastions-run" style="${COLUMN}">`,
+    `<div class="ib-panel">`,
     `<p>${text(l(`${T}.running`, { week: String(week), weeks: String(weeks) }))}</p>`,
     `<div><button type="button" class="ib-btn" data-ib-run="stop"${stopping ? " disabled" : ""}><i class="fa-solid fa-stop" inert></i> ${text(l(`${T}.stopButton`))}</button></div>`,
     `</div>`,
@@ -160,7 +167,7 @@ function resultText(result: RunResult, l: Localize): string {
 /** How the run went, and a way back to the setup. */
 export function doneHtml(result: RunResult, l: Localize): string {
   return [
-    `<div class="immersive-bastions-run" style="${COLUMN}">`,
+    `<div class="ib-panel">`,
     `<p>${text(resultText(result, l))}</p>`,
     `<div><button type="button" class="ib-btn" data-ib-run="back"><i class="fa-solid fa-arrow-left" inert></i> ${text(l(`${T}.back`))}</button></div>`,
     `</div>`,

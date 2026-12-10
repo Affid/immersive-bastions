@@ -5,6 +5,7 @@ import { scanAdoption, type ScanDeps } from "./adoption-scan.ts";
 import { adoptionHtml } from "./adoption-view.ts";
 import { ADOPT_ACTION } from "./adopt-name.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { fill } from "./focus-keep.ts";
 import type { GmAnswer } from "./gm-request.ts";
 
 /**
@@ -136,16 +137,19 @@ function adoptionAppClass(
       return Promise.resolve(adoptionHtml(scanAdoption(deps), l));
     }
 
+    // Drawn only when opened and after Apply: always anew, keeping the
+    // scroll and the focus (docs/PLAN-LAYOUT.md A2).
     _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, deps, {
-        redraw: () => {
-          this.render().catch(deps.onError);
-        },
-        close: () => {
-          this.close().catch(deps.onError);
-        },
+      fill(content, typeof result === "string" ? result : "", () => {
+        wire(content, deps, {
+          redraw: () => {
+            this.render().catch(deps.onError);
+          },
+          close: () => {
+            this.close().catch(deps.onError);
+          },
+        });
       });
     }
   };

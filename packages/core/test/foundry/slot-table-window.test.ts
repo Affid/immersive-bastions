@@ -54,7 +54,11 @@ class FakeContent {
   innerHTML = "";
   readonly form = new FakeElement();
   private made: { fields: FakeElement[]; buttons: FakeElement[] } | undefined;
+  private parsedHtml: string | undefined;
+  /** The same controls until the HTML changes, as in a page. */
   private parsed() {
+    if (this.parsedHtml !== this.innerHTML) this.made = undefined;
+    this.parsedHtml = this.innerHTML;
     this.made ??= {
       fields: [...this.innerHTML.matchAll(/<input[^>]*>/g)].map(
         ([tag]) =>

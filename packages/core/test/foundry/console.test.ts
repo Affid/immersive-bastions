@@ -291,6 +291,25 @@ describe("the Turn Console", () => {
     expect(render).toHaveBeenCalled();
   });
 
+  it("leaves an open console alone for a change it doesn't show", async () => {
+    // Arrange: an NPC's hit points in combat, then a character's
+    const { env, call } = setup();
+    const turnConsole = createConsole(env);
+    turnConsole.install();
+    turnConsole.open();
+    await settle();
+    const render = vi.spyOn(FakeApplication.prototype, "render");
+
+    // Act
+    call("updateActor", { documentName: "Actor", type: "npc" }, {});
+    const afterNpc = render.mock.calls.length;
+    call("updateActor", { documentName: "Actor", type: "character" }, {});
+
+    // Assert
+    expect(afterNpc).toBe(0);
+    expect(render).toHaveBeenCalled();
+  });
+
   it("gives the console no run button without a runner", async () => {
     // Arrange
     const made: ConsoleDeps[] = [];

@@ -982,6 +982,7 @@
       "title": "Play through weeks",
       "intro": "Plays several bastion turns in a row. Each week, free facilities take their next planned order, owners without orders Maintain as on any bastion turn, and each bastion turn ends with deliveries and events. A run stops to ask when an order can't be paid for.",
       "weeks": "Weeks",
+      "where": "Where is {name}?",
       "moveClock": "Also move the game clock",
       "calendar": "Calendar mode: the clock moves {days} day(s) each week.",
       "jump": {

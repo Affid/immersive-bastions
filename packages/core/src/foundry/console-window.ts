@@ -36,6 +36,8 @@ import type { RevertUi } from "./turn-undo-wiring.ts";
 import type { GmAnswer } from "./gm-request.ts";
 import { rowOrders, wireOrders, type OrdersRoot } from "./console-orders.ts";
 import { busy, type BusyButton } from "./busy.ts";
+import { consoleShows } from "./console-shows.ts";
+import { createFiller } from "./focus-keep.ts";
 
 /** Foundry's ApplicationV2 class, passed in so tests can give a fake. */
 export type ApplicationBase = abstract new (...args: never[]) => object;
@@ -95,8 +97,11 @@ export interface ConsoleDeps extends ForecastDeps {
 
 export interface ConsoleWindow {
   open(): void;
-  /** Draws an open console again, at most once a second. */
-  refresh(): void;
+  /**
+   * Draws an open console again, at most once a second, when the changed
+   * document is one it shows (docs/PLAN-LAYOUT.md A2).
+   */
+  refresh(changed?: unknown): void;
 }
 
 const windowOptions = {
@@ -459,6 +464,36 @@ function uiState(
   };
 }
 
+function consoleAppClass(
+  base: ApplicationBase,
+  deps: ConsoleDeps,
+  localize: ConsoleUiState["localize"],
+): new () => ApplicationLike {
+  const Base = base as unknown as new () => ApplicationLike;
+  const memory = windowMemory();
+  const wireAdvance = advanceWiring(deps);
+  const filler = createFiller();
+  return class ImmersiveBastionsConsole extends Base {
+    static DEFAULT_OPTIONS = windowOptions;
+
+    override async _renderHTML(): Promise<unknown> {
+      return consoleHtml(await viewOf(deps, memory.get()), localize);
+    }
+
+    override _replaceHTML(result: unknown, content: ContentLike): void {
+      content.style.overflowY = "auto";
+      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
+      const redraw = () => {
+        this.render().catch(deps.onError);
+      };
+      const ui = uiState(memory, redraw, localize, wireAdvance);
+      filler.fill(content, typeof result === "string" ? result : "", () => {
+        wire(content, deps, ui);
+      });
+    }
+  };
+}
+
 /**
  * The GM's Turn Console: what the next bastion turn does, per character
  * and room. Built in code (no templates), with every name escaped.
@@ -467,48 +502,27 @@ export function createConsoleWindow(
   base: ApplicationBase,
   deps: ConsoleDeps,
 ): ConsoleWindow {
-  const Base = base as unknown as new () => ApplicationLike;
   const localize = (key: string, data?: Readonly<Record<string, string>>) =>
     deps.port.localize(key, data);
-  const memory = windowMemory();
-  const wireAdvance = advanceWiring(deps);
-
-  class ImmersiveBastionsConsole extends Base {
-    static DEFAULT_OPTIONS = windowOptions;
-
-    override async _renderHTML(): Promise<unknown> {
-      return consoleHtml(await viewOf(deps, memory.get()), localize);
-    }
-
-    override _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
-      content.style.overflowY = "auto";
-      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      const redraw = () => {
-        this.render().catch(deps.onError);
-      };
-      wire(content, deps, uiState(memory, redraw, localize, wireAdvance));
-    }
-  }
-
-  let app: ImmersiveBastionsConsole | undefined;
+  const ConsoleApp = consoleAppClass(base, deps, localize);
+  let app: ApplicationLike | undefined;
   const redraw = throttle(() => {
     app?.render().catch(deps.onError);
   }, REFRESH_MS);
 
   return {
     open: () => {
-      app ??= new ImmersiveBastionsConsole();
+      app ??= new ConsoleApp();
       const shown = app;
       shown
         .render({ force: true })
         .then(() => shown.bringToFront?.())
         .catch(deps.onError);
     },
-    refresh: () => {
+    refresh: (changed) => {
       // Not `rendered`, which is false mid-draw: Foundry queues a redraw
       // asked for then, and skips one for a closed window.
-      if (app) redraw();
+      if (app && consoleShows(changed)) redraw();
     },
   };
 }

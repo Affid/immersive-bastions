@@ -6,12 +6,15 @@ import {
   type StopChoice,
 } from "../domain/run.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { createFiller, type Filler } from "./focus-keep.ts";
 import type { RunResult, Runner } from "./run-control.ts";
 import type { StopInfo } from "./run-issue.ts";
 import { REFRESH_MS, throttle } from "./throttle.ts";
 import { ownerPreview, runOwners, type PreviewDeps } from "./run-preview.ts";
 import {
   doneHtml,
+  ownerPreviewHtml,
+  playLabel,
   runningHtml,
   runSetupHtml,
   type RunSetupView,
@@ -45,6 +48,10 @@ export interface RunWindow {
 interface Field {
   value: string;
   checked: boolean;
+  disabled: boolean;
+  hidden: boolean;
+  textContent: string | null;
+  innerHTML: string;
   readonly dataset: Readonly<Record<string, string | undefined>>;
   addEventListener(event: string, fn: () => void): void;
 }
@@ -54,6 +61,13 @@ interface ContentLike {
   readonly style: Record<string, string>;
   querySelector(selector: string): Field | null;
   querySelectorAll(selector: string): Iterable<Field>;
+}
+
+/** What wiring the setup needs besides the content and the store. */
+interface SetupWiring {
+  readonly deps: RunWindowDeps;
+  readonly l: Localize;
+  readonly filler: Filler;
 }
 
 interface ApplicationLike {
@@ -89,7 +103,7 @@ const START: State = {
 const windowOptions = {
   id: `${MODULE_ID}-run`,
   tag: "section",
-  classes: [`${MODULE_ID}-window`, `${MODULE_ID}-run`],
+  classes: [`${MODULE_ID}-window`, `${MODULE_ID}-run`, "dnd5e2"],
   window: {
     title: `${MODULE_ID}.run.title`,
     icon: "fa-solid fa-forward",
@@ -184,14 +198,42 @@ function play(store: Store, deps: RunWindowDeps): void {
     });
 }
 
+/**
+ * What the typed weeks change, changed in place: Play's words and state,
+ * the hint and each preview. Drawing the window again would replace Play
+ * between a press and its release, and lose the click (PLAN-LAYOUT.md A3).
+ */
+function weeksTyped(
+  content: ContentLike,
+  store: Store,
+  { deps, l, filler }: SetupWiring,
+): void {
+  const view = setupView(store, deps);
+  const weeks = readWeeks(view.weeks);
+  const play = content.querySelector("[data-ib-run='play']");
+  if (play) play.disabled = weeks === undefined || view.owners.length === 0;
+  const label = content.querySelector("[data-ib-run-label]");
+  if (label) label.textContent = playLabel(weeks, l);
+  const bad = content.querySelector("[data-ib-run-bad]");
+  if (bad) bad.hidden = weeks !== undefined;
+  for (const box of content.querySelectorAll("[data-ib-run-preview]")) {
+    const owner = view.owners.find((o) => o.uuid === box.dataset.ibRunPreview);
+    if (owner) box.innerHTML = ownerPreviewHtml(owner, view, l);
+  }
+  // What shows no longer matches what was drawn: the next draw fills.
+  filler.forget();
+}
+
 function wireSetup(
   content: ContentLike,
   store: Store,
-  deps: RunWindowDeps,
+  wiring: SetupWiring,
 ): void {
+  const { deps } = wiring;
   const weeks = content.querySelector("[name='weeks']");
-  weeks?.addEventListener("change", () => {
-    store.set({ weeks: weeks.value });
+  weeks?.addEventListener("input", () => {
+    store.set({ weeks: weeks.value }, false);
+    weeksTyped(content, store, wiring);
   });
   const clock = content.querySelector("[name='moveClock']");
   clock?.addEventListener("change", () => {
@@ -211,8 +253,8 @@ function wireSetup(
     });
 }
 
-function wire(content: ContentLike, store: Store, deps: RunWindowDeps): void {
-  if (store.get().phase.kind === "setup") wireSetup(content, store, deps);
+function wire(content: ContentLike, store: Store, wiring: SetupWiring): void {
+  if (store.get().phase.kind === "setup") wireSetup(content, store, wiring);
   content
     .querySelector("[data-ib-run='stop']")
     ?.addEventListener("click", () => {
@@ -226,22 +268,14 @@ function wire(content: ContentLike, store: Store, deps: RunWindowDeps): void {
     });
 }
 
-/** "Play through weeks": set up, preview, play, and say how it went. */
-export function createRunWindow(
+function runAppClass(
   base: ApplicationBase,
-  deps: RunWindowDeps,
-): RunWindow {
+  store: Store,
+  wiring: SetupWiring,
+): new () => ApplicationLike {
   const Base = base as unknown as new () => ApplicationLike;
-  const l: Localize = (key, data) => deps.port.localize(key, data);
-  let app: ApplicationLike | undefined;
-  const store = createStore(() => {
-    app?.render().catch(deps.onError);
-  });
-  const redraw = throttle(() => {
-    app?.render().catch(deps.onError);
-  }, REFRESH_MS);
-
-  class ImmersiveBastionsRun extends Base {
+  const { deps, l, filler } = wiring;
+  return class ImmersiveBastionsRun extends Base {
     static DEFAULT_OPTIONS = windowOptions;
 
     override _renderHTML(): Promise<unknown> {
@@ -249,11 +283,30 @@ export function createRunWindow(
     }
 
     override _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
       content.style.overflowY = "auto";
-      wire(content, store, deps);
+      const drawn = typeof result === "string" ? result : "";
+      filler.fill(content, drawn, () => {
+        wire(content, store, wiring);
+      });
     }
-  }
+  };
+}
+
+/** "Play through weeks": set up, preview, play, and say how it went. */
+export function createRunWindow(
+  base: ApplicationBase,
+  deps: RunWindowDeps,
+): RunWindow {
+  const l: Localize = (key, data) => deps.port.localize(key, data);
+  const wiring: SetupWiring = { deps, l, filler: createFiller() };
+  let app: ApplicationLike | undefined;
+  const store = createStore(() => {
+    app?.render().catch(deps.onError);
+  });
+  const redraw = throttle(() => {
+    app?.render().catch(deps.onError);
+  }, REFRESH_MS);
+  const RunApp = runAppClass(base, store, wiring);
 
   return {
     open: (jump) => {
@@ -267,7 +320,7 @@ export function createRunWindow(
           },
           false,
         );
-      app ??= new ImmersiveBastionsRun();
+      app ??= new RunApp();
       const shown = app;
       shown
         .render({ force: true })

@@ -294,6 +294,21 @@ get unit tests first. Step 11's spec runs the audit's three main checks.
   weeks" opens no confirm; the run window's Play now starts nothing once
   a run is under way. The presets already ran one action at a time;
   their buttons now look off while it runs.
+- **Step 3 (A2, A3, the run window's E1 and D2).** `fill` and
+  `createFiller` in `focus-keep.ts`. The Bastion window, the Turn
+  Console, the presets and the run window skip a redraw that draws the
+  same; adoption, charm items, facility items and the slot table are
+  drawn only when opened and after their own actions, which must draw
+  anew, so they use `fill` alone. The console redraws for characters,
+  bastion actors, their items, the world's facility items, and dnd5e's,
+  the module's and compendium access settings (`console-shows.ts`). As
+  the weeks are typed, the run window changes Play's words and state,
+  the hint and each preview in place, so the preview stays up to date
+  too. The weeks field keeps its own width, which no shared class sets.
+  Chunks: every window now reaches `focus-keep.ts`, so the bundler gives
+  it a chunk of its own (2.1 kB), and the rest of the old `focus-keep`
+  chunk is named `facility-status`: one more file, loaded with the
+  windows, not at startup.
 
 ## 7. Sizes
 

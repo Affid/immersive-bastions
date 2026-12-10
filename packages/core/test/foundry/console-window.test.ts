@@ -12,6 +12,7 @@ import {
   ensureStorage,
   fakeWorld,
   FakeActor,
+  FakeItem,
 } from "../fakes.ts";
 import type { SetupFacts } from "../../src/domain/setup-check.ts";
 import type { ConsoleSetupDeps } from "../../src/foundry/console-setup.ts";
@@ -82,6 +83,18 @@ class FakeApplication {
     const html = await this._renderHTML();
     this.element = { style: {} };
     this._replaceHTML(html, this.content);
+    this.rendered = true;
+    return this;
+  }
+  /**
+   * A draw into content the window hasn't filled yet, as when the drawn
+   * HTML changed: the test's elements are wired again.
+   */
+  async redraw(): Promise<this> {
+    this.renders += 1;
+    const html = await this._renderHTML();
+    this.element = { style: {} };
+    this._replaceHTML(html, new Proxy(this.content, {}));
     this.rendered = true;
     return this;
   }
@@ -275,7 +288,7 @@ describe("the Turn Console window", () => {
     app().content.advance.fire("click");
     const redrawn = new FakeElement();
     app().content.advance = redrawn;
-    await app().render();
+    await app().redraw();
 
     // Act
     redrawn.fire("click");
@@ -302,7 +315,7 @@ describe("the Turn Console window", () => {
     await flush();
     const button = new FakeElement({ ibBastion: character.uuid });
     app().content.rows = [button, new FakeElement({})];
-    await app().render();
+    await app().redraw();
 
     // Act
     for (const row of app().content.rows) row.fire("click");
@@ -325,7 +338,7 @@ describe("the Turn Console window", () => {
     await flush();
     const button = new FakeElement({ ibRoster: character.uuid });
     app().content.rows = [button, new FakeElement({})];
-    await app().render();
+    await app().redraw();
 
     // Act
     for (const row of app().content.rows) row.fire("click");
@@ -344,12 +357,12 @@ describe("the Turn Console window", () => {
     console.open();
     await flush();
     app().content.rows = [row];
-    await app().render();
+    await app().redraw();
 
     // Act
     row.open = true;
     row.fire("toggle");
-    await app().render();
+    await app().redraw();
 
     // Assert
     expect(app().content.innerHTML).toContain(
@@ -364,14 +377,14 @@ describe("the Turn Console window", () => {
     await flush();
     const row = new FakeElement({ ibRow: character.uuid });
     app().content.rows = [row];
-    await app().render();
+    await app().redraw();
     row.open = true;
     row.fire("toggle");
 
     // Act
     row.open = false;
     row.fire("toggle");
-    await app().render();
+    await app().redraw();
 
     // Assert
     expect(app().content.innerHTML).not.toContain(" open>");
@@ -415,6 +428,68 @@ describe("the Turn Console window", () => {
     expect(app().renders).toBe(2);
     vi.advanceTimersByTime(1000);
     expect(app().renders).toBe(3);
+  });
+});
+
+describe("the Turn Console's redraws (PLAN-LAYOUT.md A2)", () => {
+  const as = <T extends object>(doc: T, documentName: string) =>
+    Object.assign(doc, { documentName });
+
+  it("redraws for the actors and items it shows and the settings it reads, not for others", async () => {
+    // Arrange
+    const { console, app, character, bastion } = await setup();
+    console.open();
+    await flush();
+    vi.useFakeTimers();
+    const npc = as(new FakeActor({ type: "npc" }), "Actor");
+    const sword = new FakeItem({ type: "weapon" });
+    sword.parent = npc;
+    const facility = character.items.all[0];
+    const worldFacility = new FakeItem({ type: "facility" });
+    const shown: unknown[] = [
+      as(character, "Actor"),
+      as(bastion, "Actor"),
+      facility,
+      worldFacility,
+      { documentName: "Setting", key: "dnd5e.bastionConfiguration" },
+      { documentName: "Setting", key: "immersive-bastions.gmState" },
+      { documentName: "Setting", key: "core.compendiumConfiguration" },
+      { documentName: "JournalEntry" },
+    ];
+    const ignored: unknown[] = [
+      npc,
+      as(new FakeActor({ type: "group" }), "Actor"),
+      sword,
+      new FakeItem({ type: "weapon" }),
+      { documentName: "Setting", key: "core.chatBubbles" },
+    ];
+
+    // Act
+    const draws = (changed: unknown): number => {
+      const before = app().renders;
+      console.refresh(changed);
+      vi.advanceTimersByTime(1000);
+      return app().renders - before;
+    };
+
+    // Assert
+    expect(ignored.map(draws)).toEqual(ignored.map(() => 0));
+    expect(shown.map(draws)).toEqual(shown.map(() => 1));
+  });
+
+  it("leaves the content alone when a redraw draws the same", async () => {
+    // Arrange
+    const { console, app } = await setup();
+    console.open();
+    await flush();
+    const wired = app().content.advance.listeners.get("click")?.length;
+
+    // Act
+    await app().render();
+
+    // Assert
+    expect(wired).toBe(1);
+    expect(app().content.advance.listeners.get("click")).toHaveLength(1);
   });
 });
 
@@ -521,7 +596,7 @@ describe("events held for the GM in the Turn Console", () => {
     app().content.rows = [
       new FakeElement({ ibChoice: "apply", ibChoiceId: "h1" }),
     ];
-    await app().render();
+    await app().redraw();
 
     // Act
     app().content.rows[0]?.fire("click");
@@ -675,7 +750,7 @@ describe("the setup checklist in the window", () => {
       new FakeElement({ ibSetupFix: "confirmOff" }),
       new FakeElement({ ibSetupFix: "deleteWorld" }),
     ];
-    await app().render();
+    await app().redraw();
 
     // Act
     for (const button of app().content.fixes) button.fire("click");
@@ -692,7 +767,7 @@ describe("the setup checklist in the window", () => {
     const { app } = await openWith(deps);
     const fix = new FakeElement({ ibSetupFix: "confirmOff" });
     app().content.fixes = [fix];
-    await app().render();
+    await app().redraw();
 
     // Act
     fix.fire("click");
@@ -744,7 +819,7 @@ describe("the rows and the guidance in the window", () => {
     // Act
     app().content.how.open = true;
     app().content.how.fire("toggle");
-    await app().render();
+    await app().redraw();
 
     // Assert
     expect(app().content.innerHTML).toContain("data-ib-how open>");
@@ -779,7 +854,7 @@ describe("the rows and the guidance in the window", () => {
     const content = FakeApplication.instances[0]?.content;
     if (!content) throw new Error("The window wasn't created");
     content.sheets = [new FakeElement({ ibSheet: kira.uuid })];
-    await FakeApplication.instances[0]?.render();
+    await FakeApplication.instances[0]?.redraw();
 
     // Act
     content.sheets[0]?.fire("click");

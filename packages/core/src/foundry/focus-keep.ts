@@ -1,11 +1,14 @@
 /**
- * Keeps the keyboard focus and typed values across a window's redraw. The
- * module's windows replace their HTML when documents change, which would
- * drop the focus on the page and what was typed into a field; the control
- * with the focus, and each field's value, are named before the redraw by
- * the control's id or its `data-ib-*` attributes and put back after. A
- * list keeps its choice only when marked `data-ib-keep` (a choice a button
- * then acts on); a list that acts as soon as it changes starts afresh.
+ * Keeps the keyboard focus, typed values and the scroll across a window's
+ * redraw. The module's windows replace their HTML when documents change,
+ * which would drop the focus on the page and what was typed into a field;
+ * the control with the focus, and each field's value, are named before the
+ * redraw by the control's id or its `data-ib-*` attributes and put back
+ * after. A list keeps its choice only when marked `data-ib-keep` (a choice
+ * a button then acts on); a list that acts as soon as it changes starts
+ * afresh. Every window fills its content through `fill`, and skips a
+ * redraw that draws the same through `createFiller` (docs/PLAN-LAYOUT.md
+ * A2).
  */
 
 interface Named {
@@ -94,4 +97,74 @@ export function restoreValues(
     const field = find(root, key);
     if (field && field.value !== value) field.value = value;
   }
+}
+
+/** A window's content, as a redraw fills it. */
+export interface Fillable extends Root, Lists {
+  innerHTML: string;
+  scrollTop?: number;
+}
+
+/** Where the focus goes after a redraw, if not back to its control. */
+export interface FocusRule {
+  /** The control to focus in place of the one that had the focus. */
+  readonly instead?: (key: string) => string | undefined;
+  /** Where the focus goes when its control is gone. */
+  readonly fallback?: string;
+}
+
+/**
+ * Puts new HTML in a window's content, keeping the scroll, what was typed
+ * and the focus. What was typed goes back before `wire`, so the wiring
+ * sees what was picked.
+ */
+export function fill(
+  content: Fillable,
+  html: string,
+  wire: () => void,
+  rule: FocusRule = {},
+): void {
+  const scroll = content.scrollTop ?? 0;
+  const focus = focusedKey(content);
+  const values = typedValues(content);
+  content.innerHTML = html;
+  restoreValues(content, values);
+  wire();
+  content.scrollTop = scroll;
+  if (!focus) return;
+  if (!refocus(content, rule.instead?.(focus) ?? focus))
+    refocus(content, rule.fallback);
+}
+
+/** Fills a window's content only when what it draws has changed. */
+export interface Filler {
+  /** Fills, unless this content shows this HTML already; whether it did. */
+  fill(
+    content: Fillable,
+    html: string,
+    wire: () => void,
+    rule?: FocusRule,
+  ): boolean;
+  /** The next fill fills whatever it draws: after the window's own action. */
+  forget(): void;
+}
+
+/**
+ * A redraw that draws the same changes nothing: the focus, a pressed
+ * button and a half-typed value stay as they are. New content, as after
+ * the window was closed and opened again, is always filled.
+ */
+export function createFiller(): Filler {
+  let drawn: { readonly content: Fillable; readonly html: string } | undefined;
+  return {
+    fill: (content, html, wire, rule) => {
+      if (drawn?.content === content && drawn.html === html) return false;
+      drawn = { content, html };
+      fill(content, html, wire, rule);
+      return true;
+    },
+    forget: () => {
+      drawn = undefined;
+    },
+  };
 }

@@ -10,6 +10,7 @@ import {
   missingRows,
 } from "../domain/facility-make.ts";
 import type { ApplicationBase } from "./console-window.ts";
+import { fill } from "./focus-keep.ts";
 import {
   liveFacilityStore,
   type FacilityStore,
@@ -238,16 +239,19 @@ function makerAppClass(
       return facilityItemsHtml(await maker.view(), maker.l.bind(maker));
     }
 
+    // Drawn only when opened and after Make: always anew, keeping the
+    // scroll and the focus (docs/PLAN-LAYOUT.md A2).
     _replaceHTML(result: unknown, content: ContentLike): void {
-      content.innerHTML = typeof result === "string" ? result : "";
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      wire(content, maker, {
-        redraw: () => {
-          this.render().catch(onError);
-        },
-        close: () => {
-          this.close().catch(onError);
-        },
+      fill(content, typeof result === "string" ? result : "", () => {
+        wire(content, maker, {
+          redraw: () => {
+            this.render().catch(onError);
+          },
+          close: () => {
+            this.close().catch(onError);
+          },
+        });
       });
     }
   };
