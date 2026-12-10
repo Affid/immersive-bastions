@@ -378,6 +378,16 @@ get unit tests first. Step 11's spec runs the audit's three main checks.
   facilities has orders to plan when it would be empty. An order not
   named reads "The order" in the forecast's lines (the Facilities tab,
   the Turn Console, a run's summary).
+- **Step 11.** `tests/foundry/layout.spec.ts` gives a GM's
+  character nine of the DMG module's rooms, one with a long name, and
+  checks every tab of the Bastion window and the Turn Console with every
+  part open. The page reports where things are (`layout-facts.ts`); the
+  rules that judge them are plain code with unit tests (`layout-rules.ts`).
+  A button pushed to the end of its row (`.ib-end`: a facility's Delete,
+  the console's Setup and Adoption) may wrap alone at the row's right end,
+  by design; a group stacked one button per line (the Ledger's Pay above
+  Waive) is not an orphan. Content clipped by its card counts as overflow;
+  inside a box that scrolls sideways (the Ledger, the tabs) it does not.
 
 ## 7. Sizes
 
