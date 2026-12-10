@@ -3,7 +3,7 @@ import type { HookBus } from "./completions.ts";
 import { FLAG } from "./flags.ts";
 import type { LoadServices } from "./gm-services-load.ts";
 import type { FoundryPort } from "./port.ts";
-import type { ItemDocument } from "./types.ts";
+import type { ChatMessageDocument, ItemDocument } from "./types.ts";
 
 /**
  * Watches the charms and Theater dice the module gave (docs/PLAN.md 8.6,
@@ -16,6 +16,8 @@ export interface RestItemWatchDeps {
   readonly hooks: HookBus;
   readonly port: FoundryPort;
   readonly services: LoadServices;
+  /** The chat cards a removed charm's copy is kept on. */
+  readonly messages: () => readonly ChatMessageDocument[];
   readonly onError: (error: unknown) => void;
   /** Runs later; a timer by default. */
   readonly later?: (fn: () => void, ms: number) => void;
@@ -44,7 +46,7 @@ export function installRestItemWatch(deps: RestItemWatchDeps): void {
     if (!deps.port.isActiveGM() || !anyRestItem(deps.port)) return;
     deps
       .services()
-      .then((s) => s.sweepRestItems(deps.port))
+      .then((s) => s.sweepRestItems(deps.port, deps.messages))
       .catch(deps.onError);
   };
   deps.hooks.on("updateItem", (item: ItemDocument, changes: unknown) => {
@@ -53,7 +55,7 @@ export function installRestItemWatch(deps: RestItemWatchDeps): void {
     later(() => {
       deps
         .services()
-        .then((s) => s.removeIfSpent(item))
+        .then((s) => s.removeIfSpent(item, deps.messages))
         .catch(deps.onError);
     }, SPENT_DELAY_MS);
   });

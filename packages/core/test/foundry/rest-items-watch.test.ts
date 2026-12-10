@@ -26,6 +26,7 @@ function watch() {
       },
       port: world.port,
       services,
+      messages: () => [],
       onError,
       later: (fn) => waiting.push(fn),
     });

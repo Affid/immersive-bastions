@@ -5,9 +5,13 @@ import {
   removeIfSpent,
   sweepRestItems,
 } from "../../src/foundry/rest-items-sweep.ts";
+import type { ChatMessageDocument } from "../../src/foundry/types.ts";
 import { FakeActor, FakeItem, fakeWorld } from "../fakes.ts";
 
 const M = "immersive-bastions";
+
+/** No chat cards to keep a copy on. */
+const NONE = (): readonly ChatMessageDocument[] => [];
 
 type Holder = FakeActor & { readonly created: object[] };
 
@@ -60,7 +64,7 @@ describe("a timed charm's use", () => {
     const charm = await spent(world, hero, "manifestSyrania");
 
     // Act
-    await removeIfSpent(charm);
+    await removeIfSpent(charm, NONE);
 
     // Assert
     expect(hero.items.all).toEqual([]);
@@ -79,7 +83,10 @@ describe("a timed charm's use", () => {
     const charm = await spent(world, hero, "museumKhyber");
 
     // Act
-    await Promise.all([removeIfSpent(charm), sweepRestItems(world.port)]);
+    await Promise.all([
+      removeIfSpent(charm, NONE),
+      sweepRestItems(world.port, NONE),
+    ]);
 
     // Assert
     expect(hero.items.all).toEqual([]);
@@ -94,7 +101,7 @@ describe("a timed charm's use", () => {
     Object.assign(refused, {
       delete: () => Promise.reject(new Error("refused")),
     });
-    const sweep = () => sweepRestItems(world.port).catch(() => undefined);
+    const sweep = () => sweepRestItems(world.port, NONE).catch(() => undefined);
 
     // Act
     await sweep();
@@ -121,7 +128,7 @@ describe("a timed charm's use", () => {
     world.time += 8 * SECONDS_PER_DAY;
 
     // Act
-    await sweepRestItems(world.port);
+    await sweepRestItems(world.port, NONE);
 
     // Assert
     expect(hero.items.all).toEqual([]);
@@ -144,10 +151,121 @@ describe("a timed charm's use", () => {
     });
 
     // Act
-    await removeIfSpent(charm);
+    await removeIfSpent(charm, NONE);
 
     // Assert
     expect(hero.items.all).toEqual([]);
     expect(hero.created).toEqual([]);
+  });
+});
+
+/** A dnd5e card naming an item, as dnd5e's usage messages do, its updates kept. */
+function card(itemUuid: string, flags: Record<string, unknown> = {}) {
+  const updates: object[] = [];
+  const message = {
+    id: `card-${itemUuid}`,
+    type: "usage",
+    system: { item: { uuid: itemUuid } },
+    flags,
+    updates,
+    getFlag: (scope: string, key: string) =>
+      key
+        .split(".")
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          flags[scope],
+        ),
+    update: (changes: object) => {
+      updates.push(changes);
+      return Promise.resolve(message);
+    },
+  };
+  return message;
+}
+
+const cardsOf =
+  (...cards: ReturnType<typeof card>[]) =>
+  () =>
+    cards as unknown as readonly ChatMessageDocument[];
+
+describe("a spent charm's chat cards", () => {
+  it("keep a copy of the charm, as dnd5e keeps one of an item it destroys", async () => {
+    // Arrange: a spent Heroism, its use's card, and another item's card
+    const world = fakeWorld();
+    const hero = holder(world);
+    const charm = await giveCharm(hero, "heroism", null, {
+      port: world.port,
+      picks: {},
+    });
+    await charm?.update({ system: { uses: { spent: 1 } } });
+    if (!charm) throw new Error("no charm");
+    const data = charm.toObject();
+    const use = card(charm.uuid);
+    const other = card(`${hero.uuid}.Item.other`);
+
+    // Act
+    await removeIfSpent(charm, cardsOf(use, other));
+
+    // Assert: the copy on its card, read by dnd5e when the item is gone
+    expect(hero.items.all).toEqual([]);
+    expect(use.updates).toEqual([{ "flags.dnd5e.item.data": data }]);
+    expect(other.updates).toEqual([]);
+  });
+
+  it("keep a copy of the spell dnd5e cached for a cast, which goes with the charm", async () => {
+    // Arrange: a spent cast charm and dnd5e's cached Healing Word
+    const world = fakeWorld();
+    const hero = holder(world);
+    const charm = await giveCharm(hero, "sanctuary", "s1", {
+      port: world.port,
+      picks: {},
+    });
+    await charm?.update({ system: { uses: { spent: 1 } } });
+    if (!charm) throw new Error("no charm");
+    const spell = hero.addItem({
+      type: "spell",
+      name: "Healing Word",
+      flags: { dnd5e: { cachedFor: `.Item.${charm.id}.Activity.a1` } },
+    });
+    const unrelated = hero.addItem({
+      type: "spell",
+      name: "Shield",
+      flags: { dnd5e: { cachedFor: ".Item.elsewhere.Activity.a1" } },
+    });
+    const spellCard = card(spell.uuid);
+    const shieldCard = card(unrelated.uuid);
+
+    // Act
+    await removeIfSpent(charm, cardsOf(spellCard, shieldCard));
+
+    // Assert
+    expect(spellCard.updates).toEqual([
+      { "flags.dnd5e.item.data": spell.toObject() },
+    ]);
+    expect(shieldCard.updates).toEqual([]);
+  });
+
+  it("leave a card alone that already keeps a copy, and are kept by the sweep too", async () => {
+    // Arrange
+    const world = fakeWorld();
+    const hero = holder(world);
+    const charm = await giveCharm(hero, "vitality", null, {
+      port: world.port,
+      picks: {},
+    });
+    await charm?.update({ system: { uses: { spent: 1 } } });
+    if (!charm) throw new Error("no charm");
+    const kept = card(charm.uuid, {
+      dnd5e: { item: { data: { name: "Old" } } },
+    });
+    const fresh = card(charm.uuid);
+
+    // Act
+    await sweepRestItems(world.port, cardsOf(kept, fresh));
+
+    // Assert
+    expect(hero.items.all).toEqual([]);
+    expect(kept.updates).toEqual([]);
+    expect(fresh.updates).toHaveLength(1);
   });
 });
