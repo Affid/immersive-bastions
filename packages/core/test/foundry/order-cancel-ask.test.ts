@@ -127,6 +127,7 @@ describe("askCancel", () => {
     expect(answer).toEqual({ refund: false });
     expect(wait.mock.calls[0]?.[0]).toMatchObject({
       window: { title: `${T}.ask.title {"room":"Smithy"}` },
+      position: { width: 480 },
       modal: true,
     });
   });

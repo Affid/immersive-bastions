@@ -42,7 +42,7 @@ describe("liveForm", () => {
     expect(values).toEqual({ kind: "trinket", topic: "Vecna" });
   });
 
-  it("sets the dialog's width only when one is asked for", async () => {
+  it("makes the dialog 480 px wide unless asked for another width", async () => {
     // Arrange
     const seen: object[] = [];
     stubDialog((options) => {
@@ -56,7 +56,7 @@ describe("liveForm", () => {
 
     // Assert
     expect(seen[0]).toMatchObject({ position: { width: 360 } });
-    expect(seen[1]).not.toHaveProperty("position");
+    expect(seen[1]).toMatchObject({ position: { width: 480 } });
   });
 
   it("returns null when the dialog is closed, or there is none", async () => {

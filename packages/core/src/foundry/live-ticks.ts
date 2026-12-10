@@ -1,3 +1,5 @@
+import { DIALOG_WIDTH } from "../constants.ts";
+
 /**
  * Foundry's dialog with checkboxes (docs/PLAN.md 8.7): the values of the
  * boxes ticked when OK is pressed, or null when it is closed.
@@ -28,6 +30,7 @@ export async function liveTicks(
   if (!dialog) return null;
   const picked = await dialog.wait({
     window: { title },
+    position: { width: DIALOG_WIDTH },
     content,
     rejectClose: false,
     modal: true,

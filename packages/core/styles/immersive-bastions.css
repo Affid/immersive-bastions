@@ -177,6 +177,20 @@
   background: var(--dnd5e-background-card);
 }
 
+/* Long words and links wrap. */
+:is(
+  .immersive-bastions-sheet,
+  .immersive-bastions-window,
+  .chat-message:has(.order-card, [class*="immersive-bastions-"])
+) {
+  overflow-wrap: anywhere;
+
+  .content-link {
+    white-space: normal;
+    word-break: normal;
+  }
+}
+
 :is(.immersive-bastions-sheet, .immersive-bastions-window, .chat-message) {
   .ib-card {
     display: flex;
@@ -256,9 +270,18 @@
     }
   }
 
+  .ib-scroll {
+    overflow-x: auto;
+
+    .ib-btn {
+      white-space: nowrap;
+    }
+  }
+
   .ib-table {
     width: 100%;
     border-collapse: collapse;
+    overflow-wrap: normal;
 
     caption {
       text-align: left;
@@ -334,7 +357,7 @@
 
   .ib-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
     gap: 8px;
   }
 
@@ -350,7 +373,6 @@
     strong {
       font-family: var(--dnd5e-font-roboto-slab);
       font-size: var(--font-size-24);
-      white-space: nowrap;
     }
 
     span {
@@ -374,7 +396,7 @@
   }
 
   .ib-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   }
 
   .ib-tile {
@@ -416,6 +438,10 @@
     .ib-progress {
       align-self: stretch;
     }
+  }
+
+  :is(.ib-tbody, .ib-table) .ib-badge {
+    white-space: normal;
   }
 
   .ib-slots {
@@ -612,16 +638,14 @@
     font-size: var(--font-size-18);
   }
 
-  .ib-two {
+  :is(.ib-two, .ib-choices) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 8px;
   }
 
-  .ib-choices {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 8px;
+  .ib-two {
+    gap: 12px;
   }
 
   .ib-choice {
@@ -711,7 +735,7 @@
   }
 
   .ib-rooms {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
     gap: 12px;
   }
 
@@ -823,6 +847,12 @@
     cursor: var(--cursor-pointer);
     text-decoration: underline;
   }
+}
+
+/* Send defenders. */
+.ib-ticks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
 /* The banner over the canvas while a GM draws rooms. */

@@ -78,7 +78,7 @@ function rowHtml(row: LedgerRow, access: LedgerAccess, l: Localize): string {
     (text) => `<td>${escapeHtml(text)}</td>`,
   );
   const status = `<td><span class="ib-badge ib-ledger-${entry.status}">${escapeHtml(l(`${T}.status.${entry.status}`))}</span></td>`;
-  return `<tr data-ib-ledger-row="${id}">${cells.join("")}${status}<td class="ib-row">${buttons}</td></tr>`;
+  return `<tr data-ib-ledger-row="${id}">${cells.join("")}${status}<td><div class="ib-row">${buttons}</div></td></tr>`;
 }
 
 export function ledgerHtml(
@@ -92,10 +92,10 @@ export function ledgerHtml(
     .map((c) => `<th scope="col">${escapeHtml(l(`${T}.columns.${c}`))}</th>`)
     .join("");
   return [
-    `<table class="ib-table"><caption>${escapeHtml(l(`${T}.caption`))} ${guideLinkHtml("money", l)}</caption>`,
+    `<div class="ib-scroll"><table class="ib-table"><caption>${escapeHtml(l(`${T}.caption`))} ${guideLinkHtml("money", l)}</caption>`,
     `<thead><tr>${heads}</tr></thead><tbody>`,
     ...rows.map((r) => rowHtml(r, access, l)),
-    `</tbody></table>`,
+    `</tbody></table></div>`,
   ].join("");
 }
 

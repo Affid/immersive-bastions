@@ -52,7 +52,7 @@ function rowHtml(
   const cells = [
     line.room,
     what,
-    `${String(line.done)} / ${String(line.max)}`,
+    `${String(line.done)}\u00a0/\u00a0${String(line.max)}`,
     state,
   ].map((text) => `<td>${escapeHtml(text)}</td>`);
   return `<tr>${cells.join("")}<td>${cancel}</td></tr>`;

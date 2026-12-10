@@ -191,11 +191,21 @@ when they are one long word or a URL, in the windows, on the sheet and on
 the module's chat cards (a long item link today runs out of the card).
 About +115 bytes.
 
+As built: `overflow-wrap: anywhere` on the windows, the sheet's section
+and the chat messages that hold an order card or the module's markup,
+whose item links may wrap; tables keep their words whole. The sender's
+name in a chat card's header is Foundry's and still runs out of a narrow
+card. About +280 bytes with C3 to C5.
+
 **C3. The Ledger fits a narrow window** [L3]. At 420 px the table is
 wider than its window and Pay is cut ("PAY 1,500 GF"); Pay and Waive stack
 at 420 and 640. The table scrolls sideways inside its own box, the actions
 cell wraps, and the cell is no longer a flex box (which breaks the row's
 borders). About +40 bytes.
+
+As built: the status badges in a table wrap too, so at 420 px the Ledger
+fits without scrolling, Pay above Waive; the box scrolls only for a
+longer word.
 
 **C4. Grids, tiles and cells** [L18, L21, L22]. Grids with fixed minimum
 widths shrink to the window. The sheet's purse figure and a tile's

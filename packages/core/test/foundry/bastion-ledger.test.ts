@@ -35,7 +35,8 @@ describe("ledgerHtml", () => {
   it("lists entries in a table with the room, what, gold and status", () => {
     const html = ledgerHtml([row({})], { canManage: true, isGM: false }, l);
 
-    expect(html).toContain('<table class="ib-table">');
+    expect(html).toContain('<div class="ib-scroll"><table class="ib-table">');
+    expect(html).toMatch(/<\/table><\/div>$/);
     expect(html).toContain('data-ib-guide-link="money"');
     expect(html).toContain('<th scope="col">');
     expect(html).toContain("Forge");
@@ -51,6 +52,10 @@ describe("ledgerHtml", () => {
     );
 
     expect(html).toContain('data-ib-ledger-how="pay" data-ib-ledger-entry="a"');
+    expect(html).toMatch(
+      /<td><div class="ib-row"><button [^]*?<\/div><\/td><\/tr>/,
+    );
+    expect(html).not.toContain('<td class="ib-row">');
     expect(html).toContain(
       'data-ib-ledger-how="forfeit" data-ib-ledger-entry="b"',
     );

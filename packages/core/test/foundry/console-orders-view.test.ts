@@ -51,7 +51,7 @@ describe("ordersHtml", () => {
     expect(html).toContain(
       "<td>DND5E.FACILITY.Orders.craft.inf: Longsword</td>",
     );
-    expect(html).toContain("<td>0 / 10</td>");
+    expect(html).toContain("<td>0\u00a0/\u00a010</td>");
     expect(html).toContain("immersive-bastions.orderChange.badge.open");
     expect(html).toContain(
       'data-ib-order-cancel="f1" data-ib-order-uuid="Actor.a"',

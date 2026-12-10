@@ -35,6 +35,21 @@ describe("liveTicks", () => {
     expect(await liveTicks("Title", "<p>x</p>", "Send")).toEqual(["a", "merc"]);
   });
 
+  it("makes the dialog 480 px wide", async () => {
+    // Arrange
+    const seen: object[] = [];
+    stubDialog((options) => {
+      seen.push(options);
+      return null;
+    });
+
+    // Act
+    await liveTicks("Title", "", "Send");
+
+    // Assert
+    expect(seen[0]).toMatchObject({ position: { width: 480 } });
+  });
+
   it("returns null when the dialog is closed, or there is none", async () => {
     stubDialog(() => null);
     expect(await liveTicks("Title", "", "Send")).toBeNull();

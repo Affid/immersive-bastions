@@ -1,4 +1,4 @@
-import { MODULE_ID } from "../constants.ts";
+import { DIALOG_WIDTH, MODULE_ID } from "../constants.ts";
 import {
   COPPER_PER_GP,
   refundByDefault,
@@ -108,6 +108,7 @@ export async function askCancel(
   if (!wait) return null;
   const answer = await wait({
     window: { title: l(`${T}.ask.title`, { room: q.line.room }) },
+    position: { width: DIALOG_WIDTH },
     content: cancelHtml(q, l),
     rejectClose: false,
     modal: true,

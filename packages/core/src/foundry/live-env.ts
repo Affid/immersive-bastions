@@ -1,3 +1,4 @@
+import { DIALOG_WIDTH } from "../constants.ts";
 import type { TableData } from "./categories.ts";
 import { lazyLoad, loadFailure } from "./lazy-load.ts";
 import { livePresetSource } from "./live-presets.ts";
@@ -233,6 +234,7 @@ export function liveRun(): LiveRun {
     choose: async (title, content, buttons) => {
       const picked = await g.foundry.applications.api.DialogV2.wait({
         window: { title },
+        position: { width: DIALOG_WIDTH },
         content,
         buttons: buttons.map((b, i) => ({
           action: b.action,
@@ -321,6 +323,7 @@ export async function liveAsk(
   if (!dialog) return null;
   const picked = await dialog.wait({
     window: { title },
+    position: { width: DIALOG_WIDTH },
     content,
     rejectClose: false,
     modal: true,
