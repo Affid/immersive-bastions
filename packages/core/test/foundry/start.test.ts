@@ -4,6 +4,8 @@ import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { migrateBastions } from "../../src/foundry/migration.ts";
+import { holdOf } from "../../src/foundry/room-store.ts";
+import { auditInQueue } from "../../src/foundry/start-deps.ts";
 import {
   characterQueue,
   consoleEnv,
@@ -22,6 +24,12 @@ import {
   storageOf,
   type FakeWorld,
 } from "../fakes.ts";
+
+// The login's check of a character's rooms, watched but run as it is.
+vi.mock(import("../../src/foundry/start-deps.ts"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, auditInQueue: vi.fn(actual.auditInQueue) };
+});
 
 const M = "immersive-bastions";
 
@@ -382,6 +390,8 @@ describe("startModule", () => {
       system: {
         type: { value: "special", subtype: "library" },
         hirelings: { value: ["Actor.theirs"], max: 1 },
+        progress: { value: 0, max: null, order: "", paid: false },
+        craft: { item: null, quantity: 1 },
       },
     });
     const hired = (item: { system: Record<string, unknown> }) =>
@@ -400,6 +410,58 @@ describe("startModule", () => {
     expect(hired(facility)).toHaveLength(1);
     expect(hired(copied)).toEqual(["Actor.theirs"]);
     expect(ctx.start.onError).not.toHaveBeenCalled();
+  });
+
+  it("checks the running orders of a character made with its facilities at once, as a login does", async () => {
+    // Arrange: a copy whose Smithy crafts a 7 gp sword its own bastion
+    // never recorded
+    const ctx = env();
+    ctx.world.documents.set("Item.sword", { type: "weapon", system: {} });
+    ctx.start = {
+      ...ctx.start,
+      costLookups: {
+        ...ctx.start.costLookups,
+        craftCost: () => Promise.resolve({ gold: 7, days: 7 }),
+      },
+    };
+    startModule(ctx.start);
+    await flush();
+    const { character, facility } = characterWithFacility(ctx.world, "smithy", {
+      progress: { value: 2, max: 7, order: "craft", paid: false },
+      craft: { item: "Item.sword", quantity: 1 },
+    });
+
+    // Act
+    ctx.call("createActor", character, {}, "player1");
+
+    // Assert: held at once, with the usual card for the GMs
+    await vi.waitFor(() => {
+      expect(holdOf(storageOf(ctx.world, character), facility.id)).toEqual(
+        expect.objectContaining({ costGp: 7 }),
+      );
+    });
+    const cards = ctx.world.messages.map(
+      (m) =>
+        (m as { flags?: Record<string, { card?: string }> }).flags?.[M]?.card,
+    );
+    expect(cards).toEqual(["hold"]);
+    expect(ctx.start.onError).not.toHaveBeenCalled();
+  });
+
+  it("checks no orders for a character made without facilities", async () => {
+    // Arrange
+    const ctx = env();
+    startModule(ctx.start);
+    await flush();
+    vi.mocked(auditInQueue).mockClear();
+    const newcomer = new FakeActor({ name: "Newcomer", type: "character" });
+
+    // Act
+    ctx.call("createActor", newcomer, {}, "gm1");
+    await flush();
+
+    // Assert
+    expect(auditInQueue).not.toHaveBeenCalled();
   });
 
   it("leaves a character made without facilities, and other actors, alone", async () => {

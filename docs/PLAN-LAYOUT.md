@@ -374,10 +374,12 @@ get unit tests first. Step 11's spec runs the audit's three main checks.
   items made with their actor, so a character copied or imported with
   its facilities waited for the next GM login. The active GM's client
   now sets it up on `createActor`, staffing only facilities never
-  staffed. The Plan tab says the same lines, and that none of the
-  facilities has orders to plan when it would be empty. An order not
-  named reads "The order" in the forecast's lines (the Facilities tab,
-  the Turn Console, a run's summary).
+  staffed, then checks its running orders as a login does (the owner's
+  later request): a copy's costly running order, which its own bastion
+  never recorded, is held at once with its card. The Plan tab says the
+  same lines, and that none of the facilities has orders to plan when it
+  would be empty. An order not named reads "The order" in the forecast's
+  lines (the Facilities tab, the Turn Console, a run's summary).
 - **Step 11.** `tests/foundry/layout.spec.ts` gives a GM's
   character nine of the DMG module's rooms, one with a long name, and
   checks every tab of the Bastion window and the Turn Console with every
