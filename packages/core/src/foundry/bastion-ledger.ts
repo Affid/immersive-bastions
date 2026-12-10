@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
 import type { LedgerEntry } from "../domain/ledger.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { notReadyHtml } from "./bastion-not-ready.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { tellOutcome } from "./chat.ts";
 import { readLedger } from "./flags.ts";
@@ -145,8 +146,7 @@ export const ledgerPart: TabPart<TurnDeps> = {
   tab: "ledger",
   html: (character, deps, l) => {
     const bastion = findBastionActor(character, deps.port);
-    if (!bastion)
-      return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
+    if (!bastion) return notReadyHtml(character, l);
     return ledgerHtml(
       readRows(character, bastion),
       { canManage: deps.canManage(character), isGM: deps.isGM() },

@@ -74,22 +74,47 @@ import {
   type StartEnv,
 } from "./start-deps.ts";
 
+const neverStaffed = (item: FacilityItem): boolean =>
+  flag(item, FLAG.staffed) !== true &&
+  (item.system.hirelings?.value.length ?? 0) === 0;
+
+/** A facility's bastion, room and staff, as it comes to its character. */
+async function setUpFacility(
+  character: ActorDocument,
+  item: FacilityItem,
+  env: StartEnv,
+  staff: boolean,
+): Promise<void> {
+  const bastion = await ensureBastionActor(character, env.port);
+  await ensureRoomContainer(bastion, item);
+  await widenMenagerie(item);
+  if (staff && readSettings(env.settings).autoStaff)
+    await staffFacility(character, item, env.port);
+}
+
 async function onFacilityCreated(
   item: ItemDocument,
   env: StartEnv,
 ): Promise<void> {
   const character = item.parent;
   if (!isFacility(item) || character?.type !== "character") return;
-  const bastion = await ensureBastionActor(character, env.port);
-  await ensureRoomContainer(bastion, item);
-  await widenMenagerie(item);
-  if (readSettings(env.settings).autoStaff)
-    await staffFacility(character, item, env.port);
+  await setUpFacility(character, item, env, true);
 }
 
-const neverStaffed = (item: FacilityItem): boolean =>
-  flag(item, FLAG.staffed) !== true &&
-  (item.system.hirelings?.value.length ?? 0) === 0;
+/**
+ * A character made with its facilities (a copy, or one from a
+ * compendium): Foundry fires no createItem for items made with their
+ * actor, so its bastion is set up here rather than at the next login
+ * (PLAN-LAYOUT.md A5). Staff that came along stays as it is.
+ */
+async function onCharacterCreated(
+  actor: ActorDocument,
+  env: StartEnv,
+): Promise<void> {
+  if (actor.type !== "character") return;
+  for (const item of actor.items.filter(isFacility) as FacilityItem[])
+    await setUpFacility(actor, item, env, neverStaffed(item));
+}
 
 /**
  * Staffs, at login, a facility never filled (built while no GM was on);
@@ -169,6 +194,9 @@ export function listenForDocuments(env: StartEnv): void {
   installReadyMadeClear(hooks);
   hooks.on("createItem", (item: ItemDocument) => {
     if (port.isActiveGM()) onFacilityCreated(item, env).catch(onError);
+  });
+  hooks.on("createActor", (actor: ActorDocument) => {
+    if (port.isActiveGM()) onCharacterCreated(actor, env).catch(onError);
   });
   hooks.on(
     "updateActor",

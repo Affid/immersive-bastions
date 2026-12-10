@@ -1,4 +1,3 @@
-import { MODULE_ID } from "../constants.ts";
 import { summarize, type BastionState } from "../domain/next-steps.ts";
 import { alertsHtml, alertsOf, visitAlerts } from "./bastion-alerts.ts";
 import { findBastionActor } from "./bastion-actor.ts";
@@ -8,6 +7,7 @@ import {
   type ChoicePanelDeps,
 } from "./bastion-choices.ts";
 import { historyOf, lastTurnHtml } from "./bastion-history.ts";
+import { notReadyHtml } from "./bastion-not-ready.ts";
 import type { TabPart } from "./bastion-window.ts";
 import {
   depositPanelHtml,
@@ -20,7 +20,6 @@ import { trainingPanelHtml, wireTrainButtons } from "./training-list.ts";
 import { meditationLineHtml } from "./benefit-overview.ts";
 import { studyLineHtml } from "./museum-view.ts";
 import { restPanelHtml, wireRestButtons } from "./rest-overview.ts";
-import { escapeHtml } from "./html.ts";
 import { wireOrderButtons } from "./order-actions.ts";
 import { orderButtonsHtml } from "./order-card-view.ts";
 import { orderStates } from "./order-open.ts";
@@ -46,8 +45,7 @@ export const overviewPart: TabPart<ChoicePanelDeps & SummaryDeps> = {
   tab: "overview",
   html: (character, deps, l) => {
     const bastion = findBastionActor(character, deps.port);
-    if (!bastion)
-      return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
+    if (!bastion) return notReadyHtml(character, l);
     const state = deps.bastionState?.(character);
     const orders = orderStates(character, bastion, deps);
     const buttons = (id: string, name: string): string => {

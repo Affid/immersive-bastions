@@ -10,6 +10,7 @@ import {
   type TurnDays,
 } from "../domain/turn-log-read.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { notReadyHtml } from "./bastion-not-ready.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { readEventChoices } from "./event-choices-read.ts";
 import { flag } from "./flags.ts";
@@ -226,8 +227,7 @@ export const historyPart: TabPart<TurnDeps & HistoryDeps> = {
   tab: "history",
   html: (character, deps, l) => {
     const history = historyOf(character, deps);
-    if (!history)
-      return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
+    if (!history) return notReadyHtml(character, l);
     return historyHtml(history, l, deps.formatDate ?? (() => ""));
   },
   // Its one button, the Ledger's, is a tab link the window wires.

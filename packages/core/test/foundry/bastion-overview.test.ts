@@ -5,7 +5,12 @@ import { overviewPart } from "../../src/foundry/bastion-overview.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { createSerializer } from "../../src/foundry/serial.ts";
 import type { TurnDeps } from "../../src/foundry/turn-engine.ts";
-import { characterWithFacility, ensureStorage, fakeWorld } from "../fakes.ts";
+import {
+  characterWithFacility,
+  ensureStorage,
+  FakeActor,
+  fakeWorld,
+} from "../fakes.ts";
 
 const l = (key: string, data?: Readonly<Record<string, string>>): string =>
   data ? `${key} ${JSON.stringify(data)}` : key;
@@ -79,6 +84,25 @@ describe("overviewPart", () => {
     expect(overviewPart.html(character, deps, l)).toContain(
       "immersive-bastions.bastion.notReady",
     );
+  });
+
+  it("sends a character with no facilities to the Facilities tab, as nothing waits for a GM (PLAN-LAYOUT.md A5)", () => {
+    // Arrange: a bastion actor comes with the first facility
+    const world = fakeWorld();
+    const character = new FakeActor({ name: "Newcomer", type: "character" });
+
+    // Act
+    const html = overviewPart.html(
+      character,
+      { port: world.port } as unknown as Parameters<
+        typeof overviewPart.html
+      >[1],
+      l,
+    );
+
+    // Assert
+    expect(html).toContain("immersive-bastions.bastion.noFacilities");
+    expect(html).not.toContain("immersive-bastions.bastion.notReady");
   });
 
   it("wires the turn and deposit controls inside its panel", async () => {

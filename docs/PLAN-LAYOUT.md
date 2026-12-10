@@ -309,6 +309,19 @@ get unit tests first. Step 11's spec runs the audit's three main checks.
   it a chunk of its own (2.1 kB), and the rest of the old `focus-keep`
   chunk is named `facility-status`: one more file, loaded with the
   windows, not at startup.
+- **Step 4 (A5).** Why the line showed: a bastion actor comes with the
+  character's first facility, and the audit's new character had none,
+  so nothing waited for a GM. The tabs now say a character with no
+  facilities has none yet and send it to the Facilities tab; "a GM
+  needs to be online once" stays for a facility added while no GM was
+  online. A missed case turned up too: Foundry fires no `createItem` for
+  items made with their actor, so a character copied or imported with
+  its facilities waited for the next GM login. The active GM's client
+  now sets it up on `createActor`, staffing only facilities never
+  staffed. The Plan tab says the same lines, and that none of the
+  facilities has orders to plan when it would be empty. An order not
+  named reads "The order" in the forecast's lines (the Facilities tab,
+  the Turn Console, a run's summary).
 
 ## 7. Sizes
 

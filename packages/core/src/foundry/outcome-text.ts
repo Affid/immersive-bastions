@@ -15,8 +15,9 @@ type Localize = (
 
 const T = `${MODULE_ID}.console`;
 
+/** dnd5e's name for the order; a plain word when none is named. */
 const orderName = (order: string, l: Localize): string =>
-  l(`DND5E.FACILITY.Orders.${order}.inf`);
+  order ? l(`DND5E.FACILITY.Orders.${order}.inf`) : l(`${T}.anOrder`);
 
 function completeText(
   outcome: Extract<RoomOutcome, { kind: "complete" }>,

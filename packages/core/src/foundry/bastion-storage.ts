@@ -1,9 +1,9 @@
 import { MODULE_ID } from "../constants.ts";
 import { findBastionActor } from "./bastion-actor.ts";
+import { notReadyHtml } from "./bastion-not-ready.ts";
 import type { TabPart } from "./bastion-window.ts";
 import { tellOutcome } from "./chat.ts";
 import { depositState } from "./deposit-panel.ts";
-import { escapeHtml } from "./html.ts";
 import { purseCardHtml, wirePurse } from "./storage-purse.ts";
 import { TAKE_ACTION } from "./storage-take.ts";
 import { readStorage } from "./storage-read.ts";
@@ -93,8 +93,7 @@ export const storagePart: TabPart<StorageDeps> = {
   tab: "storage",
   html: (character, deps, l) => {
     const bastion = findBastionActor(character, deps.port);
-    if (!bastion)
-      return `<p class="ib-muted">${escapeHtml(l(`${MODULE_ID}.bastion.notReady`))}</p>`;
+    if (!bastion) return notReadyHtml(character, l);
     const model = readStorage(character, bastion, l);
     return [
       purseCardHtml(depositState(character, bastion, deps), character.name, l),

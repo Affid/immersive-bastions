@@ -95,6 +95,7 @@
       "title": "Bastion: {name}",
       "open": "Bastion",
       "notReady": "This bastion isn't set up yet: a GM needs to be online once.",
+      "noFacilities": "This bastion has no facilities yet. Choose a special facility on the Facilities tab to start it.",
       "tabs": {
         "label": "Bastion",
         "overview": "Overview",
@@ -789,6 +790,7 @@
       "intro": "What the next bastion turn of {days} day(s) will do. Nothing changes until it is advanced.",
       "advance": "Advance the bastion turn",
       "empty": "No character has a bastion yet.",
+      "anOrder": "The order",
       "noBastion": "the bastion isn't set up yet. A GM needs to be online once.",
       "turn": {
         "undecided": "No orders yet",
@@ -946,6 +948,7 @@
       "totals": "Planned orders: {oneOffs}, {oneOffGp} gp in all. Repeating orders: {repeats}, {repeatGp} gp each week.",
       "dropped": "{count} saved order(s) couldn't be read and were left out.",
       "empty": "No planned orders.",
+      "noOrders": "None of these facilities has orders to plan.",
       "queue": "Plan: {order}",
       "entry": "{label}: {days} day(s), {gold} gp",
       "everyWeek": "Every week:",

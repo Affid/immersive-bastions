@@ -34,6 +34,16 @@ describe("outcomeText", () => {
       { kind: "complete", order: "enlarge", items: [], gold: 0, owedGp: 0 },
       `${T}.outcome.complete[order=DND5E.FACILITY.Orders.enlarge.inf]`,
     ],
+    // Progress with no order named, as a hand-set facility can have
+    // (PLAN-LAYOUT.md A5): a plain word, not dnd5e's missing key
+    [
+      { kind: "awaiting", order: "" },
+      `${T}.outcome.awaiting[order=${T}.anOrder]`,
+    ],
+    [
+      { kind: "progress", order: "", daysLeft: 2 },
+      `${T}.outcome.progress[order=${T}.anOrder,days=2]`,
+    ],
   ];
 
   it.each(cases)("describes %o", (outcome, text) => {

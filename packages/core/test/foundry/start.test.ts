@@ -365,6 +365,75 @@ describe("startModule", () => {
     );
   });
 
+  it("sets up a character made with its facilities, for which Foundry fires no createItem (PLAN-LAYOUT.md A5)", async () => {
+    // Arrange: a copy or an import comes with its facilities; one was
+    // staffed on the character it came from, so it keeps its staff
+    const ctx = env();
+    startModule(ctx.start);
+    await flush();
+    const { character, facility } = characterWithFacility(ctx.world, "smithy", {
+      hirelings: { value: [], max: 1 },
+    });
+    const copied = character.addItem({
+      name: "Library",
+      type: "facility",
+      flags: { [M]: { staffed: true } },
+      system: {
+        type: { value: "special", subtype: "library" },
+        hirelings: { value: ["Actor.theirs"], max: 1 },
+      },
+    });
+    const hired = (item: { system: Record<string, unknown> }) =>
+      (item.system.hirelings as { value: string[] }).value;
+
+    // Act
+    ctx.call("createActor", character, {}, "player1");
+    await flush();
+    await flush();
+
+    // Assert
+    const storage = storageOf(ctx.world, character);
+    expect(
+      storage?.items.filter((i) => i.type === "container").map((i) => i.name),
+    ).toEqual(["Smithy", "Library"]);
+    expect(hired(facility)).toHaveLength(1);
+    expect(hired(copied)).toEqual(["Actor.theirs"]);
+    expect(ctx.start.onError).not.toHaveBeenCalled();
+  });
+
+  it("leaves a character made without facilities, and other actors, alone", async () => {
+    const ctx = env();
+    startModule(ctx.start);
+    await flush();
+    const before = ctx.world.actors.length;
+    const npc = new FakeActor({ name: "Guard", type: "npc" });
+    npc.addItem({
+      name: "Smithy",
+      type: "facility",
+      system: { type: { value: "special", subtype: "smithy" } },
+    });
+    const newcomer = new FakeActor({ name: "Newcomer", type: "character" });
+
+    ctx.call("createActor", npc, {}, "gm1");
+    ctx.call("createActor", newcomer, {}, "gm1");
+    await flush();
+
+    expect(ctx.world.actors).toHaveLength(before);
+  });
+
+  it("leaves a new character's bastion to the GM's client", async () => {
+    const ctx = env();
+    ctx.world.gm = false;
+    startModule(ctx.start);
+    await flush();
+    const { character } = characterWithFacility(ctx.world);
+
+    ctx.call("createActor", character, {}, "player1");
+    await flush();
+
+    expect(storageOf(ctx.world, character)).toBeUndefined();
+  });
+
   it("deletes a hireling its owner dismissed, on the GM's client", async () => {
     // Arrange: a hireling with no room left, marked departed by its owner
     const ctx = env();
