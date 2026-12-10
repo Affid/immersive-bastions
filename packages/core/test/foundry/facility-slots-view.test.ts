@@ -21,6 +21,10 @@ describe("slotsLineHtml", () => {
     expect(html).toContain(`${R}.slots.free(count=1)`);
     expect(html).toContain(`${R}.slots.basic(value=2,max=2)`);
     expect(html).toContain('data-ib-guide-link="facilities"');
+    // The counts and the "?" stay together; the buttons wrap as a group.
+    expect(html).toMatch(
+      /^<div class="ib-slotbar ib-row"><span class="ib-row"><span>.*<\/span><span>.*<\/span><button[^>]*data-ib-guide-link="facilities"[^>]*>\?<\/button><\/span><span class="ib-row ib-end"><button/,
+    );
     expect(html).toContain(
       `class="ib-btn ib-primary" data-ib-room-choose="special"`,
     );

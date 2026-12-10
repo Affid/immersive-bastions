@@ -356,6 +356,7 @@ export function rosterHtml(view: RosterView, l: Localize): string {
     view.data.rooms.length === 0
       ? `<p>${escapeHtml(l(`${T}.noRooms`))}</p>`
       : view.data.rooms.map((r) => roomSection(r, view, l)).join("");
-  const help = `<div class="ib-row"><span class="ib-end">${guideLinkHtml("people", l)}</span></div>`;
+  // The guide's own title heads the tab, with its "?".
+  const help = `<h3 class="ib-card-title">${escapeHtml(l(`${MODULE_ID}.guide.people.title`))} ${guideLinkHtml("people", l)}</h3>`;
   return `<div class="immersive-bastions-roster ib-panel">${help}${refusal}${rooms}${unplacedSection(view, l)}</div>`;
 }

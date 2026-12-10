@@ -68,7 +68,9 @@ describe("ordersHtml", () => {
     );
 
     expect(open).toContain('data-ib-orders-lock="Actor.a"');
-    expect(open).toContain(`${T}.lockFor {&quot;name&quot;:&quot;Arin&quot;}`);
+    // The row already names the character: a short label that fits.
+    expect(open).toContain(`${T}.lock</button>`);
+    expect(locked).toContain(`${T}.unlock</button>`);
     expect(open).not.toContain("data-ib-orders-unlock");
     expect(locked).toContain('data-ib-orders-unlock="Actor.a"');
     expect(locked).toContain("immersive-bastions.orderChange.badge.locked");

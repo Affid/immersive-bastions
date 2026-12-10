@@ -77,7 +77,7 @@ function lockHtml(
 ): string {
   if (!orders.changeOrders) return "";
   const button = (how: "lock" | "unlock", fa: string, hint: string) =>
-    `<p class="ib-row"><button type="button" class="ib-btn" data-ib-orders-${how}="${escapeHtml(uuid)}">${icon(fa)} ${escapeHtml(l(`${T}.${how}For`, { name }))}</button><span class="ib-muted">${escapeHtml(l(`${T}.${hint}`, { name }))}</span></p>`;
+    `<p class="ib-row"><button type="button" class="ib-btn" data-ib-orders-${how}="${escapeHtml(uuid)}">${icon(fa)} ${escapeHtml(l(`${T}.${how}`))}</button><span class="ib-muted">${escapeHtml(l(`${T}.${hint}`, { name }))}</span></p>`;
   return [
     ...(orders.open > 0 ? [button("lock", "fa-lock", "lockHint")] : []),
     ...(orders.locked > 0

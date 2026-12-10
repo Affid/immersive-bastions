@@ -24,6 +24,7 @@ function fakeRoot() {
   const buttons: FakeButton[] = [];
   let removed = false;
   const root = {
+    querySelector: (): unknown => null,
     insertAdjacentHTML: (_where: string, markup: string) => {
       for (const m of markup.matchAll(
         /data-ib-choice="([a-z0-9]+)" data-ib-choice-id="([A-Za-z0-9]+)"/g,
@@ -309,6 +310,46 @@ describe("addChoiceButtons", () => {
       "send",
       "decline",
     ]);
+  });
+
+  it("puts the answers in the card's Pay box, one row of buttons", async () => {
+    // Arrange: an opportunity's card already holds the Pay button's box.
+    const { character, deps } = await setup({
+      id: "c1",
+      kind: "opportunity",
+      turn: 1,
+      ledgerId: "e1",
+    });
+    const view = fakeRoot();
+    const box = {
+      attributes: new Map<string, string>(),
+      markup: "",
+      setAttribute(name: string, value: string) {
+        this.attributes.set(name, value);
+      },
+      insertAdjacentHTML(_where: string, markup: string) {
+        this.markup += markup;
+        view.root.insertAdjacentHTML(_where, markup);
+      },
+    };
+    const root = {
+      ...view.root,
+      querySelector: (selector: string) =>
+        selector === ".immersive-bastions-buttons" ? box : null,
+      insertAdjacentHTML: () => {
+        throw new Error("a second box");
+      },
+    };
+
+    // Act
+    addChoiceButtons(root as never, message("c1"), character, deps);
+
+    // Assert: Decline joined Pay; answering removes the whole box.
+    expect(box.markup).toMatch(
+      /^<button type="button" class="ib-btn" data-ib-choice="decline"/,
+    );
+    expect(box.attributes.has("data-ib-choice-box")).toBe(true);
+    expect(view.buttons.map((b) => b.dataset.ibChoice)).toEqual(["decline"]);
   });
 
   it("adds nothing once the choice is answered, or without a choice", async () => {

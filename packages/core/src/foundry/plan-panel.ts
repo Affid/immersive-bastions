@@ -163,7 +163,7 @@ export function planPanelHtml(state: PlanPanelState, l: Localize): string {
       : "";
   return [
     `<section class="immersive-bastions-plan ib-panel">`,
-    `<p class="ib-muted">${escapeHtml(l(`${T}.intro`))} ${guideLinkHtml("orders", l)}</p>`,
+    `<div class="ib-row"><p class="ib-muted ib-grow">${escapeHtml(l(`${T}.intro`))}</p>${guideLinkHtml("orders", l)}</div>`,
     `<p>${escapeHtml(
       l(`${T}.totals`, {
         oneOffs: String(costs.oneOffs),

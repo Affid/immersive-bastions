@@ -130,14 +130,25 @@ export function choiceButtonsHtml(
   character: ActorDocument,
   deps: Pick<ChoiceDeps, "port" | "canManage" | "isGM">,
 ): string {
+  const items = choiceItemsHtml(choice, character, deps);
+  return items
+    ? `<div class="card-buttons immersive-bastions-choice ib-row" data-ib-choice-box>${items}</div>`
+    : "";
+}
+
+/** The choice's buttons alone, for a box of their own or a card's Pay box. */
+function choiceItemsHtml(
+  choice: EventChoice,
+  character: ActorDocument,
+  deps: Pick<ChoiceDeps, "port" | "canManage" | "isGM">,
+): string {
   if (!mayAnswer(choice, character, deps)) return "";
-  const items = BUTTONS[choice.kind]
+  return BUTTONS[choice.kind]
     .map(
       (action) =>
         `<button type="button" class="ib-btn" data-ib-choice="${action}" data-ib-choice-id="${escapeHtml(choice.id)}"><i class="fa-solid ${ICONS[action]}" inert></i> <span>${escapeHtml(label(choice, action, deps.port))}</span></button>`,
     )
     .join("");
-  return `<div class="card-buttons immersive-bastions-choice ib-row" data-ib-choice-box>${items}</div>`;
 }
 
 function press(
@@ -212,9 +223,16 @@ export function addChoiceButtons(
     ? choiceOf(readEventChoices(bastion), choiceId)
     : undefined;
   if (!choice) return;
-  container.insertAdjacentHTML(
-    "beforeend",
-    choiceButtonsHtml(choice, character, deps),
-  );
+  // With a cost, Pay and the answers share one box: one row of buttons.
+  const payBox = container.querySelector(".immersive-bastions-buttons");
+  const items = payBox ? choiceItemsHtml(choice, character, deps) : "";
+  if (payBox && items) {
+    payBox.setAttribute("data-ib-choice-box", "");
+    payBox.insertAdjacentHTML("beforeend", items);
+  } else
+    container.insertAdjacentHTML(
+      "beforeend",
+      choiceButtonsHtml(choice, character, deps),
+    );
   wireChoiceButtons(container, character, deps);
 }

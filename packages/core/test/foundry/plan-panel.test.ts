@@ -62,6 +62,10 @@ describe("planPanelHtml", () => {
 
     // Assert
     expect(html).toContain('data-ib-guide-link="orders"');
+    // The "?" beside the intro, in its row, never on a line of its own.
+    expect(html).toMatch(
+      /<div class="ib-row"><p class="ib-muted ib-grow">[^<]*<\/p><button[^>]*data-ib-guide-link="orders"/,
+    );
     expect(html).toContain(`data-ib-plan-queue="craftOrder000000"`);
     expect(html).toContain(`data-ib-plan-queue="harvestOrder0000"`);
     expect(html).toContain(

@@ -2265,9 +2265,9 @@
         "days": "Days",
         "state": "State",
         "open": "{count} open",
-        "lockFor": "Lock orders for {name}",
+        "lock": "Lock orders",
         "lockHint": "Locks the open ones; new orders stay open until the next lock.",
-        "unlockFor": "Unlock for {name}",
+        "unlock": "Unlock orders",
         "unlockHint": "Lets {name} change orders again until the next lock.",
         "locked": "Locked {count} order(s).",
         "unlocked": "Opened {count} order(s) again."

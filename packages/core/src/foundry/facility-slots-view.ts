@@ -67,5 +67,5 @@ export function slotsLineHtml(
   const counts =
     countHtml("special", slots.special, l) + countHtml("basic", slots.basic, l);
   const buttons = canManage ? buttonsHtml(slots, l) : "";
-  return `<div class="ib-slotbar ib-row">${counts}${guideLinkHtml("facilities", l)}${buttons}${extra}</div>`;
+  return `<div class="ib-slotbar ib-row"><span class="ib-row">${counts}${guideLinkHtml("facilities", l)}</span>${buttons}${extra}</div>`;
 }

@@ -67,7 +67,10 @@ describe("rosterHtml", () => {
     const html = rosterHtml({ data: data(), refusal: undefined }, l);
 
     expect(html).toContain('data-ib-room="smithy"');
-    expect(html).toContain('data-ib-guide-link="people"');
+    // The "?" in the tab's heading row, not alone in a row of its own.
+    expect(html).toMatch(
+      /^<div class="immersive-bastions-roster ib-panel"><h3 class="ib-card-title">immersive-bastions\.guide\.people\.title <button[^>]*data-ib-guide-link="people"[^>]*>\?<\/button><\/h3>/,
+    );
     expect(html).toContain(
       shown("immersive-bastions.roster.hirelings", { count: "2", max: "2" }),
     );
