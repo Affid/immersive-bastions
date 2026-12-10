@@ -320,6 +320,58 @@ function rerenderLedgerCards(changes: unknown, deps: ChatDeps): void {
       deps.rerender(message);
 }
 
+/** The module's own card: its buttons, by kind, if a GM's client made it. */
+function decorateCard(
+  message: ChatMessageDocument,
+  html: HTMLElement,
+  deps: ChatDeps,
+): void {
+  const entryId = flag(message, FLAG.ledgerId);
+  const kind = flag(message, FLAG.card);
+  if (kind === HOLD_CARD) {
+    addHoldButtons(message, html, {
+      ...deps,
+      tell: (answer, key) => tellOutcome(answer, key, deps.port),
+    });
+    return;
+  }
+  if (typeof kind !== "string" || !CARD_KINDS.includes(kind)) return;
+  if (message.author?.isGM !== true) return;
+  const container = html.querySelector(".immersive-bastions-card");
+  const character = characterOf(message, deps);
+  if (typeof entryId === "string")
+    addButtons(container, character, entryId, kind, deps);
+  if (kind === "event" || kind === "held")
+    deps.choices?.(container, message, character);
+  if (kind === "research") deps.research?.(container, message, character);
+  if (kind === "training") deps.training?.(container, message, character);
+  if (kind === "gift" || kind === "theater")
+    deps.restChoice?.(container, message, character);
+  if (kind === ADOPT_CARD && deps.isGM()) deps.adopt?.(container);
+}
+
+/** dnd5e's order card: a cancelled line, and the ledger's buttons for its own. */
+function decorateOrder(
+  message: ChatMessageDocument,
+  html: HTMLElement,
+  deps: ChatDeps,
+): void {
+  if (message.type !== "bastionOrder") return;
+  const card = html.querySelector(".order-card") ?? html;
+  // A cancelled order's line, as the GM's client wrote it.
+  const cancelled = flag(message, FLAG.cancelled);
+  if (typeof cancelled === "string")
+    card.insertAdjacentHTML(
+      "beforeend",
+      `<p><strong>${escapeHtml(cancelled)}</strong></p>`,
+    );
+  const entryId = flag(message, FLAG.ledgerId);
+  if (typeof entryId !== "string") return;
+  for (const native of html.querySelectorAll('[data-action="pay"]'))
+    native.remove();
+  addButtons(card, characterOf(message, deps), entryId, "order", deps);
+}
+
 /**
  * Pay, forfeit and waive buttons: on the module's own cards, and in
  * place of dnd5e's pay buttons on an order card the ledger tracks, so
@@ -330,51 +382,15 @@ export function installChatCards(hooks: HookBus, deps: ChatDeps): void {
   hooks.on(
     "renderChatMessageHTML",
     (message: ChatMessageDocument, html: HTMLElement) => {
-      const entryId = flag(message, FLAG.ledgerId);
-      const kind = flag(message, FLAG.card);
-      if (kind === HOLD_CARD) {
-        addHoldButtons(message, html, {
-          ...deps,
-          tell: (answer, key) => tellOutcome(answer, key, deps.port),
-        });
-        return;
-      }
-      if (typeof kind !== "string" || !CARD_KINDS.includes(kind)) return;
-      if (message.author?.isGM !== true) return;
-      const container = html.querySelector(".immersive-bastions-card");
-      const character = characterOf(message, deps);
-      if (typeof entryId === "string")
-        addButtons(container, character, entryId, kind, deps);
-      if (kind === "event" || kind === "held")
-        deps.choices?.(container, message, character);
-      if (kind === "research") deps.research?.(container, message, character);
-      if (kind === "training") deps.training?.(container, message, character);
-      if (kind === "gift" || kind === "theater")
-        deps.restChoice?.(container, message, character);
-      if (kind === ADOPT_CARD && deps.isGM()) deps.adopt?.(container);
+      decorateCard(message, html, deps);
     },
   );
-
   hooks.on(
     "dnd5e.renderChatMessage",
     (message: ChatMessageDocument, html: HTMLElement) => {
-      if (message.type !== "bastionOrder") return;
-      const card = html.querySelector(".order-card") ?? html;
-      // A cancelled order's line, as the GM's client wrote it.
-      const cancelled = flag(message, FLAG.cancelled);
-      if (typeof cancelled === "string")
-        card.insertAdjacentHTML(
-          "beforeend",
-          `<p><strong>${escapeHtml(cancelled)}</strong></p>`,
-        );
-      const entryId = flag(message, FLAG.ledgerId);
-      if (typeof entryId !== "string") return;
-      for (const native of html.querySelectorAll('[data-action="pay"]'))
-        native.remove();
-      addButtons(card, characterOf(message, deps), entryId, "order", deps);
+      decorateOrder(message, html, deps);
     },
   );
-
   hooks.on("updateActor", (_actor: ActorDocument, changes: unknown) => {
     rerenderLedgerCards(changes, deps);
   });

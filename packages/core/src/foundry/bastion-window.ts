@@ -75,6 +75,7 @@ interface ApplicationLike {
 
 type BastionApp = ApplicationLike & {
   readonly character: ActorDocument;
+  readonly title: string;
   tab: BastionTab;
   /** Drawn once since it opened: the open tab has had the focus. */
   readonly drawn: boolean;
@@ -151,6 +152,59 @@ const FOCUS: FocusRule = {
   fallback: OPEN_TAB,
 };
 
+/**
+ * The window's open tab and what it last drew: a redraw drawing the same
+ * changes nothing (`createFiller`).
+ */
+class DrawState {
+  readonly filler = createFiller();
+  /** Drawn once since it opened: the open tab has had the focus. */
+  drawn = false;
+  private shown: BastionTab;
+
+  constructor(tab: BastionTab) {
+    this.shown = tab;
+  }
+
+  get tab(): BastionTab {
+    return this.shown;
+  }
+
+  /**
+   * A tab picked inside the window shows its panel without a redraw, so
+   * what was last drawn no longer matches it: the next draw fills again.
+   */
+  set tab(tab: BastionTab) {
+    if (tab !== this.shown) this.filler.forget();
+    this.shown = tab;
+  }
+
+  /** Opened again, it draws afresh and takes the focus again. */
+  closed(): void {
+    this.drawn = false;
+    this.filler.forget();
+  }
+}
+
+/** Fills the window's content with its HTML, wired, unless it shows it. */
+function fillWindow<D extends BastionWindowBase>(
+  app: BastionApp,
+  state: DrawState,
+  result: unknown,
+  content: ContentLike,
+  deps: D,
+  parts: readonly TabPart<D>[],
+): void {
+  const html = typeof result === "string" ? result : "";
+  if (app.element) app.element.style.maxHeight = "calc(100vh - 32px)";
+  const wire = () => {
+    wireWindow(app, content, deps, parts);
+  };
+  if (!state.filler.fill(content, html, wire, FOCUS)) return;
+  app.element?.setAttribute?.("aria-label", app.title);
+  state.drawn = true;
+}
+
 function bastionAppClass<D extends BastionWindowBase>(
   base: ApplicationBase,
   deps: D,
@@ -161,29 +215,25 @@ function bastionAppClass<D extends BastionWindowBase>(
   return class ImmersiveBastionsBastion extends Base {
     static DEFAULT_OPTIONS = windowOptions;
     readonly character: ActorDocument;
-    drawn = false;
     opener: Focusable | null = null;
-    /** A redraw drawing the same changes nothing. */
-    private readonly filler = createFiller();
-    private shown: BastionTab;
+    private readonly state: DrawState;
 
     constructor(character: ActorDocument, tab: BastionTab) {
       super({ id: `${MODULE_ID}-bastion-${character.id}` });
       this.character = character;
-      this.shown = tab;
+      this.state = new DrawState(tab);
+    }
+
+    get drawn(): boolean {
+      return this.state.drawn;
     }
 
     get tab(): BastionTab {
-      return this.shown;
+      return this.state.tab;
     }
 
-    /**
-     * A tab picked inside the window shows its panel without a redraw, so
-     * what was last drawn no longer matches it: the next draw fills again.
-     */
     set tab(tab: BastionTab) {
-      if (tab !== this.shown) this.filler.forget();
-      this.shown = tab;
+      this.state.tab = tab;
     }
 
     get title(): string {
@@ -195,22 +245,13 @@ function bastionAppClass<D extends BastionWindowBase>(
     }
 
     _replaceHTML(result: unknown, content: ContentLike): void {
-      const html = typeof result === "string" ? result : "";
-      if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
-      const wire = () => {
-        wireWindow(this, content, deps, parts);
-      };
-      if (!this.filler.fill(content, html, wire, FOCUS)) return;
-      this.element?.setAttribute?.("aria-label", this.title);
-      this.drawn = true;
+      fillWindow(this, this.state, result, content, deps, parts);
     }
 
     override _onClose(options: object): void {
       super._onClose?.(options);
       this.opener?.focus?.();
-      // Opened again, it draws afresh and takes the focus again.
-      this.drawn = false;
-      this.filler.forget();
+      this.state.closed();
     }
   };
 }

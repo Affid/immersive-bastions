@@ -247,7 +247,12 @@ function recruitVeto(
   return kind === NECROPOLIS && count >= max ? "necropolis-full" : undefined;
 }
 
-/** A Manifest Zone's Empower waits for its plane; the GM's client checks it. */
+/**
+ * A Manifest Zone's Empower waits for its plane. This and the travel
+ * refusal are checked on the issuing client, in the `preUseActivity`
+ * veto, as dnd5e's own order rules are; the GM's client records what was
+ * issued.
+ */
 const zoneVeto = (facility: FacilityItem, order?: string) =>
   order === "empower" &&
   roomKind(facility) === MANIFEST_ZONE &&
