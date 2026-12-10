@@ -388,6 +388,13 @@ get unit tests first. Step 11's spec runs the audit's three main checks.
   by design; a group stacked one button per line (the Ledger's Pay above
   Waive) is not an orphan. Content clipped by its card counts as overflow;
   inside a box that scrolls sideways (the Ledger, the tabs) it does not.
+- **The last lone buttons (after step 12, the owner's choices).** A
+  facility card's Delete is Foundry's trash icon, named and tipped "Delete
+  {room}"; the Plan tab puts a room's Plan buttons in a row of their own
+  under its name; the console's second row is a grid (`.ib-bar`, on the
+  stat tiles' rule) whose buttons share its width, Setup and Adoption
+  last. No button may wrap alone now, `.ib-end` or not; a group stacked
+  one per line still may.
 
 ## 7. Sizes
 

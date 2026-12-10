@@ -7,8 +7,6 @@ export interface ButtonFact {
   readonly label: string;
   readonly top: number;
   readonly bottom: number;
-  /** Pushed to the end of its row (`.ib-end`), so it may wrap alone. */
-  readonly end: boolean;
 }
 
 /** The buttons of one container whose items wrap. */
@@ -65,7 +63,7 @@ function orphans(group: GroupFact): readonly string[] {
   const counts = lines.map((line) => line.length).join("+");
   return lines.flatMap((line, i) => {
     const [only] = line;
-    return i > 0 && line.length === 1 && only && !only.end
+    return i > 0 && line.length === 1 && only
       ? [
           `${group.where}: "${only.label}" alone on line ${String(i + 1)} of ${String(lines.length)} (buttons ${counts})`,
         ]

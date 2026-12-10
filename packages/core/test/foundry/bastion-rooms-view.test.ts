@@ -74,7 +74,7 @@ describe("roomsHtml", () => {
     expect(footer).toContain('class="ib-btn ib-primary" data-ib-room-order');
     expect(footer?.match(/class="ib-btn ib-small"/g)).toHaveLength(4);
     expect(footer).toContain(
-      'class="ib-btn ib-small ib-end" data-ib-room-delete',
+      'class="ib-btn ib-icon ib-end" data-ib-room-delete',
     );
     // The map line sits above the footer, and the footer ends the card.
     expect(html.indexOf("On the map")).toBeLessThan(html.indexOf("<footer"));
@@ -140,6 +140,17 @@ describe("roomsHtml", () => {
     expect(owner).toContain('data-ib-room-delete="f1"');
     expect(owner).toContain(esc(`${T}.deleteOf{"room":"Forge &lt;b&gt;"}`));
     expect(other).not.toContain("data-ib-room-delete");
+  });
+
+  it("draws Delete as Foundry's trash icon, named and tipped with the facility", () => {
+    // Act
+    const html = roomsHtml([forge], { canManage: true, isGM: false }, l);
+
+    // Assert
+    const name = esc(`${T}.deleteOf{"room":"Forge &lt;b&gt;"}`);
+    expect(html).toContain(
+      `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="f1" aria-label="${name}" data-tooltip="${name}"><i class="fa-solid fa-trash" inert></i></button>`,
+    );
   });
 
   it("tells an idle room, a held one and one waiting for payment apart", () => {

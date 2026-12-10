@@ -365,7 +365,8 @@
     font-size: var(--font-size-13);
   }
 
-  .ib-stats {
+  .ib-stats,
+  .ib-bar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
     gap: 8px;

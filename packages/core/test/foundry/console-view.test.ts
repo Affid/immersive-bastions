@@ -545,14 +545,22 @@ describe("the console's guidance", () => {
     expect(html).toContain(`${T}.how.end.calendar`);
   });
 
-  it("keeps Setup and Adoption together at the toolbar's end", () => {
+  it("puts Setup and Adoption last in the second row, a grid they share", () => {
     // Act
-    const html = consoleHtml(view({ setup: setupView(false), adopt: true }), l);
+    const html = consoleHtml(
+      view({
+        setup: setupView(false),
+        adopt: true,
+        undo: { available: true, open: false },
+      }),
+      l,
+    );
 
     // Assert
     expect(html).toMatch(
-      /<span class="ib-row ib-end"><button[^>]*data-ib-console="setup"[\s\S]*?data-ib-console="adopt"[\s\S]*?<\/span>/,
+      /<div class="ib-bar"><button[^>]*data-ib-console="undo"[^]*?<\/button><button[^>]*data-ib-console="setup"[^]*?<\/button><button[^>]*data-ib-console="adopt"[^]*?<\/button><\/div>/,
     );
+    expect(html).not.toMatch(/<span class="ib-row ib-end"><button/);
   });
 
   it("puts Advance and Play in the toolbar's first row, the rest in a second", () => {
@@ -569,7 +577,7 @@ describe("the console's guidance", () => {
 
     // Assert
     expect(html).toMatch(
-      /<div class="ib-row"><button[^>]*data-ib-console="advance"[^]*?<button[^>]*data-ib-console="run"[^]*?<\/button><\/div><div class="ib-row"><button[^>]*data-ib-console="undo"[^]*?data-ib-console="lock"[^]*?data-ib-console="adopt"[^]*?<\/span><\/div>/,
+      /<div class="ib-row"><button[^>]*data-ib-console="advance"[^]*?<button[^>]*data-ib-console="run"[^]*?<\/button><\/div><div class="ib-bar"><button[^>]*data-ib-console="undo"[^]*?data-ib-console="lock"[^]*?data-ib-console="adopt"[^]*?<\/button><\/div>/,
     );
   });
 
@@ -579,7 +587,7 @@ describe("the console's guidance", () => {
 
     // Assert
     expect(html).toMatch(
-      /data-ib-console="run"[^>]*>[^]*?<\/button><\/div><(?!div class="ib-row">)/,
+      /data-ib-console="run"[^>]*>[^]*?<\/button><\/div><(?!div class="ib-(?:row|bar)">)/,
     );
   });
 

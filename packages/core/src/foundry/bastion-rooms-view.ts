@@ -210,7 +210,7 @@ function visitHtml(room: RoomCard, l: Localize): string {
   return `<p>${escapeHtml(text)}</p>${away}`;
 }
 
-/** The card's smaller buttons: Storage and the rest, Delete last. */
+/** The card's smaller buttons: Storage and the rest. */
 const SMALL = " ib-small";
 
 /** A card's button: its text, and a label naming the room for screen readers. */
@@ -244,6 +244,12 @@ function guildHtml(room: RoomCard, l: Localize): string {
   );
   // Kept across redraws: the pick waits for the button.
   return `${chosen}<div class="ib-row"><select data-ib-guild-of="${escapeHtml(room.id)}" data-ib-keep aria-label="${label}">${options}</select>${choose}</div>`;
+}
+
+/** Delete, as Foundry's trash icon, its name and tooltip naming the room. */
+function deleteButton(room: RoomCard, l: Localize): string {
+  const name = escapeHtml(l(`${T}.deleteOf`, { room: room.name }));
+  return `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="${escapeHtml(room.id)}" aria-label="${name}" data-tooltip="${name}"><i class="fa-solid fa-trash" inert></i></button>`;
 }
 
 /** The room's orders, as the card's main buttons. */
@@ -321,17 +327,7 @@ function footerHtml(room: RoomCard, access: RoomsAccess, l: Localize): string {
         ]
       : []),
     ...gmButtons(room, access, l),
-    ...(access.canManage
-      ? [
-          button(
-            "delete",
-            room.id,
-            l(`${T}.delete`),
-            l(`${T}.deleteOf`, { room: room.name }),
-            `${SMALL} ib-end`,
-          ),
-        ]
-      : []),
+    ...(access.canManage ? [deleteButton(room, l)] : []),
   ];
   return buttons.length > 0
     ? `<footer class="ib-row">${buttons.join("")}</footer>`

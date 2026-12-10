@@ -74,6 +74,30 @@ describe("planPanelHtml", () => {
     expect(html).toContain(`${T}.empty`);
   });
 
+  it("puts a room's Plan buttons in a row of their own under its name", () => {
+    // Arrange
+    const rooms = [
+      room({
+        orders: [
+          { activityId: "craftOrder000000", order: "craft" },
+          { activityId: "harvestOrder0000", order: "harvest" },
+        ],
+      }),
+    ];
+
+    // Act
+    const html = planPanelHtml(state({ rooms }), l);
+    const watcher = planPanelHtml(state({ rooms, canManage: false }), l);
+
+    // Assert
+    expect(html).toMatch(
+      /<li class="ib-card" data-ib-plan-room="f1"><strong>Smithy<\/strong><div class="ib-row"><button[^>]*data-ib-plan-queue="craftOrder000000"[^]*?<button[^>]*data-ib-plan-queue="harvestOrder0000"[^>]*>[^]*?<\/button><\/div>/,
+    );
+    expect(watcher).toContain(
+      '<li class="ib-card" data-ib-plan-room="f1"><strong>Smithy</strong><p class="ib-muted">',
+    );
+  });
+
   it("lists the queue in order, with what each costs", () => {
     // Arrange
     const rooms = [

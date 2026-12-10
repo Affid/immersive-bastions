@@ -120,18 +120,18 @@ function repeatLine(
   return `<p class="ib-row"><i class="fa-solid fa-repeat" inert></i> ${escapeHtml(l(`${T}.everyWeek`))} ${entryRow(repeat, buttons, view.id, state, l)}</p>`;
 }
 
+/** The room's Plan buttons, in a row of their own so they wrap together. */
 function queueButtons(
   view: PlanRoomView,
   state: PlanPanelState,
   l: Localize,
 ): string {
-  if (!state.canManage) return "";
-  return view.orders
-    .map(
-      (o) =>
-        `<button type="button" data-ib-plan-queue="${escapeHtml(o.activityId)}" data-ib-plan-room="${escapeHtml(view.id)}" class="ib-btn"><i class="fa-solid fa-plus" inert></i> ${escapeHtml(l(`${T}.queue`, { order: l(`DND5E.FACILITY.Orders.${o.order}.inf`) }))}</button>`,
-    )
-    .join("");
+  if (!state.canManage || view.orders.length === 0) return "";
+  const buttons = view.orders.map(
+    (o) =>
+      `<button type="button" data-ib-plan-queue="${escapeHtml(o.activityId)}" data-ib-plan-room="${escapeHtml(view.id)}" class="ib-btn"><i class="fa-solid fa-plus" inert></i> ${escapeHtml(l(`${T}.queue`, { order: l(`DND5E.FACILITY.Orders.${o.order}.inf`) }))}</button>`,
+  );
+  return `<div class="ib-row">${buttons.join("")}</div>`;
 }
 
 function roomHtml(
@@ -145,7 +145,8 @@ function roomHtml(
       : "";
   return [
     `<li class="ib-card" data-ib-plan-room="${escapeHtml(view.id)}">`,
-    `<div class="ib-row"><strong class="ib-grow">${escapeHtml(view.name)}</strong>${queueButtons(view, state, l)}</div>`,
+    `<strong>${escapeHtml(view.name)}</strong>`,
+    queueButtons(view, state, l),
     queueList(view, state, l),
     repeatLine(view, state, l),
     empty,

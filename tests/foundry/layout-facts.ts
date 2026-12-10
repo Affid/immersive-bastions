@@ -120,8 +120,7 @@ export function collectGroups(selector: string): readonly GroupFact[] {
           : [];
       return members.map((b) => {
         const r = b.getBoundingClientRect();
-        const end = b.matches(".ib-end") || item.matches(".ib-end");
-        return { label: h.labelOf(b), top: r.top, bottom: r.bottom, end };
+        return { label: h.labelOf(b), top: r.top, bottom: r.bottom };
       });
     });
     return buttons.length >= 2 ? [{ where: h.where(g, root), buttons }] : [];

@@ -1,11 +1,11 @@
 // The layout guard (docs/PLAN-LAYOUT.md, step 11): the Bastion window's
 // tabs and the Turn Console, 420 and 640 px wide, in the light and the
 // dark theme, show no "?" alone on its line, no button alone on a
-// wrapped line of its group (one pushed to the end of its row, such as
-// Delete, may wrap alone), and nothing wider than its box. The GM's
-// character has nine facilities, one with a long name, as the GM sees
-// them. Everything is named "E2E Layout" and deleted, and the theme is
-// put back.
+// wrapped line of its group (a group stacked one per line, such as the
+// Ledger's Pay over Waive, is meant), and nothing wider than its box.
+// The GM's character has nine facilities, one with a long name, as the
+// GM sees them. Everything is named "E2E Layout" and deleted, and the
+// theme is put back.
 import { expect, test, type Page } from "@playwright/test";
 import {
   collectGroups,

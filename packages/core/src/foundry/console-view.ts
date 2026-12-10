@@ -104,7 +104,7 @@ function undoButton(view: ConsoleView, l: Localize): string[] {
 
 /**
  * Two rows by role: Advance and Play first; then the rest, Setup and
- * Adoption together at the right.
+ * Adoption last, in a grid whose columns share the row's width.
  */
 function toolbarHtml(view: ConsoleView, l: Localize): string {
   const held = view.rows.some((r) => (r.held?.length ?? 0) > 0);
@@ -119,7 +119,7 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
     ),
     ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
   ];
-  const buttons = [
+  const second = [
     ...undoButton(view, l),
     ...(view.lockAll
       ? [consoleButton("lock", "fa-lock", "lockOrders", l)]
@@ -127,8 +127,6 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
     ...(held
       ? [consoleButton("apply-all", "fa-check-double", "applyAll", l)]
       : []),
-  ];
-  const end = [
     ...(setup
       ? [consoleButton("setup", "fa-list-check", "setup.show", l)]
       : []),
@@ -136,12 +134,9 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
       ? [consoleButton("adopt", "fa-clipboard-list", "adopt", l)]
       : []),
   ];
-  const right =
-    end.length > 0 ? `<span class="ib-row ib-end">${end.join("")}</span>` : "";
-  const second = buttons.length > 0 || right ? [buttons.join("") + right] : [];
-  return [first.join(""), ...second]
-    .map((row) => `<div class="ib-row">${row}</div>`)
-    .join("");
+  const bar =
+    second.length > 0 ? `<div class="ib-bar">${second.join("")}</div>` : "";
+  return `<div class="ib-row">${first.join("")}</div>${bar}`;
 }
 
 function rowsHtml(view: ConsoleView, l: Localize): string {

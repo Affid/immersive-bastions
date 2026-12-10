@@ -6,15 +6,10 @@ import {
   type LayoutFacts,
 } from "./layout-rules.ts";
 
-const button = (
-  label: string,
-  top: number,
-  options: { readonly end?: boolean; readonly height?: number } = {},
-): ButtonFact => ({
+const button = (label: string, top: number, height = 24): ButtonFact => ({
   label,
   top,
-  bottom: top + (options.height ?? 24),
-  end: options.end ?? false,
+  bottom: top + height,
 });
 
 const facts = (over: Partial<LayoutFacts> = {}): LayoutFacts => ({
@@ -30,7 +25,7 @@ describe("linesOf", () => {
   it("puts buttons that share a line together, even of different heights", () => {
     // Arrange
     const buttons = [
-      button("Storage", 1, { height: 22 }),
+      button("Storage", 1, 22),
       button("Harvest", 0),
       button("Delete", 32),
     ];
@@ -76,19 +71,33 @@ describe("layoutProblems", () => {
     ]);
   });
 
-  it("lets a button pushed to the end wrap alone, and a group stack one per line", () => {
+  it("names a button alone on a wrapped line even at the row's end", () => {
     // Arrange
-    const ended = {
+    const group = {
       where: "footer",
-      buttons: [button("Harvest", 0), button("Delete", 32, { end: true })],
+      buttons: [
+        button("Harvest", 0),
+        button("Storage", 0),
+        button("Delete", 32),
+      ],
     };
+
+    // Act
+    const problems = layoutProblems(facts({ groups: [group] }));
+
+    // Assert
+    expect(problems).toEqual([
+      'footer: "Delete" alone on line 2 of 2 (buttons 2+1)',
+    ]);
+  });
+
+  it("lets a group stack one button per line", () => {
     const stacked = {
       where: "td",
       buttons: [button("Pay", 0), button("Waive", 32)],
     };
 
-    // Act / Assert
-    expect(layoutProblems(facts({ groups: [ended, stacked] }))).toEqual([]);
+    expect(layoutProblems(facts({ groups: [stacked] }))).toEqual([]);
   });
 
   it("names a help button alone on its line", () => {

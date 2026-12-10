@@ -225,7 +225,6 @@
         "daysOf": "{left} of {max} days left",
         "noOrder": "No order this bastion turn",
         "sheetOf": "Open the sheet of {room}",
-        "delete": "Delete",
         "deleteOf": "Delete {room}",
         "slots": {
           "special": "Special facilities {value} / {max}",
