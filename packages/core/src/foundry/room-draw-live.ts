@@ -6,6 +6,7 @@ import type { MakeDrawMode } from "./draw-rooms.ts";
 import { flag, FLAG } from "./flags.ts";
 import { lazyUse, loadFailure } from "./lazy-load.ts";
 import type { FoundryPort } from "./port.ts";
+import type { DrawWindow } from "./room-draw.ts";
 import { isFacility, type FlagDocument, type ItemDocument } from "./types.ts";
 
 /**
@@ -55,10 +56,10 @@ export function drawRoomsLoader(
   deps: DrawDeps,
   load: () => Promise<MakeDrawMode> = async () =>
     (await import("./draw-rooms.ts")).makeDrawMode,
-): (facilities: readonly DrawEntry[]) => void {
+): (facilities: readonly DrawEntry[], window?: DrawWindow) => void {
   let mode: DrawMode | undefined;
   const use = lazyUse(load, loadFailure(deps.port, deps.onError), deps.onError);
-  return (facilities) => {
+  return (facilities, window) => {
     use((make) => {
       mode ??= make({
         port: deps.port,
@@ -67,7 +68,9 @@ export function drawRoomsLoader(
         exists: (uuid) =>
           isFacility(deps.port.fromUuidSync(uuid) as ItemDocument | undefined),
       });
-      mode.start(facilities);
+      // The window would cover the map: minimised until the drawing ends.
+      const restore = (): void => void window?.maximize?.();
+      if (mode.start(facilities, restore)) void window?.minimize?.();
     });
   };
 }

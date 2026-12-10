@@ -152,9 +152,26 @@ describe("wireDraw", () => {
 
     // Assert
     expect(drawRooms.mock.calls).toEqual([
-      [[{ uuid: facility.uuid, name: "Smithy" }]],
-      [[{ uuid: library.uuid, name: "Library" }]],
+      [[{ uuid: facility.uuid, name: "Smithy" }], undefined],
+      [[{ uuid: library.uuid, name: "Library" }], undefined],
     ]);
+  });
+
+  it("hands over the window the drawing starts from", () => {
+    // Arrange
+    const { character, facility, deps, drawRooms } = setup();
+    const p = panel();
+    const window = { render: vi.fn(), minimize: vi.fn() };
+    wireDraw(p.element, character, deps, window);
+
+    // Act
+    p.click({ ibRoomDraw: facility.id });
+
+    // Assert
+    expect(drawRooms).toHaveBeenCalledWith(
+      [{ uuid: facility.uuid, name: "Smithy" }],
+      window,
+    );
   });
 
   it("draws nothing for a player", () => {

@@ -93,7 +93,7 @@ function rowHtml(row: PresetRow, l: Localize): string {
   const forget = (row.summary?.missing ?? 0) > 0 ? act("forget") : "";
   return [
     `<li class="ib-preset">`,
-    `<span class="ib-head-main"><strong>${escapeHtml(name)}</strong>`,
+    `<span class="ib-head-main ib-grow"><strong>${escapeHtml(name)}</strong>`,
     `<span class="ib-row">${summaryHtml(row.summary, l)}</span></span>`,
     `<span class="ib-row">${forget}${act("capture", true, !captured)}${act("show")}${act("clear")}</span>`,
     `</li>`,
@@ -124,8 +124,8 @@ function headerHtml(view: PresetsView, l: Localize): string {
     `<section class="ib-card">`,
     `<h3 class="ib-card-title">${escapeHtml(view.room)}</h3>`,
     `<p class="ib-muted">${escapeHtml(where)}</p>`,
-    `<div class="ib-row">${badge(nowCls, "fa-hourglass-half", now)}${badge("ib-st-idle", "fa-eye", showing)}`,
-    `<button type="button" class="ib-btn ib-end" data-ib-preset="current">${escapeHtml(l(`${T}.current`))}</button></div>`,
+    `<div class="ib-row"><span class="ib-row ib-grow">${badge(nowCls, "fa-hourglass-half", now)}${badge("ib-st-idle", "fa-eye", showing)}</span>`,
+    `<button type="button" class="ib-btn" data-ib-preset="current">${escapeHtml(l(`${T}.current`))}</button></div>`,
     ...notes,
     `</section>`,
   ].join("");

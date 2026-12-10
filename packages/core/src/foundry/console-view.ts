@@ -102,11 +102,14 @@ function undoButton(view: ConsoleView, l: Localize): string[] {
   ];
 }
 
-/** Advance first; Setup and Adoption together at the right. */
+/**
+ * Two rows by role: Advance and Play first; then the rest, Setup and
+ * Adoption together at the right.
+ */
 function toolbarHtml(view: ConsoleView, l: Localize): string {
   const held = view.rows.some((r) => (r.held?.length ?? 0) > 0);
   const setup = view.setup !== undefined && !view.setup.shown;
-  const buttons = [
+  const first = [
     consoleButton(
       "advance",
       "fa-chess-rook",
@@ -115,6 +118,8 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
       "ib-btn ib-primary",
     ),
     ...(view.run ? [consoleButton("run", "fa-forward", "run", l)] : []),
+  ];
+  const buttons = [
     ...undoButton(view, l),
     ...(view.lockAll
       ? [consoleButton("lock", "fa-lock", "lockOrders", l)]
@@ -133,7 +138,10 @@ function toolbarHtml(view: ConsoleView, l: Localize): string {
   ];
   const right =
     end.length > 0 ? `<span class="ib-row ib-end">${end.join("")}</span>` : "";
-  return `<div class="ib-row">${buttons.join("")}${right}</div>`;
+  const second = buttons.length > 0 || right ? [buttons.join("") + right] : [];
+  return [first.join(""), ...second]
+    .map((row) => `<div class="ib-row">${row}</div>`)
+    .join("");
 }
 
 function rowsHtml(view: ConsoleView, l: Localize): string {

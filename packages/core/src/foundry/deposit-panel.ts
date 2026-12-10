@@ -34,8 +34,9 @@ function form(state: DepositPanelState, l: Localize): string {
     return `<p class="ib-muted">${escapeHtml(l(`${T}.awayNote`))}</p>`;
   return [
     `<p class="ib-muted">${escapeHtml(l(`${T}.hint`))}</p>`,
-    `<div class="ib-coins">`,
+    `<div class="ib-row"><div class="ib-coins ib-grow">`,
     DENOMINATIONS.map((d) => field(d, state.held, l)).join(""),
+    `</div>`,
     `<button type="button" class="ib-btn" data-ib-deposit-submit><i class="fa-solid fa-coins" inert></i> ${escapeHtml(l(`${T}.submit`))}</button>`,
     `</div>`,
   ].join("");

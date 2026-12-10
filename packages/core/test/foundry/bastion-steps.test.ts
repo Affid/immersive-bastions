@@ -66,6 +66,15 @@ describe("stepsHtml", () => {
       html.indexOf("steps.working"),
     );
   });
+
+  it("lets a step's text wrap beside its button", () => {
+    // Act
+    const html = stepsHtml(summary, l);
+
+    // Assert
+    expect(html).toMatch(/<li><span class="ib-grow">[^<]*<\/span><button/);
+    expect(html).not.toContain("<li><span>");
+  });
 });
 
 describe("stepsHtml with open orders (PLAN-PLAY-FIXES.md 6)", () => {

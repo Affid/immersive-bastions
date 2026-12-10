@@ -297,6 +297,26 @@ describe("createDrawMode", () => {
     expect(banner.el.removed).toBe(true);
   });
 
+  it("calls back once the drawing ends, by Stop or after the last room", () => {
+    // Arrange
+    const stopped = setup();
+    const finished = setup();
+    const onStop = vi.fn();
+    const onFinish = vi.fn();
+    createDrawMode(stopped.env).start([SMITHY, LIBRARY], onStop);
+    createDrawMode(finished.env).start([SMITHY], onFinish);
+    const before = onStop.mock.calls.length + onFinish.mock.calls.length;
+
+    // Act
+    stopped.banner.press("stop");
+    finished.banner.press("skip");
+
+    // Assert
+    expect(before).toBe(0);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
   it("skips a facility deleted meanwhile", () => {
     // Arrange
     const { env, call, banner } = setup({ gone: [LIBRARY.uuid] });

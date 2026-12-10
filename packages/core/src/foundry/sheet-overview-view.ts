@@ -69,7 +69,7 @@ function topHtml(summary: BastionSummary, l: Localize): string {
     (k) =>
       `<span class="ib-badge ib-st-${k}">${escapeHtml(l(`${T}.counts.${k}`, { count: String(summary.counts[k]) }))}</span>`,
   );
-  return `<div class="ib-row"><span class="ib-badge">${icon("fa-hourglass-half")} ${escapeHtml(turn)}</span>${waiting.join("")}<span class="ib-end ib-row">${guideButton(l)}${openButton(l)}</span></div>`;
+  return `<div class="ib-row"><span class="ib-row ib-grow"><span class="ib-badge">${icon("fa-hourglass-half")} ${escapeHtml(turn)}</span>${waiting.join("")}</span><span class="ib-end ib-row">${guideButton(l)}${openButton(l)}</span></div>`;
 }
 
 function stat(value: string, label: string, note = ""): string {
@@ -138,7 +138,7 @@ function nextHtml(
   ].slice(0, MAX_STEPS);
   const items = lines.map(
     (line, i) =>
-      `<li${i === 0 ? ' class="ib-first"' : ""}><span>${escapeHtml(line.text)}</span>${line.button(i === 0)}</li>`,
+      `<li${i === 0 ? ' class="ib-first"' : ""}><span class="ib-grow">${escapeHtml(line.text)}</span>${line.button(i === 0)}</li>`,
   );
   return `<div><h4 class="ib-label">${escapeHtml(l(`${MODULE_ID}.steps.title`))}</h4><ul class="ib-next">${items.join("")}</ul></div>`;
 }

@@ -100,6 +100,11 @@ Bastion window, the banner opens behind that window, which also covers
 the map. Recommended: minimise the window while drawing, restore it at the
 end, and put the banner above windows. About 20 bytes.
 
+As built: the banner is a manual popover, so it sits in the top layer
+above every window (`#ui-top` makes its own stacking context, so a
+z-index can't lift it). A minimised Bastion window left at the top of the
+screen can sit under the banner until the drawing ends.
+
 **A5. A new bastion's Plan tab and its "not set up" line** [L24]. A new
 character's Plan tab is empty, and the other tabs say a GM needs to be
 online once, though a GM was online when the character was made. First
@@ -143,6 +148,14 @@ line, a new bastion's two "Choose a facility" buttons, the sheet's "How
 bastions work" and "Manage bastion", the presets rows, and "Maintain this
 bastion turn". About +10 bytes.
 
+As built: the module's buttons have 6 px of side padding instead of 8 and
+may shrink, and the turn panel's two choices go one per row below 500 px,
+so "Maintain this bastion turn" stays on one line. A new bastion's two
+"Choose" buttons stay side by side with their labels on two lines. On the
+sheet at 800 px the two badges and the two buttons need 518 of 509 px, so
+the buttons still go to a line of their own, at its end: the badges don't
+wrap.
+
 **B5. The Turn Console's toolbar in two rows by role** [L13]. Today its
 six buttons wrap 1+2+2+1 at 420 px (Adoption alone) and 3+3 with uneven
 gaps at 600. Advance and Play first; the rest on a second row. The setup
@@ -153,9 +166,17 @@ checklist's two Configure buttons share a row. 0 bytes.
 at 420; if they still don't, they scroll sideways rather than wrap. About
 +20 bytes.
 
+As built: 2 px of side padding per tab and a 1 px gap; at 420 px the
+eight tabs take 387 of 390 px. The strip doesn't shrink in the window's
+column, which would squash it once it scrolls.
+
 **B7. The window title doesn't run under the header buttons** [L15]. A
 long title is cut with an ellipsis before the menu button, the full title
 in its tooltip. About +40 bytes.
+
+As built: the tooltip comes from one `renderApplicationV2` hook for every
+module window, in the entry (about 0.3 kB), since the windows' own files
+belong to the behaviour steps.
 
 ### C. Long text and overflow
 

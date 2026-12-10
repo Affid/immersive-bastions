@@ -2,6 +2,10 @@
    and dark both work. States are words with an icon, never colour alone. */
 
 .immersive-bastions-window {
+  &.dnd5e2 .window-title {
+    padding-inline: 56px;
+  }
+
   .window-content {
     display: flex;
     flex-direction: column;
@@ -107,14 +111,16 @@
 
 .immersive-bastions-bastion .ib-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  flex-shrink: 0;
+  gap: 1px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
 }
 
 .immersive-bastions-bastion .ib-tabs [role="tab"] {
   flex: 0 0 auto;
   width: auto;
+  padding-inline: 2px;
   border: none;
   border-bottom: 3px solid transparent;
   border-radius: 0;
@@ -207,7 +213,7 @@
   }
 
   .ib-grow {
-    flex: 1;
+    flex: 1 1 10em;
   }
 
   :is(
@@ -290,7 +296,7 @@
   .ib-checks li {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
-    gap: 4px 8px;
+    gap: 4px 6px;
     align-items: center;
 
     .ib-row {
@@ -455,12 +461,12 @@
     --button-border-color: var(--dnd5e-color-gold);
     --button-text-color: var(--color-text-primary);
     display: inline-flex;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     width: auto;
     max-width: 100%;
     height: auto;
     min-height: var(--button-size);
-    padding: 2px 8px;
+    padding: 2px 6px;
   }
 
   .ib-primary {
@@ -614,7 +620,7 @@
 
   .ib-choices {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 8px;
   }
 
@@ -670,6 +676,7 @@
 
   /* dnd5e's coin row (section.currency), wrapping in a narrow window. */
   .ib-row > section.currency {
+    flex: 1 1 10em;
     flex-wrap: wrap;
   }
 
@@ -693,6 +700,10 @@
 
   .ib-slotbar {
     padding: 8px 10px;
+
+    > .ib-end {
+      flex-wrap: nowrap;
+    }
   }
 
   .ib-wide {
@@ -819,7 +830,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  inset: 10px 0 auto;
+  margin: 0 auto;
   padding: 6px 10px;
   color: var(--color-text-primary);
   white-space: nowrap;

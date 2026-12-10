@@ -87,6 +87,7 @@ describe("startEarly", () => {
     startEarly(start);
 
     expect([...listeners.keys()]).toEqual([
+      "renderApplicationV2",
       "renderChatMessageHTML",
       "dnd5e.renderChatMessage",
       "updateActor",

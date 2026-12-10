@@ -555,6 +555,34 @@ describe("the console's guidance", () => {
     );
   });
 
+  it("puts Advance and Play in the toolbar's first row, the rest in a second", () => {
+    // Act
+    const html = consoleHtml(
+      view({
+        run: true,
+        lockAll: true,
+        adopt: true,
+        undo: { available: true, open: false },
+      }),
+      l,
+    );
+
+    // Assert
+    expect(html).toMatch(
+      /<div class="ib-row"><button[^>]*data-ib-console="advance"[^]*?<button[^>]*data-ib-console="run"[^]*?<\/button><\/div><div class="ib-row"><button[^>]*data-ib-console="undo"[^]*?data-ib-console="lock"[^]*?data-ib-console="adopt"[^]*?<\/span><\/div>/,
+    );
+  });
+
+  it("leaves out the second row when nothing goes in it", () => {
+    // Act
+    const html = consoleHtml(view({ run: true }), l);
+
+    // Assert
+    expect(html).toMatch(
+      /data-ib-console="run"[^>]*>[^]*?<\/button><\/div><(?!div class="ib-row">)/,
+    );
+  });
+
   it("makes Advance the primary button", () => {
     // Act
     const html = consoleHtml(view(), l);

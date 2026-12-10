@@ -71,7 +71,7 @@ describe("drawRoomsLoader", () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(make).toHaveBeenCalledTimes(1);
     expect(start).toHaveBeenCalledTimes(2);
-    expect(start).toHaveBeenCalledWith([SMITHY]);
+    expect(start).toHaveBeenCalledWith([SMITHY], expect.any(Function));
     const [given] = make.mock.calls[0] as unknown as [
       { roomFlag: string; exists: (uuid: string) => boolean },
     ];
@@ -80,6 +80,55 @@ describe("drawRoomsLoader", () => {
       true,
       false,
     ]);
+  });
+
+  it("minimises the window while drawing, and restores it at the end", async () => {
+    // Arrange
+    let onEnd: (() => void) | undefined;
+    const start = vi.fn((_e: unknown, end?: () => void) => {
+      onEnd = end;
+      return true;
+    });
+    const deps = {
+      port: { notify: vi.fn(), localize: (k: string) => k },
+      isGM: () => true,
+      onError: vi.fn(),
+    };
+    const window = { render: vi.fn(), minimize: vi.fn(), maximize: vi.fn() };
+    const draw = drawRoomsLoader(deps as never, () =>
+      Promise.resolve(() => ({ start })),
+    );
+
+    // Act
+    draw([SMITHY], window);
+    await flush();
+    const minimised = window.minimize.mock.calls.length;
+    const restoredBefore = window.maximize.mock.calls.length;
+    onEnd?.();
+
+    // Assert
+    expect([minimised, restoredBefore]).toEqual([1, 0]);
+    expect(window.maximize).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the window alone when the drawing is refused", async () => {
+    // Arrange
+    const deps = {
+      port: { notify: vi.fn(), localize: (k: string) => k },
+      isGM: () => true,
+      onError: vi.fn(),
+    };
+    const window = { render: vi.fn(), minimize: vi.fn(), maximize: vi.fn() };
+    const draw = drawRoomsLoader(deps as never, () =>
+      Promise.resolve(() => ({ start: () => false })),
+    );
+
+    // Act
+    draw([SMITHY], window);
+    await flush();
+
+    // Assert
+    expect(window.minimize).not.toHaveBeenCalled();
   });
 
   it("asks to reload when the chunk can't be loaded", async () => {

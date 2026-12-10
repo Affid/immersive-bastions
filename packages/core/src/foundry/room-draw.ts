@@ -7,6 +7,7 @@ import {
 } from "../domain/draw-place.ts";
 import type { DrawEntry } from "../domain/draw-rooms.ts";
 import { drawLineHtml } from "./room-draw-view.ts";
+import type { Redraws } from "./turn-panel.ts";
 import { isFacility, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
@@ -30,7 +31,16 @@ export interface DrawDeps {
   /** The scene this client views, with the facilities drawn on it. */
   readonly viewedScene?: () => ViewedScene | undefined;
   /** Draws rooms for these facilities on the viewed scene. */
-  readonly drawRooms?: (entries: readonly DrawEntry[]) => void;
+  readonly drawRooms?: (
+    entries: readonly DrawEntry[],
+    window?: DrawWindow,
+  ) => void;
+}
+
+/** The window drawing starts from: minimised while the GM draws. */
+export interface DrawWindow extends Redraws {
+  minimize?(): unknown;
+  maximize?(): unknown;
 }
 
 const T = `${MODULE_ID}.draw`;
@@ -103,6 +113,7 @@ export function wireDraw(
   panel: Element,
   character: ActorDocument,
   deps: DrawDeps,
+  window?: DrawWindow,
 ): void {
   panel.addEventListener("click", (event) => {
     const button = (event.target as Element | null)?.closest<HTMLElement>(
@@ -110,6 +121,6 @@ export function wireDraw(
     );
     if (!button || !deps.isGM()) return;
     const facilities = asked(character, button.dataset, deps);
-    if (facilities.length > 0) deps.drawRooms?.(facilities);
+    if (facilities.length > 0) deps.drawRooms?.(facilities, window);
   });
 }

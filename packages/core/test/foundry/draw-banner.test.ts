@@ -16,6 +16,7 @@ function fakeElement(): BannerElement & {
   readonly attrs: Record<string, string>;
   readonly kids: Record<string, ReturnType<typeof fakeElement>>;
   removed: boolean;
+  shown: boolean;
   click(target: unknown): void;
 } {
   const clicks: ((event: { target: unknown }) => void)[] = [];
@@ -27,8 +28,12 @@ function fakeElement(): BannerElement & {
     attrs,
     kids,
     removed: false,
+    shown: false,
     setAttribute: (name: string, value: string) => {
       attrs[name] = value;
+    },
+    showPopover: () => {
+      el.shown = true;
     },
     querySelector: (selector: string) => (kids[selector] ??= fakeElement()),
     addEventListener: (
@@ -102,7 +107,12 @@ describe("showBanner", () => {
     expect(made.className).toBe(
       "dnd5e2 immersive-bastions-sheet ib-draw-banner",
     );
-    expect(made.attrs).toEqual({ role: "group", "aria-label": `${D}.label` });
+    expect(made.attrs).toEqual({
+      role: "group",
+      "aria-label": `${D}.label`,
+      popover: "manual",
+    });
+    expect(made.shown).toBe(true);
     expect(made.innerHTML).toContain('role="status"');
     expect(made.innerHTML).toMatch(
       /<button type="button" class="ib-btn" data-ib-draw="skip"[^>]*>immersive-bastions.draw.skip<\/button>/,

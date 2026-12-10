@@ -112,6 +112,15 @@ describe("presetsHtml", () => {
     );
   });
 
+  it("keeps Show the current state and each state's buttons beside their text", () => {
+    const html = presetsHtml(view, l);
+
+    expect(html).toMatch(
+      /<div class="ib-row"><span class="ib-row ib-grow"><span class="ib-badge [^]*?<\/span><\/span><button [^>]*data-ib-preset="current"/,
+    );
+    expect(html).toContain('<span class="ib-head-main ib-grow"><strong>');
+  });
+
   it("shows what each capture holds as chips, missing ones marked", () => {
     const html = presetsHtml(view, l);
 

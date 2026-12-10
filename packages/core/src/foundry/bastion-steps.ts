@@ -33,7 +33,7 @@ export function stepsHtml(
 ): string {
   const steps = summary.steps.map(
     (step) =>
-      `<li><span>${escapeHtml(stepText(step, l))}</span>${stepButtonHtml(step, l)}</li>`,
+      `<li><span class="ib-grow">${escapeHtml(stepText(step, l))}</span>${stepButtonHtml(step, l)}</li>`,
   );
   const working = summary.facilities
     .filter((f) => f.status === "working")
@@ -44,7 +44,7 @@ export function stepsHtml(
         days: String(f.daysLeft),
       });
       const chip = `<span class="ib-chip">${escapeHtml(l(`${T}.nothing`))}</span>`;
-      return `<li><span>${escapeHtml(text)}</span>${orderButtons(f.id, f.name) || chip}</li>`;
+      return `<li><span class="ib-grow">${escapeHtml(text)}</span>${orderButtons(f.id, f.name) || chip}</li>`;
     });
   return `<section class="ib-card"><h3 class="ib-card-title">${escapeHtml(l(`${T}.title`))} ${guideLinkHtml("bastion", l)}</h3><ul class="ib-next">${[...steps, ...working].join("")}</ul></section>`;
 }

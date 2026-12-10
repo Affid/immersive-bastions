@@ -52,6 +52,7 @@ import {
   type StartEnv,
 } from "./start-deps.ts";
 import { listenForDocuments, setUp } from "./start-gm.ts";
+import { tipWindowTitles } from "./window-title-tip.ts";
 
 export {
   bastionWindowDeps,
@@ -75,6 +76,7 @@ export function startEarly(
   eventAsk?: LazyUse<EventAsk>,
   openAdoption?: () => void,
 ): void {
+  tipWindowTitles(env.hooks);
   installChatCards(env.hooks, {
     ...paymentDeps(env),
     rerender: env.rerender,

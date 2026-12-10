@@ -42,6 +42,16 @@ describe("overviewHtml: the top", () => {
     expect(html).toContain("data-ib-open-bastion>");
     expect(html).toContain(`${T}.open`);
   });
+
+  it("keeps How bastions work and Manage bastion beside the badges", () => {
+    // Act
+    const html = overviewHtml(model({ tiles: [tile()] }), summary(), l);
+
+    // Assert
+    expect(html).toMatch(
+      /<div class="ib-row"><span class="ib-row ib-grow"><span class="ib-badge">[^]*?<\/span><span class="ib-end ib-row">/,
+    );
+  });
 });
 
 describe("overviewHtml: the figures", () => {
@@ -107,6 +117,20 @@ describe("overviewHtml: next steps", () => {
     expect(html).toContain('class="ib-btn" data-ib-step-order="f3"');
     expect(html).toContain('data-ib-step-order="f4"');
     expect(html).not.toContain('data-ib-step-order="f5"');
+  });
+
+  it("lets a step's text wrap beside its button", () => {
+    // Act
+    const html = overviewHtml(
+      model({ tiles: [tile()], slots: slots(0, 0) }),
+      summary({ steps: [pay] }),
+      l,
+    );
+
+    // Assert
+    expect(html).toMatch(
+      /<li class="ib-first"><span class="ib-grow">[^<]*<\/span><button/,
+    );
   });
 
   it("offers a free slot as a step with dnd5e's picker, after the bastion's own steps", () => {

@@ -42,6 +42,17 @@ describe("depositPanelHtml", () => {
     expect(html).toContain("data-ib-deposit-submit");
   });
 
+  it("keeps Deposit beside the coin fields, which wrap among themselves", () => {
+    const html = depositPanelHtml(
+      { purse, held, canManage: true, blocked: false },
+      l,
+    );
+
+    expect(html).toMatch(
+      /<div class="ib-row"><div class="ib-coins ib-grow">(<label>[^]*?<\/label>){5}<\/div><button [^>]*data-ib-deposit-submit/,
+    );
+  });
+
   it("explains instead of offering the form while the owner is away", () => {
     const html = depositPanelHtml(
       { purse, held, canManage: true, blocked: true },

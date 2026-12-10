@@ -130,7 +130,8 @@ describe("roomsPart", () => {
 
     // Act
     const html = roomsPart.html(character, gm, l);
-    roomsPart.wire(p as unknown as Element, { render: vi.fn() }, character, gm);
+    const app = { render: vi.fn() };
+    roomsPart.wire(p as unknown as Element, app, character, gm);
     p.click({ ibRoomDrawAll: "" });
 
     // Assert
@@ -139,9 +140,10 @@ describe("roomsPart", () => {
     expect(html).toContain(
       `immersive-bastions.draw.place.elsewhere{&quot;scenes&quot;:&quot;Keep&quot;,&quot;scene&quot;:&quot;Keep&quot;}`,
     );
-    expect(drawRooms).toHaveBeenCalledWith([
-      { uuid: facility.uuid, name: "Smithy" },
-    ]);
+    expect(drawRooms).toHaveBeenCalledWith(
+      [{ uuid: facility.uuid, name: "Smithy" }],
+      app,
+    );
   });
 
   it("shows players neither the drawing line nor where a facility is", async () => {

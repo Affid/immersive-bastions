@@ -97,8 +97,11 @@ export interface DrawEnv extends DrawRules {
 }
 
 export interface DrawMode {
-  /** Starts drawing rooms for these facilities; false if refused. */
-  start(entries: readonly DrawEntry[]): boolean;
+  /**
+   * Starts drawing rooms for these facilities; false if refused. `onEnd`
+   * runs once the drawing ends, however it ends.
+   */
+  start(entries: readonly DrawEntry[], onEnd?: () => void): boolean;
 }
 
 /** A region about to be created, as `preCreateRegion` hands it over. */
@@ -119,6 +122,7 @@ interface Session {
   readonly queue: DrawQueue;
   readonly banner: Banner;
   readonly stops: readonly (() => void)[];
+  readonly onEnd?: () => void;
 }
 
 /** The drawing under way, if any; replaced whole on each change. */
@@ -160,6 +164,7 @@ function end(env: DrawEnv, hold: Hold): void {
   hold.set(undefined);
   for (const stop of session.stops) stop();
   session.banner.remove();
+  session.onEnd?.();
   const words = endWords(session.queue);
   const text = words.map((w) => env.port.localize(`${T}.${w.key}`, w.data));
   env.port.notify("info", text.join(" "));
@@ -275,6 +280,7 @@ function begin(
   sceneId: string,
   queue: DrawQueue,
   layer: RegionLayerLike,
+  onEnd?: () => void,
 ): void {
   const skip = (): void => {
     const now = hold.get();
@@ -286,7 +292,13 @@ function begin(
       end(env, hold);
     },
   });
-  const session = { sceneId, queue, banner, stops: listen(env, hold) };
+  const session = {
+    sceneId,
+    queue,
+    banner,
+    stops: listen(env, hold),
+    ...(onEnd ? { onEnd } : {}),
+  };
   hold.set(session);
   pickTool(env, layer);
   showStatus(env, session);
@@ -301,7 +313,7 @@ export function createDrawMode(env: DrawEnv): DrawMode {
     },
   };
   return {
-    start: (entries) => {
+    start: (entries, onEnd) => {
       if (!env.isGM()) return false;
       const canvas = env.canvas();
       const scene = canvas?.ready ? canvas.scene : null;
@@ -312,7 +324,7 @@ export function createDrawMode(env: DrawEnv): DrawMode {
       end(env, hold);
       const queue = present(env, drawQueue(scene.name, entries));
       if (!current(queue)) return false;
-      begin(env, hold, scene.id, queue, canvas.regions);
+      begin(env, hold, scene.id, queue, canvas.regions, onEnd);
       return true;
     },
   };

@@ -24,6 +24,8 @@ export interface BannerElement {
     fn: (event: { readonly target: unknown }) => void,
   ): void;
   remove(): void;
+  /** Puts a popover in the top layer, above every window. */
+  showPopover?(): void;
 }
 
 /** Where the banner goes: the top of the canvas's interface. */
@@ -77,6 +79,7 @@ export function showBanner(
   banner.className = "dnd5e2 immersive-bastions-sheet ib-draw-banner";
   banner.setAttribute("role", "group");
   banner.setAttribute("aria-label", l(`${T}.label`));
+  banner.setAttribute("popover", "manual");
   banner.innerHTML = [
     `<span role="status" data-ib-draw-status></span>`,
     button("skip", l(`${T}.skip`), l(`${T}.skip`)),
@@ -89,6 +92,7 @@ export function showBanner(
     else if (action === "stop") actions.stop();
   });
   host.prepend(banner);
+  banner.showPopover?.();
   return {
     update: (status, skipLabel) => {
       const line = banner.querySelector(STATUS);

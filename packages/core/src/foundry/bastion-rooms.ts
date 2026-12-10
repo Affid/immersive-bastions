@@ -521,7 +521,7 @@ export const roomsPart: TabPart<RoomsDeps> = {
   },
   wire: (panel, app, character, deps) => {
     wireCards(panel, app, character, deps);
-    wireDraw(panel, character, deps);
+    wireDraw(panel, character, deps, app);
     // Drawn with the picks kept over a redraw, then on each change.
     markModeSaves(panel);
     panel.addEventListener("change", (event) => {
