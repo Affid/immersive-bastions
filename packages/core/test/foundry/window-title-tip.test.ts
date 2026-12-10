@@ -35,12 +35,13 @@ function app(classes: readonly string[], title: string) {
 }
 
 describe("tipWindowTitles", () => {
-  it("gives a module window's title its whole text as a tooltip", () => {
-    // Arrange
+  it("gives a module window's title its whole text as a tooltip, as text", () => {
+    // Arrange: a name is player text, which Foundry draws as HTML in
+    // `data-tooltip` but as text in `data-tooltip-text`
     const { bus, render } = hooks();
     const bastion = app(
       ["immersive-bastions-window", "dnd5e2"],
-      "Bastion: Seraphina Vandermeer-Ashcombe III",
+      "Bastion: Seraphina <img src=x>",
     );
     tipWindowTitles(bus);
 
@@ -49,7 +50,7 @@ describe("tipWindowTitles", () => {
 
     // Assert
     expect(bastion.attrs).toEqual({
-      "data-tooltip": "Bastion: Seraphina Vandermeer-Ashcombe III",
+      "data-tooltip-text": "Bastion: Seraphina <img src=x>",
     });
   });
 

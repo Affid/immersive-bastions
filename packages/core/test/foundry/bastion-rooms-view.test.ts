@@ -142,14 +142,14 @@ describe("roomsHtml", () => {
     expect(other).not.toContain("data-ib-room-delete");
   });
 
-  it("draws Delete as Foundry's trash icon, named and tipped with the facility", () => {
+  it("draws Delete as Foundry's trash icon, named and tipped with the facility as text", () => {
     // Act
     const html = roomsHtml([forge], { canManage: true, isGM: false }, l);
 
     // Assert
     const name = esc(`${T}.deleteOf{"room":"Forge &lt;b&gt;"}`);
     expect(html).toContain(
-      `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="f1" aria-label="${name}" data-tooltip="${name}"><i class="fa-solid fa-trash" inert></i></button>`,
+      `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="f1" aria-label="${name}" data-tooltip-text="${name}"><i class="fa-solid fa-trash" inert></i></button>`,
     );
   });
 

@@ -246,10 +246,10 @@ function guildHtml(room: RoomCard, l: Localize): string {
   return `${chosen}<div class="ib-row"><select data-ib-guild-of="${escapeHtml(room.id)}" data-ib-keep aria-label="${label}">${options}</select>${choose}</div>`;
 }
 
-/** Delete, as Foundry's trash icon, its name and tooltip naming the room. */
+/** Delete, as Foundry's trash icon, its name and tooltip (text) naming the room. */
 function deleteButton(room: RoomCard, l: Localize): string {
   const name = escapeHtml(l(`${T}.deleteOf`, { room: room.name }));
-  return `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="${escapeHtml(room.id)}" aria-label="${name}" data-tooltip="${name}"><i class="fa-solid fa-trash" inert></i></button>`;
+  return `<button type="button" class="ib-btn ib-icon ib-end" data-ib-room-delete="${escapeHtml(room.id)}" aria-label="${name}" data-tooltip-text="${name}"><i class="fa-solid fa-trash" inert></i></button>`;
 }
 
 /** The room's orders, as the card's main buttons. */
