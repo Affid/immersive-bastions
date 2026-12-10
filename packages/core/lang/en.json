@@ -1204,7 +1204,7 @@
         "kundarak-vault": "Trade: buys or sells goods over 7 days, its limits rising with your level. You alone reach its goods from any Kundarak bank, so you can take them out even while away.",
         "lyrandar-helm": "Empower: Travel. The hireling pilots the bastion toward the destination you give, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls.",
         "manifest-zone": "Empower: 7 days of rites give you the Manifest Charm of the Zone's plane, wherever you are. It lasts until used; no second one while you have it. Not while the bastion travels; after a move, the next Empower relinks the Zone instead.",
-        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. Study a treasure for 7 days, and your next long rest here gives its charm, for 7 days or until used.",
+        "museum": "Research: you give a topic of ancient history, and the GM answers it in your character's lore journal, as if by Legend Lore. You can also study one of its treasures.",
         "navigators-helm": "Empower: Travel. The hireling sails the bastion toward the destination you give, at the ship's speed, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls.",
         "orien-helm": "Empower: Travel. The hireling drives the bastion along the conductor stones toward the destination you give, at 30 miles an hour, 8 hours a day, for the bastion turn. A Bastion Event comes with it at the turn's end, as for Maintain. A bastion that travels has no defensive walls."
       }
@@ -2316,11 +2316,11 @@
       "ready": "Studied the {origin} treasure: its charm comes at your next long rest here.",
       "restHeld": "The Museum's studied treasure gives no charm while you hold one of its charms; it waits for a later long rest.",
       "overview": {
-        "days": "Studying the {origin} treasure in {room}: {days} of 7 days. Leaving the bastion voids it.",
-        "ready": "Studied the {origin} treasure in {room}: its charm comes at your next long rest at the bastion."
+        "days": "Studying the {origin} treasure in the {room}: {days} of 7 days. Leaving the bastion voids it.",
+        "ready": "Studied the {origin} treasure in the {room}: its charm comes at your next long rest at the bastion."
       },
       "card": {
-        "studying": "{name} begins to study the {origin} treasure in {room}: 7 days without leaving the bastion.",
+        "studying": "{name} begins to study the {origin} treasure in the {room}: 7 days without leaving the bastion.",
         "stopped": "{name} stops studying the treasure.",
         "voided": "{name} was away from the bastion, so the study of the treasure is lost.",
         "studied": "{name} has studied the {origin} treasure for 7 days: its charm comes at the next long rest at the bastion."
