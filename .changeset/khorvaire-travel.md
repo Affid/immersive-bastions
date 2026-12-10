@@ -1,0 +1,5 @@
+---
+"@immersive-bastions/core": minor
+---
+
+Bastions travel with Forge of the Artificer's helms. The Empower of the Lyrandar Helm, the Navigator's Helm or the Orien Helm, Travel, asks where the bastion is headed when issued or planned; the helm's card and the Overview show the destination while it runs, and its end card says the bastion travelled there. Maps, tokens and scenes, the speed and what happens on the way stay with the GM. A Travel brings one Bastion Event for the bastion turn, as Maintain does, rolled when a GM locks orders or at the bastion turn's end, so "Confirm event effects", Undo last turn and the History tab treat it as Maintain's. While the bastion travels, the Inquisitive Agency's Research and the Manifest Zone's Empower are refused. When a Travel ends, the next order of each spends its 7 days settling (building a new network, relinking the Zone to a plane, which can be picked again until then) and gives nothing else; their cards say so. A bastion with a helm has no defensive walls: attacks ignore them, and the Overview says why.
