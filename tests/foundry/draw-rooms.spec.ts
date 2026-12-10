@@ -192,7 +192,7 @@ test("Esc ends a drawing without closing the window, and every facility counts a
     windowOf().getByRole("button", { name: "Draw rooms on this scene" }),
   ).toHaveCount(0);
   await windowOf()
-    .getByRole("button", { name: "Draw Library on the map" })
+    .getByRole("button", { name: "Draw on map: Library" })
     .click();
   await expect(banner()).toContainText("Draw: Library");
 
@@ -210,9 +210,7 @@ test("Esc ends a drawing without closing the window, and every facility counts a
 test("viewing another scene ends a drawing", async () => {
   // Arrange
   test.setTimeout(120_000);
-  await windowOf()
-    .getByRole("button", { name: "Draw Smithy on the map" })
-    .click();
+  await windowOf().getByRole("button", { name: "Draw on map: Smithy" }).click();
   await expect(banner()).toContainText("Draw: Smithy");
 
   // Act

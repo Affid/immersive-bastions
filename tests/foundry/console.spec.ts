@@ -74,13 +74,14 @@ test.beforeAll(async ({ browser }) => {
     const hero = await Actor.create({ name: "E2E Console Hero", type: "character" });
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Console Fighter", type: "class", system: { levels: 5 } }]);
     // Foundry may return created items in any order: found by name below.
+    // A day done each: an order with none done is created idle (PLAN.md 13, item 294).
     await hero.createEmbeddedDocuments("Item", [
       { name: "E2E Console Library", type: "facility",
         system: { type: { value: "special", subtype: "library" }, building: { built: true }, size: "roomy",
-          progress: { value: 0, max: 14, order: "research" } } },
+          progress: { value: 1, max: 14, order: "research" } } },
       { name: "E2E Console Smithy", type: "facility",
         system: { type: { value: "special", subtype: "smithy" }, building: { built: true }, size: "roomy",
-          progress: { value: 0, max: 7, order: "craft" }, craft: { item: sword.uuid, quantity: 2 } } },
+          progress: { value: 1, max: 7, order: "craft" }, craft: { item: sword.uuid, quantity: 2 } } },
     ]);
     const library = hero.items.getName("E2E Console Library");
     // Level enough for a bastion, no facility yet.
@@ -130,7 +131,7 @@ test("the GM's button opens the console with a known forecast", async () => {
     "When the bastion turn ends: Maintain, and the Bastion Event is rolled.",
   );
   await expect(row).toContainText(
-    "Research: 7 day(s) left after this bastion turn.",
+    "Research: 6 day(s) left after this bastion turn.",
   );
   await expect(row).toContainText("Craft completes: 2 × E2E Console Sword.");
 });
