@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.ts";
+import { logError } from "../log.ts";
 import {
   isMuseumCharm,
   museumCharm,
@@ -10,9 +11,9 @@ import {
   readOrigins,
   readStudy,
   studyFor,
+  type Study,
 } from "../domain/museum.ts";
 import type { RestKind } from "../domain/rest-benefits.ts";
-import { roomKind } from "../domain/room-kind.ts";
 import { absent, roomOf, tell, type BenefitDeps } from "./benefit-common.ts";
 import { deletion } from "./deletion.ts";
 import { flag, FLAG } from "./flags.ts";
@@ -21,7 +22,7 @@ import type { Owned } from "./gm-owned.ts";
 import { refused, type GmAnswer } from "./gm-request.ts";
 import { plainName } from "./html.ts";
 import { giveCharm, heldCharms, type RestItemDeps } from "./rest-items.ts";
-import { isFacility, type ActorDocument } from "./types.ts";
+import type { ActorDocument } from "./types.ts";
 
 /**
  * The study of a Museum's treasure (docs/PLAN-KHORVAIRE-ROOMS.md 4.8), on
@@ -41,10 +42,17 @@ const say =
   (key, data) =>
     deps.port.localize(`${T}.${key}`, data);
 
+/** Neither expired nor spent; the card's copy (museum-card.ts) agrees. */
 const holdsMuseumCharm = (
   character: ActorDocument,
   deps: Pick<RestItemDeps, "port">,
 ): boolean => heldCharms(character, deps.port.worldTime()).some(isMuseumCharm);
+
+/** The study, unless its Museum is gone: then there is none. */
+function studyOf(owned: Owned): Study | undefined {
+  const study = readStudy(flag(owned.bastion, FLAG.study));
+  return study && roomOf(owned, study.facilityId, MUSEUM) ? study : undefined;
+}
 
 export async function startStudy(
   owned: Owned,
@@ -57,7 +65,7 @@ export async function startStudy(
   const size = room?.system.size ?? "";
   if (!room || !readOrigins(flag(room, FLAG.origins), size).includes(origin))
     return refused("missing");
-  if (readStudy(flag(owned.bastion, FLAG.study))) return refused("already");
+  if (studyOf(owned)) return refused("already");
   // Not a refusal code: the entry knows those, and this is the Museum's own.
   if (holdsMuseumCharm(owned.character, deps))
     return { ok: true, value: "held" };
@@ -134,6 +142,36 @@ export async function passStudy(
 }
 
 /**
+ * The charm, the study ended first so a gift that fails midway is never
+ * given twice; a gift that fails puts the study back for the next long
+ * rest, unless the charm was made after all.
+ */
+async function giveStudied(
+  owned: Owned,
+  study: Study,
+  deps: RestItemDeps,
+): Promise<readonly string[]> {
+  await owned.bastion.update({ [KEY]: deletion() });
+  const key = museumCharm(study.origin);
+  const item = await giveCharm(
+    owned.character,
+    key,
+    study.facilityId,
+    deps,
+  ).catch((error: unknown) => {
+    logError(error);
+    return undefined;
+  });
+  if (item)
+    return [
+      deps.port.localize(`${MODULE_ID}.rests.card.charm`, { charm: item.name }),
+    ];
+  if (holdsMuseumCharm(owned.character, deps)) return [];
+  await owned.bastion.update({ [KEY]: { ...study } });
+  return [say(deps)("restFailed")];
+}
+
+/**
  * A rest's lines: after a long rest at the bastion, a studied treasure's
  * charm, from a usable Museum, unless the owner still holds one of its
  * charms; the study ends with it.
@@ -145,18 +183,12 @@ export async function museumRest(
   deps: RestItemDeps,
 ): Promise<readonly string[]> {
   if (rest.kind !== "long" || !rest.atBastion) return [];
+  const owned = { character, bastion };
   const study = readStudy(flag(bastion, FLAG.study));
-  if (!study || !isStudied(study)) return [];
-  const room = character.items.get(study.facilityId);
-  if (!isFacility(room) || roomKind(room) !== MUSEUM) return [];
+  // A study whose Museum is gone is none.
+  const room = study ? roomOf(owned, study.facilityId, MUSEUM) : undefined;
+  if (!study || !room || !isStudied(study)) return [];
   if (room.system.building?.built === false || room.system.disabled) return [];
   if (holdsMuseumCharm(character, deps)) return [say(deps)("restHeld")];
-  // Ended first, so a gift that fails midway is never given twice.
-  await bastion.update({ [KEY]: deletion() });
-  const key = museumCharm(study.origin);
-  const item = await giveCharm(character, key, room.id, deps);
-  if (!item) return [];
-  return [
-    deps.port.localize(`${MODULE_ID}.rests.card.charm`, { charm: item.name }),
-  ];
+  return giveStudied(owned, study, deps);
 }

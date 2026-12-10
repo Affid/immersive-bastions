@@ -1,8 +1,7 @@
 import { MODULE_ID } from "../constants.ts";
-import { readStudy, STUDY_DAYS } from "../domain/museum.ts";
-import { flag, FLAG } from "./flags.ts";
+import { STUDY_DAYS } from "../domain/museum.ts";
 import { escapeHtml } from "./html.ts";
-import type { StudyCard } from "./museum-card.ts";
+import { liveStudy, type StudyCard } from "./museum-card.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
@@ -59,7 +58,7 @@ export function studyLineHtml(
   bastion: ActorDocument,
   l: Localize,
 ): string {
-  const study = readStudy(flag(bastion, FLAG.study));
+  const study = liveStudy(character, bastion);
   if (!study) return "";
   const data = {
     origin: l(`${T}.origin.${study.origin}`),

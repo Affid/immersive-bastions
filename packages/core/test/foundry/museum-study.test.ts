@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { answerBenefit } from "../../src/foundry/benefit-answer.ts";
 import { memoryGmState } from "../../src/foundry/gm-state.ts";
 import { passStudy } from "../../src/foundry/museum-study.ts";
@@ -165,6 +165,56 @@ describe("starting and stopping a study at the Museum", () => {
     expect(studyOf(ctx)).toBeUndefined();
   });
 
+  it("lets another Museum start a study when the studied one is gone", async () => {
+    // Arrange: Museum A deleted with no hook run, so its study stays
+    const ctx = await setup();
+    const other = ctx.character.addItem({
+      name: "Museum B",
+      type: "facility",
+      system: { type: { value: "special", subtype: "" }, identifier: "museum" },
+      flags: { [M]: { origins: ["dhakaan"] } },
+    });
+    await ctx.ask("study");
+    await ctx.facility.delete();
+
+    // Act
+    const answer = await answerBenefit(
+      { character: ctx.character, bastion: ctx.bastion },
+      {
+        characterUuid: ctx.character.uuid,
+        action: "study",
+        facilityId: other.id,
+        origin: "dhakaan",
+      },
+      PLAYER,
+      ctx.deps,
+    );
+
+    // Assert
+    expect(answer).toEqual({ ok: true, value: "studying" });
+    expect(studyOf(ctx)).toMatchObject({
+      facilityId: other.id,
+      origin: "dhakaan",
+      days: 0,
+    });
+  });
+
+  it("starts no study while the owner holds an unspent Museum charm, but a spent one doesn't count", async () => {
+    // Arrange
+    const ctx = await setup();
+    holdCharm(ctx.character);
+    const charm = ctx.character.items.all.at(-1);
+    const before = await ctx.ask("study");
+    await charm?.update({ system: { uses: { spent: 1 } } });
+
+    // Act
+    const after = await ctx.ask("study");
+
+    // Assert
+    expect(before).toEqual({ ok: true, value: "held" });
+    expect(after).toEqual({ ok: true, value: "studying" });
+  });
+
   it("refuses to stop what isn't under way here", async () => {
     const ctx = await setup();
     expect(await ctx.ask("endStudy", undefined)).toEqual({
@@ -300,6 +350,95 @@ describe("the treasure's charm at a long rest", () => {
     expect(charms(ctx.character)).toEqual(["museumDhakaan"]);
     expect(studyOf(ctx)).toMatchObject({ days: 7 });
     expect(lastCard(ctx.world)).toContain("museum.restHeld");
+  });
+
+  it("keeps the study when the charm can't be made, says so, and gives it once at the next long rest", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    const make = ctx.character.createEmbeddedDocuments.bind(ctx.character);
+    const failing = Object.assign(ctx.character, {
+      createEmbeddedDocuments: () => Promise.reject(new Error("refused")),
+    });
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    // Act
+    await ctx.rest("long");
+    const failedCard = lastCard(ctx.world);
+    const kept = studyOf(ctx);
+    Object.assign(failing, { createEmbeddedDocuments: make });
+    await ctx.rest("long");
+    await ctx.rest("long");
+
+    // Assert
+    expect(failedCard).toContain("museum.restFailed");
+    expect(kept).toMatchObject({ days: 7 });
+    expect(error).toHaveBeenCalled();
+    expect(charms(ctx.character)).toEqual([
+      `${M}.rests.charm.museumKhyber.name`,
+    ]);
+    expect(studyOf(ctx)).toBeUndefined();
+    error.mockRestore();
+  });
+
+  it("ends the study when the charm was made though the call failed", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    const make = ctx.character.createEmbeddedDocuments.bind(ctx.character);
+    Object.assign(ctx.character, {
+      createEmbeddedDocuments: async (type: "Item", data: object[]) => {
+        await make(type, data);
+        throw new Error("timed out");
+      },
+    });
+    const error = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charms(ctx.character)).toEqual([
+      `${M}.rests.charm.museumKhyber.name`,
+    ]);
+    expect(studyOf(ctx)).toBeUndefined();
+    expect(lastCard(ctx.world)).not.toContain("museum.restFailed");
+    error.mockRestore();
+  });
+
+  it("keeps the study when the charm comes back empty, and says so", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    Object.assign(ctx.character, {
+      createEmbeddedDocuments: () => Promise.resolve([]),
+    });
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(lastCard(ctx.world)).toContain("museum.restFailed");
+    expect(studyOf(ctx)).toMatchObject({ days: 7 });
+  });
+
+  it("gives nothing for a study whose Museum is gone", async () => {
+    // Arrange
+    const ctx = await setup();
+    await studied(ctx);
+    await ctx.facility.delete();
+
+    // Act
+    await ctx.rest("long");
+
+    // Assert
+    expect(charms(ctx.character)).toEqual([]);
+    expect(lastCard(ctx.world)).not.toContain("rests.card.charm");
+    expect(lastCard(ctx.world)).not.toContain("museum.rest");
   });
 
   it("waits while the Museum is shut", async () => {

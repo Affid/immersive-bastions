@@ -71,3 +71,14 @@ export function isExpired(flag: RestItemFlag, now: number): boolean {
     flag.kind === "charm" && flag.expiresAt !== null && now >= flag.expiresAt
   );
 }
+
+/** dnd5e's item uses, as stored: spent once every use is gone. */
+export function isSpent(
+  uses: { readonly max?: unknown; readonly spent?: unknown } | undefined,
+): boolean {
+  const max = Number(uses?.max);
+  const spent = Number(uses?.spent);
+  if (uses?.max === "" || uses?.max === null || !Number.isFinite(max))
+    return false;
+  return max > 0 && Number.isFinite(spent) && spent >= max;
+}

@@ -84,6 +84,37 @@ describe("onFacilityDeleted", () => {
     expect(bastion.getFlag(M, "departed")).toEqual({ other: 2 });
   });
 
+  it("ends the study of the removed room's treasure, but not one elsewhere", async () => {
+    // Arrange
+    const { world, character, facility, bastion } = await setup();
+    const study = (facilityId: string) => ({
+      facilityId,
+      origin: "khyber",
+      days: 3,
+      startedAt: 1,
+    });
+    const other = characterWithFacility(world, "smithy");
+    const otherBastion = await ensureStorage(world, other.character);
+    await bastion.setFlag(M, "study", study(facility.id));
+    await otherBastion.setFlag(M, "study", study("elsewhere1"));
+
+    // Act
+    await onFacilityDeleted(
+      character,
+      facility as unknown as FacilityItem,
+      world.port,
+    );
+    await onFacilityDeleted(
+      other.character,
+      other.facility as unknown as FacilityItem,
+      world.port,
+    );
+
+    // Assert
+    expect(bastion.getFlag(M, "study")).toBeUndefined();
+    expect(otherBastion.getFlag(M, "study")).toEqual(study("elsewhere1"));
+  });
+
   it("forgets the room's week plan", async () => {
     // Arrange
     const { world, character, facility } = await setup();

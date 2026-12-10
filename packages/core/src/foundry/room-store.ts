@@ -220,14 +220,19 @@ export function clearOrderRecord(
   return bastion.unsetFlag(MODULE_ID, path(FLAG.orderRecords, facilityId));
 }
 
-/** A removed room's records go, in one update. */
+/** A removed room's records go, in one update; a Museum's study ends. */
 export function forgetRoomRecords(
   bastion: FlagDocument,
   facilityId: string,
 ): Promise<unknown> {
   const gone = (key: string): string =>
     `flags.${MODULE_ID}.${key}.${facilityId}`;
+  const study = flag(bastion, FLAG.study) as
+    { facilityId?: unknown } | undefined;
   return bastion.update({
+    ...(study?.facilityId === facilityId
+      ? { [`flags.${MODULE_ID}.${FLAG.study}`]: deletion() }
+      : {}),
     [gone(FLAG.lockedResults)]: deletion(),
     [gone(FLAG.deliveries)]: deletion(),
     [gone(FLAG.orderRecords)]: deletion(),

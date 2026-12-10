@@ -224,6 +224,37 @@ describe("Study and Stop on the Museum's card", () => {
     expect(cardOf(none)?.canStudy).toEqual([]);
   });
 
+  it("offers Study when the studied Museum is gone, and when the owner's Museum charm is spent", async () => {
+    // Arrange
+    const gone = await setup();
+    await gone.facility.setFlag(M, "origins", ["khyber"]);
+    await gone.bastion.setFlag(M, "study", {
+      facilityId: "deletedMuseum1",
+      origin: "dhakaan",
+      days: 7,
+      startedAt: 1,
+    });
+    const spent = await setup();
+    await spent.facility.setFlag(M, "origins", ["khyber"]);
+    holdCharm(spent.character);
+    await spent.character.items.all
+      .at(-1)
+      ?.update({ system: { uses: { max: "1", spent: 1 } } });
+
+    // Act / Assert
+    expect(cardOf(gone)).toEqual({
+      canStudy: ["khyber"],
+      canStop: false,
+      held: false,
+    });
+    expect(studyLineHtml(gone.character, gone.bastion, l)).toBe("");
+    expect(cardOf(spent)).toEqual({
+      canStudy: ["khyber"],
+      canStop: false,
+      held: false,
+    });
+  });
+
   it("lets a GM start a study for an owner who is away", async () => {
     const gm = await setup({ gm: true });
     await gm.facility.setFlag(M, "origins", ["khyber"]);

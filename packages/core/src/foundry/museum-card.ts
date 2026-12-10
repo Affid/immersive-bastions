@@ -4,8 +4,17 @@ import {
   type MuseumOrigin,
 } from "../domain/khorvaire-charms.ts";
 import { MUSEUM } from "../domain/khorvaire-rooms.ts";
-import { isMuseumOrigin, readOrigins, readStudy } from "../domain/museum.ts";
-import { isExpired, readRestItemFlag } from "../domain/rest-item-flag.ts";
+import {
+  isMuseumOrigin,
+  readOrigins,
+  readStudy,
+  type Study,
+} from "../domain/museum.ts";
+import {
+  isExpired,
+  isSpent,
+  readRestItemFlag,
+} from "../domain/rest-item-flag.ts";
 import { roomKind } from "../domain/room-kind.ts";
 import { BENEFIT_ACTION } from "./benefit-wiring.ts";
 import { tellOutcome } from "./chat.ts";
@@ -14,7 +23,12 @@ import type { GmAnswer } from "./gm-request.ts";
 import type { FoundryPort } from "./port.ts";
 import type { ModeDeps } from "./room-modes.ts";
 import { presenceOf } from "./turn-engine.ts";
-import { itemsOf, type ActorDocument, type FacilityItem } from "./types.ts";
+import {
+  isFacility,
+  itemsOf,
+  type ActorDocument,
+  type FacilityItem,
+} from "./types.ts";
 
 /**
  * Study and Stop on a Museum's card (docs/PLAN-KHORVAIRE-ROOMS.md 4.8),
@@ -36,15 +50,28 @@ export interface StudyCard {
 
 type CardDeps = Pick<ModeDeps, "port" | "isGM" | "canManage" | "gm">;
 
+/** Neither expired nor spent, as the GM's copy (museum-study.ts) has it. */
 function holdsMuseumCharm(character: ActorDocument, now: number): boolean {
   return itemsOf(character).some((item) => {
     const charm = readRestItemFlag(item.getFlag(MODULE_ID, FLAG.restItem));
+    const system = item.system as { uses?: { max?: unknown } } | null;
     return (
       charm?.kind === "charm" &&
       isMuseumCharm(charm.key) &&
-      !isExpired(charm, now)
+      !isExpired(charm, now) &&
+      !isSpent(system?.uses)
     );
   });
+}
+
+/** The owner's study, unless its Museum is gone: then there is none. */
+export function liveStudy(
+  character: ActorDocument,
+  bastion: ActorDocument | undefined,
+): Study | undefined {
+  const study = bastion ? readStudy(flag(bastion, FLAG.study)) : undefined;
+  const room = study ? character.items.get(study.facilityId) : undefined;
+  return isFacility(room) && roomKind(room) === MUSEUM ? study : undefined;
 }
 
 function atHome(bastion: ActorDocument | undefined, deps: CardDeps): boolean {
@@ -62,7 +89,7 @@ export function studyCard(
   if (roomKind(facility) !== MUSEUM) return undefined;
   const gm = deps.isGM();
   const manages = gm || deps.canManage(character);
-  const running = bastion ? readStudy(flag(bastion, FLAG.study)) : undefined;
+  const running = liveStudy(character, bastion);
   const here = running?.facilityId === facility.id ? running : undefined;
   const held = holdsMuseumCharm(character, deps.port.worldTime());
   const open = !running && !held && (gm || (manages && atHome(bastion, deps)));

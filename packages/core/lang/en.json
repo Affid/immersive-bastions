@@ -2315,6 +2315,7 @@
       "days": "Studying the {origin} treasure: {days} of 7 days. Its charm comes with your next long rest here after day 7; leaving the bastion voids the study.",
       "ready": "Studied the {origin} treasure: its charm comes at your next long rest here.",
       "restHeld": "The Museum's studied treasure gives no charm while you hold one of its charms; it waits for a later long rest.",
+      "restFailed": "The Museum's charm couldn't be given; the study of its treasure waits for your next long rest at the bastion.",
       "overview": {
         "days": "Studying the {origin} treasure in the {room}: {days} of 7 days. Leaving the bastion voids it.",
         "ready": "Studied the {origin} treasure in the {room}: its charm comes at your next long rest at the bastion."

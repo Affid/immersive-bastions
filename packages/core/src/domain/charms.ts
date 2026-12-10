@@ -19,6 +19,7 @@ export {
   CHARM_KEYS,
   isCharmKey,
   isExpired,
+  isSpent,
   readRestItemFlag,
   type CharmKey,
   type RestItemFlag,
@@ -199,15 +200,4 @@ export function charmExpiry(key: CharmKey, now: number): number | null {
   return spec.kind !== "potion" && spec.days !== null
     ? now + spec.days * SECONDS_PER_DAY
     : null;
-}
-
-/** dnd5e's item uses, as stored: spent once every use is gone. */
-export function isSpent(
-  uses: { readonly max?: unknown; readonly spent?: unknown } | undefined,
-): boolean {
-  const max = Number(uses?.max);
-  const spent = Number(uses?.spent);
-  if (uses?.max === "" || uses?.max === null || !Number.isFinite(max))
-    return false;
-  return max > 0 && Number.isFinite(spent) && spent >= max;
 }
