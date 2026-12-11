@@ -94,11 +94,13 @@ test.beforeAll(async ({ browser }) => {
       ownership: { default: 0, [playerId]: 3 }, system: { currency: { gp: 50 } } });
     // dnd5e shows the Bastion tab from level 5.
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Storage Fighter", type: "class", system: { levels: 5 } }]);
-    const [smithy] = await hero.createEmbeddedDocuments("Item", [
+    // By name: Foundry doesn't promise the created items' order.
+    const created = await hero.createEmbeddedDocuments("Item", [
       ${JSON.stringify(facility("E2E Storage Smithy", { type: { value: "special", subtype: "smithy" } }))},
       ${JSON.stringify(facility("E2E Storage Storehouse", { type: { value: "special", subtype: "storehouse" } }))},
       ${JSON.stringify(facility("E2E Storage Bedroom", { type: { value: "basic", subtype: "bedroom" } }))},
     ]);
+    const smithy = created.find((i) => i.name === "E2E Storage Smithy");
     return { heroId: hero.id, heroUuid: hero.uuid, smithyUuid: smithy.uuid };`,
   );
   // The GM's client makes each facility's storage when it is built.
