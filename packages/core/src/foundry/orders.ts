@@ -278,6 +278,13 @@ function travelVeto(facility: FacilityItem, order?: string) {
 }
 
 /**
+ * An order refused now for the room's own state, a Zone without its
+ * plane or the bastion travelling: next steps don't suggest it.
+ */
+export const refusedNow = (facility: FacilityItem, order: string): boolean =>
+  (zoneVeto(facility, order) ?? travelVeto(facility, order)) !== undefined;
+
+/**
  * Refuses an order the room can't take (awaiting payment, locked
  * results, a Guildhall without its guild, a full Necropolis, a Zone
  * without its plane or while the bastion travels, a House Favor used

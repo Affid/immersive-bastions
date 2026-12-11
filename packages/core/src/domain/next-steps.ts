@@ -17,7 +17,7 @@ export interface StepFacility {
   /** The running or held order; empty without one. */
   readonly order: string;
   readonly daysLeft: number;
-  /** How many orders it can be given. */
+  /** How many orders it can be given now; refused ones aren't counted. */
   readonly orders: number;
   /** The open ledger entry it waits on, when there is one. */
   readonly owed?: {

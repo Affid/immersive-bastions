@@ -8,6 +8,7 @@ import { readEventChoices } from "./event-choices-read.ts";
 import { orderActivities } from "./facility-orders.ts";
 import { readLedger, readTurn, readTurnRecord } from "./flags.ts";
 import type { ForecastDeps } from "./forecast-read.ts";
+import { refusedNow } from "./orders.ts";
 import { holdOf, lockedOf } from "./room-store.ts";
 import { facilityRoomState } from "./rooms.ts";
 import { presenceOf } from "./turn-engine.ts";
@@ -57,7 +58,9 @@ function stepFacility(
     status: state.status,
     order: state.order,
     daysLeft: state.daysLeft,
-    orders: orderActivities(facility).length,
+    orders: orderActivities(facility).filter(
+      (o) => !refusedNow(facility, o.order),
+    ).length,
     ...(owed ? { owed } : {}),
     ...(held ? { held } : {}),
   };

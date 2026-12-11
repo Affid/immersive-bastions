@@ -9,6 +9,7 @@ import {
   characterWithFacility,
   ensureStorage,
   fakeWorld,
+  type FakeActor,
   type FakeItem,
 } from "../fakes.ts";
 
@@ -22,6 +23,29 @@ function withOrders(facility: FakeItem, orders: readonly string[]): void {
     order,
   }));
   facility.system.activities = { values: () => list.values() };
+}
+
+/** A book room made by hand, as the book's item would be, idle. */
+function bookRoom(
+  character: FakeActor,
+  kind: string,
+  orders: readonly string[],
+  progress: object = {},
+): FakeItem {
+  const item = character.addItem({
+    name: kind,
+    type: "facility",
+    system: {
+      type: { value: "special", subtype: "" },
+      identifier: kind,
+      progress: { value: 0, max: null, order: "", paid: false, ...progress },
+      craft: { item: null, quantity: 1 },
+      disabled: false,
+      size: "vast",
+    },
+  });
+  withOrders(item, orders);
+  return item;
 }
 
 /** The state read, with its steps worked out as the chunks do. */
@@ -201,6 +225,66 @@ describe("readBastionState", () => {
       orders: 0,
     });
     expect(summary?.steps).toEqual([{ kind: "choose" }]);
+  });
+
+  it("asks no order of the Agency or the Zone while the bastion travels", async () => {
+    // Arrange: the Smithy works, a helm's Travel runs
+    const { character, facility, deps } = await setup();
+    await facility.update({
+      system: { progress: { value: 3, max: 7, order: "craft" } },
+    });
+    bookRoom(character, "lyrandar-helm", ["empower"], {
+      max: 7,
+      order: "empower",
+    });
+    const agency = bookRoom(character, "inquisitive-agency", ["research"]);
+    const zone = bookRoom(character, "manifest-zone", ["empower"]);
+    await zone.setFlag(M, "plane", "fernia");
+
+    // Act
+    const summary = state(character, deps);
+
+    // Assert
+    const of = (id: string) => summary?.facilities.find((f) => f.id === id);
+    expect(of(agency.id)).toMatchObject({ status: "idle", orders: 0 });
+    expect(of(zone.id)).toMatchObject({ status: "idle", orders: 0 });
+    expect(summary?.steps).toEqual([{ kind: "choose" }]);
+  });
+
+  it("asks an order of the Agency once the bastion has arrived", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    bookRoom(character, "lyrandar-helm", ["empower"]);
+    const agency = bookRoom(character, "inquisitive-agency", ["research"]);
+
+    // Act
+    const summary = state(character, deps);
+
+    // Assert
+    expect(summary?.steps).toContainEqual({
+      kind: "idle",
+      facilityId: agency.id,
+      name: "inquisitive-agency",
+    });
+  });
+
+  it("asks no order of a Zone with no plane, whose Empower waits for one", async () => {
+    // Arrange
+    const { character, deps } = await setup();
+    const zone = bookRoom(character, "manifest-zone", ["empower"]);
+
+    // Act
+    const before = state(character, deps);
+    await zone.setFlag(M, "plane", "fernia");
+    const after = state(character, deps);
+
+    // Assert
+    expect(before?.steps).not.toContainEqual(
+      expect.objectContaining({ kind: "idle", facilityId: zone.id }),
+    );
+    expect(after?.steps).toContainEqual(
+      expect.objectContaining({ kind: "idle", facilityId: zone.id }),
+    );
   });
 
   it("asks nothing of an owner away and out of touch", async () => {
