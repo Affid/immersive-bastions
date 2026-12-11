@@ -144,7 +144,9 @@ test.beforeAll(async ({ browser }) => {
     const hero = await Actor.create({ name: "E2E Events Hero", type: "character",
       ownership: { default: 0, [playerId]: 3 }, system: { currency: { gp: 600 } } });
     await hero.createEmbeddedDocuments("Item", [{ name: "E2E Events Fighter", type: "class", system: { levels: 13 } }]);
-    const [barrack, chamber] = await hero.createEmbeddedDocuments("Item", [
+    // By name: Foundry doesn't promise the created items' order (it
+    // returned the Chamber first now and then, docs/PLAN.md 13, item 292).
+    const created = await hero.createEmbeddedDocuments("Item", [
       { name: "E2E Events Barrack", type: "facility", system: {
         type: { value: "special", subtype: "barrack" }, building: { built: true }, size: "roomy",
         defenders: { value: [guard.uuid, guard.uuid, guard.uuid], max: 12 }, hirelings: { value: [], max: 1 } } },
@@ -152,6 +154,8 @@ test.beforeAll(async ({ browser }) => {
         type: { value: "special", subtype: "meditationChamber" }, building: { built: true },
         size: "cramped", order: "empower", hirelings: { value: [], max: 1 } } },
     ]);
+    const barrack = created.find((i) => i.name === "E2E Events Barrack");
+    const chamber = created.find((i) => i.name === "E2E Events Chamber");
     return { heroId: hero.id, heroUuid: hero.uuid, barrackId: barrack.id, chamberId: chamber.id, table, confirm };`,
   );
   // Auto-staffing hires for both rooms.
