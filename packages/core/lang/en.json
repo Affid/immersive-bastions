@@ -2277,14 +2277,14 @@
         "daanvi": "Daanvi, the Perfect Order",
         "dolurrh": "Dolurrh, the Realm of the Dead",
         "fernia": "Fernia, the Sea of Fire",
-        "irian": "Irian, the Eternal Day",
+        "irian": "Irian, the Eternal Dawn",
         "lamannia": "Lamannia, the Twilight Forest",
         "mabar": "Mabar, the Endless Night",
         "risia": "Risia, the Plain of Ice",
         "shavarath": "Shavarath, the Battleground",
         "syrania": "Syrania, the Azure Sky",
         "thelanis": "Thelanis, the Faerie Court",
-        "xoriat": "Xoriat, the Realm of Madness"
+        "xoriat": "Xoriat, the Realm of Delirium"
       },
       "card": {
         "gained": "The rites at {room} are done: {name} gains {charm}, wherever they are. It lasts until used.",

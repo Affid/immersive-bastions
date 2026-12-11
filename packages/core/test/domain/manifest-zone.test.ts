@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import en from "../../lang/en.json";
 import {
+  MANIFEST_PLANES,
   canPickPlane,
   isManifestPlane,
   readPlane,
@@ -21,6 +23,20 @@ describe("the Manifest Zone's plane", () => {
     expect(readPlane("dal-quor")).toBeUndefined();
     expect(readPlane(undefined)).toBeUndefined();
     expect(readPlane(["fernia"])).toBeUndefined();
+  });
+
+  it("names every plane, Irian and Xoriat as the book does", () => {
+    // Arrange
+    const names: Readonly<Record<string, string>> =
+      en["immersive-bastions"].zone.plane;
+
+    // Act
+    const missing = MANIFEST_PLANES.filter((plane) => !names[plane]);
+
+    // Assert
+    expect(missing).toEqual([]);
+    expect(names.irian).toBe("Irian, the Eternal Dawn");
+    expect(names.xoriat).toBe("Xoriat, the Realm of Delirium");
   });
 
   it("lets the owner pick it once, and a GM at any time", () => {
