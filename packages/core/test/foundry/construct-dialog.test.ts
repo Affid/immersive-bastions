@@ -61,6 +61,23 @@ describe("askConstruct", () => {
     expect(content).toMatch(/value="mmAnimatedFlying" checked>/);
   });
 
+  it("greys out the whole row of a construct that can't be chosen, and only that row", async () => {
+    // Arrange
+    const { port } = fakeWorld();
+    const form = vi.fn(() => Promise.resolve(null));
+
+    // Act
+    await askConstruct(question, port, form);
+
+    // Assert: Foundry's dialog is outside the stylesheet's scope
+    const rows = contentOf(form).match(/<label[^>]*>/g) ?? [];
+    expect(rows).toEqual([
+      '<label class="checkbox" style="opacity:.5">',
+      '<label class="checkbox">',
+      '<label class="checkbox">',
+    ]);
+  });
+
   it("is null when closed, or for a construct not offered or disabled", async () => {
     const { port } = fakeWorld();
     const answer = (value: Readonly<Record<string, string>> | null) =>
