@@ -217,7 +217,7 @@ function slotTableAppClass(
 
     // Drawn only when opened and after its own actions: always anew,
     // keeping the scroll and the focus unless an action moves it
-    // (docs/PLAN-LAYOUT.md A2).
+    // (docs/PLAN.md 13, item 354).
     _replaceHTML(result: unknown, content: ContentLike): void {
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
       fill(content, typeof result === "string" ? result : "", () => {

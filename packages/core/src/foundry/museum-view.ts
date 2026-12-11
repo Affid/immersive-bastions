@@ -6,7 +6,7 @@ import type { ActorDocument } from "./types.ts";
 
 /**
  * The study of a Museum's treasure on its card
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.8): its days, or that the charm waits
+ * (docs/PLAN.md 13, item 346): its days, or that the charm waits
  * for the next long rest, boxed; why no study can start; a Study button
  * per treasure, and Stop. On the Overview, as meditation: the study in a
  * line.

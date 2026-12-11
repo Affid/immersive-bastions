@@ -227,7 +227,7 @@ function installRequests(
       confirm: ui.confirm,
       browseActor: ui.browseActor,
       ...(ui.ask ? { ask: ui.ask } : {}),
-      // The Construct Forge's list (docs/PLAN-KHORVAIRE-ROOMS.md 4.2).
+      // The Construct Forge's list (docs/PLAN.md 13, item 341).
       ...(env.outcomeAsk ? { outcomeAsk: env.outcomeAsk } : {}),
     });
   // After the vetoes too: research at a lore room asks its note first,

@@ -15,7 +15,7 @@ import {
  * The module's flag on a charm or Theater die it gave (docs/PLAN.md 8.6,
  * M6 part 3), read with limits; apart from the charms' specs so the
  * windows can read it without them. The Manifest Zone's and Museum's
- * charms have a key each (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
+ * charms have a key each (docs/PLAN.md 13, item 339).
  */
 export type CharmKey = FacilityCharm | GiftCharm | ManifestCharm | MuseumCharm;
 

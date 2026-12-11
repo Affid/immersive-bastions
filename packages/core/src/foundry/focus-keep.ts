@@ -7,8 +7,8 @@
  * after. A list keeps its choice only when marked `data-ib-keep` (a choice
  * a button then acts on); a list that acts as soon as it changes starts
  * afresh. Every window fills its content through `fill`, and skips a
- * redraw that draws the same through `createFiller` (docs/PLAN-LAYOUT.md
- * A2). A button whose work still runs is drawn off (`createPressKeeper`).
+ * redraw that draws the same through `createFiller` (docs/PLAN.md 13,
+ * item 354). A button whose work still runs is drawn off (`createPressKeeper`).
  */
 
 interface Named {
@@ -186,7 +186,7 @@ function pressKey(button: KeptButton): string | undefined {
 /**
  * Work a window's buttons started, by the buttons' `data-ib-*` values, so
  * a redraw that draws new HTML draws the button of work still running
- * off until the work ends, as Advance is (docs/PLAN-LAYOUT.md A1).
+ * off until the work ends, as Advance is (docs/PLAN.md 13, item 354).
  */
 export interface PressKeeper {
   /** Runs the work, unless this button's work runs already. */

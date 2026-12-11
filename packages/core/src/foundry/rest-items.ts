@@ -136,7 +136,7 @@ export interface CharmGift {
 /**
  * The charm, unless the character holds one of that key: the DMG allows
  * one instance of a charm at a time. For the Manifest Zone and the Museum
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.7, 4.8).
+ * (docs/PLAN.md 13, items 345 and 346).
  */
 export async function giveCharmOnce(
   target: ActorDocument,

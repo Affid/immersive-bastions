@@ -151,7 +151,7 @@ function storageRoom(
 }
 
 /**
- * Kundarak Access (docs/PLAN-KHORVAIRE-ROOMS.md 4.5): the owner reaches
+ * Kundarak Access (docs/PLAN.md 13, item 344): the owner reaches
  * their Vault's goods from any Kundarak bank, so they can take them while
  * away, unless an event shut the Vault down. Every other room's storage
  * stays closed.

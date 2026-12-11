@@ -12,7 +12,7 @@ import type { ItemDocument } from "./types.ts";
 
 /**
  * The module's own charms (docs/PLAN.md 8.6, M6 part 3, and
- * docs/PLAN-KHORVAIRE-ROOMS.md 6.1), built on the active GM's client, in
+ * docs/PLAN.md 13, item 339), built on the active GM's client, in
  * the GM's chunk: a dnd5e charm feat with one activity, named and
  * described from the language file. A cast uses dnd5e's SRD spell with no
  * slot, a potion copies dnd5e's SRD potion; an effect while held is a

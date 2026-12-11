@@ -125,7 +125,7 @@ export async function applyAttack(
   const facilities = specialFacilities(character);
   const guests = readGuests(bastion);
   const armory = stockedArmory(facilities);
-  // A bastion that travels has no walls (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+  // A bastion that travels has no walls (docs/PLAN.md 13, item 347).
   const mobile = facilities.some((f) => isHelm(roomKind(f)));
   const before: AttackDefences = {
     armoryStocked: armory !== undefined,

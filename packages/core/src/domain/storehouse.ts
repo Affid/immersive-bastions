@@ -6,7 +6,7 @@ import { KUNDARAK_VAULT } from "./khorvaire-rooms.ts";
  * percent. dnd5e keeps one number of each and never changes it; the module
  * raises them as the character levels, and never lowers a higher one, so
  * a GM's own number stands. The Kundarak Vault's limits work the same way,
- * with its own table (docs/PLAN-KHORVAIRE-ROOMS.md 4.5).
+ * with its own table (docs/PLAN.md 13, item 344).
  */
 
 export const STOREHOUSE = "storehouse";

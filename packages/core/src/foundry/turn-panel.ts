@@ -34,7 +34,7 @@ export interface PanelState {
   readonly purseOnly: boolean;
   /** Maintain may still be taken back (PLAN-PLAY-FIXES.md 6). */
   readonly maintainOpen?: boolean;
-  /** It has a helm, so no walls (PLAN-KHORVAIRE-ROOMS.md 5). */
+  /** It has a helm, so no walls (docs/PLAN.md 13, item 347). */
   readonly mobile?: boolean;
   /** Where a running Travel takes it, empty when not known. */
   readonly travel?: string;

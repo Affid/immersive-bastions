@@ -1,6 +1,6 @@
 /**
  * The Construct Forge's constructs (Forge of the Artificer,
- * docs/PLAN-KHORVAIRE-ROOMS.md 2.2 and 4.2): each with the days and gold
+ * docs/PLAN.md 4.13 and 13, item 341): each with the days and gold
  * the book gives it, by its document id, which is the same in every pack
  * that has it. Facts only, no book text.
  */

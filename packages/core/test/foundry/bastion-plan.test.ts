@@ -16,7 +16,7 @@ const l = (key: string): string => key;
 const deps = (world: FakeWorld): RoomsDeps =>
   ({ port: world.port, canManage: () => true }) as unknown as RoomsDeps;
 
-describe("the Plan tab (PLAN-LAYOUT.md A5)", () => {
+describe("the Plan tab (docs/PLAN.md 13, item 354)", () => {
   it("says a character with no facilities has nothing to plan yet", () => {
     const world = fakeWorld();
     const character = new FakeActor({ name: "Newcomer", type: "character" });

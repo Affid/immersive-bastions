@@ -240,7 +240,7 @@ function makerAppClass(
     }
 
     // Drawn only when opened and after Make: always anew, keeping the
-    // scroll and the focus (docs/PLAN-LAYOUT.md A2).
+    // scroll and the focus (docs/PLAN.md 13, item 354).
     _replaceHTML(result: unknown, content: ContentLike): void {
       if (this.element) this.element.style.maxHeight = "calc(100vh - 32px)";
       fill(content, typeof result === "string" ? result : "", () => {

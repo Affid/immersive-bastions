@@ -1,5 +1,5 @@
 /**
- * The Dragonmark Outpost (docs/PLAN-KHORVAIRE-ROOMS.md 4.3), what the
+ * The Dragonmark Outpost (docs/PLAN.md 13, item 342), what the
  * entry's House Favor check and the GM's chunk share: a house read from
  * its flag, dnd5e's renown with it, House Favor's rule. The 13 houses
  * themselves are the Bastion window's (`dragonmark-marks.ts`); here a

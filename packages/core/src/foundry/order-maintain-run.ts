@@ -50,7 +50,7 @@ export async function takeBackTurn(
 
 /**
  * A GM's lock: an open Maintain locks and its event is rolled, once; so
- * is an open Travel's (docs/PLAN-KHORVAIRE-ROOMS.md 5). Whether it was
+ * is an open Travel's (docs/PLAN.md 13, item 347). Whether it was
  * Maintain, which the GM's count names.
  */
 export async function lockMaintainTurn(

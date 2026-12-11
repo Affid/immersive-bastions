@@ -1,6 +1,6 @@
 /**
  * The Dragonmark Outpost's houses for the Bastion window
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.3): the 13 to pick from, each with the
+ * (docs/PLAN.md 13, item 342): the 13 to pick from, each with the
  * dragonmark its heirs carry (the mark feat's identifier after "mark-"),
  * for the house the list starts on. Two houses share the Mark of Shadow;
  * aberrant marks have none.

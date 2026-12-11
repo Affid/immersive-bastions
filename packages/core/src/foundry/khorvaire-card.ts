@@ -38,7 +38,7 @@ import {
 
 /**
  * The Forge of the Artificer rooms' state lines on their cards
- * (docs/PLAN-KHORVAIRE-ROOMS.md 6.3), in the Bastion window's chunk:
+ * (docs/PLAN.md 13, item 349), in the Bastion window's chunk:
  * the Agency and the Zone waiting while the bastion travels and settling
  * after a move, the construct being built, the Zone's held charm, a used
  * House Favor, the Vault's limits at the owner's level; and creatures
@@ -120,7 +120,7 @@ function settlingRecorded(
 }
 
 /**
- * The Agency and the Zone (5): waiting while the bastion travels; after
+ * The Agency and the Zone (docs/PLAN.md 13, item 347): waiting while the bastion travels; after
  * a move, what their next order does, or what the settling one does.
  */
 function settleLines(
@@ -239,7 +239,7 @@ const amount = (value: unknown): number =>
   typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
 
 /**
- * A Kundarak Vault's trade (4.5): what it holds and its limits at the
+ * A Kundarak Vault's trade (docs/PLAN.md 13, item 344): what it holds and its limits at the
  * owner's level, in place of the goods line; undefined for other rooms.
  */
 export function vaultTrade(

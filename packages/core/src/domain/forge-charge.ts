@@ -1,6 +1,6 @@
 /**
- * The Artificer's Forge's extra charge (docs/PLAN-KHORVAIRE-ROOMS.md
- * 4.1): in a rest at the bastion, each of the owner's magic items that
+ * The Artificer's Forge's extra charge (docs/PLAN.md 13,
+ * item 340): in a rest at the bastion, each of the owner's magic items that
  * regains charges regains one more, up to its max. dnd5e lists the rest's
  * item updates as `{ _id, system: { uses: { spent } } }`, the new spent
  * count (its `mergeObject` expands dotted keys); this reads them and gives

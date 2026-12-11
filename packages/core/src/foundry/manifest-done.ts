@@ -10,13 +10,13 @@ import { settledNow } from "./travel-done.ts";
 import type { FacilityItem } from "./types.ts";
 
 /**
- * The Manifest Zone's finished Empower (docs/PLAN-KHORVAIRE-ROOMS.md
- * 4.7), on the active GM's client, in the GM's chunk: the owner gains
+ * The Manifest Zone's finished Empower (docs/PLAN.md 13,
+ * item 345), on the active GM's client, in the GM's chunk: the owner gains
  * the charm of the Zone's plane, wherever they are, unless they still
  * have it (one instance of a charm at a time). The plane is read now, so
  * a GM's change during the rites counts. A card says what came of it.
  * After a move, the first Empower relinks the Zone and gives no charm
- * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+ * (docs/PLAN.md 13, item 347).
  */
 const T = `${MODULE_ID}.zone.card`;
 

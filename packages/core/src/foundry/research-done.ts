@@ -36,7 +36,7 @@ import { roomKind } from "../domain/room-kind.ts";
  * a Common implement from the DMG's table into the room's storage, or
  * leaves the pick to the GM. Each ends with a card to the owners and the
  * GMs. An Agency settling after a move gives nothing else
- * (docs/PLAN-KHORVAIRE-ROOMS.md 5). The caller holds the queue.
+ * (docs/PLAN.md 13, item 347). The caller holds the queue.
  */
 export interface QuestionDeps extends CircleDeps {
   readonly journals: LoreJournals;

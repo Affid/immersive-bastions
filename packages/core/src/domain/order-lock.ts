@@ -45,7 +45,7 @@ export function lockMaintain(record: TurnRecord): TurnRecord | undefined {
     : undefined;
 }
 
-/** A Travel's event, rolled at the lock as Maintain's (PLAN-KHORVAIRE-ROOMS.md 5). */
+/** A Travel's event, rolled at the lock as Maintain's (docs/PLAN.md 13, item 347). */
 export function lockTravel(record: TurnRecord): TurnRecord | undefined {
   return record.travel === true && !record.eventRolled
     ? Object.freeze({ ...record, eventRolled: true })

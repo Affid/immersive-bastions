@@ -298,7 +298,7 @@ async function choose(
   deps: QueueDeps,
 ): Promise<Chosen | QueueOutcome> {
   const { order } = activity;
-  // A room settling after a move asks nothing (PLAN-KHORVAIRE-ROOMS.md 5).
+  // A room settling after a move asks nothing (docs/PLAN.md 13, item 347).
   const settles = flag(facility, FLAG.unsettled) === true;
   if (choosesRecruit(roomKind(facility), order))
     return deps.recruitDialogs

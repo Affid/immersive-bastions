@@ -16,7 +16,7 @@ export const MUSEUM = "museum";
 export const NAVIGATORS_HELM = "navigators-helm";
 export const ORIEN_HELM = "orien-helm";
 
-/** The helms that move a bastion (docs/PLAN-KHORVAIRE-ROOMS.md 5). */
+/** The helms that move a bastion (docs/PLAN.md 13, item 347). */
 export const isHelm = (kind: string): boolean =>
   kind === LYRANDAR_HELM || kind === NAVIGATORS_HELM || kind === ORIEN_HELM;
 

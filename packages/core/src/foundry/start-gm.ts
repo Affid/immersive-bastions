@@ -105,7 +105,7 @@ async function onFacilityCreated(
  * A character made with its facilities (a copy, or one from a
  * compendium): Foundry fires no createItem for items made with their
  * actor, so its bastion is set up here rather than at the next login
- * (PLAN-LAYOUT.md A5). Staff that came along stays as it is. Its running
+ * (docs/PLAN.md 13, item 355). Staff that came along stays as it is. Its running
  * orders are then checked as a login checks them, with a card for each
  * costly one its own bastion never recorded.
  */

@@ -42,7 +42,7 @@ export function meditationBeforeAdvance(
 
 /**
  * The study of a Museum's treasure, counted as Fortify Self is
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.8): the GM's chunk loaded only for a
+ * (docs/PLAN.md 13, item 346): the GM's chunk loaded only for a
  * bastion with a study.
  */
 export function studyBeforeAdvance(

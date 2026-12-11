@@ -18,7 +18,7 @@ import type { FacilityItem } from "./types.ts";
 
 /**
  * The Construct Forge's Recruit (Forge of the Artificer,
- * docs/PLAN-KHORVAIRE-ROOMS.md 4.2): the module's own list instead of
+ * docs/PLAN.md 13, item 341): the module's own list instead of
  * dnd5e's browser, asked in the `outcome-ask` chunk with its rows handed
  * over. The choice is the construct's uuid in the first pack that has
  * it, so the rest goes as for a Menagerie's creature.

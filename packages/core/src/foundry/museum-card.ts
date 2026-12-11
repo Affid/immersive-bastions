@@ -31,7 +31,7 @@ import {
 } from "./types.ts";
 
 /**
- * Study and Stop on a Museum's card (docs/PLAN-KHORVAIRE-ROOMS.md 4.8),
+ * Study and Stop on a Museum's card (docs/PLAN.md 13, item 346),
  * in the window's chunk, as Meditate is on a Meditation Chamber's: a
  * Study button per treasure for an owner at the bastion (or a GM) while
  * no study runs and the owner holds no Museum charm; Stop for an owner

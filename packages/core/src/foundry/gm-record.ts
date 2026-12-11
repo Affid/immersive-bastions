@@ -234,7 +234,7 @@ function decide(
   });
 }
 
-/** The order that settles a room after a move (PLAN-KHORVAIRE-ROOMS.md 5). */
+/** The order that settles a room after a move (docs/PLAN.md 13, item 347). */
 const settling = (facility: FacilityItem, order: string): boolean =>
   flag(facility, FLAG.unsettled) === true &&
   settlingOrder(roomKind(facility)) === order;

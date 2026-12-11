@@ -10,7 +10,7 @@ import type { ChatMessageDocument, ItemDocument } from "./types.ts";
  * removed by the active GM's client, in the GM's chunk, once their uses
  * are spent or a facility charm's days are over. A spent timed charm
  * first puts its use's effect on its holder, once, even when its removal
- * fails and a later sweep tries again (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
+ * fails and a later sweep tries again (docs/PLAN.md 13, item 339).
  * Each card that used the charm, or a spell dnd5e cached for its casts,
  * first keeps a copy of it, as dnd5e does for an item it destroys, so the
  * card's buttons and effects still work once it is gone.

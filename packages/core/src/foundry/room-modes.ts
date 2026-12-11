@@ -62,7 +62,7 @@ import { houseCard, saveHouse } from "./outpost-mode.ts";
  * per bastion turn; books and tools are picked once, more as the room
  * grows; a Garden's type is picked once, then changed by its Change order.
  * A Museum's treasures are picked once, a second when Vast
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.8).
+ * (docs/PLAN.md 13, item 346).
  */
 export type ModeKind =
   | "trainer"
@@ -220,7 +220,7 @@ function pickedCard(
 }
 
 /**
- * A Zone to relink after a move (docs/PLAN-KHORVAIRE-ROOMS.md 5): its
+ * A Zone to relink after a move (docs/PLAN.md 13, item 347): its
  * plane open to the owner again until the relinking Empower is issued.
  */
 function relinking(facility: FacilityItem): boolean {
@@ -229,7 +229,7 @@ function relinking(facility: FacilityItem): boolean {
   return flag(facility, FLAG.unsettled) === true && !running;
 }
 
-/** The Manifest Zone's plane (4.7): picked once, as the books. */
+/** The Manifest Zone's plane (docs/PLAN.md 13, item 345): picked once, as the books. */
 function planeCard(facility: FacilityItem, viewer: Viewer): ModeCard {
   const plane = readPlane(flag(facility, FLAG.plane));
   const open = { ...viewer, gm: viewer.gm || relinking(facility) };

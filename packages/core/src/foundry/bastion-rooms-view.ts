@@ -108,9 +108,9 @@ export interface RoomCard {
   readonly draw?: boolean;
   /** The order's lock and its Cancel and Change (PLAN-PLAY-FIXES.md 6). */
   readonly orderState?: OrderCardState;
-  /** A Museum's study (docs/PLAN-KHORVAIRE-ROOMS.md 4.8). */
+  /** A Museum's study (docs/PLAN.md 13, item 346). */
   readonly study?: StudyCard;
-  /** Lines under the running order: travel, settling (PLAN-KHORVAIRE-ROOMS.md 6.3). */
+  /** Lines under the running order: travel, settling (docs/PLAN.md 13, item 349). */
   readonly stateLines?: readonly CardLine[];
   /** Lines under the room's mode: a held charm, a used favor. */
   readonly modeLines?: readonly CardLine[];

@@ -10,7 +10,7 @@ import { SECONDS_PER_DAY } from "./time.ts";
  * last until used. The built-in items cast dnd5e's own SRD spells (same
  * ids as the Player's Handbook's) or copy dnd5e's SRD potions. The
  * Manifest Zone's charms last until used, the Museum's 7 days or until
- * used (docs/PLAN-KHORVAIRE-ROOMS.md 2.3 and 6.1): some cast at a set
+ * used (docs/PLAN.md 4.13 and 13, item 339): some cast at a set
  * level, some give an effect while held or a timed one when spent, the
  * rest only say what they do and spend their one use.
  */

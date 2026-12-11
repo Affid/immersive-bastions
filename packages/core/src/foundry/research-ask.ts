@@ -131,7 +131,7 @@ export function installResearchAsk(
       const facility = facilityOf(activity);
       if (!facility || !activity.order) return undefined;
       if (!asksQuestion(roomKind(facility), activity.order)) return undefined;
-      // A room settling after a move asks nothing (PLAN-KHORVAIRE-ROOMS.md 5).
+      // A room settling after a move asks nothing (docs/PLAN.md 13, item 347).
       if (flag(facility, FLAG.unsettled) === true) return undefined;
       // A use without dnd5e's dialog (a macro, another module) isn't asked:
       // its research or news waits for the GM with no topic.

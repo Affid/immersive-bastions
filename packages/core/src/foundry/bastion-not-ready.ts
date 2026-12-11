@@ -5,7 +5,7 @@ import type { ActorDocument } from "./types.ts";
 
 /**
  * What the Bastion window's tabs say while a character has no bastion
- * actor (PLAN-LAYOUT.md A5). One comes with the first facility, so a
+ * actor (docs/PLAN.md 13, item 354). One comes with the first facility, so a
  * character with none waits for a facility, not for a GM.
  */
 export function notReadyHtml(

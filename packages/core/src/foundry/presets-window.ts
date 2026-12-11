@@ -233,7 +233,7 @@ function presetsAppClass(
   return class ImmersiveBastionsPresets extends Base {
     static DEFAULT_OPTIONS = windowOptions;
     readonly room: Room;
-    /** A redraw drawing the same changes nothing (PLAN-LAYOUT.md A2). */
+    /** A redraw drawing the same changes nothing (docs/PLAN.md 13, item 354). */
     private readonly filler = createFiller();
 
     constructor(room: Room) {

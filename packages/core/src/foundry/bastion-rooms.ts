@@ -221,7 +221,7 @@ function restNoteField(subtype: string): Pick<RoomCard, "restNote"> {
 
 /**
  * The note of the running research, noble's Recruit (docs/PLAN.md 8.13)
- * or helm's Travel (docs/PLAN-KHORVAIRE-ROOMS.md 5): as recorded, else
+ * or helm's Travel (docs/PLAN.md 13, item 347): as recorded, else
  * the room's own.
  */
 function researchField(
@@ -234,7 +234,7 @@ function researchField(
 
 /**
  * The Forge of the Artificer rooms' state lines
- * (docs/PLAN-KHORVAIRE-ROOMS.md 6.3): under the running order, and under
+ * (docs/PLAN.md 13, item 349): under the running order, and under
  * the room's mode.
  */
 function linesField(
@@ -447,7 +447,7 @@ type CardData = Readonly<Record<string, string | undefined>>;
 
 /**
  * The work of a card's button that waits on a dialog or a request, if it
- * is one: its button stays off until it is done (docs/PLAN-LAYOUT.md A1).
+ * is one: its button stays off until it is done (docs/PLAN.md 13, item 354).
  */
 function cardWork(
   panel: Element,

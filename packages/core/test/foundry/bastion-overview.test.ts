@@ -86,7 +86,7 @@ describe("overviewPart", () => {
     );
   });
 
-  it("sends a character with no facilities to the Facilities tab, as nothing waits for a GM (PLAN-LAYOUT.md A5)", () => {
+  it("sends a character with no facilities to the Facilities tab, as nothing waits for a GM (docs/PLAN.md 13, item 354)", () => {
     // Arrange: a bastion actor comes with the first facility
     const world = fakeWorld();
     const character = new FakeActor({ name: "Newcomer", type: "character" });

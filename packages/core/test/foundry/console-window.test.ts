@@ -431,7 +431,7 @@ describe("the Turn Console window", () => {
   });
 });
 
-describe("the Turn Console's redraws (PLAN-LAYOUT.md A2)", () => {
+describe("the Turn Console's redraws (docs/PLAN.md 13, item 354)", () => {
   const as = <T extends object>(doc: T, documentName: string) =>
     Object.assign(doc, { documentName });
 

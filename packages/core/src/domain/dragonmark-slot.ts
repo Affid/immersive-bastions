@@ -1,6 +1,6 @@
 /**
- * The Dragonmark Outpost's extra level 2 slot (docs/PLAN-KHORVAIRE-ROOMS.md
- * 4.3), decided on each long rest of the owner: given after one at the
+ * The Dragonmark Outpost's extra level 2 slot (docs/PLAN.md 13,
+ * item 342), decided on each long rest of the owner: given after one at the
  * bastion with a usable Outpost and a Dragonmark feat, kept by the next
  * such rest, ended by any other long rest.
  */

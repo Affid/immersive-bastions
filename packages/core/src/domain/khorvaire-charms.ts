@@ -1,6 +1,6 @@
 /**
  * The Manifest Zone's planes and the Museum's origins, and a charm key
- * for each, apart from the room kinds (docs/PLAN-KHORVAIRE-ROOMS.md 6.1).
+ * for each, apart from the room kinds (docs/PLAN.md 13, item 339).
  * Kythri and Dal Quor have no charm. Names only, no book text.
  */
 export const MANIFEST_PLANES = [
@@ -22,13 +22,13 @@ export const isManifestPlane = (value: unknown): value is ManifestPlane =>
   typeof value === "string" &&
   (MANIFEST_PLANES as readonly string[]).includes(value);
 
-/** The Zone's plane, a flag its owner writes (4.7): checked on every read. */
+/** The Zone's plane, a flag its owner writes (docs/PLAN.md 13, item 345): checked on every read. */
 export const readPlane = (raw: unknown): ManifestPlane | undefined =>
   isManifestPlane(raw) ? raw : undefined;
 
 /**
  * The owner picks the plane once, and again while the Zone relinks after
- * a move (docs/PLAN-KHORVAIRE-ROOMS.md 5); a GM changes it at any time.
+ * a move (docs/PLAN.md 13, item 347); a GM changes it at any time.
  */
 export const canPickPlane = (
   stored: ManifestPlane | undefined,

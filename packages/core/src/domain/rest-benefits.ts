@@ -132,7 +132,7 @@ export function ownerGrant(rest: OwnerRest): OwnerGrant {
 /**
  * The items the Artificer's Forge gave one more charge, as the resting
  * client says: kept only for a rest at the bastion with a usable Forge
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1).
+ * (docs/PLAN.md 13, item 340).
  */
 export function forgeCharged(
   atBastion: boolean,

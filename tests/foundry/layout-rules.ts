@@ -1,5 +1,5 @@
-// What the layout spec counts as a problem (docs/PLAN-LAYOUT.md, step
-// 11), worked out from plain facts the page reports (layout-facts.ts),
+// What the layout spec counts as a problem (docs/PLAN.md 13, item
+// 362), worked out from plain facts the page reports (layout-facts.ts),
 // so the rules can be tested without Foundry.
 
 /** A button of a group that wraps, where the page drew it. */

@@ -8,9 +8,9 @@ import { NOBLE_RESIDENCE, ZHENTARIM_STATION } from "./faerun-rooms.ts";
  * travel pace is a line on the rest card, the Lords' Alliance Noble
  * Residence gives Heroic Inspiration (docs/PLAN.md 8.13). The
  * Artificer's Forge gives the owner's magic items one more charge
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.1). The Museum gives a studied
- * treasure's charm after a long rest (4.8), the Dragonmark Outpost a
- * level 2 slot (4.3).
+ * (docs/PLAN.md 13, item 340). The Museum gives a studied
+ * treasure's charm after a long rest (item 346), the Dragonmark
+ * Outpost a level 2 slot (item 342).
  */
 export const FACILITY_CHARMS = [
   "arcaneStudy",

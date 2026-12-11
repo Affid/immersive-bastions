@@ -30,7 +30,7 @@ function actorShown(actor: Changed): boolean {
  * bastion actor, an item of theirs, a facility item of the world (the
  * setup checklist counts them), or a setting it reads. Other changes,
  * such as an NPC's hit points in combat, leave it as it is
- * (docs/PLAN-LAYOUT.md A2). What it can't tell, it redraws for.
+ * (docs/PLAN.md 13, item 354). What it can't tell, it redraws for.
  */
 export function consoleShows(changed: unknown): boolean {
   if (!isChanged(changed)) return true;

@@ -11,7 +11,7 @@ import { isFacility, itemsOf, type ActorDocument } from "./types.ts";
 
 /**
  * The Dragonmark Outpost's extra level 2 slot on the owner's long rest
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.3), on the active GM's client, in the
+ * (docs/PLAN.md 13, item 342), on the active GM's client, in the
  * GM's chunk, from the rest request: an effect adding 1 to the slots' max
  * in dnd5e's final phase. Given after a long rest at the bastion, with a
  * slot's worth of value; kept by the next (dnd5e refilled it); ended by

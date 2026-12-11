@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * A button whose screen-reader name adds its room keeps its visible words
  * first, so voice control finds it by what it shows (WCAG 2.5.3,
- * docs/PLAN-LAYOUT.md D2).
+ * docs/PLAN.md 13, item 358).
  */
 const file = join(
   import.meta.dirname,

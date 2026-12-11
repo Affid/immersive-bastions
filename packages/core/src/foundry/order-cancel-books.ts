@@ -75,7 +75,7 @@ function otherTravel(owned: Owned, facilityId: string): boolean {
 /**
  * The turn undecided again when the cancelled order was its only one; a
  * cancelled Travel's mark gone, unless another helm travels
- * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+ * (docs/PLAN.md 13, item 347).
  */
 function turnBack(
   owned: Owned,

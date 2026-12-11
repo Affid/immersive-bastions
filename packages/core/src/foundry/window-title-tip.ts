@@ -3,7 +3,7 @@ import type { HookBus } from "./completions.ts";
 
 /**
  * A module window's long title ends in an ellipsis before the header's
- * buttons (docs/PLAN-LAYOUT.md B7); its tooltip shows it whole, as text:
+ * buttons (docs/PLAN.md 13, item 356); its tooltip shows it whole, as text:
  * a title holds a name, and Foundry draws `data-tooltip` as HTML.
  */
 

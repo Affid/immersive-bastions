@@ -9,7 +9,7 @@ import { planPanelHtml, planState, wirePlan } from "./plan-panel.ts";
 /**
  * The Bastion window's Plan tab (docs/PLAN.md 8.9): the week plan,
  * which used to sit under the facilities. Never empty: without a
- * bastion, or a facility with orders, it says so (PLAN-LAYOUT.md A5).
+ * bastion, or a facility with orders, it says so (docs/PLAN.md 13, item 354).
  */
 export const planPart: TabPart<RoomsDeps> = {
   tab: "plan",

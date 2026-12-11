@@ -6,7 +6,7 @@ import { itemsOf, type ActorDocument, type FacilityItem } from "./types.ts";
 
 /**
  * The Dragonmark Outpost's house on the Rooms tab
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.3): one of the 13, picked once by the
+ * (docs/PLAN.md 13, item 342): one of the 13, picked once by the
  * owner after a confirmation, as the Archive's books; a GM changes it.
  * Until then the list starts on the house of the owner's mark, when only
  * one house has it. The active GM's client gives the renown it brings.

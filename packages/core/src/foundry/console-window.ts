@@ -59,7 +59,7 @@ interface Listening {
   addEventListener(event: string, fn: () => void): void;
 }
 
-/** A button: off while its work runs (docs/PLAN-LAYOUT.md A1). */
+/** A button: off while its work runs (docs/PLAN.md 13, item 354). */
 type Pressable = Listening & BusyButton;
 
 interface RowLike extends Pressable {
@@ -103,7 +103,7 @@ export interface ConsoleWindow {
   open(): void;
   /**
    * Draws an open console again, at most once a second, when the changed
-   * document is one it shows (docs/PLAN-LAYOUT.md A2).
+   * document is one it shows (docs/PLAN.md 13, item 354).
    */
   refresh(changed?: unknown): void;
 }
@@ -217,7 +217,7 @@ const ADVANCE = "[data-ib-console='advance']";
  * Advance stays off from the press until dnd5e's confirm is answered and
  * the turn has run, in the redraws meanwhile too: dnd5e's confirm doesn't
  * block the window, and two confirms answered Yes would run two bastion
- * turns (docs/PLAN-LAYOUT.md A1).
+ * turns (docs/PLAN.md 13, item 354).
  */
 function advanceWiring(deps: ConsoleDeps): (content: ContentLike) => void {
   let running = false;

@@ -17,7 +17,7 @@ import {
 
 /**
  * The Dragonmark Outpost on the active GM's client, in the GM's chunk
- * (docs/PLAN-KHORVAIRE-ROOMS.md 4.3): +1 renown with the house once one
+ * (docs/PLAN.md 13, item 342): +1 renown with the house once one
  * is saved, and House Favor at the Empower's end. With dnd5e's Renown on,
  * the renown is an item and the favor notes the renown it was used at,
  * which the entry's check reads; else the cards say to keep track.

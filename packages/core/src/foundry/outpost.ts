@@ -23,7 +23,7 @@ import {
 } from "./types.ts";
 
 /**
- * The Dragonmark Outpost in the entry (docs/PLAN-KHORVAIRE-ROOMS.md 4.3):
+ * The Dragonmark Outpost in the entry (docs/PLAN.md 13, item 342):
  * House Favor refused, with dnd5e's Renown on, until the owner's renown
  * with the house rises; a saved house sent to the active GM's client.
  */

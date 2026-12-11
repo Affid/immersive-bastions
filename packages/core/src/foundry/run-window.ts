@@ -201,7 +201,7 @@ function play(store: Store, deps: RunWindowDeps): void {
 /**
  * What the typed weeks change, changed in place: Play's words and state,
  * the hint and each preview. Drawing the window again would replace Play
- * between a press and its release, and lose the click (PLAN-LAYOUT.md A3).
+ * between a press and its release, and lose the click (docs/PLAN.md 13, item 354).
  */
 function weeksTyped(
   content: ContentLike,

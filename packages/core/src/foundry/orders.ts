@@ -268,7 +268,7 @@ const travels = (item: ItemDocument): boolean =>
 
 /**
  * While the bastion travels, the Agency and the Zone wait
- * (docs/PLAN-KHORVAIRE-ROOMS.md 5).
+ * (docs/PLAN.md 13, item 347).
  */
 function travelVeto(facility: FacilityItem, order?: string) {
   const stopped = settlingOrder(roomKind(facility));

@@ -11,8 +11,8 @@ import { presenceOf } from "./turn-engine.ts";
 import { itemsOf, type ActorDocument } from "./types.ts";
 
 /**
- * The Artificer's Forge's extra charge (docs/PLAN-KHORVAIRE-ROOMS.md
- * 4.1), on the resting client: dnd5e's `preRestCompleted` comes after the
+ * The Artificer's Forge's extra charge (docs/PLAN.md 13,
+ * item 340), on the resting client: dnd5e's `preRestCompleted` comes after the
  * rest worked out its recoveries and before it writes them. For the
  * owner of a usable Forge resting at the bastion, each magic item the
  * rest recharged gets one more charge. Only the owner's own items: a

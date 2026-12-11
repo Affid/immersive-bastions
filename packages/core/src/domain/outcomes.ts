@@ -21,8 +21,8 @@ import { OBSERVATORY, THEATER } from "./rest-rooms.ts";
  * Faerûn rooms' (docs/PLAN.md 8.13): the Amethyst Dragon Den's
  * Harper Hideout's and Tournament Field's Empower and the Zhentarim
  * Travel Station's Research; the Manifest Zone's Empower; the Dragonmark
- * Outpost's House Favor (docs/PLAN-KHORVAIRE-ROOMS.md 4.3); a helm's
- * Travel (5). The work runs
+ * Outpost's House Favor (docs/PLAN.md 13, item 342); a helm's
+ * Travel (item 347). The work runs
  * on the active GM's client, from the GM's chunk.
  */
 export type OutcomeKind =

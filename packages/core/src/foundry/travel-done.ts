@@ -12,7 +12,7 @@ import { orderRecordOf } from "./room-store.ts";
 import { isFacility, type FacilityItem } from "./types.ts";
 
 /**
- * Bastions that travel (docs/PLAN-KHORVAIRE-ROOMS.md 5), on the active
+ * Bastions that travel (docs/PLAN.md 13, item 347), on the active
  * GM's client, in the GM's chunk. When a helm's Travel ends, the
  * bastion's Inquisitive Agency and Manifest Zone are marked to settle;
  * the next order the GM's client recorded as settling clears the mark

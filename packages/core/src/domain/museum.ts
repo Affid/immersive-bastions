@@ -1,8 +1,8 @@
 import { MUSEUM_ORIGINS, type MuseumOrigin } from "./khorvaire-charms.ts";
 
 /**
- * The Museum's treasures and their study (docs/PLAN-KHORVAIRE-ROOMS.md
- * 4.8). A treasure of one origin, two of different origins when Vast,
+ * The Museum's treasures and their study (docs/PLAN.md 13,
+ * item 346). A treasure of one origin, two of different origins when Vast,
  * picked once by the owner (a GM may change them), kept on the facility.
  * The owner's study of one treasure, 7 days counted before each advance,
  * kept on the bastion actor, which only the GM's client writes; once

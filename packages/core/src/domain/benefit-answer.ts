@@ -7,7 +7,7 @@ import { readTrainingAnswer, type TrainingAnswer } from "./trainings.ts";
  * The request for a benefit (docs/PLAN.md 8.6, M6 part 2), as sent to the
  * active GM's client: pour a drink for a character, start or stop
  * Fortify Self, or say who trained; start or end the study of a
- * Museum's treasure (docs/PLAN-KHORVAIRE-ROOMS.md 4.8). Checked again on
+ * Museum's treasure (docs/PLAN.md 13, item 346). Checked again on
  * the GM's client against the rooms, modes and characters.
  */
 export type BenefitAnswer =

@@ -5,7 +5,7 @@ import type { FormDialog } from "./outcome-ask.ts";
 import type { FoundryPort } from "./port.ts";
 
 /**
- * The Construct Forge's list (docs/PLAN-KHORVAIRE-ROOMS.md 4.2), in the
+ * The Construct Forge's list (docs/PLAN.md 13, item 341), in the
  * `outcome-ask` chunk: one radio per construct with its days and cost,
  * disabled with what it needs when no pack has it. The rows come in the
  * question; the caller reads the answer again.

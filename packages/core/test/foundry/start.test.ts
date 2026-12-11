@@ -374,7 +374,7 @@ describe("startModule", () => {
     );
   });
 
-  it("sets up a character made with its facilities, for which Foundry fires no createItem (PLAN-LAYOUT.md A5)", async () => {
+  it("sets up a character made with its facilities, for which Foundry fires no createItem (docs/PLAN.md 13, item 355)", async () => {
     // Arrange: a copy or an import comes with its facilities; one was
     // staffed on the character it came from, so it keeps its staff
     const ctx = env();

@@ -25,7 +25,7 @@ import { giveCharm, heldCharms, type RestItemDeps } from "./rest-items.ts";
 import type { ActorDocument } from "./types.ts";
 
 /**
- * The study of a Museum's treasure (docs/PLAN-KHORVAIRE-ROOMS.md 4.8), on
+ * The study of a Museum's treasure (docs/PLAN.md 13, item 346), on
  * the active GM's client, in the GM's chunk, as Fortify Self is: the
  * owner starts or stops it (requests), refused while they hold a Museum
  * charm; before each advance the days are counted, and an owner away

@@ -6,7 +6,7 @@ export interface BusyButton {
 /**
  * Runs a button's work with the button disabled until the work settles,
  * so a second press can't start it again: a second dialog, a second
- * request, a second bastion turn (docs/PLAN-LAYOUT.md A1). A press on a
+ * request, a second bastion turn (docs/PLAN.md 13, item 354). A press on a
  * button that is busy starts nothing. A failure is passed on.
  */
 export async function busy(

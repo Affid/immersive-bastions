@@ -108,7 +108,7 @@ export const gmServices = Object.freeze({
   endVisits,
   /** An attack sends the rooms' visitors away (docs/PLAN.md 8.13). */
   visitorsAttacked,
-  /** A Necropolis's undead lose an advance's days; those due rise (3.5). */
+  /** A Necropolis's undead lose an advance's days; those due rise (docs/PLAN.md 8.13). */
   passReturns,
   /** A Guildhall's assignment: the gold, the barrels or a card for the GM. */
   guildDone,
@@ -243,7 +243,7 @@ export const gmServices = Object.freeze({
       wizardList: liveWizardList,
       packAccess: livePackAccess,
     }),
-  /** Before an advance: a Museum study's days (PLAN-KHORVAIRE-ROOMS.md 4.8). */
+  /** Before an advance: a Museum study's days (docs/PLAN.md 13, item 346). */
   passStudy,
   /** A Dragonmark Outpost's house saved: +1 renown with it, once. */
   outpostHouse,

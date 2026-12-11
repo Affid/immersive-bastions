@@ -1,4 +1,4 @@
-// The layout guard (docs/PLAN-LAYOUT.md, step 11): the Bastion window's
+// The layout guard (docs/PLAN.md 13, item 362): the Bastion window's
 // tabs and the Turn Console, 420 and 640 px wide, in the light and the
 // dark theme, show no "?" alone on its line, no button alone on a
 // wrapped line of its group (a group stacked one per line, such as the
