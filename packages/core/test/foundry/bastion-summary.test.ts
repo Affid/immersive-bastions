@@ -186,6 +186,23 @@ describe("readBastionState", () => {
     expect(summary?.steps[0]).toMatchObject({ kind: "held" });
   });
 
+  it("asks no order of a Vast facility whose only order is Enlarge", async () => {
+    // Arrange
+    const { character, facility, deps } = await setup();
+    await facility.update({ "system.size": "vast" });
+    withOrders(facility, ["enlarge"]);
+
+    // Act
+    const summary = state(character, deps);
+
+    // Assert
+    expect(summary?.facilities[0]).toMatchObject({
+      status: "idle",
+      orders: 0,
+    });
+    expect(summary?.steps).toEqual([{ kind: "choose" }]);
+  });
+
   it("asks nothing of an owner away and out of touch", async () => {
     const { character, bastion, deps } = await setup();
     await bastion.setFlag(M, "presence", { away: true, canCommunicate: false });
