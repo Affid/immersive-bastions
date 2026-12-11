@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.ts";
 import { isExpired, isSpent } from "../domain/charms.ts";
+import { logError } from "../log.ts";
 import { CHARM_FROM, useEffectsOf } from "./charm-build.ts";
 import type { FoundryPort } from "./port.ts";
 import { restItemOf } from "./rest-items.ts";
@@ -59,7 +60,11 @@ function goingWith(item: ItemDocument): readonly ItemDocument[] {
   return [item, ...cached];
 }
 
-/** dnd5e's copy of a deleted item, on each of its cards that has none. */
+/**
+ * dnd5e's copy of a deleted item, on each of its cards that has none. A
+ * card that can't be updated (deleted meanwhile) is logged and skipped,
+ * so the charm still ends.
+ */
 async function keepOnCards(
   item: ItemDocument,
   messages: Messages,
@@ -68,7 +73,9 @@ async function keepOnCards(
   for (const message of messages()) {
     const named = going.find((doc) => doc.uuid === cardItem(message));
     if (named && message.getFlag("dnd5e", "item.data") === undefined)
-      await message.update({ "flags.dnd5e.item.data": named.toObject() });
+      await message
+        .update({ "flags.dnd5e.item.data": named.toObject() })
+        .catch(logError);
   }
 }
 

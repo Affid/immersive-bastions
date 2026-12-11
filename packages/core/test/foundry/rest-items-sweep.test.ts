@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SECONDS_PER_DAY } from "../../src/domain/time.ts";
 import { giveCharm } from "../../src/foundry/rest-items.ts";
 import {
@@ -243,6 +243,35 @@ describe("a spent charm's chat cards", () => {
       { "flags.dnd5e.item.data": spell.toObject() },
     ]);
     expect(shieldCard.updates).toEqual([]);
+  });
+
+  it("never stop the charm from ending when one card can't be updated", async () => {
+    // Arrange: a spent timed charm; its first card was deleted elsewhere
+    const world = fakeWorld();
+    const hero = holder(world);
+    const charm = await spent(world, hero, "manifestSyrania", {});
+    const gone = card(charm.uuid);
+    const broken = Object.assign(gone, {
+      update: () => Promise.reject(new Error("no such message")),
+    });
+    const fresh = card(charm.uuid);
+    const errors: unknown[][] = [];
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args: unknown[]) => errors.push(args));
+
+    // Act
+    try {
+      await removeIfSpent(charm, cardsOf(broken, fresh));
+    } finally {
+      logged.mockRestore();
+    }
+
+    // Assert: the other card kept, the effect given, the charm gone, logged
+    expect(fresh.updates).toHaveLength(1);
+    expect(hero.created).toHaveLength(1);
+    expect(hero.items.all).toEqual([]);
+    expect(errors).toHaveLength(1);
   });
 
   it("leave a card alone that already keeps a copy, and are kept by the sweep too", async () => {
