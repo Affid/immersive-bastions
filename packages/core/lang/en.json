@@ -837,7 +837,7 @@
       "visit": "{room}: a caster visits, {days} day(s) left.",
       "choices": "Events waiting for the owner's answer: {count}.",
       "trainings": "Trainings waiting for the owner: {count}",
-      "meditation": "Meditating in {room}: {days} of 7 days",
+      "meditation": "Meditating in the {room}: {days} of 7 days",
       "restChoices": "Observatory and Theater choices waiting for the owner: {count}",
       "held": "Events to confirm",
       "heldCount": "{count} to confirm",
@@ -1541,7 +1541,7 @@
         "trainingsFull": "Too many trainings wait for an answer, so the one at {room} wasn't kept.",
         "trained": "{names} trained at {room} with the {trainer}; the benefit lasts 7 days.",
         "trainingLapsed": "Nobody said who trained at {room} in time, so nobody gains the benefit.",
-        "meditating": "{name} begins to meditate in {room}: 7 days without leaving the bastion.",
+        "meditating": "{name} begins to meditate in the {room}: 7 days without leaving the bastion.",
         "stopped": "{name} stops meditating.",
         "voided": "{name} was away from the bastion, so the meditation is lost.",
         "fortified": "{name} finishes 7 days of meditation: advantage on {saves} saving throws for 7 days.",
@@ -1625,7 +1625,7 @@
         "cha": "Charisma"
       },
       "overview": {
-        "meditating": "Meditating in {room} (Fortify Self): {days} of 7 days. Leaving the bastion voids it."
+        "meditating": "Meditating in the {room} (Fortify Self): {days} of 7 days. Leaving the bastion voids it."
       }
     },
     "charmItems": {
