@@ -81,14 +81,19 @@ const queueable = (
 ): a is ActivityLike & { order: string } =>
   a?.type === "order" && typeof a.order === "string" && isQueueable(a.order);
 
-/** The room's orders that can be queued, each by its activity. */
+/**
+ * The room's orders that can be queued, each by its activity. A Vast
+ * room has no Enlarge, which dnd5e refuses, as on its card.
+ */
 export function queueableActivities(
   facility: FacilityItem,
 ): readonly { readonly activityId: string; readonly order: string }[] {
   const activities = activitiesOf(facility);
   if (!activities) return [];
+  const vast = (facility.system as { size?: unknown }).size === "vast";
   return [...activities.values()]
     .filter(queueable)
+    .filter((a) => !(vast && a.order === "enlarge"))
     .map((a) => ({ activityId: a.id, order: a.order }));
 }
 

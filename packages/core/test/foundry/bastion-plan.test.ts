@@ -35,6 +35,38 @@ describe("the Plan tab (docs/PLAN.md 13, item 354)", () => {
     expect(html).toContain(`${M}.bastion.notReady`);
   });
 
+  it("keeps a room whose only order is gone on the tab while it has orders planned", async () => {
+    // Arrange: an Enlarge planned before the room grew Vast
+    const world = fakeWorld();
+    const { character, facility } = characterWithFacility(world, "smithy", {
+      size: "vast",
+    });
+    const enlarge = { id: "enlargeOrder0000", type: "order", order: "enlarge" };
+    facility.system.activities = new Map([[enlarge.id, enlarge]]);
+    await ensureStorage(world, character);
+    await character.setFlag(M, `weekPlan.${facility.id}`, {
+      queue: [
+        {
+          id: "q1",
+          activityId: enlarge.id,
+          order: "enlarge",
+          config: { costs: { days: 0, gold: 2000 } },
+          label: "Enlarge",
+        },
+      ],
+      repeat: [],
+    });
+
+    // Act
+    const html = planPart.html(character, deps(world), l);
+
+    // Assert: listed with its plan, but nothing to add
+    expect(html).toContain(`data-ib-plan-room="${facility.id}"`);
+    expect(html).toContain('data-ib-plan-action="remove"');
+    expect(html).not.toContain("data-ib-plan-queue=");
+    expect(html).not.toContain(`${M}.plan.noOrders`);
+  });
+
   it("says so when none of the facilities takes orders, rather than staying empty", async () => {
     // Arrange: a basic facility, which takes no orders
     const world = fakeWorld();

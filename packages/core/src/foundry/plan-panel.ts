@@ -262,8 +262,10 @@ export function planState(
   const rooms = (character.items.filter(isFacility) as FacilityItem[]).flatMap(
     (facility) => {
       const orders = queueableActivities(facility);
-      if (orders.length === 0) return [];
       const room = roomOf(plan, facility.id);
+      // A room keeps what it has planned, if it no longer takes those orders.
+      if (orders.length === 0 && room.queue.length === 0 && !room.repeat)
+        return [];
       return [{ id: facility.id, name: facility.name, orders, room }];
     },
   );

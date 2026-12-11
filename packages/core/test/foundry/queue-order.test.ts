@@ -110,6 +110,31 @@ describe("queueableActivities", () => {
       ]);
   });
 
+  it("leaves out Enlarge once the room is Vast, as dnd5e refuses it, and only that", async () => {
+    // Arrange: a Smithy with Craft and Enlarge, busy and shut down
+    const { facility } = await setup();
+    const system = facility.system as unknown as Record<string, unknown>;
+    const activities = system.activities as Map<string, object>;
+    system.activities = new Map([
+      ...activities,
+      ["enlargeOrder0000", activity("enlargeOrder0000", "enlarge")],
+    ]);
+    system.progress = { value: 2, max: 7, order: "craft", paid: true };
+    system.disabled = true;
+    const enlarge = { activityId: "enlargeOrder0000", order: "enlarge" };
+    const craft = { activityId: "craftOrder000000", order: "craft" };
+
+    // Act
+    system.size = "roomy";
+    const roomy = queueableActivities(facility);
+    system.size = "vast";
+    const vast = queueableActivities(facility);
+
+    // Assert
+    expect(roomy).toEqual([craft, enlarge]);
+    expect(vast).toEqual([craft]);
+  });
+
   it("lists nothing for a room without activities", () => {
     const world = fakeWorld();
     const { facility } = characterWithFacility(world);

@@ -330,6 +330,44 @@ describe("issueOwner", () => {
     });
   });
 
+  it("asks about an Enlarge planned before the room grew Vast, which dnd5e refuses", async () => {
+    // Arrange: dnd5e's Enlarge refuses a Vast room, with its own notice
+    const { owner, deps, queue, asked, facility, plan } = await setup({
+      answers: ["skip"],
+    });
+    await facility.update({ "system.size": "vast" });
+    const uses: object[] = [];
+    const enlarge = {
+      id: "enlargeOrder0000",
+      type: "order",
+      order: "enlarge",
+      use: (usage: object) => {
+        uses.push(usage);
+        const vast = facility.system.size === "vast";
+        return Promise.resolve(vast ? undefined : { ok: true });
+      },
+    };
+    facility.system.activities = new Map([[enlarge.id, enlarge]]);
+    await queue([
+      {
+        id: "e",
+        activityId: enlarge.id,
+        order: "enlarge",
+        config: { costs: { days: 0, gold: 0 } },
+        label: "Enlarge",
+      },
+    ]);
+
+    // Act
+    const result = await issueOwner(owner, 2, deps);
+
+    // Assert: tried once, asked about, kept in the plan
+    expect(uses).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ reason: "refused", week: 2 });
+    expect(result.issued).toEqual([]);
+    expect(plan()?.queue).toHaveLength(1);
+  });
+
   it("asks about every cost when the GM decides each one, saying so", async () => {
     // Arrange: plenty of coins, but the GM decides
     const { owner, deps, queue, asked } = await setup({
