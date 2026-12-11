@@ -40,7 +40,7 @@
       }
     ]
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "manifest": "https://raw.githubusercontent.com/Affid/immersive-bastions/manifests/immersive-bastions/module.json",
-  "download": "https://github.com/Affid/immersive-bastions/releases/download/immersive-bastions-v0.2.0/immersive-bastions.zip"
+  "download": "https://github.com/Affid/immersive-bastions/releases/download/immersive-bastions-v0.3.0/immersive-bastions.zip"
 }
