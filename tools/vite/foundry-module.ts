@@ -15,7 +15,7 @@ const readJson = (path: string): Record<string, unknown> =>
 
 /**
  * Emits what Foundry needs next to the bundle: `module.json` with the
- * package version, the language files, the licence and the notices.
+ * package version, the language files (JSON), the licence and the notices.
  */
 function foundryFiles(packageDir: string, version: string): Plugin {
   return {
@@ -29,11 +29,10 @@ function foundryFiles(packageDir: string, version: string): Plugin {
         "module.json",
         `${JSON.stringify(distManifest(source, version, await familyVersions()), null, 2)}\n`,
       );
+      // Each language file on one line: every client loads it at startup.
       for (const name of readdirSync(join(packageDir, "lang"))) {
-        emit(
-          `lang/${name}`,
-          readFileSync(join(packageDir, "lang", name), "utf8"),
-        );
+        const text = readFileSync(join(packageDir, "lang", name), "utf8");
+        emit(`lang/${name}`, JSON.stringify(JSON.parse(text)));
       }
       emit("LICENSE", readFileSync(join(ROOT, "LICENSE"), "utf8"));
       const moduleIds = Object.values(bundle).flatMap((output) =>

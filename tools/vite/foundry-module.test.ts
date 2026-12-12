@@ -39,7 +39,7 @@ async function fixture(libLicense: string): Promise<string> {
         workers: { "worker.js": "src/worker.ts" },
       },
     },
-    "lang/en.json": { [ID]: {} },
+    "lang/en.json": JSON.stringify({ [ID]: { Title: "Bastions" } }, null, 2),
     "THIRD-PARTY-NOTICES.md": "# Third-party notices: fixture\n",
     "src/index.ts": 'import { hello } from "lib";\nexport const x = hello;\n',
     "src/worker.ts": "export const worker = 1;\n",
@@ -85,7 +85,10 @@ describe("foundryModuleConfig", () => {
       expect(await dist(`${ID}.js`)).toContain("hello");
       expect(await dist("worker.js")).toContain("worker");
       expect(await dist("lib/data.bin")).toBe("data");
-      expect(await dist("lang/en.json")).toBe(JSON.stringify({ [ID]: {} }));
+      // The language file on one line; translators keep the readable source.
+      expect(await dist("lang/en.json")).toBe(
+        JSON.stringify({ [ID]: { Title: "Bastions" } }),
+      );
       expect(await dist("LICENSE")).toMatch(/^MIT License/);
       const notices = await dist("THIRD-PARTY-NOTICES.md");
       expect(notices).toContain("### lib 2.0.0 (MIT)");
