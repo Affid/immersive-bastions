@@ -142,6 +142,39 @@ describe("foundryModuleConfig", () => {
   );
 
   it(
+    "minifies the stylesheet for Foundry v14's browsers, keeping its nesting",
+    async () => {
+      // Arrange: a nested rule, as the module's stylesheet writes them.
+      const dir = await fixture("MIT");
+      await files(dir, {
+        "src/index.ts": 'import "./style.css";\nexport const x = 1;\n',
+        "src/style.css": [
+          "/* The window's look. */",
+          ".immersive-bastions-window {",
+          "  color: red;",
+          "",
+          "  & .ib-btn {",
+          "    margin: 0 auto;",
+          "  }",
+          "}",
+          "",
+        ].join("\n"),
+      });
+
+      // Act
+      await buildModule(dir);
+
+      // Assert
+      const css = await readFile(join(dir, "dist", `${ID}.css`), "utf8");
+      expect(css).toContain(
+        ".immersive-bastions-window{color:red;& .ib-btn{margin:0 auto}}",
+      );
+      expect(css).not.toContain("The window's look");
+    },
+    BUILD_TIMEOUT_MS,
+  );
+
+  it(
     "keeps code the entry shares with an on-demand chunk in the entry",
     async () => {
       // Arrange: the entry and its on-demand chunk both use `shared.ts`.

@@ -90,8 +90,11 @@ export function foundryModuleConfig(packageDir: string): UserConfig {
       // `mangle` must keep them. Function names nothing reads go short;
       // the source maps show the source (docs/PLAN.md 4.8).
       minify: "oxc",
-      // Left as written until the stylesheet's own step.
-      cssMinify: false,
+      // The stylesheet minified for Foundry v14's browsers
+      // (`client-issues.mjs`), which all read CSS nesting: at Vite's
+      // default target lightningcss flattens the nesting and the file grows.
+      cssMinify: "lightningcss",
+      cssTarget: ["chrome146", "firefox138", "safari18.4"],
       // Doc comments stay in the source maps' sources; licences and
       // bundler annotations stay in the code.
       rolldownOptions: {
