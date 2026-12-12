@@ -1,5 +1,12 @@
 # @immersive-bastions/core
 
+## 0.3.1
+
+### Patch Changes
+
+- ca8b5fc: The module's files are smaller, so a world loads it faster: its code is minified (the main file from 380 kB to 208 kB, about 70 kB to download), and so are its stylesheet and English text. Hooks on the module's windows keep their names (`renderImmersiveBastionsBastion` and the others).
+- 439d23e: Deleting a bastion actor no longer leaves its turn count and the GM's other notes on it behind in the world's settings: the GM's client drops them at once, and at its next start drops those of bastion actors deleted before, which every client loaded each time the world opened. A bastion actor Foundry can't load keeps its notes.
+
 ## 0.3.0
 
 ### Minor Changes
