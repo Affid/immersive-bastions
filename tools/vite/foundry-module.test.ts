@@ -212,6 +212,19 @@ describe("foundryModuleConfig", () => {
   );
 
   it(
+    "refuses a language file that isn't JSON, naming it",
+    async () => {
+      const dir = await fixture("MIT");
+      await files(dir, { "lang/de.json": "{ not json" });
+
+      await expect(buildModule(dir)).rejects.toThrow(
+        /lang\/de\.json is not valid JSON/,
+      );
+    },
+    BUILD_TIMEOUT_MS,
+  );
+
+  it(
     "refuses to bundle code under a licence no module may ship",
     async () => {
       const dir = await fixture("GPL-3.0");

@@ -8,6 +8,10 @@ import type { ModulePackage } from "../workspace.ts";
  * them (`renderImmersiveBastionsBastion`), so a bundler update that drops
  * one would break those hooks silently. This check fails when a class the
  * source names has no class of that name in `dist` (docs/PLAN.md 4.8).
+ * It reads the shapes the source and the minifier write: a named class
+ * declaration or expression, and an unnamed class given to a variable
+ * (`var DrawState=class{}`). A class named only by a property or an
+ * assignment (`static Foo = class {}`, `x = class {}`) is not seen.
  */
 export interface ClassNamesResult {
   readonly id: string;
@@ -84,15 +88,25 @@ async function filesUnder(
   return names?.filter(keep).map((name) => join(dir, name));
 }
 
-/** The class names in these files, each once. */
-async function namesInFiles(files: readonly string[]): Promise<Set<string>> {
+/** How many classes of each name these files have. */
+async function namesInFiles(
+  files: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
   const names = await Promise.all(
     files.map(async (file) => classNames(file, await readFile(file, "utf8"))),
   );
-  return new Set(names.flat());
+  return names
+    .flat()
+    .reduce(
+      (counts, name) => new Map(counts).set(name, (counts.get(name) ?? 0) + 1),
+      new Map<string, number>(),
+    );
 }
 
-/** Whether each class the module's source names keeps its name in `dist`. */
+/**
+ * Whether each class the module's source names keeps its name in `dist`,
+ * counted per name, so a class lost while another of its name stays fails.
+ */
 export async function checkClassNames(
   mod: ModulePackage,
 ): Promise<ClassNamesResult> {
@@ -106,11 +120,22 @@ export async function checkClassNames(
     (name) => name.endsWith(".ts") && !name.endsWith(".d.ts"),
   );
   const wanted = await namesInFiles(source ?? []);
+  if (wanted.size === 0) {
+    const problem = "no class found in src: the check would guard nothing";
+    return { id: mod.id, kept: 0, problem };
+  }
   const found = await namesInFiles(built);
-  const lost = [...wanted].filter((name) => !found.has(name)).sort();
+  const keptOf = ([name, count]: [string, number]): number =>
+    Math.min(count, found.get(name) ?? 0);
+  const entries = [...wanted];
+  const lost = entries
+    .filter((entry) => keptOf(entry) < entry[1])
+    .map(([name]) => name)
+    .sort();
+  const kept = entries.reduce((sum, entry) => sum + keptOf(entry), 0);
   const problem =
     lost.length === 0
       ? undefined
       : `class names lost in dist: ${lost.join(", ")} (Foundry builds hook names from them)`;
-  return { id: mod.id, kept: wanted.size - lost.length, problem };
+  return { id: mod.id, kept, problem };
 }

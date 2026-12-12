@@ -108,6 +108,40 @@ describe("checkClassNames", () => {
     });
   });
 
+  it("counts each class: one lost fails though another of its name is kept", async () => {
+    // Arrange: two classes named Room in the source, one left in dist.
+    await files({
+      "src/presets.ts": "export class Room {}\n",
+      "src/storage.ts": "export const make = () => class Room {};\n",
+      "dist/immersive-bastions.js":
+        "var Room=class{};export const m=()=>class{};\n",
+    });
+
+    // Act
+    const result = await checkClassNames(mod());
+
+    // Assert
+    expect(result).toEqual({
+      id: "immersive-bastions",
+      kept: 1,
+      problem:
+        "class names lost in dist: Room (Foundry builds hook names from them)",
+    });
+  });
+
+  it("fails when the source has no class, as the check would guard nothing", async () => {
+    await files({
+      "src/index.ts": "export const x = 1;\n",
+      "dist/immersive-bastions.js": "export const x=1;\n",
+    });
+
+    const result = await checkClassNames(mod());
+
+    expect(result.problem).toBe(
+      "no class found in src: the check would guard nothing",
+    );
+  });
+
   it("fails when the module isn't built", async () => {
     await files({ "src/index.ts": "export class Alpha {}\n" });
 

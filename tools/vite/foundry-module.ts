@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Plugin, UserConfig } from "vite";
 import { readAssets } from "../assets/assets.ts";
 import { readWorkers } from "../assets/workers.ts";
@@ -12,6 +12,16 @@ const KEEP_CLASS_NAMES = { function: false, class: true } as const;
 
 const readJson = (path: string): Record<string, unknown> =>
   JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+
+/** A JSON file written on one line; throws, naming it, if it isn't JSON. */
+function oneLine(path: string): string {
+  try {
+    return JSON.stringify(JSON.parse(readFileSync(path, "utf8")));
+  } catch (error) {
+    const name = `lang/${basename(path)}`;
+    throw new Error(`${name} is not valid JSON`, { cause: error });
+  }
+}
 
 /**
  * Emits what Foundry needs next to the bundle: `module.json` with the
@@ -30,10 +40,9 @@ function foundryFiles(packageDir: string, version: string): Plugin {
         `${JSON.stringify(distManifest(source, version, await familyVersions()), null, 2)}\n`,
       );
       // Each language file on one line: every client loads it at startup.
-      for (const name of readdirSync(join(packageDir, "lang"))) {
-        const text = readFileSync(join(packageDir, "lang", name), "utf8");
-        emit(`lang/${name}`, JSON.stringify(JSON.parse(text)));
-      }
+      const langs = readdirSync(join(packageDir, "lang"));
+      for (const name of langs.filter((file) => file.endsWith(".json")))
+        emit(`lang/${name}`, oneLine(join(packageDir, "lang", name)));
       emit("LICENSE", readFileSync(join(ROOT, "LICENSE"), "utf8"));
       const moduleIds = Object.values(bundle).flatMap((output) =>
         output.type === "chunk" ? Object.keys(output.modules) : [],
