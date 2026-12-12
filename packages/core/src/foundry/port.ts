@@ -11,6 +11,8 @@ export interface FoundryPort {
   /** A document already loaded, or undefined (compendium entries may not be). */
   fromUuidSync(uuid: string): unknown;
   getActor(id: string): ActorDocument | undefined;
+  /** A world actor with this id, even one that failed validation. */
+  actorKnown(id: string): boolean;
   /** World actors of the character type. */
   characters(): readonly ActorDocument[];
   /** World actors of the group type, where bastion actors are. */

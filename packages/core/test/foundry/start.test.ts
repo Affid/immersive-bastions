@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { adoption } from "../../src/foundry/adoption-chunk.ts";
 import { gmServices } from "../../src/foundry/gm-services.ts";
 import type { LoadServices } from "../../src/foundry/gm-services-load.ts";
-import { memoryGmState } from "../../src/foundry/gm-state.ts";
+import { memoryGmState, NEW_GM_STATE } from "../../src/foundry/gm-state.ts";
 import { migrateBastions } from "../../src/foundry/migration.ts";
 import { holdOf } from "../../src/foundry/room-store.ts";
 import { auditInQueue } from "../../src/foundry/start-deps.ts";
@@ -1019,6 +1019,65 @@ describe("startModule and the GM's services", () => {
 
     // Assert
     expect(facility.system.hirelings).toMatchObject({ max: 4 });
+  });
+});
+
+describe("startModule and the GM's state of deleted bastions", () => {
+  /** Foundry takes the actor out of the world before the hook runs. */
+  function deleteActor(ctx: ReturnType<typeof env>, actor: FakeActor): void {
+    ctx.world.actors.splice(ctx.world.actors.indexOf(actor), 1);
+    ctx.call("deleteActor", actor, {}, "gm1");
+  }
+
+  it("drops a deleted bastion actor's entry, as the active GM", async () => {
+    // Arrange: a bastion with a turn counted
+    const ctx = env();
+    characterWithFacility(ctx.world);
+    startModule(ctx.start);
+    await flush();
+    const bastion = ctx.world.actors.find((a) => a.type === "group");
+    if (!bastion) throw new Error("no bastion actor");
+    await ctx.start.gmState.update(bastion.id, { turn: 3 });
+
+    // Act
+    deleteActor(ctx, bastion);
+    await flush();
+
+    // Assert
+    expect(ctx.start.gmState.get(bastion.id)).toBe(NEW_GM_STATE);
+  });
+
+  it("leaves the entry to the active GM's client", async () => {
+    // Arrange
+    const ctx = env();
+    ctx.world.gm = false;
+    const bastion = new FakeActor({ name: "Keep", type: "group" });
+    ctx.world.actors.push(bastion);
+    await ctx.start.gmState.update(bastion.id, { turn: 3 });
+    startModule(ctx.start);
+
+    // Act
+    deleteActor(ctx, bastion);
+    await flush();
+
+    // Assert
+    expect(ctx.start.gmState.get(bastion.id).turn).toBe(3);
+  });
+
+  it("drops at startup the entries of bastions deleted before", async () => {
+    // Arrange: a world with no bastions left, and an invalid actor
+    const ctx = env();
+    ctx.world.invalidActorIds.add("broken");
+    await ctx.start.gmState.update("gone", { turn: 2 });
+    await ctx.start.gmState.update("broken", { walled: true });
+
+    // Act
+    startModule(ctx.start);
+    await flush();
+
+    // Assert: an actor Foundry can't load keeps its state
+    expect(ctx.start.gmState.get("gone")).toBe(NEW_GM_STATE);
+    expect(ctx.start.gmState.get("broken").walled).toBe(true);
   });
 });
 

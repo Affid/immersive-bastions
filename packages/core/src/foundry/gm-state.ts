@@ -33,6 +33,8 @@ export const NEW_GM_STATE: GmBastionState = Object.freeze({
 export interface GmStateStore {
   get(bastionId: string): GmBastionState;
   update(bastionId: string, patch: Partial<GmBastionState>): Promise<void>;
+  /** Drops the entries of deleted bastion actors (docs/PLAN.md 13, 333). */
+  prune(known: (bastionId: string) => boolean): Promise<void>;
 }
 
 export const GM_STATE_KEY = "bastionState";
@@ -79,6 +81,13 @@ export function settingsGmState(store: WritableSettings): GmStateStore {
           [id]: { ...readOne(current[id]), ...patch },
         });
       }),
+    prune: (known) =>
+      queue(GM_STATE_KEY, async () => {
+        const current = Object.entries(all());
+        const kept = current.filter(([id]) => known(id));
+        if (kept.length < current.length)
+          await store.set(MODULE_ID, GM_STATE_KEY, Object.fromEntries(kept));
+      }),
   };
 }
 
@@ -89,6 +98,10 @@ export function memoryGmState(): GmStateStore {
     get: (id) => states.get(id) ?? NEW_GM_STATE,
     update: (id, patch) => {
       states.set(id, { ...(states.get(id) ?? NEW_GM_STATE), ...patch });
+      return Promise.resolve();
+    },
+    prune: (known) => {
+      for (const id of [...states.keys()]) if (!known(id)) states.delete(id);
       return Promise.resolve();
     },
   };

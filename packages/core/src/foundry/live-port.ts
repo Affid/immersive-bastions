@@ -17,6 +17,8 @@ interface FoundryGlobals {
     time: { worldTime: number };
     actors: {
       get(id: string): unknown;
+      has(id: string): boolean;
+      invalidDocumentIds: Set<string>;
       filter(test: (a: { type: string }) => boolean): unknown[];
       fromCompendium(document: unknown): Record<string, unknown>;
     };
@@ -150,6 +152,8 @@ export function livePort(): FoundryPort {
       }
     },
     getActor: (id) => g.game.actors.get(id) as ActorDocument | undefined,
+    actorKnown: (id) =>
+      g.game.actors.has(id) || g.game.actors.invalidDocumentIds.has(id),
     staffOf: (character) => staffOf(g, character),
     characters: () =>
       g.game.actors.filter((a) => a.type === "character") as ActorDocument[],

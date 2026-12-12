@@ -240,6 +240,8 @@ export interface FakeWorld {
   readonly hidden: Set<string>;
   /** Users who are GMs; every other user id is a player. */
   readonly gmUsers: Set<string>;
+  /** World actors Foundry couldn't load (failed validation). */
+  readonly invalidActorIds: Set<string>;
 }
 
 /** A port over in-memory actors and documents, as a GM's client by default. */
@@ -256,6 +258,7 @@ export function fakeWorld(): FakeWorld {
     calendar: false,
     hidden: new Set(),
     gmUsers: new Set(["gm1"]),
+    invalidActorIds: new Set(),
     port: undefined as unknown as FoundryPort,
   };
   const port: FoundryPort = {
@@ -263,6 +266,8 @@ export function fakeWorld(): FakeWorld {
     fromUuid: (uuid) => Promise.resolve(world.documents.get(uuid) ?? null),
     fromUuidSync: (uuid) => world.documents.get(uuid),
     getActor: (id) => world.actors.find((a) => a.id === id),
+    actorKnown: (id) =>
+      world.actors.some((a) => a.id === id) || world.invalidActorIds.has(id),
     characters: () => world.actors.filter((a) => a.type === "character"),
     groupActors: () => world.actors.filter((a) => a.type === "group"),
     isPlayer: (userId) => !world.gmUsers.has(userId),

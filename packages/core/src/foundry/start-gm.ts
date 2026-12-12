@@ -153,11 +153,16 @@ async function migrate(
   return characters.filter((c) => !old(c));
 }
 
+/** The GM's state forgets deleted bastion actors (docs/PLAN.md 13, 333). */
+const pruneState = (env: StartEnv): Promise<void> =>
+  env.gmState.prune((id) => env.port.actorKnown(id)).catch(env.onError);
+
 /** The active GM's work at startup: bastion actors, then interrupted work. */
 export async function setUp(
   env: StartEnv,
   completion: CompletionDeps,
 ): Promise<void> {
+  await pruneState(env);
   // Before anything reads the bastions: schema 1 data moves first, and
   // schema 1 bastions, which players owned, become trusted ones.
   const characters = await migrate(
@@ -200,6 +205,9 @@ export function listenForDocuments(env: StartEnv): void {
   });
   hooks.on("createActor", (actor: ActorDocument) => {
     if (port.isActiveGM()) onCharacterCreated(actor, env).catch(onError);
+  });
+  hooks.on("deleteActor", () => {
+    if (port.isActiveGM()) void pruneState(env);
   });
   hooks.on(
     "updateActor",
