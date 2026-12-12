@@ -7,6 +7,9 @@ import { moduleNotices } from "../notices/notices.ts";
 import { distManifest } from "../release/manifest.ts";
 import { familyVersions, ROOT } from "../workspace.ts";
 
+/** Minify's names to keep: every class's, no function's. */
+const KEEP_CLASS_NAMES = { function: false, class: true } as const;
+
 const readJson = (path: string): Record<string, unknown> =>
   JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
 
@@ -81,11 +84,19 @@ export function foundryModuleConfig(packageDir: string): UserConfig {
       emptyOutDir: true,
       sourcemap: true,
       target: "es2023",
-      // Readable bundles: Foundry hook names come from constructor names.
-      minify: false,
+      // Minified, keeping class names: Foundry builds hook names from
+      // them (`renderImmersiveBastionsBastion`), and the size check's
+      // `checkClassNames` fails if one is lost. Both `compress` and
+      // `mangle` must keep them. Function names nothing reads go short;
+      // the source maps show the source (docs/PLAN.md 4.8).
+      minify: "oxc",
+      // Left as written until the stylesheet's own step.
+      cssMinify: false,
       // Doc comments stay in the source maps' sources; licences and
       // bundler annotations stay in the code.
       rolldownOptions: {
+        // No `// src/...` comment before each file's code.
+        experimental: { attachDebugInfo: "none" },
         // The entry exports nothing of its own, so it may export what it
         // shares with an on-demand chunk; otherwise Rolldown moves that
         // code into an extra file, loaded at startup all the same. Code
@@ -94,6 +105,11 @@ export function foundryModuleConfig(packageDir: string): UserConfig {
         preserveEntrySignatures: "allow-extension",
         output: {
           comments: { legal: true, annotation: true, jsdoc: false },
+          minify: {
+            compress: { keepNames: KEEP_CLASS_NAMES },
+            mangle: { keepNames: KEEP_CLASS_NAMES },
+            codegen: { removeWhitespace: true },
+          },
           // Hashed: a window chunk changed under an open page fails to
           // load, cleanly, instead of running against an old entry.
           chunkFileNames: "[name]-[hash].js",

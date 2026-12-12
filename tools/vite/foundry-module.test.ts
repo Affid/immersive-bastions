@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
+import { checkClassNames } from "../size/class-names.ts";
 import { foundryModuleConfig } from "./foundry-module.ts";
 
 const ID = "immersive-bastions-fixture";
@@ -81,7 +82,7 @@ describe("foundryModuleConfig", () => {
         id: ID,
         version: "1.2.3",
       });
-      expect(await dist(`${ID}.js`)).toContain('"hello"');
+      expect(await dist(`${ID}.js`)).toContain("hello");
       expect(await dist("worker.js")).toContain("worker");
       expect(await dist("lib/data.bin")).toBe("data");
       expect(await dist("lang/en.json")).toBe(JSON.stringify({ [ID]: {} }));
@@ -94,13 +95,28 @@ describe("foundryModuleConfig", () => {
   );
 
   it(
-    "keeps the bundle readable and names on-demand chunks [name]-[hash].js",
+    "minifies the bundle, keeping class names, and names on-demand chunks [name]-[hash].js",
     async () => {
-      // Arrange: the entry loads one module on demand.
+      // Arrange: the entry loads a window class on demand.
       const dir = await fixture("MIT");
       await files(dir, {
-        "src/index.ts": 'export const open = () => import("./lazy.ts");\n',
-        "src/lazy.ts": "export const lazy = 1;\n",
+        "src/index.ts": [
+          "class EntryState {",
+          "  readonly shown = true;",
+          "}",
+          "export const state = new EntryState();",
+          'export const open = () => import("./lazy.ts");',
+          "",
+        ].join("\n"),
+        "src/lazy.ts": [
+          "export const makeWindow = (Base: typeof Object) =>",
+          "  class ImmersiveBastionsFixture extends Base {",
+          "    describe(characterName: string): string {",
+          "      return `${characterName}'s window`;",
+          "    }",
+          "  };",
+          "",
+        ].join("\n"),
       });
 
       // Act
@@ -108,14 +124,19 @@ describe("foundryModuleConfig", () => {
       await buildModule(dir);
 
       // Assert
-      expect(options?.minify).toBe(false);
       expect(options?.rolldownOptions?.output).toMatchObject({
         chunkFileNames: "[name]-[hash].js",
       });
       const names = await readdir(join(dir, "dist"));
-      expect(names.filter((name) => /^lazy-.*\.js$/.test(name))).toEqual([
-        expect.stringMatching(/^lazy-[\w-]{8}\.js$/),
-      ]);
+      const lazy = names.filter((name) => /^lazy-.*\.js$/.test(name));
+      expect(lazy).toEqual([expect.stringMatching(/^lazy-[\w-]{8}\.js$/)]);
+      const chunk = await readFile(join(dir, "dist", lazy[0] ?? ""), "utf8");
+      expect(chunk).not.toContain("characterName");
+      expect(chunk).not.toContain("// src/");
+      expect(chunk.trimEnd().split("\n")).toHaveLength(2);
+      expect(names).toContain(`${lazy[0] ?? ""}.map`);
+      const classes = await checkClassNames({ dir, id: ID, version: "1.2.3" });
+      expect(classes).toEqual({ id: ID, kept: 2, problem: undefined });
     },
     BUILD_TIMEOUT_MS,
   );

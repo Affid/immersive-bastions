@@ -1,4 +1,5 @@
 import { listModulePackages } from "../workspace.ts";
+import { checkClassNames } from "./class-names.ts";
 import {
   checkChunkSizes,
   checkEntrySize,
@@ -26,7 +27,14 @@ for (const r of results) {
   else console.log(`${line}  ok`);
 }
 
-const problems = results.filter((r) => r.problem).length;
+const names = await Promise.all(scripted.map(checkClassNames));
+for (const r of names) {
+  const line = `${r.id}: ${String(r.kept)} class names kept`;
+  if (r.problem) console.error(`${line}  FAIL: ${r.problem}`);
+  else console.log(`${line}  ok`);
+}
+
+const problems = [...results, ...names].filter((r) => r.problem).length;
 console.log(
   `Sizes: ${String(modules.length)} module(s) checked, ${String(problems)} problem(s).`,
 );
