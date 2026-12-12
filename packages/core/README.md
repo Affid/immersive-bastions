@@ -643,5 +643,9 @@ active GM's client loads only when a bastion still has an old schema.
 Every rule keyed by facility reads its kind (`room-kind.ts`): dnd5e's
 subtype, or the identifier of a setting book's room; the books' rooms
 and their books sit in the Bastion window's chunk, the Grove's d2 in
-`gm-services`. Design notes and
-decisions are in `docs/PLAN.md` at the repository root.
+`gm-services`. The built files are minified, keeping class names,
+which Foundry builds hook names from (`renderImmersiveBastionsBastion`);
+the size check fails if one is lost. The source maps next to them
+(`*.js.map`, in the release zip too) show the source in the browser's
+developer tools. Design notes and decisions are in `docs/PLAN.md` at
+the repository root.
